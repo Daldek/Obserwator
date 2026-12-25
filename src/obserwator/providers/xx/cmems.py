@@ -39,6 +39,7 @@ from urllib.parse import quote, urlencode
 import httpx
 
 from obserwator import fetch as _fetch
+from obserwator._client import Client
 from obserwator._parsing.cmems import (
     FIXED_TYPES,
     PROVIDER,
@@ -105,6 +106,8 @@ _LATEST_DAYS = 31
 """How many days back ``latest/`` is listed: its 30 days and the day in progress."""
 _RECORD_END = date(2019, 12, 31)
 """The last day ``history/`` gives a series: from 2020 on the months give them."""
+_SAME_DEPTH = 1.0
+"""How far apart [m] the depths of one sensor in two files may lie."""
 _FIRST_DAY = date(1860, 1, 1)
 """The first day of the product's oldest record (Swedish lightships, 1860)."""
 _PAGE = 1000
@@ -411,10 +414,13 @@ class CmemsAdapter(ProviderAdapter):
         The days a file gives a series: a month's or a day's; a record's before 2020.
 
         A record's are the days of its sidecar's ``extra.cmems.period`` (its record)
-        to the end of 2019; without them every day from 1860 to the end of 2019.
+        to the end of 2019; without them every day from 1860 to the end of 2019. A
+        month's file, and a record that reaches 2020, also hold the first hour of the
+        next day: a record of 23:55 is nearest to it (ADR-060).
         """
         if archive.dataset != HISTORY:
-            return super().held_period(archive)
+            start, end = super().held_period(archive)
+            return start, end + timedelta(days=archive.dataset == MONTHLY)
         first, last = _FIRST_DAY, _RECORD_END
         extra = meta.get("extra") if meta is not None else None
         kept = extra.get("cmems") if isinstance(extra, Mapping) else None
@@ -425,7 +431,13 @@ class CmemsAdapter(ProviderAdapter):
                 last = min(date.fromisoformat(str(period[1])), _RECORD_END)
             except ValueError:
                 first, last = _FIRST_DAY, _RECORD_END
-        return first, last
+        return first, last + timedelta(days=last == _RECORD_END)
+
+    def before_month(self, archive: ArchiveFile, first: date, /) -> bool:
+        """Whether a file is the month's before, or a record before January 2020."""
+        if archive.dataset == HISTORY:
+            return first > _RECORD_END
+        return archive.period_end is not None and archive.period_end < first
 
     # --- current read (ADR-043) ---------------------------------------------------
 
@@ -465,7 +477,7 @@ class CmemsAdapter(ProviderAdapter):
         assert descriptor.server_dir is not None
         today = _fetch._clock().now().astimezone(UTC).date()
         found: dict[str, CurrentValue] = {}
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             for day in (today, today - timedelta(days=1)):
                 directory = f"{descriptor.server_dir}/{day:%Y%m%d}"
                 try:
@@ -681,7 +693,10 @@ class CmemsAdapter(ProviderAdapter):
 
         Of the month being built (``context.month``), each parameter's record nearest
         each full hour (`obserwator._parsing.cmems.read_month`); a record whose flag is
-        neither 1 nor 2 is an hour without a value.
+        neither 1 nor 2 is an hour without a value. The file before the month
+        (`before_month`) gives the month's first hour of a parameter the month's own file
+        gives at the same depth, where its record is as near or nearer; a platform
+        without a file of the month gets no hour of it.
 
         Raises
         ------
@@ -697,7 +712,18 @@ class CmemsAdapter(ProviderAdapter):
             path=context.file if context is not None else None,
             month=month,
         )
+        before = month is not None and self.before_month(archive, month[0])
         for hours in found.hours:
+            if context is not None and not self._nearest(
+                context,
+                (archive.station_code, hours.variable),
+                hours.first_gap,
+                hours.depth,
+                before=before,
+                # A record of `history/` is a lower input: a value of the month stays.
+                whole=archive.dataset == HISTORY,
+            ):
+                continue
             yield (
                 archive.station_code,
                 hours.variable,
@@ -720,7 +746,7 @@ class CmemsAdapter(ProviderAdapter):
         Of the month being built (``context.month``), the time nearest each full hour
         with a value at any level, each level's record of it: depth, value (None for a
         flag other than 1 or 2) and the QC flag as published
-        (`obserwator._parsing.cmems.read_month`).
+        (`obserwator._parsing.cmems.read_month`); the first hour as in `hourly_points`.
 
         Raises
         ------
@@ -729,14 +755,53 @@ class CmemsAdapter(ProviderAdapter):
         """
         if archive.station_code is None:
             return
+        month = context.month if context is not None else None
         found = read_month(
             data,
             filename=archive.server_path,
             path=context.file if context is not None else None,
-            month=context.month if context is not None else None,
+            month=month,
         )
+        before = month is not None and self.before_month(archive, month[0])
         for profile in found.profiles:
+            if context is not None and not self._nearest(
+                context,
+                (archive.station_code, profile.variable),
+                profile.first_gap,
+                None,
+                before=before,
+                whole=archive.dataset == HISTORY,
+            ):
+                continue
             yield archive.station_code, profile.variable, list(profile.rows)
+
+    @staticmethod
+    def _nearest(
+        context: SeriesContext,
+        key: tuple[str, str],
+        gap: int | None,
+        depth: float | None,
+        *,
+        before: bool,
+        whole: bool,
+    ) -> bool:
+        """
+        Whether a file gives a parameter: the month's own, or a nearer first hour.
+
+        The month's own files, read first, leave in ``context.state`` how far their
+        record of the first hour lies from it; the file before gives the hour when its
+        record is as near (the earlier of two) or nearer, at the same depth.
+        """
+        own = context.state.setdefault("first_hours", {})
+        if not before:
+            own.setdefault(key, (gap, depth))
+            return True
+        if key not in own or gap is None:
+            return False
+        kept, level = own[key]
+        if None not in (depth, level) and abs(depth - level) > _SAME_DEPTH:
+            return False
+        return kept is None or (not whole and gap <= kept)
 
 
 def _list_updated(content: bytes) -> datetime | None:

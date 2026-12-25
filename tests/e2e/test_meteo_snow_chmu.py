@@ -44,7 +44,9 @@ def test_a_chmu_station_with_snow_measurements_has_the_snow_card(
         has=page.locator("h3", has_text="Pokrywa śnieżna")
     )
     expect(cover.locator("dl.figures")).to_be_visible(timeout=WAIT)
-    expect(cover.locator(".ana-prov code", has_text="meteo snow").first).to_be_visible()
+    expect(
+        cover.locator(".ana-prov code", has_text="climate snow").first
+    ).to_be_visible()
     cover.locator("button.info-btn").first.click()
     expect(cover.locator(".ana-info")).to_contain_text(
         "ČHMÚ (wysokość pokrywy SCE, śnieg świeży SNO)"

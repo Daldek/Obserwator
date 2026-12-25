@@ -35,7 +35,17 @@ from obserwator.messages import DEFAULT_LANG, Lang, localize
 if TYPE_CHECKING:
     from obserwator.store.types import StorePlan
 
-__all__ = ["jsonable"]
+__all__ = ["iso_utc", "jsonable", "utc_now"]
+
+
+def utc_now() -> str:
+    """The current UTC time, ISO 8601 with ``Z``, to the second."""
+    return iso_utc(datetime.now(UTC))
+
+
+def iso_utc(moment: datetime) -> str:
+    """An instant in UTC, ISO 8601 with ``Z``, to the second."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def jsonable(
@@ -134,7 +144,11 @@ def _convert(value: object, ctx: _Context) -> object:
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, BaseModel):
-        return _document(value, dict(value), ctx)
+        # The computed fields too, as the OpenAPI document requires them
+        computed = {
+            name: getattr(value, name) for name in type(value).model_computed_fields
+        }
+        return _document(value, dict(value) | computed, ctx)
     if isinstance(value, _plan_type()):
         return _convert(value._document(), ctx)
     if is_dataclass(value) and not isinstance(value, type):
@@ -147,6 +161,9 @@ def _convert(value: object, ctx: _Context) -> object:
                 item.metadata.get("omit_none") and getattr(value, item.name) is None
             )
         }
+        # What a descriptor knows of itself beside its fields (`PROPERTIES`, ADR-065)
+        for name in getattr(type(value), "PROPERTIES", ()):
+            values[name] = getattr(value, name)
         return _document(value, values, ctx)
     if isinstance(value, Mapping):
         return {_key(key, ctx): _convert(item, ctx) for key, item in value.items()}

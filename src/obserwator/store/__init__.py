@@ -6,9 +6,11 @@ and raise ``ObserwatorStoreDependencyError`` when the ``[store]`` extra is missi
 
 from obserwator.store.analyses import (
     AnalysesReport,
+    AnalysisProgram,
     AnalysisResult,
     AnalysisSource,
     AnalysisSummary,
+    ProgramState,
     ProviderAnalyses,
     build_analyses,
     check_analyses,
@@ -25,7 +27,9 @@ from obserwator.store.analysis_registry import (
     AnalysisVariant,
     analysis_definitions,
 )
+from obserwator.store.cards import make_handoff, read_station, read_subdaily
 from obserwator.store.catalog import RootArg, build_catalog, check_catalog
+from obserwator.store.catchment_map import read_catchment
 from obserwator.store.catchments import (
     CatchmentsReport,
     CatchmentSummary,
@@ -41,6 +45,7 @@ from obserwator.store.pmaxtp import check_pmaxtp, read_pmaxtp, sync_pmaxtp
 from obserwator.store.profiles import ProfileReading, ProfileRow, read_profile
 from obserwator.store.reader import (
     current_version,
+    current_versions,
     iter_store,
     read_archive,
     read_catalog,
@@ -58,6 +63,7 @@ from obserwator.store.sync import check_store, sync_store
 from obserwator.store.types import (
     Cancel,
     CatalogReport,
+    CurrentVersion,
     HarvestReport,
     ImportReport,
     Meta,
@@ -93,6 +99,7 @@ __all__ = [
     "AnalysisInput",
     "AnalysisOption",
     "AnalysisPick",
+    "AnalysisProgram",
     "AnalysisResult",
     "AnalysisSource",
     "AnalysisSummary",
@@ -123,10 +130,12 @@ __all__ = [
     "StationCoverage",
     "StationFeature",
     "StationSeriesIndex",
+    "CurrentVersion",
     "StoreEntry",
     "StoreHandle",
     "StoreInfo",
     "StorePlan",
+    "ProgramState",
     "ProviderAnalyses",
     "SyncReport",
     "VersionResult",
@@ -153,9 +162,12 @@ __all__ = [
     "export_stations",
     "import_files",
     "init_store",
+    "current_versions",
     "iter_store",
     "list_analyses",
     "list_catchments",
+    "read_catchment",
+    "make_handoff",
     "open_store",
     "read_analysis",
     "read_archive",
@@ -164,7 +176,9 @@ __all__ = [
     "read_pmaxtp",
     "read_series",
     "read_series_index",
+    "read_station",
     "read_station_list",
+    "read_subdaily",
     "read_profile",
     "ProfileReading",
     "ProfileRow",

@@ -1,11 +1,11 @@
-// „Temperatura”: Hydrolog's monthly and annual means, the
+// „Temperatura”: Meteorolog's monthly and annual means, the
 // normal of a reference period and the anomalies, the extremes and the daily range
 // (`temperature.means`, `temperature.range`), the characteristic days and degree days
 // (`temperature.days`, `temperature.degree_days`), the climate stripes (stripes.js: the
-// prototype's colour scale on Hydrolog's annual means), the harmonics of the annual cycle
+// prototype's colour scale on Meteorolog's annual means), the harmonics of the annual cycle
 // (`harmonics.Tmean`) and Sielianinov's hydrothermal coefficient (`hydrothermal`). Every
-// number is a field of Hydrolog's result: the page picks, sorts for display, formats and
-// draws; the harmonics Hydrolog fitted are evaluated at the chart's days (drawing).
+// number is a field of Meteorolog's result: the page picks, sorts for display, formats and
+// draws; the harmonics Statystyk fitted are evaluated at the chart's days (drawing).
 
 import { BadgeLine, Chart, fmt, html, t, tn, useMemo, useState } from "../../lib.js";
 import { Figures, Notices, Section, Seg, Table, YearRange } from "../common.js";
@@ -40,12 +40,12 @@ function signed(value, digits = 1) {
   return value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
 }
 
-/** A threshold as Hydrolog gave it: whole degrees without decimals. */
+/** A threshold as Meteorolog gave it: whole degrees without decimals. */
 function degrees(value) {
   return fmt(value, Number.isInteger(value) ? 0 : 1);
 }
 
-/** The rows of Hydrolog's 12 months by month number (a missing month is left out). */
+/** The rows of Meteorolog's 12 months by month number (a missing month is left out). */
 function byMonth(months) {
   const found = new Map();
   for (const row of months || []) found.set(row.month, row);
@@ -249,7 +249,7 @@ const DAY_KEYS = ["frost_days", "freeze_thaw_days", "ice_days", "summer_days", "
 const DEGREE_KEYS = ["growing_degree_days", "heating_degree_days"];
 const COLD = new Set(["frost_days", "freeze_thaw_days", "ice_days", "heating_degree_days"]);
 
-/** The definition of an index with the thresholds Hydrolog used. */
+/** The definition of an index with the thresholds Meteorolog used. */
 function ruleOf(key, days, degree) {
   const tmean = t("meteo.temperature.tmean");
   switch (key) {
@@ -340,7 +340,7 @@ function hydrologicalDay(day) {
 }
 
 /**
- * Hydrolog's fitted cycle at a day of the hydrological year: A₀ + Σ Cₖ cos(2πk(d − dₖ)/P)
+ * Statystyk's fitted cycle at a day of the hydrological year: A₀ + Σ Cₖ cos(2πk(d − dₖ)/P)
  * over the first `count` harmonics (dₖ the day of the k-th harmonic's first maximum).
  */
 function cycleAt(fit, periodDays, day, count) {
@@ -452,7 +452,7 @@ function HarmonicsPart({ station, analyses }) {
 
 // --- hydrothermal coefficient -------------------------------------------------------------
 
-/** Skowera and Puła's classes of the coefficient as Hydrolog names them, driest first. */
+/** Skowera and Puła's classes of the coefficient as Meteorolog names them, driest first. */
 const K_CLASSES = ["extremely_dry", "very_dry", "dry", "fairly_dry", "optimal", "fairly_wet", "wet", "very_wet", "extremely_wet"];
 /** The bounds of the optimal class (Skowera and Puła 2004), marked on the chart. */
 const OPTIMAL = [1.3, 1.6];

@@ -8,10 +8,11 @@ keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang`` and ``basemaps``), the
 and the table ``basemap_mirrors``) and the
 built-in default (DEV-18.1, ECO-028). The file is ``nogat.toml`` in
 ``platformdirs.user_config_path("nogat")`` or the path in ``NOGAT_CONFIG``; it
-is read with ``tomllib`` and its absence is no error. Credentials come from the
-environment only, never from the file (DEV-18.4). The tables ``gui`` (GUI addresses,
-DEV-15.4) and ``operator`` (who runs a deployment open to others, DEV-15.7) of
-``[nogat]`` are no settings: the file alone gives them (`gui_addresses`, `operator`).
+is read with ``tomllib`` and its absence is no error. Credentials come from key files
+(`key_file`) and the environment only, never from ``nogat.toml`` (DEV-13.1, DEV-18.4).
+The tables ``gui`` (GUI addresses, DEV-15.4) and ``operator`` (who runs a deployment
+open to others, DEV-15.7) of ``[nogat]`` are no settings: the file alone gives them
+(`gui_addresses`, `operator`).
 
 `obserwator.config.Settings` (``pydantic-settings``, a core dependency) adds ``.env``
 files and the typed settings on top of the same sources; this module needs
@@ -56,13 +57,19 @@ SHARED_VARIABLES: tuple[str, ...] = (
 """The shared keys a variable ``NOGAT_<KEY>`` gives too: not ``basemap_mirrors``, a table
 that ``nogat.toml`` alone gives."""
 CREDENTIAL_KEYS: tuple[str, ...] = (
+    "api_key",
+    "api_key_file",
+    "front_key",
+    "front_key_file",
     "store_write_token",
     "store_write_token_file",
     "admin_api_key",
     "admin_api_key_file",
 )
-"""Settings that only the environment may give (DEV-18.4): the REST server's store write
-token and the GUI's admin key, or the file holding each (Nogat DEV-15.13, ADR-025);
+"""Keys that ``nogat.toml`` never gives (DEV-18.4): the REST server's run key (``api_key``)
+and the keys of its clients (``front_key``, ADR-062), which no variable may hold either
+(DEV-13.1), the run key's deprecated name the store write token, the GUI's admin key, and
+the file holding each (Nogat DEV-15.13, ADR-025);
 `obserwator.config.credential_keys` adds the API key of every provider that needs one."""
 
 
@@ -108,6 +115,29 @@ def default_cache_dir() -> Path:
 def default_state_dir() -> Path:
     """Default ``state_dir``: the user state directory of ``nogat`` (DEV-18.2)."""
     return platformdirs.user_state_path(APP)
+
+
+def key_file(name: str) -> tuple[str, Path]:
+    """
+    The fixed file of a credential: ``<config>/nogat/keys/obserwator-<name>.key``.
+
+    ``<config>/nogat`` is the user configuration directory of ``nogat``, wherever
+    ``NOGAT_CONFIG`` names another ``nogat.toml`` (Nogat DEV-13.1).
+
+    Parameters
+    ----------
+    name : str
+        The credential's name: ``api``, the REST server's run key, ``front``, the keys
+        of its clients.
+
+    Returns
+    -------
+    tuple of (str, Path)
+        The file as messages and ``config show`` name it, ``keys/obserwator-<name>.key``,
+        and its path.
+    """
+    file = f"{TOOL}-{name}.key"
+    return f"keys/{file}", platformdirs.user_config_path(APP) / "keys" / file
 
 
 def config_file() -> ConfigFile:

@@ -19,12 +19,13 @@ only from an origin of ``OBSERWATOR_CORS_ORIGINS`` (`cors_options`; none by defa
 never with credentials.
 
 The answers under ``/api/v1`` and ``/ogcapi`` carry an ETag and the
-``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With
-``OBSERWATOR_API_PUBLIC=true`` the server is public and read-only (`PublicMode`,
-`obserwator.api.public`): each client address is limited, every POST and ``/mcp`` are
-refused, and the commands that ask a provider answer from the server's own cache
-(``app.state.live``, a `LiveCache`, which the ``latest-*`` collections read in either
-mode).
+``Cache-Control`` of their class (`obserwator.api.caching`, ADR-044). With a file of its
+clients' keys the server serves a front (`Front`, `obserwator.api.front`, ADR-062): every
+request but ``/health`` needs a client's key, each key has its limit, the writing routes
+and ``/mcp`` are refused, and the commands that ask a provider answer from the server's
+own cache (``app.state.live``, a `LiveCache`, which the ``latest-*`` collections read in
+any mode). The deprecated ``OBSERWATOR_API_PUBLIC=true`` (`PublicMode`,
+`obserwator.api.public`) does the same for each client address, without a key.
 
 The server keeps Nogat's logs (DEV-12.4 to DEV-12.9) with `SERVER_LOG`: the access log
 of the outermost middleware `obserwator.nogat_logging.AccessLog` (no client address,
@@ -39,11 +40,14 @@ uvicorn runs with ``access_log=False`` and ``log_config=None`` (`run_server`; on
 command line ``--no-access-log --log-level warning``).
 """
 
+import asyncio
 import logging
+import weakref
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, nullcontext
 from typing import Any, cast
 
+from anyio import CapacityLimiter, to_thread
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -54,11 +58,19 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _environment as environment
 from obserwator._http_headers import security_headers
+from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.agent_guide import agent_guide
 from obserwator.api import api_docs, discovery, ogcapi
 from obserwator.api.caching import Caching, DistinctVary, EncodedTag, cached
-from obserwator.api.errors import EXCEPTION_HANDLERS, accept_language
+from obserwator.api.computing import Computing
+from obserwator.api.errors import (
+    EXCEPTION_HANDLERS,
+    NO_CLIENT_KEY,
+    REFUSAL_SCHEMA,
+    accept_language,
+)
+from obserwator.api.front import Front, front_keys
 from obserwator.api.instance import check_start, served_instance
 from obserwator.api.public import LiveCache, PublicMode
 from obserwator.api.routes import commands
@@ -111,7 +123,10 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
   and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while
   `page.truncated` is true.
 * Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,
-  never kept by a cache (`Cache-Control: no-store`).
+  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in
+  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.
+  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error
+  registry: read `code`.
 * The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by
   default); every answer names its language in `Content-Language`.
 * Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets
@@ -119,15 +134,21 @@ API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator com
   an hour for the current series, the remaining life of the server's cache for current
   data; `Vary: Accept-Encoding, Accept-Language`.
 
-## Public mode
+## A server for a front
 
-With `OBSERWATOR_API_PUBLIC=true` the server is for clients outside the machine: every
-POST (`?check=true` included) and `/mcp` answer 403 `forbidden`, `stations find`
-without `source=store` and `store check` too; `current *`, `current read` and `pmaxtp
-fetch` answer from the server's own cache (current data at most 600 s old, PMAXTP of a
-point a day); each client address is limited to `OBSERWATOR_REQUEST_LIMIT` requests in
-`OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`); answers are
-`Cache-Control: public`.
+With a file of its clients' keys (`keys/obserwator-front.key` of the server's
+configuration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and
+for the tools that call it: every request but `/health` carries `Authorization: Bearer
+<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`
+included) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and
+`store check` too; `current *`, `current read` and `pmaxtp fetch` answer from the server's
+own cache (current data at most 600 s old, PMAXTP of a point a day, then from its store
+and the answers it keeps by grid cell); each key is limited to `OBSERWATOR_REQUEST_LIMIT`
+requests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);
+answers are `Cache-Control: public`. Without that file no key is asked for.
+
+`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a
+key, for each client address.
 
 ## Store
 
@@ -139,9 +160,14 @@ downloaded sources (`store check|sync|export`, `pmaxtp check|sync|read`), and
 catalogs, analyses, `store info|scan`); `series build` and `store catalog` read the
 raw root and write the data root. A command whose root is not configured answers 503
 `store_unavailable`. Writing (POST without `?check=true`) is off by default (403
-`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true`, `OBSERWATOR_STORE_WRITE_TOKEN`
-and the header `X-API-Key`; `?check=true` returns the plan `obserwator-plan/1` without
-writing and without a token.
+`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key
+(`keys/obserwator-api.key` of its configuration, else the file of
+`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan
+`obserwator-plan/1` without writing and without a key.
+
+Every POST route is deprecated and works as before until 4.0.0, which removes it, not
+before 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where
+it is kept, by the command line or the Python library.
 """
 API_VERSION = __version__
 
@@ -174,7 +200,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     Start the logs, check ``nogat.toml``, run the session manager of ``/mcp`` with the app.
 
-    ``[obserwator.instance]``, the layout of the roots and the write token are checked
+    ``[obserwator.instance]``, the layout of the roots and the run key are checked
     once (`obserwator.api.instance.check_start`): a problem stops the start.
 
     The lifecycle record ``start`` sums up the settings (`SERVER_LOG`); ``stop`` follows
@@ -196,11 +222,13 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         if settings.mcp_enabled and _MCP is None:
             _LOG.warning(
-                "OBSERWATOR_MCP_ENABLED=true, but the MCP server needs the extra: pip "
-                "install obserwator[mcp]; the route /mcp does not exist"
+                "OBSERWATOR_MCP_ENABLED=true, but the MCP server needs the extra: %s; "
+                "the route /mcp does not exist",
+                install_command("mcp"),
             )
         check_config()  # an unusable settings file stops the server instead of being ignored
-        check_start()  # the instance, the roots' layouts, the write token (ADR-025)
+        check_start()  # the instance, the roots' layouts, the run key (ADR-025)
+        discovery.begin(served_instance(), app.state.computing)
         records = UseRecords.for_server()
         app.state.use_records = records
         await records.start()
@@ -314,9 +342,32 @@ _OPENAPI = app.openapi
 
 
 def _openapi_here() -> dict[str, Any]:
-    """The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2)."""
+    """
+    The OpenAPI document of ``/openapi.json``, its ``servers`` URL relative (AGI-6.2).
+
+    A client's key opens every operation that reads (Nogat AGI-6.13); a server without
+    clients' keys asks for none. A writing route needs the run key but for its plan.
+    """
     if app.openapi_schema is None:
-        app.openapi_schema = {**_OPENAPI(), "servers": [{"url": "."}]}
+        document = _OPENAPI()
+        parts = document["components"]
+        parts["schemas"]["ClientRefusal"] = REFUSAL_SCHEMA
+        parts["securitySchemes"]["ClientKey"] = {
+            "type": "http",
+            "scheme": "bearer",
+            "description": "The key of a front or a calling tool; every operation but "
+            "/health needs one on a server with a file of its clients' keys",
+        }
+        for path, item in document["paths"].items():
+            for method, operation in item.items():
+                if path == "/health":
+                    continue
+                if method == "post":
+                    operation["security"].append({})
+                else:
+                    operation["security"] = [{}, {"ClientKey": []}]
+                operation["responses"]["401"] = NO_CLIENT_KEY
+        app.openapi_schema = {**document, "servers": [{"url": "."}]}
     return app.openapi_schema
 
 
@@ -342,13 +393,28 @@ app.add_middleware(CORSMiddleware, **cors_options(settings.cors_origins))
 app.add_middleware(DistinctVary)
 # The public mode's limit and refusals, inside the security headers (ADR-044).
 app.add_middleware(PublicMode)
+# The clients' keys, their limit and refusals: around everything that answers (ADR-062).
+app.add_middleware(
+    Front,
+    writes=[r["path"] for r in commands.catalog_routes() if r["method"] == "POST"],
+)
 app.add_middleware(SecurityHeaders)
 # Outermost: the access log records every answer, the middleware's own too (DEV-12.8).
 app.add_middleware(AccessLog, log=SERVER_LOG, quiet=QUIET)
 
 # The server's own cache of the commands that ask a provider (ADR-044 D2) and of the latest-*
 # collections: in memory, for the life of the process.
-app.state.live = LiveCache(log=SERVER_LOG)
+app.state.live = LiveCache(
+    log=SERVER_LOG,
+    limits=(
+        settings.pmaxtp_limit,
+        settings.pmaxtp_total_limit,
+        settings.request_window,
+    ),
+)
+
+# The snapshot of the data root and the computations on request (ADR-065).
+app.state.computing = Computing(log=SERVER_LOG)
 
 # Catalog routes /api/v1/<group>/<command>
 app.include_router(commands.router)
@@ -374,7 +440,7 @@ async def health_check(request: Request) -> Response:
     """The uptime path of monitors (Nogat AGI-6.11): the state, the tool and its version.
 
     It reads no data and asks no provider; never kept by a cache (``no-store``), outside
-    the limit of the public mode. ``HEAD`` gets the same headers without the body.
+    every limit and without a client's key. ``HEAD`` gets the same headers without the body.
     """
     response = JSONResponse(HealthCheck(version=API_VERSION).model_dump(mode="json"))
     response.headers["Cache-Control"] = "no-store"
@@ -412,15 +478,41 @@ async def api_info(request: Request) -> Response:
             "schemas/exchange/server-1.schema.json): one service, Obserwator's, with "
             "its version, api base, capabilities (stations, current, series, "
             "hec-table, hec-dss, analyses, each only when served), ogcapi, gui, "
-            "instance, terms and the served providers' attribution and terms_notice",
+            "instance, terms and the served providers' attribution and terms_notice; "
+            "then Obserwator's own fields: providers, datasets, lines (each origin's "
+            "lines and their order) and compute (the programs and the bounds of the "
+            "computations). Until the server has read its data root the names of the "
+            "fields still missing or not complete are in pending",
             "content": {"application/json": {"schema": {"type": "object"}}},
         }
     },
 )
-def server(request: Request) -> Response:
+async def server(request: Request) -> Response:
     """What the server serves: nogat-server/1, one GET for a client such as Goniec."""
+    # In a thread kept for it: a front asks it to see that the server is there, also
+    # while every thread of the other routes waits for a disk or a provider
+    return await to_thread.run_sync(_server, request, limiter=_server_thread())
+
+
+_SERVER_THREADS: weakref.WeakKeyDictionary[
+    asyncio.AbstractEventLoop, CapacityLimiter
+] = weakref.WeakKeyDictionary()
+"""The thread of ``/api/v1/server`` of each event loop (each server)."""
+
+
+def _server_thread() -> CapacityLimiter:
+    loop = asyncio.get_running_loop()
+    found = _SERVER_THREADS.get(loop)
+    if found is None:
+        found = _SERVER_THREADS[loop] = CapacityLimiter(1)
+    return found
+
+
+def _server(request: Request) -> Response:
     instance = served_instance()
-    document, lines, inputs = discovery.server_document(instance)
+    document, lines, inputs = discovery.server_document(
+        instance, request.app.state.computing
+    )
     response = JSONResponse(document)
     response.headers["Content-Language"] = "en"
     return cached(
@@ -467,7 +559,9 @@ def run_server(
     Run the API server with uvicorn until it is stopped.
 
     uvicorn keeps no log of its own (``access_log=False``, ``log_config=None``): the
-    app's `SERVER_LOG` writes every record (Nogat DEV-12.8). A given ``host`` or
+    app's `SERVER_LOG` writes every record (Nogat DEV-12.8). A server with clients' keys
+    leaves the ``X-Forwarded-*`` headers to its layer, which knows whom to believe
+    (``proxy_headers=False``; ADR-062). A given ``host`` or
     ``port`` goes before the settings (DEV-18.1) and into them, so the lifecycle record
     ``start`` names the address served; with ``reload`` the server runs in a process
     of its own, which reads the settings again (``OBSERWATOR_HOST``,
@@ -476,8 +570,9 @@ def run_server(
     Parameters
     ----------
     host, port : str and int, optional
-        The address to listen on; ``OBSERWATOR_HOST`` and ``OBSERWATOR_PORT`` when
-        omitted.
+        The address to listen on; ``OBSERWATOR_HOST`` (``127.0.0.1``, this computer
+        only) and ``OBSERWATOR_PORT`` when omitted. The start warns when nothing sets
+        the port, since its default changes in 4.0.0.
     reload : bool, optional
         Restart when the code changes; by default unless ``OBSERWATOR_ENV=production``.
     """
@@ -494,6 +589,7 @@ def run_server(
         reload=not settings.is_production if reload is None else reload,
         access_log=False,
         log_config=None,
+        proxy_headers=front_keys() is None,
     )
 
 

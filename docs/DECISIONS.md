@@ -21,7 +21,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-013](#adr-013-web-gui-obserwator-gui-serve) | Web GUI: `obserwator gui serve` | 2026-11-13 | Accepted; partly superseded by [ADR-030](#adr-030-captures-and-the-operational-tier) and [ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue); the paths of the guide and the regulamin amended by [ADR-042](#adr-042-english-identifiers); the start page's Open Graph tags added by its erratum of 2026-12-02 |
 | [ADR-014](#adr-014-harmonized-exports) | Harmonized exports | 2026-11-13 | Accepted |
 | [ADR-015](#adr-015-raw-data-only-in-store-sync-station-sources-archived-catalogs-offline) | Raw data only in `store sync`, station sources archived, catalogs offline | 2026-11-13 | Accepted; partly superseded by [ADR-030](#adr-030-captures-and-the-operational-tier) |
-| [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) | Stored analyses computed by Hydrolog | 2026-11-13 | Accepted; D7's carry-forward and the resume of its erratum of 2026-11-21 made per analysis by [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) (erratum of 2026-12-06) |
+| [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) | Stored analyses computed by Hydrolog | 2026-11-13 | Accepted; D7's carry-forward and the resume of its erratum of 2026-11-21 made per analysis by [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) (erratum of 2026-12-06); D1 to D3 widened to three programs by [ADR-064](#adr-064-three-programs-compute-the-analyses) |
 | [ADR-017](#adr-017-the-data-root) | The data root | 2026-11-13 | Accepted |
 | [ADR-018](#adr-018-state-borders-from-prg-and-rúian) | State borders from PRG and RÚIAN | 2026-11-14 | Accepted |
 | [ADR-019](#adr-019-nogat-server-logs) | Nogat server logs | 2026-11-14 | Accepted |
@@ -32,7 +32,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-024](#adr-024-coordinates-and-an-area-filter-in-the-live-station-search) | Coordinates and an area filter in the live station search | 2026-11-21 | Accepted |
 | [ADR-025](#adr-025-an-operators-instance-obserwatorinstance) | An operator's instance: `[obserwator.instance]` | 2026-11-21 | Accepted; D4's basemap amended by [ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue) |
 | [ADR-026](#adr-026-series-of-chosen-stations-and-years) | Series of chosen stations and years | 2026-11-21 | Accepted |
-| [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) | The GUI's memory: what it keeps of the data root | 2026-11-21 | Accepted |
+| [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) | The GUI's memory: what it keeps of the data root | 2026-11-21 | Accepted; D1 amended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
 | [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) | National provider names, locations named by their dataset, two CSV attribution columns | 2026-11-21 | Accepted |
 | [ADR-029](#adr-029-provider-adapters) | Provider adapters | 2026-11-23 | Accepted |
 | [ADR-030](#adr-030-captures-and-the-operational-tier) | Captures and the operational tier | 2026-11-23 | Accepted; ČHMÚ's missing and short day files told and asked again by its erratum of 2026-12-09; the jobs' order after a boot, their lock, their wait for the network, a poll that reached no source and the telemetry's year before by its erratum of 2026-12-11; the stamps of the harvests' days, ČHMÚ's `gaps.json` and the units of the night, the evening and the weekly run superseded by [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) (a harvest's record beside its answers, Archiwista's schedule); hydro-back asked only the `hoursInterval` values it takes by its erratum of 2026-12-17 |
@@ -51,11 +51,20 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) | The registry of variables, current read, the opaque station code and the key convention | 2026-12-06 | Accepted |
 | [ADR-044](#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document) | The public read-only server: OGC API, caching and the server document | 2026-12-06 | Accepted |
 | [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) | A station's H and Q in the forms of HEC-RAS and HEC-HMS | 2026-12-06 | Accepted; D2 and D7 await confirmation |
-| [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) | Each analysis computed again only when its inputs change | 2026-12-06 | Accepted |
+| [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) | Each analysis computed again only when its inputs change | 2026-12-06 | Accepted; D8 superseded by [ADR-064](#adr-064-three-programs-compute-the-analyses) |
 | [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) | Copernicus Marine's Baltic in situ platforms: provider CMEMS | 2026-12-06 | Accepted (3.7.0; the platforms on the GUI's map in 3.8.0, erratum of 2026-12-07) |
 | [ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi) | The national services of Sweden and Finland: SMHI, Syke and FMI | 2026-12-08 | Accepted for Sweden and Finland, in 3.9.0 |
 | [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) | Every scheduled download as one call: Archiwista's schedule | 2026-12-12 | Accepted (3.10.0; D9 decided 2026-12-13); ADR-049 to ADR-055 are reserved by the branches `feature/sources-*` |
 | [ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named) | PMAXTP: the atlas IMGW-PIB shows, its edition named | 2026-12-23 | Accepted |
+| [ADR-058](#adr-058-pmaxtp-answers-kept-by-grid-cell) | PMAXTP: answers kept by grid cell | 2026-12-24 | Accepted |
+| [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) | Values a provider published that are known to be wrong | 2026-12-24 | Accepted |
+| [ADR-060](#adr-060-bounds-of-a-variable-steps-of-a-level-and-a-months-first-hour) | Bounds of a variable, steps of a level, and a month's first hour | 2026-12-24 | Accepted |
+| [ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) | The writing routes leave the REST server | 2026-12-24 | Accepted (deprecated in 3.x, removed in 4.0.0) |
+| [ADR-062](#adr-062-the-rest-server-behind-a-front) | The REST server behind a front: the clients' keys, public caching, the port | 2026-12-24 | Accepted |
+| [ADR-063](#adr-063-current-versions-as-a-list-and-the-read-only-replica-of-a-root) | Current versions as a list, and the read-only replica of a root | 2026-12-24 | Accepted |
+| [ADR-064](#adr-064-three-programs-compute-the-analyses) | Three programs compute the analyses | 2026-12-24 | Accepted |
+| [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted; D7 extended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
+| [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) | What a server read of its root, kept for the next start | 2026-12-24 | Accepted |
 
 ---
 
@@ -766,6 +775,8 @@ For the library additive: `obserwator.gui` lies outside `obserwator.__all__`, an
 
 **2026-12-17 — D18: the REST server's API page (Nogat AGI-6.12).** `/docs`, `/redoc` and `GET /` redirect to `/api/v1/docs/`, the packaged API page. Its CSS and JavaScript are served beside it; the OpenAPI document is available at `/api/v1/openapi.json` and `/openapi.json`. The separate GUI is still `obserwator gui serve`.
 
+**2026-12-24 — D4, D7, D12 ([ADR-065](#adr-065-the-pages-computations-as-commands)).** The answers of `api/stations/{code}` and `api/handoff/{code}` and a person's choice of `api/analysis/{code}/{id}` are commands of the catalog too: `stations read`, `series handoff` and `analyses compute`; those of `api/station/{code}/subdaily` and `api/area` are `series subdaily` and `instance area`, and what `api/session` holds beside the page's own is in `GET /api/v1/server`, `datasets providers`, `datasets list` and `store info --contents`. The routes stay, and each gives its answer through the function the command calls.
+
 ## ADR-014: Harmonized exports
 
 **Date:** 2026-11-13  
@@ -873,6 +884,12 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 **2026-12-06 — D6, D7 and the resume of 2026-11-21 ([ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change)).** D7's carry-forward is per analysis: each result of `stations/<code>.json` keeps its `fingerprint` (the digest of its definition and of those it depends on, the variant and the station files it reads, the catalog values its picks read, Hydrolog's version and the fingerprints of the results it reads) and the record the `not_called` fingerprints of the analyses left out (D8). A build computes the analyses whose fingerprint changed or that the current version lacks, carries the other results by hard links into one record and drops the analyses the station no longer has; a station with nothing to compute or drop keeps its record, as D7 kept it. The registry digest no longer decides anything: `definitions` of the record and of `analyses.json` stay as information. The resume takes per result what an interrupted build staged with the fingerprint and series of now. `analyses build` gains `analyses` (`--analyses ID[,ID…]`). A record stored before 3.6.0 has no fingerprints: the first build of 3.6.0 computes every station once.
 
 **2026-12-24 — D3, D7, D8, D9 (a Hydrolog that lacks the commands, a build that lost its results, a wrong rule).** Hydrolog 0.15.0 removed 15 commands that 86 of the 101 definitions call, and nothing checked the version: a build ended with `ok`, its results failed with `not_found`, and D7 made that version current over a good one. **The program:** Hydrolog 0.12, 0.13 and 0.14 are accepted; `open_hydrolog` refuses another version before anything runs (`missing_dependency`, `details.reason` `hydrolog_unsupported`), `compute_analysis` asks once per process, and every batch checks the version it reports. **The build:** a provider's version is not published when more than half of the results computed again that were good in the current version, at least 20 of them, fail or are not called: `status` `failed`, the staging directory removed. Below 20 a loss may be the station's own (a corrected record). **The zones:** `rybczynski_zones` version 1 ended the medium zone at a duration of 50 %, which is not Rybczyński's rule. The stored `water_level_zones.H` of that version are withheld by the readers (`analyses list|read|export`, the GUI), with a sentence that says why; no file changes and nothing is computed again. A result of version 2 is given out as any other. Rejected: a Hydrolog 0.12.x with the corrected rule (its new version string computes every result again, D7); the definition removed from the registry (the next build would drop the results); refusing by the command list of the program (0.14 leaves the commands out of its list and still runs them).
+
+**2026-12-24 — D1 to D3 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** Statistics of series are Statystyk's and climate indices Meteorolog's, so each definition names its program, and a program is accepted by the `computation_version` of its commands, no longer by the version range of the erratum above. `obserwator._hydrolog` is `obserwator._programs`; the version is asked with `commands list`, not `config show`. `compute_analysis` no longer refuses the zones: a program that passes computes them by the corrected rule. The guard against a build that lost its results and the withholding of the stored zones of version 1 stay.
+
+**2026-12-24 — D10 ([ADR-065](#adr-065-the-pages-computations-as-commands)).** `compute_analysis` is the catalog command `analyses compute` too. The reason against it, that any REST or MCP client could start programs on the server, is met by the bounds the GUI's server already had: two computations at a time, 30 s each, a queue half of which one client may hold, 500 results in memory.
+
+**2026-12-24 — D1, D6 (no path of the computer that built).** A program echoes the absolute path of each series file it read (`inputs`, the text of an error), so a stored line, and with it `analyses read`, named a directory of the computer that built the version. `_compute` now removes the directory of the scratch, `<anything>/obserwator-analyses-*/`, and keeps the file's name; the rest of the line stays byte for byte. The lines of an earlier version keep the path in their files, whose SHA-256 the record holds, and `read_analysis` and `export_analyses` remove it as they read. No fingerprint has a path in it, so nothing is computed again. Two builds of the same series store the same lines wherever their scratch is.
 
 ## ADR-017: The data root
 
@@ -1145,6 +1162,8 @@ Additive for every deployment without the section; `config show` gains `instance
 
 **2026-11-30 — D4: the map's requests follow `basemaps` and `basemap_mirrors` ([ADR-040](#adr-040-the-maps-base-maps-are-nogats-shared-catalogue)).** D4's „the basemap only from `OBSERWATOR_GUI_BASEMAP_URL` (a self-hosted TileJSON or `none`)” reads: the browser asks only the provider of the base map a person chose among the entries of Nogat's catalogue that `basemaps` allows (every entry by default: tiles.openfreemap.org and mapy.geoportal.gov.pl), or the deployment's copy of that entry named in `basemap_mirrors`, in the provider's place; under „bez podkładu” and with `basemaps = []` it asks none. An instance that keeps the map's requests off third parties sets `basemaps = []`, or `basemaps = ["openfreemap"]` with `basemap_mirrors = { openfreemap = "<its TileJSON>" }`: the deprecated self-hosted address alone is read as that copy but leaves GUGiK's two entries allowed, as its warning says (`basemaps = ["openfreemap"]` offers that copy alone). The text of D4 is unchanged.
 
+**2026-12-24 — D10: the write token is the server's run key, in a file (Nogat AGI-6.8, DEV-13.1).** D10's one write token has the name every tool gives the key of its server's keyed runs: the file `keys/obserwator-api.key` of the user configuration directory, else the file `OBSERWATOR_API_KEY_FILE` names. `OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE` are read after them until 4.0.0, with a warning at the start. The first place that is there gives the key: a key file that is blank or unreadable gives none, and the server says so instead of falling back to an older key. A key in `OBSERWATOR_API_KEY` itself stops the start, since every program a process starts may read its variables. `obserwator-config/1` keeps `credentials` as texts and gains `credential_sources`, whose entries have the form of Nogat DEV-18.6. The rest of D10 stands: at least 32 bytes, the file's mode, the refusal with `[obserwator.instance]`; so does the `403` of a missing or wrong key, which becomes `401` in 4.0.0.
+
 ---
 
 ## ADR-026: Series of chosen stations and years
@@ -1199,6 +1218,10 @@ On a full data root an idle GUI held 1.5 GB (RSS) after a typical set of request
 ### Consequences
 
 Measured on a full data root: the snapshot of the root takes 113 MB instead of 724 MB in one process, a cached precipitation document grows the process by its own size instead of 100–200 MB. The GUI's answers are unchanged.
+
+### Errata
+
+**2026-12-24 — D1 ([ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).** The summaries of the indexes are kept on the disk too, and are read without parsing what they leave out.
 
 ---
 
@@ -1265,7 +1288,7 @@ The datasets of D4 (declared in `_PENDING` until the step named served them; eve
 | Dataset | Tier | `time_unit` | `archive_scope` | One version holds | Default (D5) | Served from |
 |---|---|---|---|---|---|---|
 | `pl.imgw.hydro_operational` | `operational` | `hour` | `country_day` | every answer of hydro-back's `station/hydro/…` of a UTC day: the night's `status/data`, `discharge` and `water-temperature`, the GUI's live tail, the station pages that `pl.imgw.hydro_details` reads | `private` | O2 |
-| `pl.imgw.hydro_telemetry` | `telemetry` | `ten_minutes` | `country` | the zip of a month (H `B00020S`, Q `B00050S`, T `B00100S` of every station; `999` missing) | `public` | O2 |
+| `pl.imgw.hydro_telemetry` | `telemetry` | `ten_minutes` | `country` | the zip of a month (H `B00020S`, Q `B00050S`, T `B00100S` of every station; `999` as [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) D5 says) | `public` | O2 |
 | `pl.imgw.hydro_current` | `operational` | `snapshot` | `country_day` | the answers of `api/data/hydro` of a UTC day | `public` | H2a |
 | `pl.imgw.meteo_current` | `operational` | `snapshot` | `country_day` | `api/data/meteo` | `public` | H2a |
 | `pl.imgw.meteo_synop_current` | `operational` | `snapshot` | `country_day` | `api/data/synop` | `public` | H2a |
@@ -1541,6 +1564,8 @@ Additive under ECO-085; every new value is one Archiwista accepts: the provider 
 
 **2026-12-07 — D12: a provider of no single country ([ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) erratum of the same day).** The dataset chips of a provider whose country is `XX` (Copernicus Marine) are headed by its short name alone, not `<short name> · XX`; every other provider keeps `<short name> · <country>`.
 
+**2026-12-24 — D2: the key's fixed file (Nogat DEV-13.1).** `config.provider_key` reads the file `keys/obserwator-<stem>-api.key` of the user configuration directory first (Gdańskie Wody's `keys/obserwator-gdanskie-wody-api.key`), then the two variables in the order they had. `OBSERWATOR_<STEM>_API_KEY`, which holds the key itself, is deprecated and goes in 4.0.0; a run that uses it warns once.
+
 ---
 
 ## ADR-035: PIG-PIB groundwater
@@ -1732,6 +1757,8 @@ The next build after this change and Hydrolog 0.10.x computes every station agai
 ### Errata
 
 **2026-11-30 — Context, D4: the 68 % of the quantiles names its one-sided 84 % upper bound.** The interval at c = 0.68 is two-sided and central, the 16th to the 84th percentile, so its upper bound is the one-sided 84 % bound of the regulation (Dz.U. 2026 poz. 692, annex 3, note 3) and KZGW (2017) (c = 2β − 1, u_0.84 = 0.994); the Context's „KZGW's one-sided 84 % upper bound” holds for that bound, not for its number: a maximum-likelihood fit takes it from KZGW's delta method, while an L-moments fit takes it from the parametric bootstrap's 84th percentile, so it is not KZGW's number. In „Ekstrema” (maxima and NQ_T) and „Opady” the switch reads „95 % \| 68 % (górna granica 84 %)”, the caption under a quantile table at 68 % „[dolna–górna]: przedział ufności 68 % (górna granica jednostronna 84 %)” and the key figure „PU 68 %: dolna–górna (górna granica jednostronna 84 %)” (`sections.interval.level_upper`, `caption_upper`, `figure_upper`; `upperLevel` of `sections/intervals.js` names the bound at the level 0.68 only); the (i) of `sections.interval.info_flood` and `info_precipitation` states the L-moments caveat. 95 %, the bands' legend, the median annual duration curve and Sen's slope keep their texts; the stored results, `confidence_level` and `_INTERVAL_LEVELS` are unchanged, so no rebuild.
+
+**Erratum of 2026-12-24 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** D2's minimum version of Hydrolog is replaced by the `computation_version` of each command; `confidence_level` now goes to `series frequency` and `series duration-curve` of Statystyk and to `stats low-flow` of Hydrolog.
 
 ---
 
@@ -1940,7 +1967,7 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 | ID | Decision | Rejected |
 |---|---|---|
 | D1 | **`api_public`**, read on every request: every POST (`?check=true` included) and `/mcp` are 403 `public_read_only` before any body is read; `stations find` without `source=store` and `store check` 403 `public_live`; each address limited by `request_limit`/`request_window` with the GUI's `RateLimit` (429 `rate_limited`, now in `ERROR_CODES`, `Retry-After`). | A second limit setting; MCP over HTTP in the public mode (its tools would call providers per request). |
-| D2 | **Network commands from the server's own cache**, the GUI's code (`gui/_live.py`'s `Snapshots`, `PointCache`): `current *` and `current read` from a snapshot of the whole answer (≤ 600 s, an expired one served while it refreshes), narrowed locally to `station`, `station_name`, `kind`, `variables` as the provider narrows; `pmaxtp fetch` from a day's cache per point at four decimals (its answer names that point); a `current read` pair read per station only (`CURRENT_BY_STATION`) is refused. In either mode an instance's filter reduces `current read` to the rows of the stations served ([ADR-025](#adr-025-an-operators-instance-obserwatorinstance) D3: with `clip` the data root's catalogs inside the area), its lines unchanged. | A cache keyed by the request's options (unbounded keys: a pass-through). |
+| D2 | **Network commands from the server's own cache**, the GUI's code (`gui/_live.py`'s `Snapshots`, `PointCache`): `current *` and `current read` from a snapshot of the whole answer (asked again after 600 s, an expired one served while it refreshes; its longest life: erratum of 2026-12-24), narrowed locally to `station`, `station_name`, `kind`, `variables` as the provider narrows; `pmaxtp fetch` from a day's cache per point at four decimals (its answer names that point); a `current read` pair read per station only (`CURRENT_BY_STATION`) is refused. In either mode an instance's filter reduces `current read` to the rows of the stations served ([ADR-025](#adr-025-an-operators-instance-obserwatorinstance) D3: with `clip` the data root's catalogs inside the area), its lines unchanged. | A cache keyed by the request's options (unbounded keys: a pass-through). |
 | D3 | **Caching by class** (`api/caching.py`): `server` no-cache, `catalog` and `versioned` a day, `current_series` an hour, `current_data` the cache's remaining life (0 when live); errors `no-store`; `public` only with `api_public`. A strong ETag digests the class, package version, path and query, language, the lines' digest, the class's inputs (catalog and series pointers, instance key, regulamin version, serials) and an in-memory JSON body; a file (Parquet, GeoPackage, HEC-DSS) and a stream by their inputs only. An answer GZip compresses is a representation of its own, its ETag ending with `-gzip` inside the quotes (RFC 9110 §8.8.3); `If-None-Match` compares weakly and takes either form, the `304` carrying the form held. | ETags of the bytes of files (a DSS file holds its write time); `immutable`; one ETag for the plain and the compressed bytes. |
 | D4 | **OGC API – Features** at `/ogcapi/` (Part 1 Core, GeoJSON, OpenAPI 3.0, CRS84): `stations-<provider>` and `latest-<provider>-<kind>` (from `current read`'s snapshot, one code path, at the catalog's points; a pair read whole whose sources are not private, so none of ČHMÚ's meteorological data, read per station only; per variable its value, `_unit`, `_time` (UTC) and, of a sum, `_period` (ISO 8601, the field in every feature of the collection, null without it); one `tier` per feature, since every row of `current read` is `operational` ([ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D8); its description's lines those of a reading without rows, PIG-PIB's W filled with this year and today); flat properties of one schema per collection; `limit` 1,000/10,000, `offset`, `next`, `numberMatched`, `bbox`; absolute links from the scheme and `Host`, never `X-Forwarded-Host`; a 404's hint names where the collections or features are listed. | `timeStamp` (a new body on every request); relative links (QGIS takes an `href` as it is); a tier per variable (all are `operational`). |
 | D5 | **`GET /api/v1/server`** answers `nogat-server/1` (copied into `schemas/nogat/`), capabilities each only when served: `current` without a pair whose source is private, `hec-table` where a served series has a HEC type ([ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) D2), `hec-dss` with `hecdss` found too, detected at run time. | A second document of its own. |
@@ -1952,6 +1979,12 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 ### Erratum
 
 **2026-12-17 — D1: public routes under a mount (Nogat AGI-6.11 and AGI-6.12).** The `api_public` request limit does not count or limit `/health` or the three packaged API-page files (`/api/v1/docs/`, its CSS and JavaScript), at the server root or beneath a mount prefix/`--root-path`. The middleware compares these routes relative to `root_path`; other requests continue to spend the same per-address limit.
+
+**2026-12-24 — D1 and D3: a front's key instead of `api_public` ([ADR-062](#adr-062-the-rest-server-behind-a-front)).** A server with a file of its clients' keys keeps D1's refusals and its cache, counts each key instead of each address, and answers `Cache-Control: public`. `api_public` is deprecated: it works in 3.x, only on a server without that file, and goes in 4.0.0. The server document of a front's server names no `gui` and no `terms`.
+
+**2026-12-24 — D3: the features of the station collections for an hour.** `/ogcapi/collections/stations-*/items` were of the class `catalog`, kept for a day. Their features hold the datasets and years of the current series, and a page reads its whole station list from them, so a night's update appeared up to a day after the station's own answers. They are of the class `current_series` now (`max-age=3600`); an unchanged layer is a `304`. The collections' documents stay `catalog`.
+
+**2026-12-24 — D2: how long a server for the public serves an answer.** Until now it served the last snapshot of current data for as long as the provider failed. It counts from the moment the provider was asked: a whole answer (`current *`, `current read`, `latest-*`, „Pomiary bieżące” of a GUI with `[nogat.operator]`) is asked again after 600 s and served for at most 3,600 s, so an outage of up to an hour is bridged; then it is dropped and a request gets the provider's error (`source_unavailable`). While the provider fails, an answer has the notice `current_data_kept` with the time of its data. The hours after a station's stored ones (`series subdaily`) are served for 600 s and not after a failure. Nothing is kept of a provider whose terms are unknown (Gdańskie Wody, served by no server), of `store check`, `store sync` and downloads; PMAXTP has its own rule ([ADR-058](#adr-058-pmaxtp-answers-kept-by-grid-cell)). A server that is not for the public keeps its last answer as before. Rejected: no memory at all, which would send every reader's request to the provider; 600 s without the bridge, where a short outage of the provider is at once an error of ours.
 
 ---
 
@@ -2019,6 +2052,8 @@ Additive under ECO-085: a new command, route and tool, the result `obserwator-he
 Additive under ECO-085: `fingerprint`, `not_called` and the per-result provenance of the station record, `results_computed` and `results_carried` of the report, `counts` of a plan action, `hydrolog_version` per result of the export's JSON, the sidecar's `request.analyses` and the option `analyses` (`AGENTS.md` and `llms.txt` are regenerated). Upgrading: the first build of 3.6.0 computes every station once, because the stored records have no per-result fingerprints (and moving to Hydrolog ≥ 0.11, whose new version string would recompute everything anyway); after it, adding a definition computes only it, a changed definition it and its dependents, and a new archive only the analyses reading the stations it changed. Tests: `tests/unit/test_analyses_selective.py` (a new, changed and removed definition, a changed station file of one dataset, `analyses` alone and with `stations`, an unknown id, a record without fingerprints, a resumed partial build equal to an uninterrupted one, `--check` counting what the build does) and the contract case of `analyses` in Python, CLI, REST and MCP.
 
 **Erratum of 2026-12-08 ([ADR-048](#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi), „Analyses as of 3.9.0”).** D1's `definition_digest` takes the station's provider: each input names only that provider's datasets, so a dataset of another provider added to the registry recomputes nothing at the stations of the others. Changing the form recomputes every result of IMGW-PIB and ČHMÚ once, in 3.9.0.
+
+**Erratum of 2026-12-24 ([ADR-064](#adr-064-three-programs-compute-the-analyses)).** D8's rejected alternative is the rule now, since Hydrolog, Statystyk and Meteorolog publish a `computation_version` per command: `hydrolog` in D1's fingerprint is replaced by `program`, `[tool, command, computation_version]`. Every result is computed once more by the first build.
 
 ---
 
@@ -2193,3 +2228,224 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Design depths change with the upgrade ([CHANGELOG](CHANGELOG.md)). Consumers read the tables as before and may show the new fields; a consumer that keeps depths of its own keeps the former atlas's until it fetches them again. Before a next edition, the live test fails; then the answers of both addresses are compared and both constants change.
 
 **Tests.** `tests/unit/test_store_pmaxtp.py` („The editions of the atlas”, on a whole recorded answer), `tests/unit/test_fetch_live.py`, `tests/unit/gui/test_app.py`, `tests/live/test_pmaxtp_live.py`.
+
+---
+
+## ADR-058: PMAXTP: answers kept by grid cell
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** A point of PMAXTP was asked of IMGW-PIB each time, but for a server's memory of a day keyed by four decimals of the coordinates: two clicks 20 m apart were two requests for one cell of the grid, a restart emptied the memory, and while IMGW-PIB's service did not answer every point failed, those asked an hour earlier and those stored by `pmaxtp sync` included. The atlas changes once in years. Nogat's ECO-130 asks for the answers to be kept with their edition and date, asked again after 30 days, and served when the source does not answer.
+
+**Decisions.**
+
+- **D1 One order for every interface.** `fetch_pmaxtp` reads the first of: the cell of the current edition in the default raw root, whatever its age, since it is the deployment's own choice; the kept answer younger than 30 days; IMGW-PIB. The CLI, REST, MCP and the GUI call it, so none has an order of its own. `source` of the result says `store`, `kept` or `live`, and `fetched_at` is always the time IMGW-PIB gave the values. `pmaxtp sync` asks IMGW-PIB every time and writes the store only.
+- **D2 When IMGW-PIB fails** (no connection, an HTTP error, a body that is no answer), the kept answer is given whatever its age, with the warning `kept_answer`, which names its date; without one the error stays, and `source_unavailable` names the atlas. A point outside the grid is an answer, not a failure.
+- **D3 A cache, in `cache_dir`.** `<cache_dir>/obserwator/pmaxtp/<edition>/<method>/<indX>_<indY>.json.gz` holds the document of a plain `cell.json` (`obserwator-pmaxtp/1` with `fetched_at` and PMAXTP's lines), about 5 kB. At most 10,000 files and 50 MB of every edition together, the least recently used (the file's time) going first. A file is put in place whole with `os.replace`, so several processes share the directory without a lock; at worst two ask for the same cell at once. A file that cannot be read, or names another edition, method or cell, is as good as none. A directory that cannot be written costs a warning in the log, never the answer.
+- **D4 The key is the cell.** The grid's origin and step are constants, so the cell of a point is known before the request. The indices IMGW-PIB answers with must be the ones computed: an answer of another cell is served and not kept, so a changed grid cannot put one place's values at another.
+- **D5 Only real requests count.** In the GUI and a public REST server a point in memory, in the store or among the kept answers is neither counted by `pmaxtp_limit` and `pmaxtp_total_limit` nor waits for the live request; a point whose cell another request brought while it waited gives its place back. An old answer served in place of a failure is logged as a failed `upstream_fetch`, stays in memory for a minute, and the point is then asked again.
+
+**Alternatives rejected.** The capture spool of `state_dir` ([ADR-030](#adr-030-captures-and-the-operational-tier) D7): it gathers every answer by day until `store sync` seals it, so it has neither a key to read by nor a bound, and a design rainfall is no observation of a day. Writing the raw root: a server writes no store without its operator's switch, and a store never forgets. SQLite: one file more to migrate and lock, for a lookup by name. The memory of the servers alone: empty after a restart, when it is needed. An option to skip the kept answers: `pmaxtp sync` already asks IMGW-PIB every time. Another model's depth in place of a missing one: Nogat's ECO-130 forbids it.
+
+**Consequences.** `fetch_pmaxtp` writes to `cache_dir`, also in the programs that call it as a library; the directory may be deleted at any time. Up to a day more than 30 may pass before a server asks again, since its memory keeps a point for a day. A stored cell is served until `pmaxtp sync` renews it. With a next edition both constants change ([ADR-057](#adr-057-pmaxtp-the-atlas-imgw-pib-shows-its-edition-named)), the files of the former one are no longer read and go first.
+
+**Tests.** `tests/unit/test_pmaxtp_kept.py`.
+
+---
+
+## ADR-059: Values a provider published that are known to be wrong
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** Every value of IMGW-PIB's stored daily and half-year archives was compared with an independent reading of the files: the series held what the files hold. Some of it cannot be true: three daily discharges are damaged missing codes (69999.999, 90999.999, 19999.999 m³/s, each the only discharge of its station, so the stored characteristic discharges were those numbers), and the sea-level pressure of three mountain stations is the height of the 850 or 925 hPa surface. Three more things were unsaid: the daily water level changes its meaning on 2009-11-01; a half-year extremum dated by its month alone looked like its first day; and the telemetry's 999 was read as no value, although the files hold real discharges and levels of 999.
+
+**Decisions.**
+
+- **D1 One list, only of what is certain.** `_data/provider_errors.json` names the dataset, the station, the variable and the days of each wrong value, why it is wrong and the evidence. A value enters it when it is impossible or its true meaning is proved. A doubtful value stays a value and is named in [providers/imgw.md](providers/imgw.md). An entry names the published value, or the limits a true value has, so a value the provider corrects is a value again without a change here.
+- **D2 The raw files and their parsers stay as published.** The list applies where a series is built. `read_archive` and `store export` give what the file gives.
+- **D3 No value, with a flag of its own.** `Measurement.flag` is `provider_error` and the value null, so nothing computed of a series takes it. In the Parquet the flag column says `missing` and an additional column `<V>_provider_error` is true, written only for a station with such a value: Obserwator up to 3.12.1, and Archiwista through it, refuses a flag it does not know and would refuse the whole station. CSV, JSON and the exported Parquet carry the word `provider_error`. An export also gives the notice `provider_errors` with the days and the reason.
+- **D4 A change of the list builds the series again once.** The sidecar holds `extra.provider_errors`, the SHA-256 of which values are named; a change of the words alone builds nothing.
+- **D5 999 in the telemetry.** The file writes its code and a real 999 alike. A run of 999 is a value when a record within an hour of either end is between 0.8 and 1.25 of it, else no value. By this rule each of the 4,521 records with 999 from 2008-01 to 2026-11 is a value (4,509 discharges, 12 levels) and the code occurs nowhere; the rule stays for a file that has it. Only a month in which a 999 was kept is of method 2 (`extra.method`), so the other months stay current.
+- **D6 The precision of an extremum's time.** `extrema_precision` and the columns `<V>_start_precision` and `<V>_end_precision` say `year`, `month`, `day`, `hour` or `minute`; the times themselves do not change.
+- **D7 The daily water level.** The note of `H` says what was measured. A trend or a homogeneity test of the daily level whose years cross 2009-11-01 gets Obserwator's notice `level_definition_changed`, in `own_notices` beside Hydrolog's envelope, never inside it. The values are not corrected: the mean of a day cannot be had from one reading.
+
+**Alternatives rejected.** The new flag in the Parquet's `<V>_flag`: every older reader fails on the station. Removing the values as `missing` without a word: nobody could tell them from a gap. The heights as a variable of their own: three stations, a quantity nobody asked for; they stay in the raw file. Limits per variable instead of a list (no discharge above 10,000 m³/s): they would also reject what is only unusual, and pass the wrong values of ordinary size. Correcting fresh snow by a tenth: a guess written as a measurement.
+
+**Consequences.** `series build` of the five daily and half-year datasets writes new versions once, and the analyses reading them are computed again. The stations 151239994, 149220090 and 154170050 no longer have a discharge, nor its analyses. The months with a 999 at a full hour are built again; the others are `unchanged`.
+
+**Tests.** `tests/unit/test_provider_errors.py`, `tests/unit/test_series_subdaily.py`.
+
+## ADR-060: Bounds of a variable, steps of a level, and a month's first hour
+
+**Date:** 2026-12-24  
+**Status:** Accepted
+
+**Context.** The series of SMHI, Syke, FMI, ČHMÚ, PIG-PIB and Copernicus Marine were compared with an independent reading of the raw files: they hold what the files hold. Some of that cannot be true, and it reached the stored analyses: daily sums of 17,280 mm at a municipal gauge in Sweden, still going on; a water temperature in hundredths of a kelvin; codes of no value as water levels (−99,900, 32,767); years of levels interpolated between two height systems. Records of levels change their height system without a word. And of a buoy that reports at :55 every month lost its first hour, whose record lies in the file of the month before.
+
+**Decisions.**
+
+- **D1 The list of [ADR-059](#adr-059-values-a-provider-published-that-are-known-to-be-wrong) takes the certain values of SMHI and Syke.** 24 entries, tables in [providers/smhi.md](providers/smhi.md) and [providers/syke.md](providers/syke.md). `last` null is a fault that goes on, so tomorrow's 17,280 mm needs no change here.
+- **D2 Bounds beside the list.** `_provider_errors.bounds(dataset)` gives the limits no true value of a variable passes, for every provider: `P` 0 to 1825 mm (the greatest 24-hour rainfall, WMO: Foc-Foc, La Réunion, 1966), `snow_cover` and `fresh_snow` 0 to 1182 cm (Mount Ibuki, 1927), air temperatures −89.2 to 56.7 °C (WMO: Vostok 1983, Furnace Creek 1913), water temperature −1 to 45 °C in rivers and lakes (their water is supercooled by 0.2 °C at most; the rest is the sensor's error), −2.5 to 45 °C in the sea (35 PSU freezes at −1.9 °C), −1 to 100 °C in groundwater. A value beyond them has the flag `provider_error` and a reason of its own. An `accumulated` sum of several days has no bound of a day.
+- **D3 No bound for a level or a discharge, and none for a jump.** A level is counted from a zero of its own (Syke's run from −508 to 24,548 cm), a discharge may be negative (Mälaren, −260 m³/s), and rivers, gates and tides change either by metres within a day. A statistical limit would reject floods; what is wrong there goes to the list with its evidence.
+- **D4 The digest holds the bounds too.** A daily series built with other bounds is built again once (`extra.provider_errors`). A month of an hourly series, whose inputs a build reads anyway, records the digest only when it leaves a value out, so every other month stays `unchanged`. Its Parquet has `<V>_provider_error` as a daily one.
+- **D5 `level_datum_step`, a notice of Obserwator on the analyses of a daily level.** Two neighbouring values more than 1 m apart are a step when the 365 values before and the 365 after, each without its lowest and highest twentieth, lie apart by more than the range of either (`store/level_steps.py`). Of 3,800 gauges with levels it finds 42 of Syke, 7 of IMGW-PIB, 1 of ČHMÚ and none of SMHI. No value is left out: each part is true in its own system. The notice stands on every analysis of `H` whose years hold a step.
+- **D6 A month's first hour from the file before.** Copernicus Marine's file of the month before (`history/` before January 2020) is read after the month's own (`ProviderAdapter.before_month`) and gives 00:00 of the first day where its record is as near or nearer, for a parameter the month's own file gives at the same depth; the profiles alike. A platform without a file of the month gets no hour, so no month begins to exist by its predecessor's last minutes. The file is an input of the version only when its record is used.
+
+**Alternatives rejected.** Bounds of a country or a climate (no 24-hour sum above 276 mm in Sweden) as a rule: a record is there to be broken, and 345.1 mm at Nová Louka (ČHMÚ `0-203-0-11602`, 1897) is true; as an entry of a gauge that is proved faulty the same limit serves. Negative snow as entries: eleven stations today, the bound holds for all. Splitting a record at its step: which part a person wants is not Obserwator's to say. A missing hour filled by the month's own next record: it is further away than half an hour.
+
+**Consequences.** `series build` writes the daily series of SMHI and Syke, ČHMÚ's hydrological one and every other daily series with a bounded variable again once; only stations with a value left out change their bytes, so only their analyses are computed again. The months of Copernicus Marine whose first hour comes from the file before are written again. The notices reach an analysis when it is computed again.
+
+**Tests.** `tests/unit/test_impossible_values.py`, `tests/unit/test_provider_errors.py`, `tests/unit/test_provider_cmems.py`.
+
+---
+
+## ADR-061: The writing routes leave the REST server
+
+**Date:** 2026-12-24  
+**Status:** Accepted; deprecated in 3.x, removed in 4.0.0  
+**Standard:** Nogat AGI-6.8, AGI-6.10, ECO-113, REL-1.1, REL-1.5; amends [ADR-002](#adr-002-one-command-catalog-and-consistent-interfaces) D10
+
+**Context.** Seven routes of `obserwator server` write a store: `POST` of `store/sync`, `store/catalog`, `store/import`, `series/build`, `analyses/build`, `catchments/build` and `pmaxtp/sync`. Each runs within its request, and a run may take hours, so any proxy in front ends it with a time-out; AGI-6.10 asks for a job there or for no route. In a deployment the raw roots have one writer (ECO-113), which calls the command or the library where the store lies, and the builds run from a timer on the host that serves them. A search of every project of the ecosystem on 2026-12-24 found no caller of the seven: one front and one library name `store/sync` in tests of their own.
+
+**Decisions.**
+
+- **D1 No route in 4.0.0.** `rest` of the seven commands becomes `null`. The commands stay in the catalog, the CLI, the library and `obserwator mcp`.
+- **D2 Until then they work as before**, plans included: `rest` of the catalog names the route while the server serves it, with `key` true. OpenAPI marks them `deprecated`, and every answer of theirs, a refusal too, carries `Deprecation` (RFC 9745) and `Sunset` (RFC 8594).
+- **D3 One end date, one constant.** `api.deprecation.SUNSET` is `Sun, 31 Oct 2027 23:59:59 GMT`: 4.0.0 does not come before 2027-11-01, the first day of a hydrological year. A release may move it later, never earlier. Whatever else 3.x removes from the API takes the same class `DeprecatedRoute` and the same date.
+- **D4 The headers speak of a route.** A setting, a default or a mode of the server is announced to its operator, at the start and in `config show`.
+
+**Alternatives rejected.** The routes as jobs (`long: true`, `nogat-job/1`): a queue, its limits and its restarts for a caller nobody has, and a second writer beside ECO-113's one. Removal in 3.x: REL-1.1. `Deprecation` without a date: a client asks „until when?” first.
+
+**Consequences.** `/mcp` offers the commands that have a route, so in 4.0.0 the seven plans leave it too; `obserwator mcp` on stdio keeps them. With them goes the last use of `OBSERWATOR_STORE_WRITES_ENABLED` and of the run key ([ADR-025](#adr-025-an-operators-instance-obserwatorinstance) erratum of the same day): 4.0.0 settles whether both go or wait for another keyed command.
+
+**Tests.** `tests/unit/test_api_commands.py`.
+
+---
+
+## ADR-062: The REST server behind a front
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat AGI-6.9, AGI-6.13, AGI-6.14, ECO-125, REL-1.1; amends [ADR-044](#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document) D1 and D3
+
+**Context.** The clients of the ecosystem reach every tool through one front, which passes their requests to the tool's server on an address nobody else reaches. The front proves itself with a key (AGI-6.13), so whoever finds the server's address alone gets nothing. `api_public` was made for clients that come directly: it knows them by their address, and behind a front every request comes from one.
+
+**Decisions.**
+
+- **D1 The layer is Tuga's.** `api/front.py` puts `tuga.Layer` around the app: the clients' keys, the limit of each key, the refusals (`401 front_key_missing`, `front_key_invalid`, `403 public_read_only`, `429 request_limit`) and the access log's `client`. The rules are the ecosystem's, so they are written once, there.
+- **D2 Two places of the keys**: `keys/obserwator-front.key` of the user configuration directory, else the file `OBSERWATOR_FRONT_KEY_FILE` names. A line is `<client> <key>`, 64 lower-case hexadecimal digits; two lines of one client while it changes its key. Read once at the start: a changed file needs a restart. A key in a variable `OBSERWATOR_FRONT_KEY`, or a file that cannot be used, stops the start.
+- **D3 In 3.x the layer stands only where there is a key file.** Without one the server answers as before, `api_public` included. Of a server without a front the layer asks more (`403` for a `Host` it does not know and for a write from another site's page), and 3.x adds, it does not take away (REL-1.1). 4.0.0 puts the layer around every server.
+- **D4 A client's key reads.** `POST` of the seven writing routes, their plans and `/mcp` are refused, the run key beside it or not, as `api_public` refuses them: a front has no use for them, and a plan lists what the raw root holds and asks providers.
+- **D5 The providers are asked by the server's cache alone**, as with `api_public`: `current *` and `current read` from the snapshot, `pmaxtp fetch` from a day's cache per point, `stations find` live and `store check` refused. New points of PMAXTP are counted per key.
+- **D6 `Cache-Control: public` for a front's answers.** The front is a shared cache; the data are the same for everybody and the key opens no one's own. A shared cache may keep an answer to a request with `Authorization` only when the answer says so (RFC 9111, 3.5).
+- **D7 `api_public` is deprecated**, announced at the start and in `config show` (`deprecated_api_public`), not by a header: the headers speak of a route ([ADR-061](#adr-061-the-writing-routes-leave-the-rest-server) D4). With a key file it changes nothing.
+- **D8 The port 8001 in 4.0.0.** The ecosystem's register gives the server 8001; 8000 is the usual port of development servers. 3.x keeps the default and warns at the start of a server whose port nothing sets.
+- **D9 The links of the OGC API carry a front's prefix.** They are absolute, since QGIS follows an `href` as it is: the request's `Host`, its scheme and, from a request with a client's key, `X-Forwarded-Prefix`. So one answer reads right at the server's own `/ogcapi/` and at a front's address, which rewrites nothing. Without a key file the header is anybody's and is not read; there `--root-path` of uvicorn is the prefix, as before. A collection's id is one of the ecosystem's registry (`interfaces.ogcapi`), unique among its tools; a new one goes there first.
+
+**Alternatives rejected.** The layer around every 3.x server with the checks of D3 switched off one by one: settings that live for one major version. A key and `api_public` counted together: one front would pass the limit of one address at once. The key in `nogat.toml`: a credential never lies there (DEV-13.1).
+
+**Consequences.** A front's server needs a `request_limit` and `pmaxtp_limit` for all its traffic, since the front counts its own clients. A key file makes the whole server private, so a server that also answers clients without a key is another process with another configuration directory. The extra `api` depends on Tuga, which imports the standard library only.
+
+**Tests.** `tests/unit/test_front_key_cache.py`, with the ecosystem's own suite (`tuga.testing`); `tests/unit/test_ogc_links.py`.
+
+---
+
+## ADR-063: Current versions as a list, and the read-only replica of a root
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat DEV-18.7, DEV-19.10, ECO-113; adds to [ADR-007](#adr-007-data-output-plain-mode-the-store-and-the-default-root) and [ADR-017](#adr-017-the-data-root)
+
+**Context.** A root keeps every version it was given, and a host that only serves or computes needs those in use: the current ones and the pinned ones. `store scan` lists all of them and leaves the choice to its reader. A copy of a root also has the root's own marker, byte for byte, so nothing told the copy from the root, and a build on the copy's host would write versions that the next transfer deletes or, without deletion, leaves beside the true ones.
+
+**Decisions.**
+
+- **D1 `store versions`** (`current_versions`, `GET /api/v1/store/versions`): of every slot with a version the one `current_version` gives, as `obserwator-current-version/1` with the version's directory relative to the root. One scan, no hash, nothing written.
+- **D2 A broken version fails the list.** A list without the slot would read as a dataset that is gone, and a transfer with deletion would remove it from the copy. An interrupted write (no sidecar) is no version, as elsewhere.
+- **D3 `obserwator-replica.json` in a root makes it a read-only replica.** Its presence counts, not its content: an empty, damaged or unreadable file closes the copy too. A file of its own and not a field of the root's marker, since a transfer writes the root's marker again each time.
+- **D4 Whoever makes the copy puts the file there.** Obserwator has no command that writes or removes it, and no read creates it.
+- **D5 Every write into a replica is `conflict`, `details.reason` `replica`,** before any request, and one `conflict` action in a plan, as a nested store is. The check stands where every writer opens its root (`prepare_store`, `init_store`, `refuse_root`, `root_conflict_plan`). Reads do not ask, but for `store info`, whose `replica` names the file. Only the root written to counts: a build may read a raw replica.
+
+**Alternatives rejected.** File permissions: the transfer's account writes the copy, and the same account may run a build. A setting of the host: it stays behind when the copy moves. `store_unavailable`: the root can be read, so the state is not „no store here”. `store scan --current`: its entries are absolute paths with sidecars and problems, another document than a list to copy.
+
+**Consequences.** `StoreInfo` gains `replica`, a plan's action the reason `replica`; both additive. `catchments build` now refuses a root that nests a store before it computes, not after, and its plan says so. An Obserwator older than this one does not know the file: it writes into the copy, and its `store scan` reports an unknown item.
+
+**Tests.** `tests/unit/test_cli_current_versions.py`.
+
+## ADR-064: Three programs compute the analyses
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat ECO-059, ECO-085, ECO-107, AGI-4.1; changes [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) D1 to D3, [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) D1 and D8, [ADR-038](#adr-038-intervals-of-the-quantiles-and-of-the-median-annual-duration-curve) D2 (errata there)
+
+**Context.** Hydrolog 0.15.0 removed the 15 commands whose methods belong to Statystyk (frequency, trend, homogeneity, harmonics, seasonality, threshold events, duration curves, daily and monthly aggregates) and Meteorolog (precipitation, spells, SPI, temperature, snow, the hydrothermal coefficient). They compute 86 of the 101 analyses. Until now every result depended on Hydrolog's version string, so a release that changed no number computed every stored result again, and a rule changed under the same string computed none. All three tools give every command a `computation_version`, raised when its results change.
+
+**Decisions.**
+
+- **D1 Each definition names its program.** `AnalysisDefinition.program` is `hydrolog` (15 analyses), `statystyk` (71) or `meteorolog` (15). A round of the stations' calls goes to each program as one `commands batch`; a pick may take a number from another program's result.
+- **D2 One setting per program,** `<tool>_command` (`OBSERWATOR_<TOOL>_COMMAND`), else the tool's name on `PATH`. None of the programs is a dependency of the package.
+- **D3 A program is accepted by what it computes.** `obserwator._programs.TOOLS` names each command the registry calls with the lowest `computation_version` whose rule the GUI's texts describe; `commands list` of the program must give them. There is no upper bound: a later version is another result, with a fingerprint of its own.
+- **D4 The key of a result is program, command and `computation_version`** (ECO-107), in the place of Hydrolog's version. The package version is kept as provenance.
+- **D5 A program that cannot be used stops only its analyses** and those that read their results. They are carried as stored, the others are computed, the outcome is `partial`, and `programs`, `problems` and the notice `analyses_program_unavailable` name the program, what it lacks and the way out. A build none of whose programs can be used is `missing_dependency`.
+- **D6 `program` on every result** (`name`, `version`, `computation_version`), additive within `/1`. `hydrolog` and `hydrolog_version` stay until 4.0.0, empty for a result of another program. A result stored before reads as Hydrolog's.
+- **D7 Everything is computed once more.** The new key matches no stored fingerprint, and a translation of the old ones would claim results the new rules do not give.
+
+**Alternatives rejected.** Version ranges, as in the erratum of 2026-12-24 to ADR-016: a range says nothing of a build between releases and has to be raised with each release. One program calling the others: Hydrolog would depend on tools it does not need. The tools as Python dependencies: rejected in ADR-016 D2. Refusing a build when one program is missing: 15 analyses would stop 86.
+
+**Consequences.** An operator installs three programs and runs one full build. Documents gain `program`, `programs` and three CSV columns; `api/session` of the GUI gives the versions of the three programs and which of them can compute. A command that one of the tools removes or renames is refused before a build, not found in its results.
+
+**Tests.** `tests/unit/test_programs.py` (every call against the recorded catalogs of the three programs, and against the real ones with the marker `programs`), `tests/unit/test_analyses.py`.
+
+## ADR-065: The page's computations as commands
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat AGI-4.1, AGI-6.1, AGI-6.9, ECO-085, ECO-116; changes [ADR-013](#adr-013-web-gui-obserwator-gui-serve) D4, D7 and D12 and [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) D10 (errata there)
+
+**Context.** The GUI's page talks to a private API without a promise of stability. Several of its answers existed nowhere else: a station's card, its hours up to now, the hand-off to Hydrolog, an analysis with a person's options, the instance's area and most of the session. A script, an agent or another page had to put the first together from several commands, and could not get the others.
+
+**Decisions.**
+
+- **D1 Six commands.** `stations read` (`read_station`, `obserwator-station-card/1`), `series subdaily` (`read_subdaily`, `obserwator-subdaily/1`), `series handoff` (`make_handoff`, `nogat-handoff/1`), `analyses compute` (`compute_analysis`, `obserwator-analysis/1`), `catchments read` (`read_catchment`, `obserwator-catchment/1`: the outlines of a gauge's catchment and of those upstream simplified for a map, the private document without the addresses of its files) and `instance area` (`read_instance_area`, `obserwator-instance-area/1`), read only, with a `GET` route and an MCP tool each.
+- **D2 One function per answer.** The command and the private route call the same code (`obserwator.store.cards`, `obserwator.store.snapshot`, `compute_analysis`), so their answers are equal; `tests/unit/test_cli_gui_commands.py` compares them. The private routes stay as they are.
+- **D3 A server answers from what it keeps.** A card needs the current version of every dataset; reading them for each request takes seconds on a large root. `obserwator.api.computing` keeps one snapshot of the root, asked again once a minute, and runs computations within the GUI's bounds (two at a time, 30 s each, a queue half of which one client may hold, 500 results in memory). The hours after the stored ones come from one `LiveTail` of the server: a provider is asked at most once per 10 minutes and station, one request at a time, 16 waiting. The CLI and the library read only what the station's provider has, and name the series of private sources too: they are on the reader's own computer.
+- **D4 Options as one text.** `--options 'first_year=1991;return_periods=10,100'`: names and bounds are those of `overridable`, which `analyses list` now gives with each analysis. A value is a number, a truth value or a word the registry lists; nothing given reaches a shell or a path.
+- **D5 The session is no command.** Its parts are where a client looks for them: the versions of the root in `store info --contents`; the providers' and datasets' own facts in `datasets providers` (`kinds`, `origin`, `border`, `source_class`, `source_notice`, `joins`) and `datasets list` (`unverified`, `model_output`); what the deployment shows in the service of `GET /api/v1/server`: `providers` and `datasets` in their order, `lines` (each origin's lines, the order, the strip's), `compute` (the programs and the bounds) and the instance's `others_opacity`, `providers`, `start`, `area`, `pmaxtp` and `current`. All are additions; `nogat-server/1` allows fields it does not name. The page's own stay its server's: `basemaps`, the menu, the regulamin, the operator's mail, the logo, the page's titles and short labels of datasets.
+- **D6 `store info` reads the contents only when asked.** Without `--contents` it stays the quick look at a root that a script takes before every other command.
+
+- **D7 No request reads the data root.** The server starts to read it as it starts, in a thread of its own, and looks for new versions once a minute behind the requests; what `GET /api/v1/server` takes from the root is made there too, once per snapshot, and the document has a thread that no other route uses. Until the first reading ends it answers at once with what needs no root, and `pending` names the fields still missing or not complete; a command that needs the snapshot waits 20 s for it, then is `store_unavailable` with `details.reason` `reading` and `Retry-After`. Whether a version is new is told by the times of the versions' directories (`version_trace`): the sidecars, thousands of them, are read only when one changed. On a root of 3,700 monthly versions the first answer took 57 s (15 minutes with a cold disk) and each later one 3 to 6 s; now 0.2 s and 4 ms.
+
+**Alternatives rejected.** `pending` as an error of the document: a front would take the server for one that is not there. The summary of the indexes kept on the disk: a start would take seconds instead of a minute, but the cache would need its own versions and cleaning; left open. The private API made public: 30 routes, texts and layout of one page included, would be promised. An option per changeable name: the names differ from analysis to analysis, and the schema of the command would hold them all. One command for the session: it would repeat four others and mix the page's settings with the data's. The live hours as an option of `series read`: a stored series is the same bytes for every reader and works offline. A card put together by the caller: the rule of what a station has would be written again in every client. JSON as the value of `--options`: quoting it differs between shells.
+
+**Consequences.** The catalog has 51 commands, 48 of them with a REST route. The items of the OGC collections `stations-*` have `first_year`, `last_year` and `profiles`, so a page reads its whole station layer from them. `obserwator server` holds the snapshot from its start, about 0.5 GB on a large root. A version whose files are changed by hand, which no writer does, is seen after a restart or the next publication. The schema of the envelope `obserwator-result/1` names `nogat-handoff/1` beside the documents of Obserwator. A `nogat-handoff/1` with the maxima of the level needs `--analysis`, as in the GUI.
+
+**Tests.** `tests/unit/test_cli_gui_commands.py`, and the contract tests of every catalog command.
+
+### Errata
+
+**2026-12-24 — D3, D7.** A route that waits for a computation, a provider or the root holds a thread while it waits, and the computation it waits for needs one too: with 40 such requests at once the server's common threads were all taken and it stopped answering. The routes of D1 now wait in threads of their own, as many as the bounds let wait and 16 more, and the computations have theirs; at most 8 requests wait for the first reading, the others are `store_unavailable` at once. A root with a version that cannot be read is an error of the OGC station layers too, not stations without years. A program that did not answer is asked again after a minute, and so is a server document that ended with an error; a program that is missing or too old holds until the next start.
+
+---
+
+## ADR-066: What a server read of its root, kept for the next start
+
+**Date:** 2026-12-24  
+**Status:** Accepted  
+**Standard:** Nogat DEV-18.2, DEV-19.1; amends [ADR-027](#adr-027-the-guis-memory-what-it-keeps-of-the-data-root) D1 and extends [ADR-065](#adr-065-the-pages-computations-as-commands) D7
+
+**Context.** The GUI and `obserwator server` keep the summaries of ADR-027 in memory only, so every start read the whole root: a minute with a warm disk, up to 16 minutes with a cold one on a root of 3,700 monthly versions, during which a page has no stations. The first reading was profiled. It took: the sidecars of all 7,800 versions, asked twice; the indexes (3,700 `series.json`), whose millions of ranges without a value were parsed into dates only to be counted; a look at each of some 260,000 Parquet files for its existence; and, once the snapshot was there, every daily index again, to name in the OGC collections the series that hold a station. No Parquet footer was read.
+
+**Decisions.**
+
+- **D1 What a summary leaves out is not read.** `series_summary` checks the bytes of an index against its sidecar and counts the ranges; it parses none and looks for no Parquet file. `read_series_index` keeps every check for the readers of the values. The sidecars are asked once (`read_versions`), and the OGC collections take the series and their checksums from the snapshot.
+- **D2 One file per root in `cache_dir`.** `<cache_dir>/obserwator/roots/<id>.json.gz` (`obserwator-kept-root/1`, private to the program) holds the current version of each slot and the summary of each series and profiles index, 4 MB for the root above. The `<id>` is of the root's path and the datasets served. There are at most 8 files and 200 MB, the least recently used going first; a file is put in place whole, with mode `0600`. It is a cache: it may be deleted at any time. The data root is never written, not even when `cache_dir` lies in it. There is no setting.
+- **D3 It follows the validity of the store.** A version's directory never changes once written, and a publication changes the directory of its slot. A kept version holds while the times of its slot's directory and of the versions in it are the same and its main file has the same size and time; a summary holds for that version alone. Any other slot is asked again, alone. A file that is missing, damaged or of another form is as good as none, and the root is read.
+- **D4 The start does not wait for the check.** The first snapshot is made of the kept file and the current catalogs; the root is looked at at once behind it, and what was published while the server was down shows when that look ends, as a new version does while it runs.
+
+**Alternatives rejected.** The check before the first snapshot: the times of 13,600 directories took 36 s when they were not in memory, and a server that ran on would show the older version for up to a minute too. The summaries in the root, beside the indexes: a change of the store's contract, and a server writes no root. The whole snapshot in the file: catalogs and instance would need rules of their own, for a second saved. SQLite: rows to migrate and lock, for a file read whole once per start. `pickle`: a damaged or foreign file could run code. A setting to switch it off: nobody would have a reason to.
+
+**Consequences.** Measured on a root of 3,700 monthly versions, the files' pages dropped from memory (`posix_fadvise`): before, the document was complete 230 s after a start, and not within 36 minutes while other programs kept the disk busy; now 18 to 90 s with the disk as busy, of which up to 37 s were the program's own start. The snapshot and the document take 7 s of it with a warm disk. The first start, without the file, reads as many files as before and stays as slow on a busy disk (45 minutes). The server holds 360 MB, at most 364, after a start from the file (before 498, at most 663). Until the look behind the start ends the answers can be those of the versions current when the server last looked: half a second with the directories in memory, minutes on a cold and busy disk. A server without a writable `cache_dir` logs one warning (`root_not_kept`) and reads the root at each start, faster than before by D1. A change of what a summary holds raises the number of the file's form.
+
+**Tests.** `tests/unit/gui/test_kept_root.py`, `tests/unit/test_api_server_at_once.py`.

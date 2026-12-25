@@ -7,6 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 import obserwator
+from obserwator._install import install_command
 from obserwator.cli import main as cli_main
 from obserwator.config import settings
 
@@ -36,13 +37,13 @@ def test_cli_main_version_prints_package_version():
     assert f"Obserwator v{obserwator.__version__}" in result.output
 
 
-def test_cli_main_server_defaults_start_api_on_all_interfaces(uvicorn_calls):
+def test_cli_main_server_defaults_start_api_on_this_computer(uvicorn_calls):
     result = RUNNER.invoke(cli_main.app, ["server"])
 
     assert result.exit_code == 0, result.output
     assert result.output == ""  # the lifecycle record names the address (DEV-12.7)
     assert address_of(uvicorn_calls) == [
-        ("obserwator.api.main:app", "0.0.0.0", 8000, False)
+        ("obserwator.api.main:app", "127.0.0.1", 8000, False)
     ]
 
 
@@ -83,7 +84,7 @@ def test_cli_main_mcp_without_the_extra_ends_with_missing_dependency(monkeypatch
     assert result.stdout == ""
     error = json.loads(result.stderr.splitlines()[-1])
     assert (error["code"], error["details"]) == ("missing_dependency", {})
-    assert "pip install obserwator[mcp]" in error["message"]
+    assert install_command("mcp") in error["message"]
 
 
 @pytest.mark.parametrize("module", ["fastapi", "uvicorn"])
@@ -100,7 +101,7 @@ def test_cli_main_server_without_the_extra_ends_with_missing_dependency(
     assert (error["code"], error["details"], error["hint"]) == (
         "missing_dependency",
         {"extra": "api", "module": module},
-        'pip install "obserwator[api]"',
+        install_command("api"),
     )
     assert module in error["message"]
     assert uvicorn_calls == []

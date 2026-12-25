@@ -4,16 +4,15 @@ Half-year characteristics of ČHMÚ computed by Obserwator (decided 2026-11-18).
 ČHMÚ publishes no half-year characteristics, so ``characteristic.{H,Q,T}.half_years``
 of a ČHMÚ station read the file Obserwator computes of its daily series with the
 definitions of IMGW-PIB's ``pl.imgw.hydro_semiannual`` (``AnalysisInput.derived``
-``half_years``), while IMGW-PIB stations keep IMGW-PIB's published file. Hydrolog's
-program is the recorded fake of ``tests/fixtures/hydrolog``; the test marked
-``hydrolog`` asks the real one named by ``OBSERWATOR_HYDROLOG_COMMAND``.
+``half_years``), while IMGW-PIB stations keep IMGW-PIB's published file. The
+programs are the recorded fake of ``tests/fixtures/programs``; the test marked
+``programs`` asks the real ones named by ``OBSERWATOR_<TOOL>_COMMAND``.
 """
 
 import csv
 import io
 import json
 import math
-import os
 import shutil
 import tempfile
 from datetime import date, timedelta
@@ -45,15 +44,15 @@ from obserwator.store.export import _export_half_years, _half_year_table
 from tests.contract.support import (
     RABA,
     load,
+    needs_programs,
     sha256,
     snapshot,
     stamps,
     trailing_lines,
-    use_fake_hydrolog,
+    use_fake_programs,
+    use_real_programs,
 )
 
-# The real Hydrolog of the test marked ``hydrolog``, read before any test changes it.
-REAL_HYDROLOG = os.environ.get("OBSERWATOR_HYDROLOG_COMMAND")
 CHMU_HYDRO = "0-203-1-900001"  # a ČHMÚ hydrological station of the fixture
 CHMU_DAILY = "cz.chmu.hydro_daily"
 SEMIANNUAL = "pl.imgw.hydro_semiannual"
@@ -62,19 +61,21 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 GOLDEN = FIXTURES / "export_golden" / "series_export_hydro_semiannual.csv"
 MISSING = ("", "missing", "", "", "")
 """Value, flag, start, end and occurrences of a statistic without a value."""
+EXTREMUM_FIELDS = ("start", "end", "occurrences", "start_precision", "end_precision")
 
 
 @pytest.fixture(autouse=True)
-def fake_hydrolog(monkeypatch):
-    """Hydrolog's program is the fake, answering at once with its own version."""
+def fake_programs(monkeypatch):
+    """The three programs are the fake, answering at once with its own versions."""
     for name in (
-        "FAKE_HYDROLOG_VERSION",
-        "FAKE_HYDROLOG_SLEEP",
-        "FAKE_HYDROLOG_FAIL",
-        "FAKE_HYDROLOG_LOG",
+        "FAKE_PROGRAM_VERSION",
+        "FAKE_PROGRAM_RAISED",
+        "FAKE_PROGRAM_SLEEP",
+        "FAKE_PROGRAM_FAIL",
+        "FAKE_PROGRAM_LOG",
     ):
         monkeypatch.delenv(name, raising=False)
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
 
 
 @pytest.fixture
@@ -88,9 +89,9 @@ def temporary(monkeypatch, tmp_path):
 
 @pytest.fixture
 def batches(monkeypatch, tmp_path):
-    """The batches the fake ran: each its arguments and calls."""
-    log = tmp_path / "hydrolog.jsonl"
-    monkeypatch.setenv("FAKE_HYDROLOG_LOG", str(log))
+    """The batches the fakes ran: each its arguments and calls."""
+    log = tmp_path / "programs.jsonl"
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(log))
 
     def runs():
         found = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -116,7 +117,7 @@ def built(tmp_path_factory, fixture_roots):
         write_archive(raw, archive=archive, response=response)
     build_series(root, raw_root=raw, dataset=SEMIANNUAL)
     with pytest.MonkeyPatch.context() as patch:
-        use_fake_hydrolog(patch)
+        use_fake_programs(patch)
         assert build_analyses(root).status == "new"
     return root
 
@@ -215,9 +216,7 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
             for column in (
                 f"{name}_{statistic} [{unit}]",
                 f"{name}_{statistic}_flag",
-                f"{name}_{statistic}_start",
-                f"{name}_{statistic}_end",
-                f"{name}_{statistic}_occurrences",
+                *(f"{name}_{statistic}_{field}" for field in EXTREMUM_FIELDS),
             )
         ),
     ]
@@ -232,6 +231,12 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
         )
     ]
     table = {(int(row[1]), row[2]): dict(zip(header, row, strict=True)) for row in rows}
+    # A day of a daily series is all that dates an extreme computed of it.
+    assert {
+        (row[f"H_min_{edge}"] != "", row[f"H_min_{edge}_precision"])
+        for row in table.values()
+        for edge in ("start", "end")
+    } == {(True, "day"), (False, "")}
     statistics = [f"{name}_{s}" for name in ("H", "Q") for s in ("min", "mean", "max")]
     # 2022: only its last days, no complete half-year
     for period in ("winter", "summer", "annual"):
@@ -437,6 +442,9 @@ def test_reading_and_exporting_say_which_half_years_were_computed(built):
     head = text.splitlines()[0].split(",")
     assert head[head.index("value") + 1 :] == [
         "derived",
+        "program",
+        "program_version",
+        "computation_version",
         "attribution",
         "terms_notice",
     ]
@@ -487,15 +495,12 @@ def test_on_the_fly_the_half_years_are_computed_of_the_current_daily_series(
     assert list(temporary.iterdir()) == []
 
 
-@pytest.mark.hydrolog
-@pytest.mark.skipif(
-    REAL_HYDROLOG is None,
-    reason="needs Hydrolog's program: OBSERWATOR_HYDROLOG_COMMAND",
-)
-def test_the_real_hydrolog_takes_the_half_years_of_the_computed_file(
+@pytest.mark.programs
+@needs_programs
+def test_the_real_programs_take_the_half_years_of_the_computed_file(
     fixture_root, monkeypatch, temporary, tmp_path
 ):
-    monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", str(REAL_HYDROLOG))
+    use_real_programs(monkeypatch)
 
     result = compute_analysis(
         fixture_root, station=CHMU_HYDRO, analysis="characteristic.Q.half_years"
@@ -592,7 +597,7 @@ def test_the_half_years_get_trends_and_their_maxima_homogeneity_where_they_exist
             f"/{period}/{statistic}",
         )
         assert (years.option, years.analysis, years.each) == ("years", source, "/year")
-        # Hydrolog refuses first_year and last_year with values: they go to the source
+        # The programs refuse first_year and last_year with values: they go to the source
         assert {option.name for option in definition.overridable} <= {
             "alpha",
             "split_year",

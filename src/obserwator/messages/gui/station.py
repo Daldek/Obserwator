@@ -191,9 +191,9 @@ MESSAGES: dict[str, Text] = {
         "version {version}, computed {when}", "wersja {version}, policzona {when}"
     ),
     "station.none.no_analyses": Text("none stored", "brak zapisanych"),
-    "station.none.no_hydrolog": Text(
-        "no Hydrolog: no analyses computed on request",
-        "bez Hydrologa: bez analiz liczonych na żądanie",
+    "station.none.no_program": Text(
+        "no {program}: its analyses are not computed on request",
+        "bez programu {program}: jego analizy nie są liczone na żądanie",
     ),
     "station.none.files": Text("Download the station list", "Pobierz listę stacji"),
     "station.none.files_info": Text(
@@ -747,6 +747,12 @@ MESSAGES: dict[str, Text] = {
         "the phenomenon did not occur: 0 in the series, marked in the table",
         "zjawisko nie wystąpiło: 0 w szeregu, oznaczone w tabeli",
     ),
+    "station.data.flag_def.provider_error": Text(
+        "the provider published a value known to be wrong: no value here and in the "
+        "analyses",
+        "dostawca opublikował wartość, o której wiadomo, że jest błędna: tu i w "
+        "analizach nie ma wartości",
+    ),
     "station.data.table": Text("Table", "Tabela"),
     "station.data.date": Text("Date", "Data"),
     "station.data.year": Text("Year", "Rok"),
@@ -971,8 +977,8 @@ MESSAGES: dict[str, Text] = {
         "Katalog danych nie ma zapisanych analiz tej stacji.",
     ),
     "station.files.results_version": Text(
-        "Analyses version {version}, computed by Hydrolog {hydrolog} on {when}.",
-        "Wersja analiz {version}, policzona Hydrologiem {hydrolog} {when}.",
+        "Analyses version {version}, computed by {programs} on {when}.",
+        "Wersja analiz {version}, policzona {when}. Programy: {programs}.",
     ),
     "station.files.analysis": Text("Analysis", "Analiza"),
     "station.files.file": Text("Files", "Pliki"),

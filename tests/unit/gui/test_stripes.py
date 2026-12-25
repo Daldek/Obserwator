@@ -1,4 +1,4 @@
-"""The climate stripes' colour scale (a prototype) on Hydrolog's annual means."""
+"""The climate stripes' colour scale (a prototype) on Meteorolog's annual means."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ STATION = "250190390"
 
 def analysis(means, normal, *, reference, normal_years):
     """
-    An ``obserwator-analysis/1`` of ``temperature.means`` as Hydrolog answers it.
+    An ``obserwator-analysis/1`` of ``temperature.means`` as Meteorolog answers it.
 
     A year without an annual mean has 9 months with a monthly mean.
     """
@@ -43,14 +43,19 @@ def analysis(means, normal, *, reference, normal_years):
         "schema": "obserwator-analysis/1",
         "station": STATION,
         "analysis": "temperature.means",
-        "command": "meteo temperature",
+        "command": "climate temperature",
         "status": "ok",
-        "hydrolog": {"version": "1.0.0"},
+        "program": {
+            "name": "meteorolog",
+            "version": "1.0.0",
+            "computation_version": 2,
+        },
+        "hydrolog": {},
         "inputs": [{"dataset": "pl.imgw.meteo_climate_daily", "series_version": "v1"}],
         "attribution": ["Source: IMGW-PIB"],
         "terms_notice": ["IMGW-PIB terms"],
         "envelope": {
-            "schema": "hydrolog-result/1",
+            "schema": "meteorolog-result/1",
             "notices": [],
             "result": {
                 "first_year": min(means),
@@ -164,10 +169,10 @@ def test_the_scale_refuses_a_spread_or_k_that_is_not_positive_and_finite(centre,
         StripeScale(centre=centre, sd=sd, k=k)
 
 
-# --- the document on Hydrolog's result --------------------------------------------------
+# --- the document on Meteorolog's result ------------------------------------------------
 
 
-def test_the_centre_and_the_anomalies_are_hydrologs_and_only_the_scale_is_the_servers():
+def test_the_centre_and_the_anomalies_are_the_programs_and_only_the_scale_is_the_servers():
     means = {year: 7.5 if year % 2 else 8.5 for year in range(1901, 2001)}
     means |= {2001: 9.0, 2002: None, 2003: 9.6, 2004: None}
     found = document(analysis(means, 8.0, reference=(1961, 2010), normal_years=50))
@@ -226,7 +231,7 @@ def test_without_a_normal_of_the_reference_period_the_whole_record_is_the_centre
 def test_a_failed_analysis_too_few_years_or_no_spread_give_a_failed_document():
     failed = {
         "status": "failed",
-        "error": {"schema": "hydrolog-error/1", "message": "No value in the period"},
+        "error": {"schema": "meteorolog-error/1", "message": "No value in the period"},
         "attribution": ["Source: IMGW-PIB"],
     }
     found = document(failed)
@@ -256,7 +261,7 @@ def test_a_failed_analysis_too_few_years_or_no_spread_give_a_failed_document():
         (b"spread_last_year=3000", "spread_last_year"),
     ],
 )
-async def test_a_wrong_parameter_is_refused_before_hydrolog_runs(query, option):
+async def test_a_wrong_parameter_is_refused_before_a_program_runs(query, option):
     request = Request(
         {
             "type": "http",

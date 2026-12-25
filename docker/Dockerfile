@@ -11,9 +11,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies
+# Install system dependencies; git fetches Tuga, a dependency given by its repository
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
+    curl git \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the package (pyproject.toml names README.md and LICENSE); the image holds
@@ -22,11 +22,8 @@ COPY pyproject.toml README.md LICENSE ./
 COPY src/ src/
 
 # REST API server with the MCP extra (/mcp needs OBSERWATOR_MCP_ENABLED=true) and
-# the store's series (pyarrow), which the jobs of docker-compose.yml build too
+# the store's series (pyarrow), for the service `jobs` of docker-compose.yml too
 RUN pip install --no-cache-dir ".[api,mcp,store]"
-
-# The scheduled jobs of the service `jobs` (docs/USAGE.md "Timers")
-COPY deploy/obserwator-jobs.sh /usr/local/bin/obserwator-jobs.sh
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash appuser && \
@@ -42,6 +39,8 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 
 # Run the application (one worker: MCP sessions live in the process). uvicorn keeps
 # no log of its own: the app writes Nogat's logs to $NOGAT_STATE_DIR/obserwator/logs
-# and prints only its lifecycle records (Nogat DEV-12.7, DEV-12.8)
+# and prints only its lifecycle records (Nogat DEV-12.7, DEV-12.8). The app learns the
+# port from its setting, so both name it
+ENV OBSERWATOR_PORT=8000
 CMD ["uvicorn", "obserwator.api.main:app", "--host", "0.0.0.0", "--port", "8000", \
      "--no-access-log", "--log-level", "warning"]

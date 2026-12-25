@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import stat
@@ -10,10 +11,13 @@ from types import SimpleNamespace
 
 import pytest
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
+from obserwator.gui import _feedback
 from obserwator.gui._feedback import BODY_MAX_BYTES, Feedback, post_feedback
+from obserwator.gui._http import GuiError
 
 IP = "203.0.113.77"
 STATION = "150160180"
@@ -294,3 +298,63 @@ def test_a_file_that_cannot_be_written_is_an_io_error(tmp_path):
     assert answer.status_code == 500
     assert answer.json()["code"] == "io_error"
     assert str(tmp_path) not in answer.text
+
+
+# --- the bounds of all clients ----------------------------------------------------------
+
+
+def bounded(path, address=IP, **bounds):
+    app = make_app(path)
+    app.state.gui.feedback = Feedback(path, **bounds)
+    return client_of(app, address)
+
+
+def test_a_day_takes_so_many_reports_of_all_clients(path):
+    path.parent.mkdir()
+    old = {"id": 7, "created_at": "2020-01-01T00:00:00+00:00", "message": "old"}
+    path.write_text(json.dumps(old) + "\n", encoding="utf-8")
+    app = bounded(path, daily=2).app
+
+    answers = [post(client_of(app, f"198.51.100.{i}")) for i in range(3)]
+
+    assert [answer.status_code for answer in answers] == [200, 200, 429]
+    body = answers[2].json()
+    assert body["code"] == "rate_limited"
+    assert body["details"]["reason"] == "feedback_daily_limit"
+    assert 1 <= int(answers[2].headers["retry-after"]) <= 86400
+    assert [report["id"] for report in stored(path)] == [7, 8, 9]
+
+
+def test_a_full_file_takes_no_report_until_one_is_deleted(path, caplog):
+    client = bounded(path, max_bytes=300)
+    first = post(client).json()["id"]
+    while (answer := post(client)).status_code == 200:
+        pass
+
+    assert answer.status_code == 429
+    assert answer.json()["details"]["reason"] == "feedback_file_full"
+    assert "feedback_max_mb" in caplog.text
+    client.app.state.gui.feedback.delete(first)
+    assert post(client).status_code == 200
+
+
+def test_the_addresses_of_one_network_share_the_limit_of_reports(path):
+    app = make_app(path)
+
+    answers = [post(client_of(app, f"2001:db8::{i}")).status_code for i in range(6)]
+
+    assert answers == [200] * 5 + [429]
+
+
+async def test_a_body_that_does_not_arrive_is_given_up(monkeypatch):
+    monkeypatch.setattr(_feedback, "BODY_SECONDS", 0.05)
+
+    async def receive():
+        await asyncio.sleep(30)
+
+    scope = {"type": "http", "method": "POST", "path": "/", "headers": []}
+    with pytest.raises(GuiError) as caught:
+        await _feedback.read_body(Request(scope, receive))
+
+    assert caught.value.code == "validation_error"
+    assert caught.value.details["reason"] == "body_timeout"

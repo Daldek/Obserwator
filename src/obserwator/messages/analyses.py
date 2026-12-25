@@ -1,59 +1,62 @@
-"""Messages of the stored analyses (``store/analyses.py``, ``store/analysis_registry.py``, ``_hydrolog.py``)."""
+"""Messages of the stored analyses (``store/analyses.py``, ``store/analysis_registry.py``, ``_programs.py``)."""
 
 from obserwator.messages import Text
 
 MESSAGES = {
-    # --- Hydrolog's program ---------------------------------------------------------------
-    "hydrolog_not_installed": Text(
-        "Hydrolog's program was not found: hydrolog is not on PATH",
-        "Nie znaleziono programu Hydrolog: hydrolog nie jest na ścieżce PATH",
+    # --- the programs --------------------------------------------------------------------
+    "program_not_installed": Text(
+        "The program of {program} was not found: {tool} is not on PATH",
+        "Nie znaleziono programu {program}: polecenia {tool} nie ma na ścieżce PATH",
     ),
-    "hydrolog_program_not_found": Text(
-        "The program of the setting OBSERWATOR_HYDROLOG_COMMAND was not found",
-        "Nie znaleziono programu z ustawienia OBSERWATOR_HYDROLOG_COMMAND",
+    "program_not_found": Text(
+        "The program of {program} that the setting {variable} names was not found",
+        "Nie znaleziono programu {program}, który podaje ustawienie {variable}",
     ),
-    "hint_hydrolog_command": Text(
-        "Install Hydrolog 0.12.0 in an environment of its own (uv venv hydrolog-0120, "
-        "then uv pip install --python hydrolog-0120 "
-        "'hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.12.0') and set "
-        "OBSERWATOR_HYDROLOG_COMMAND ([obserwator] hydrolog_command) to the full path "
-        "of its program hydrolog",
-        "Zainstaluj Hydrologa 0.12.0 we własnym środowisku (uv venv hydrolog-0120, "
-        "potem uv pip install --python hydrolog-0120 "
-        "'hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.12.0') i podaj w "
-        "OBSERWATOR_HYDROLOG_COMMAND ([obserwator] hydrolog_command) pełną ścieżkę "
-        "jego programu hydrolog",
+    "hint_program": Text(
+        "Install the newest release of {program} "
+        "(https://github.com/Daldek/{program}/releases): "
+        "uv tool install '{tool} @ git+https://github.com/Daldek/{program}@v<version>'. "
+        "Where {tool} is not on PATH, set {variable} ([obserwator] {setting}) to the "
+        "full path of its program",
+        "Zainstaluj najnowsze wydanie programu {program} "
+        "(https://github.com/Daldek/{program}/releases): "
+        "uv tool install '{tool} @ git+https://github.com/Daldek/{program}@v<wersja>'. "
+        "Gdy polecenia {tool} nie ma na ścieżce PATH, podaj w {variable} "
+        "([obserwator] {setting}) pełną ścieżkę programu",
     ),
-    "hydrolog_unsupported": Text(
-        "Hydrolog {version} cannot compute these analyses: Obserwator needs Hydrolog "
-        "0.12, 0.13 or 0.14, and Hydrolog 0.15.0 removed 15 of the commands it calls",
-        "Hydrolog {version} nie policzy tych analiz: Obserwator potrzebuje Hydrologa "
-        "0.12, 0.13 albo 0.14, a Hydrolog 0.15.0 usunął 15 poleceń, które Obserwator "
-        "wywołuje",
+    "program_unsupported": Text(
+        "{program} {version} cannot compute the analyses of this Obserwator: it lacks "
+        "these commands or computes them by an earlier rule: {commands}",
+        "{program} {version} nie policzy analiz tego Obserwatora: nie ma tych poleceń "
+        "albo liczy je według wcześniejszej reguły: {commands}",
     ),
-    "hydrolog_command_invalid": Text(
-        "OBSERWATOR_HYDROLOG_COMMAND is no command line: {reason}",
-        "OBSERWATOR_HYDROLOG_COMMAND nie jest wierszem poleceń: {reason}",
+    "program_command_invalid": Text(
+        "{variable} is no command line: {reason}",
+        "{variable} nie jest wierszem poleceń: {reason}",
     ),
-    "hydrolog_failed": Text(
-        "Hydrolog's program ended with the exit code {code}: {reason}",
-        "Program Hydrolog zakończył się kodem {code}: {reason}",
+    "program_failed": Text(
+        "The program of {program} ended with the exit code {code}: {reason}",
+        "Program {program} zakończył się kodem {code}: {reason}",
     ),
-    "hydrolog_unreadable": Text(
-        "Hydrolog's program gave an answer that is not its document: {reason}",
-        "Program Hydrolog dał odpowiedź, która nie jest jego dokumentem: {reason}",
+    "program_unreadable": Text(
+        "The program of {program} gave an answer that is not its document: {reason}",
+        "Program {program} dał odpowiedź, która nie jest jego dokumentem: {reason}",
     ),
-    "hydrolog_line_count": Text(
-        "Hydrolog's program wrote {lines} lines for {calls} calls",
-        "Program Hydrolog zapisał {lines} wierszy dla {calls} wywołań",
+    "program_line_count": Text(
+        "The program of {program} wrote {lines} lines for {calls} calls",
+        "Program {program} zapisał {lines} wierszy dla {calls} wywołań",
     ),
-    "hydrolog_version_changed": Text(
-        "Hydrolog's version changed during the computation: {before} → {after}",
-        "Wersja Hydrologa zmieniła się w trakcie obliczeń: {before} → {after}",
+    "program_version_changed": Text(
+        "The version of {program} changed during the computation: {before} → {after}",
+        "Wersja programu {program} zmieniła się w trakcie obliczeń: {before} → {after}",
     ),
-    "hydrolog_timeout": Text(
-        "Hydrolog did not finish within {seconds} s",
-        "Hydrolog nie skończył obliczeń w ciągu {seconds} s",
+    "program_timeout": Text(
+        "{program} did not finish within {seconds} s",
+        "{program} nie skończył obliczeń w ciągu {seconds} s",
+    ),
+    "program_skipped": Text(
+        "The analyses computed by {program} were left as they are: {reason}. {hint}",
+        "Analizy liczone programem {program} pozostawiono bez zmian: {reason}. {hint}",
     ),
     # --- the registry ---------------------------------------------------------------------
     "unknown_analysis": Text(
@@ -79,6 +82,15 @@ MESSAGES = {
     "options_not_mapping": Text(
         "The options must be a mapping of option names to values",
         "Opcje muszą być słownikiem nazw opcji i wartości",
+    ),
+    "option_pair_invalid": Text(
+        "An option of the analysis is written name=value, pairs separated by "
+        "semicolons: {pair}",
+        "Opcję analizy zapisuje się nazwa=wartość, pary oddziela średnik: {pair}",
+    ),
+    "option_twice": Text(
+        "The option {option} of the analysis is given twice",
+        "Opcja {option} analizy jest podana dwa razy",
     ),
     "reason_integer": Text("an integer is expected", "oczekiwano liczby całkowitej"),
     "reason_number": Text("a number is expected", "oczekiwano liczby"),
@@ -160,8 +172,8 @@ MESSAGES = {
         "Analizy {provider} są aktualne ({stations} stacji, {results} analiz)",
     ),
     "plan_build": Text(
-        "A new analyses version of {provider}: {computed} stations computed by Hydrolog {version}, {carried} carried forward, {resumed} taken from an interrupted build; {results_computed} analyses computed, {results_carried} carried forward",
-        "Nowa wersja analiz {provider}: {computed} stacji do obliczenia Hydrologiem {version}, {carried} do przeniesienia, {resumed} do przejęcia z przerwanej budowy; {results_computed} analiz do obliczenia, {results_carried} do przeniesienia",
+        "A new analyses version of {provider}: {computed} stations computed, {carried} carried forward, {resumed} taken from an interrupted build; {results_computed} analyses computed, {results_carried} carried forward",
+        "Nowa wersja analiz {provider}: {computed} stacji do obliczenia, {carried} do przeniesienia, {resumed} do przejęcia z przerwanej budowy; {results_computed} analiz do obliczenia, {results_carried} do przeniesienia",
     ),
     # --- reading -----------------------------------------------------------------------
     "no_version": Text(
@@ -185,16 +197,18 @@ MESSAGES = {
         "Stacja {station} nie ma zapisanej analizy {analysis}",
     ),
     "withheld_zones": Text(
-        "Rybczyński's zones are withheld: the upper limit of the medium zone was "
-        "computed by a wrong rule. They come back corrected.",
-        "Strefy Rybczyńskiego są wstrzymane: górna granica strefy średniej była "
-        "liczona według błędnej reguły. Wrócą poprawione.",
+        "Rybczyński's zones stored here are withheld: the upper limit of the medium "
+        "zone was computed by a wrong rule. They come back corrected with the next "
+        "build of the analyses.",
+        "Zapisane tu strefy Rybczyńskiego są wstrzymane: górna granica strefy średniej "
+        "była liczona według błędnej reguły. Wrócą poprawione przy następnym liczeniu "
+        "analiz.",
     ),
     "build_collapsed": Text(
         "{provider}: {lost} of the {before} computed results that were good in the "
-        "current version failed with Hydrolog {version}, so the current version stays",
+        "current version failed with {programs}, so the current version stays",
         "{provider}: {lost} z {before} policzonych wyników, dobrych w bieżącej wersji, "
-        "nie udało się z Hydrologiem {version}, więc bieżąca wersja zostaje",
+        "nie udało się policzyć ({programs}), więc bieżąca wersja zostaje",
     ),
     "broken_version": Text(
         "A broken analyses version {path}: {reason}",
@@ -570,5 +584,27 @@ MESSAGES = {
     ),
     "title_trend_summer_days": Text(
         "Trend of the summer days", "Trend liczby dni gorących"
+    ),
+    "level_definition_changed": Text(
+        "The years cross {day}: from that day IMGW-PIB's daily water level is the mean "
+        "of the day, before it mostly the reading of 06:00 UTC. The provider does not "
+        "document it, and the change alone can shift the extremes and the result",
+        "Lata obejmują {day}: od tego dnia dobowy stan wody IMGW-PIB jest średnią doby, "
+        "wcześniej był przeważnie odczytem z 6:00 UTC. Dostawca tego nie opisuje, a "
+        "sama ta zmiana może przesunąć ekstrema i wynik",
+    ),
+    "level_datum_step": Text(
+        "The levels step for good at {steps}: the gauge zero or the height system "
+        "changed, or the river there did. The levels before and after are not "
+        "comparable, and the result mixes them",
+        "Stany zmieniają się trwale skokiem: {steps}. Zmieniło się zero wodowskazu albo "
+        "układ wysokości, albo samo koryto. Stanów sprzed i po skoku nie można "
+        "porównywać, a wynik je łączy",
+    ),
+    "provider_errors": Text(
+        "Values of {variables} that the provider published and that are "
+        "wrong are left out of the series ({dataset})",
+        "W szeregu ({dataset}) pominięto wartości {variables}, które dostawca "
+        "opublikował, a które są błędne",
     ),
 }

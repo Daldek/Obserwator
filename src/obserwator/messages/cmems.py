@@ -45,8 +45,8 @@ MESSAGES = {
         "Odczyt plików NetCDF Copernicus Marine wymaga pakietu netCDF4",
     ),
     "hint_extra": Text(
-        "Install the extra obserwator[cmems] (netCDF4)",
-        "Zainstaluj dodatek obserwator[cmems] (netCDF4)",
+        "Install the extra (netCDF4): {install}",
+        "Zainstaluj dodatek (netCDF4): {install}",
     ),
     "files_from_listing": Text(
         "The files of {key} are named by the S3 listing of their directories: store "

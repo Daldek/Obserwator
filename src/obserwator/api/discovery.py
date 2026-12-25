@@ -4,11 +4,11 @@
 Schema: ``schemas/nogat/server-1.schema.json``.
 
 One service, Obserwator's: its ``version`` (the package's, as ``/health`` reports it),
-``api`` ``{"1": "/api/v1"}``, ``ogcapi`` ``/ogcapi/`` and ``capabilities``, each only when
-served:
+``api`` ``{"1": "../v1"}`` and ``ogcapi`` ``../../ogcapi/``, relative to the document so that
+they hold behind a prefix (Nogat AGI-6.7), and ``capabilities``, each only when served:
 
 - ``stations``: a station collection of the OGC API (a served provider's current
-  catalog in the data root, `obserwator.api.ogcapi.station_providers`);
+  catalog in the data root, `obserwator.api.ogcapi.station_layers`);
 - ``current``: current data of a served provider (IMGW-PIB's ``current *``, or a pair
   ``current read`` reads whole, none of whose sources is private, ADR-043);
 - ``series``: a current series of a served dataset, none of whose sources is private
@@ -24,13 +24,30 @@ regulamin the deployment's GUI serves at ``terms.html`` (DEV-15.7, ADR-042: the 
 with a usable ``[nogat.operator]``, else the instance's own) with its version from its
 first lines (``Wersja X.Y``), absent where there is none; ``attribution`` and
 ``terms_notice`` the lines of the served providers: those of their current station
-catalogs, IMGW-PIB's current data and PMAXTP where served.
+catalogs, IMGW-PIB's current data and PMAXTP where served. A server that serves a front
+names no ``gui`` and no ``terms``: they are the front's to give (Nogat AGI-6.7).
+
+Beside the standard's fields a page that shows Obserwator's data finds Obserwator's own
+(ADR-065, `obserwator.store.served`): ``providers``, the ids of those shown, the featured
+one first, and ``datasets``, the keys of the series and profiles served (each described by
+``datasets providers`` and ``datasets list``); ``lines``, the attribution lines of each
+origin, their order and those a map's strip shows; ``compute``, the programs of the
+analyses with their versions (null for one that cannot compute) and the bounds of a
+computation; and in ``instance`` its states of the providers, start view, area
+(`instance area` gives its outline), PMAXTP and current data.
+
+What needs the data root is made in the background, once per snapshot the server keeps
+(`Computing.described`): no request reads the root. Until the first reading ends the
+document has ``pending``, the names of the fields still missing (`PENDING`; providers,
+datasets, lines, compute) or not complete (the others); after it, no such field.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import re
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
@@ -39,22 +56,45 @@ from obserwator import _environment as environment
 from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
-from obserwator.api.ogcapi import data_root, station_providers
+from obserwator.api.computing import Computing, Kept
+from obserwator.api.front import front_keys
+from obserwator.api.ogcapi import data_root, station_layers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import _GROUP_PROVIDERS
 from obserwator.datasets import builds_series, datasets, providers
 from obserwator.exceptions import ObserwatorError
+from obserwator.gui._analyses import PROCESSES, TIMEOUT_S
+from obserwator.gui._catchments import screen_lines
 from obserwator.instance import Instance
 from obserwator.messages import message
-from obserwator.store.export import _catalogs
+from obserwator.store.served import (
+    instance_state,
+    shown_datasets,
+    shown_lines,
+    shown_providers,
+)
+from obserwator.store.snapshot import Snapshot
 
 __all__ = ["SCHEMA", "server_document"]
 
 SCHEMA = "nogat-server/1"
 TOOL = "obserwator"
-API = {"1": "/api/v1"}
-OGCAPI = "/ogcapi/"
+API = {"1": "../v1"}
+OGCAPI = "../../ogcapi/"
+CAPABILITIES = ("stations", "current", "series", "hec-table", "hec-dss", "analyses")
+"""Obserwator's words of ``capabilities``, in their order."""
+PENDING = (
+    "capabilities",
+    "instance",
+    "attribution",
+    "terms_notice",
+    "providers",
+    "datasets",
+    "lines",
+    "compute",
+)
+"""The fields that are missing or not complete until the data root is read."""
 TERMS_PAGE = "terms.html"
 HEC_DSS_MODULE = "hecdss"
 """The module of the extra ``hec`` (HEC's ``hecdss``), which writes HEC-DSS files."""
@@ -123,7 +163,9 @@ def _current_served(instance: Instance | None) -> bool:
     return bool(_current.served_pairs(instance))
 
 
-def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
+def capabilities(
+    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
+) -> list[str]:
     """
     What the server serves, in Obserwator's words of ``nogat-server/1``, in their order.
 
@@ -133,11 +175,13 @@ def capabilities(root: Path | None, instance: Instance | None) -> list[str]:
         The server's usable data root (`obserwator.api.ogcapi.data_root`).
     instance : Instance or None
         The instance the server applies.
+    snapshot : Snapshot or None
+        What the server keeps of that root; None without it.
     """
     series = root is not None and _series(root, instance)
     hec = series and root is not None and _series(root, instance, hec=True)
     found = {
-        "stations": bool(station_providers(root, instance)),
+        "stations": bool(station_layers(root, instance, snapshot)),
         "current": _current_served(instance),
         "series": series,
         "hec-table": hec,
@@ -174,14 +218,13 @@ def terms(instance: Instance | None) -> dict[str, str] | None:
     return {"url": urljoin(address, TERMS_PAGE), "version": found["version"]}
 
 
-def _lines(root: Path | None, instance: Instance | None) -> Attribution:
+def _lines(
+    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
+) -> Attribution:
     """The lines of the served providers' catalogs, current data and PMAXTP."""
     lines = Attribution()
-    if root is not None:
-        keep = None if instance is None else instance.keeps
-        for owner in station_providers(root, instance):
-            for catalog in _catalogs(root, owner.id, None, keep):
-                lines |= catalog.lines
+    for layer in station_layers(root, instance, snapshot):
+        lines |= layer.lines
     group = _GROUP_PROVIDERS.get("current")
     if group is not None and _serves(instance, group):
         lines |= attribution("imgw", "imgw_hydro")
@@ -190,8 +233,65 @@ def _lines(root: Path | None, instance: Instance | None) -> Attribution:
     return lines
 
 
+@dataclass(frozen=True)
+class _Described:
+    """What the document takes from the data root, made once per snapshot (`_describe`)."""
+
+    capabilities: frozenset[str]
+    lines: Attribution
+    state: dict[str, Any] | None
+    own: dict[str, Any]
+
+
+def _describe(root: Path, instance: Instance | None, kept: Kept) -> _Described:
+    """
+    The parts of the document that need the data root, from the snapshot kept.
+
+    Raises
+    ------
+    ObserwatorError
+        Why the root could not be read.
+    """
+    if kept.snapshot.error is not None:
+        raise kept.snapshot.error
+    return _Described(
+        frozenset(capabilities(root, instance, kept.snapshot)),
+        _lines(root, instance, kept.snapshot),
+        instance_state(instance, kept.snapshot),
+        _own(instance, kept),
+    )
+
+
+def _own(instance: Instance | None, kept: Kept) -> dict[str, Any]:
+    """Obserwator's own fields of the service."""
+    snapshot, held = kept.snapshot, kept.catchments
+    shown = shown_providers(snapshot, instance)
+    return {
+        "providers": [provider.id for provider in shown],
+        "datasets": list(shown_datasets(shown, instance)),
+        "lines": shown_lines(
+            snapshot,
+            instance,
+            catchments=() if held is None else held.index.lines.attribution,
+            strip=() if held is None else screen_lines(held),
+        ),
+        "compute": {
+            "programs": dict(kept.programs),
+            "processes": PROCESSES,
+            "timeout_s": TIMEOUT_S,
+        },
+    }
+
+
+def begin(instance: Instance | None, computing: Computing) -> None:
+    """Have the data root read and described as the server starts, in the background."""
+    root = data_root()
+    if root is not None:
+        computing.described(root, partial(_describe, root, instance))
+
+
 def server_document(
-    instance: Instance | None,
+    instance: Instance | None, computing: Computing
 ) -> tuple[dict[str, Any], Attribution, tuple[object, ...]]:
     """
     The document ``nogat-server/1`` of this server.
@@ -200,6 +300,8 @@ def server_document(
     ----------
     instance : Instance or None
         The instance the server applies (`obserwator.api.instance.served_instance`).
+    computing : Computing
+        What the server keeps of its data root.
 
     Returns
     -------
@@ -208,15 +310,23 @@ def server_document(
         instance's key and the regulamin's version.
     """
     root = data_root()
+    made = None
+    if root is not None:
+        made = computing.described(root, partial(_describe, root, instance))
+    # Current data need no root, so they are told while it is read
+    held = set(capabilities(None, instance, None))
+    if made is not None:
+        held |= made.capabilities - {"current"}
     service: dict[str, Any] = {
         "tool": TOOL,
         "version": _version.__version__,
         "api": dict(API),
-        "capabilities": capabilities(root, instance),
+        "capabilities": [word for word in CAPABILITIES if word in held],
         "ogcapi": OGCAPI,
     }
+    fronted = front_keys() is not None
     gui = environment.gui_addresses().get(TOOL)
-    if gui:
+    if gui and not fronted:
         service["gui"] = gui
     if instance is not None and instance.declared:
         described = {
@@ -227,13 +337,22 @@ def server_document(
             )
             if value
         }
+        if made is not None:
+            described |= made.state or {}
         if described:
             service["instance"] = described
-    regulamin = terms(instance)
+    regulamin = None if fronted else terms(instance)
     if regulamin is not None:
         service["terms"] = regulamin
-    lines = _lines(root, instance)
+    lines = _lines(None, instance, None) if made is None else made.lines
     service.update(lines.fields())
+    if made is not None:
+        service.update(made.own)
+    elif root is not None:
+        declared = instance is not None and instance.declared
+        service["pending"] = [
+            name for name in PENDING if name != "instance" or declared
+        ]
     document = {"schema": SCHEMA, "services": [service]}
     key = None if instance is None else instance.key
     version = None if regulamin is None else regulamin["version"]

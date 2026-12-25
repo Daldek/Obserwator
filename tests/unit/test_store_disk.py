@@ -24,8 +24,9 @@ from fastapi.testclient import TestClient
 from obserwator.api.main import app
 from obserwator.config import settings
 from obserwator.store import build_analyses, build_series, init_store, read_analysis
+from obserwator.store.analyses import _scratch
 from obserwator.store.writer import _scratch_dir
-from tests.contract.support import RABA, use_fake_hydrolog
+from tests.contract.support import RABA, use_fake_programs
 from tests.unit.test_analyses import SERIES_FILES
 from tests.unit.test_parsing_cmems import BUOY, DROGDEN_CU, HEILIGENHAFEN, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
@@ -191,12 +192,19 @@ def test_a_scratch_leading_into_the_root_is_never_used(tmp_path, unnamed):
     assert list(inside.iterdir()) == []
 
 
-def test_hydrolog_reads_beside_the_root_and_rest_shows_those_files_relative_to_it(
+def test_hydrolog_reads_beside_the_root_and_its_files_are_stored_by_name(
     tmp_path, unnamed, monkeypatch, fixture_root
 ):
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
     root = Path(shutil.copytree(fixture_root, tmp_path / "data"))
     scratch = tmp_path / "data-scratch"
+    made = []
+
+    def watched(root=None):
+        made.append(_scratch(root))
+        return made[-1]
+
+    monkeypatch.setattr("obserwator.store.analyses._scratch", watched)
 
     assert build_analyses(root).status == "new"
     monkeypatch.setattr(settings, "root", root)
@@ -208,15 +216,14 @@ def test_hydrolog_reads_beside_the_root_and_rest_shows_those_files_relative_to_i
     stored = read_analysis(root=root, station=RABA, analysis="characteristic.Q")
     assert stored.envelope is not None
     files = {
-        name: Path(value)
+        name: value
         for name, value in stored.envelope["inputs"].items()
         if name in SERIES_FILES
     }
-    assert files and {path.parent.parent for path in files.values()} == {scratch}
+    assert files and all(Path(value).name == value for value in files.values())
+    assert made and {path.parent for path in made} == {scratch}
     assert list(scratch.iterdir()) == []  # the build removed its directory
     assert answer.status_code == 200, answer.text
     shown = answer.json()["result"]["envelope"]["inputs"]
-    assert {name: shown[name] for name in files} == {
-        name: path.relative_to(scratch).as_posix() for name, path in files.items()
-    }
+    assert {name: shown[name] for name in files} == files
     assert str(tmp_path) not in answer.text

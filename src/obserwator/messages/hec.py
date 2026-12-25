@@ -49,9 +49,9 @@ MESSAGES = {
         "Linux i Windows)",
     ),
     "hint_extra": Text(
-        "Install the extra: pip install obserwator[hec] (x86-64 Linux or Windows); "
+        "Install the extra: {install} (x86-64 Linux or Windows); "
         "elsewhere use form=table",
-        "Zainstaluj dodatek: pip install obserwator[hec] (x86-64 Linux albo Windows); "
+        "Zainstaluj dodatek: {install} (x86-64 Linux albo Windows); "
         "gdzie indziej użyj form=table",
     ),
     "dss_library_missing": Text(

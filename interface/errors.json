@@ -66,6 +66,11 @@
       "http_status": 503
     },
     {
+      "code": "unauthorized",
+      "exit_code": null,
+      "http_status": 401
+    },
+    {
       "code": "unsupported",
       "exit_code": 15,
       "http_status": 422

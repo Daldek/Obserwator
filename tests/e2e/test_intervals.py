@@ -6,7 +6,7 @@ The page reads Hydrolog's `intervals` of a stored result: a band under the best 
 curve, „Q_p [dolna–górna]” in the tables and „PU 95 %: …” under the key figures, at the
 stored level the person chooses, which asks nothing of the server; a result stored before
 Hydrolog 0.10.0 has no band, no brackets and no choice. The results are Hydrolog's own
-answers (`tests/fixtures/hydrolog/intervals.json`: Hydrolog 0.10.2, and Hydrolog 0.9.0's
+answers (`tests/fixtures/programs/intervals.json`: Hydrolog 0.10.2, and Hydrolog 0.9.0's
 of the same stations), served for the fixture's stations through the page's routes, as
 `test_sections.py` serves its answers of `stats low-flow`.
 """
@@ -28,7 +28,7 @@ METEO = FIXTURE_STATIONS["meteo"]
 WAIT = 20_000
 """How long a section may take to load [ms]."""
 INTERVALS: dict[str, Any] = json.loads(
-    (Path(__file__).parents[1] / "fixtures" / "hydrolog" / "intervals.json").read_text(
+    (Path(__file__).parents[1] / "fixtures" / "programs" / "intervals.json").read_text(
         encoding="utf-8"
     )
 )
@@ -58,12 +58,19 @@ def bracket(point: str, low: str, high: str) -> str:
 def serve(
     page: Any, base: str, code: str, analysis: str, envelope: dict[str, Any]
 ) -> None:
-    """The station's stored result of ``analysis`` with Hydrolog's ``envelope``."""
+    """The station's stored result of ``analysis`` with its program's ``envelope``."""
 
     def fulfill(route: Any) -> None:
         stored = page.request.get(route.request.url.split("?")[0]).json()
+        program = {"name": envelope["tool"], "version": envelope["version"]}
         route.fulfill(
-            json={**stored, "status": "ok", "envelope": envelope, "error": None}
+            json={
+                "program": program,  # a result the station has not stored has none
+                **stored,
+                "status": "ok",
+                "envelope": envelope,
+                "error": None,
+            }
         )
 
     page.route(f"{base}api/analysis/{code}/{analysis}", fulfill)

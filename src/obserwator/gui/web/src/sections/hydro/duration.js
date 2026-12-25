@@ -1,10 +1,10 @@
 // „Czas trwania i strefy”: the duration curves of H and Q with their
-// classes and modal class, Hydrolog's `stats duration-curve` (the registry's ids `duration_curve.H`,
+// classes and modal class, Statystyk's `series duration-curve` (the registry's ids `duration_curve.H`,
 // `duration_curve.Q`) over the whole record or the years and month the person chooses, and
 // Rybczyński's zones of the water levels, Hydrolog's `hydrometrics water-level-zones`
 // (`water_level_zones.H`, the whole record). Beside the period-of-record curve, the median
 // annual curve with its interval at the stored level the person chooses (Hydrolog 0.10.0,
-// ADR-038, sections/intervals.js). Every number is Hydrolog's.
+// ADR-038, sections/intervals.js). Every number is the program's.
 
 import { Chart, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { Figures, Notices, Section, Table, YearRange, useAnalysis } from "../common.js";
@@ -13,7 +13,7 @@ import { HYDRO_MONTHS, Option, RAW_UNITS, Select, UNITS, digitsOf, fmtV, recordY
 
 const IDS = { H: "duration_curve.H", Q: "duration_curve.Q" };
 const ZONES = "water_level_zones.H";
-/** Calendar months (Hydrolog's `month`, 11 = November) in the order of the hydrological year. */
+/** Calendar months (the program's `month`, 11 = November) in the order of the hydrological year. */
 const CALENDAR = [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** The years of the station's record of any of the variables (each analysis keeps its own). */
@@ -23,7 +23,7 @@ export function recordOf(station, variables) {
   return { first: Math.min(...spans.map((s) => s.first)), last: Math.max(...spans.map((s) => s.last)) };
 }
 
-/** Hydrolog's value at an exceedance percentage of its table, or null. */
+/** The program's value at an exceedance percentage of its table, or null. */
 function valueAt(result, percent) {
   const at = result.exceedance_percents.indexOf(percent);
   return at < 0 ? null : result.values[at];
@@ -35,7 +35,7 @@ function basis(result) {
   return t("hydro.duration.basis", { from: result.first_year, to: result.last_year, month, days: tn("hydro.axis.days", result.n_values) });
 }
 
-/** The class from the lowest up, as Hydrolog lists them from the highest. */
+/** The class from the lowest up, as the program lists them from the highest. */
 const ascending = (classes) => [...classes].sort((a, b) => a.lower - b.lower);
 
 /** A class's range with its unit: „90–100 cm”. */
@@ -52,7 +52,7 @@ function medianAt(result, percent, level) {
 
 /**
  * The duration curve, on the zones of the water levels where they are given, with the
- * median annual curve and its interval at `level` where Hydrolog gives them (0.10.0 on).
+ * median annual curve and its interval at `level` where the program gives them (0.10.0 on).
  */
 function curveSpec(result, variable, zones, level) {
   const u = UNITS[variable];
@@ -96,7 +96,7 @@ function curveSpec(result, variable, zones, level) {
 
 /**
  * The share of days of each class of the water levels, the modal class marked; the classes
- * above the level Hydrolog's curve gives for 0.1 % of the days stay in the table only.
+ * above the level the program's curve gives for 0.1 % of the days stay in the table only.
  */
 function levelClassesSpec(result) {
   const classes = ascending(result.classes);
@@ -187,7 +187,7 @@ export function Duration({ station, analyses }) {
   const ids = new Set((analyses || []).map((item) => item.analysis));
   const variables = ["H", "Q"].filter((variable) => ids.has(IDS[variable]));
   const record = recordOf(station, variables);
-  // `level` is the stored confidence level shown, never an option of Hydrolog's call
+  // `level` is the stored confidence level shown, never an option of the program's call
   const [opt, setOpt] = useOptions({ from: undefined, to: undefined, month: 0, level: undefined }, code);
   const overrides = { first_year: opt.from, last_year: opt.to, month: opt.month || undefined };
   const h = useAnalysis(code, ids.has(IDS.H) ? IDS.H : null, overrides);

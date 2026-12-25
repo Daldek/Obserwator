@@ -51,7 +51,14 @@ SCOPES = ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
 # files persist); any other entry needs a translation.
 _SAME_AREAS = ("legal.",)
 # Entries whose word is the same in English and Polish (a column title, not a name).
-_SAME_WORDS = frozenset({"agent_guide.header_status"})
+_SAME_WORDS = frozenset(
+    {
+        "agent_guide.header_status",
+        "gui.sections.word.distribution.gev",
+        "gui.sections.word.distribution.pearson3",
+        "gui.sections.word.distribution.weibull",
+    }
+)
 # Last segment of a file name such as ``series.json``, which is not a message key.
 _FILE_SUFFIXES = frozenset({"json", "geojson", "parquet", "csv", "zip", "toml"})
 # Polish keys and values of the data IMGW-PIB answers with (JSON keys, the station

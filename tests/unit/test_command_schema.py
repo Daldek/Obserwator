@@ -184,6 +184,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
         "rest": {
             "method": "GET",
             "path": "/api/v1/stations/find",
+            "key": False,
             "server_options": ["root"],
             "local_options": [],
         },
@@ -444,7 +445,7 @@ def test_command_list_summarizes_every_command_of_the_catalog(lang):
             "result_type": entry["result_type"],
             "rest": None
             if entry["rest"] is None
-            else {"method": entry["rest"]["method"], "path": entry["rest"]["path"]},
+            else {name: entry["rest"][name] for name in ("method", "path", "key")},
         }
         # The summary is the first sentence of the description (DOC-1.7: 100).
         assert entry["description"].startswith(row["summary"])

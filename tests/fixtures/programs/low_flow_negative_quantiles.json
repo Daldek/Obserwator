@@ -1,5 +1,5 @@
 {
- "_comment": "Real answers of Hydrolog 0.9.0.dev0 (develop with hotfix/ml-fits) to `stats low-flow --input-file ... --value-column Q --date-column date --return-periods <the registry's 25> --json`: `ok` on 20 hydrological years whose annual minima are 0.0995, 0.0713, 0.0658, 0.0913, 0.0952, 0.0051, 0.1011, 0.0869, 0.0921, 0.0357, 0.0899, 0.0007, 0.0458, 0.032, 0.0597, 0.022, 0.0857, 0.0948, 0.0016, 0.0329 m3/s (quantiles from T = 10 years null, notice negative_quantiles), `error` on 12 years whose minima are all 0 (calculation_error constant_values).",
+ "_comment": "Real answers of Hydrolog 0.9.0.dev0 (develop with hotfix/ml-fits) to `stats low-flow --input-file ... --value-column Q --date-column date --return-periods <the registry's 25> --json`: `ok` on 20 hydrological years whose annual minima are 0.0995, 0.0713, 0.0658, 0.0913, 0.0952, 0.0051, 0.1011, 0.0869, 0.0921, 0.0357, 0.0899, 0.0007, 0.0458, 0.032, 0.0597, 0.022, 0.0857, 0.0948, 0.0016, 0.0329 m3/s (quantiles from T = 10 years null, notice negative_quantiles), `error` on 12 years whose minima are all 0 (calculation_error constant_values). Their envelopes and commands bear the names of the tools that compute them since Hydrolog 0.15.0 (statystyk, meteorolog); the numbers are as they were.",
  "ok": {
   "schema": "hydrolog-result/1",
   "tool": "hydrolog",

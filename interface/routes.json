@@ -32,6 +32,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_analyses_compute",
+          "path": "/api/v1/analyses/compute"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_analyses_export",
           "path": "/api/v1/analyses/export"
         },
@@ -74,6 +82,14 @@
           ],
           "name": "obserwator_catchments_list",
           "path": "/api/v1/catchments/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_catchments_read",
+          "path": "/api/v1/catchments/read"
         },
         {
           "kind": "http",
@@ -212,6 +228,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_instance_area",
+          "path": "/api/v1/instance/area"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "versioned_openapi",
           "path": "/api/v1/openapi.json"
         },
@@ -284,6 +308,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_series_handoff",
+          "path": "/api/v1/series/handoff"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_series_hec",
           "path": "/api/v1/series/hec"
         },
@@ -302,6 +334,14 @@
           ],
           "name": "obserwator_series_select",
           "path": "/api/v1/series/select"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_series_subdaily",
+          "path": "/api/v1/series/subdaily"
         },
         {
           "kind": "http",
@@ -334,6 +374,14 @@
           ],
           "name": "obserwator_stations_find",
           "path": "/api/v1/stations/find"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_stations_read",
+          "path": "/api/v1/stations/read"
         },
         {
           "kind": "http",
@@ -396,6 +444,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_store_versions",
+          "path": "/api/v1/store/versions"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_variables_list",
           "path": "/api/v1/variables/list"
         },
@@ -431,6 +487,15 @@
           ],
           "name": "llms_txt",
           "path": "/llms.txt"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "without_slash",
+          "path": "/ogcapi"
         },
         {
           "kind": "http",

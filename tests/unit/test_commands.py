@@ -1,4 +1,4 @@
-"""Command catalog (ADR-002): 42 commands, validation, envelope, paging, checks."""
+"""Command catalog (ADR-002): validation, envelope, paging, checks."""
 
 import functools
 import importlib
@@ -51,7 +51,7 @@ from tests.contract.support import (
     FakeImgw,
     archive_bytes,
     stamps,
-    use_fake_hydrolog,
+    use_fake_programs,
 )
 from tests.unit.test_store_catalog import sync_details, sync_sources
 
@@ -66,6 +66,7 @@ SPEC_COMMANDS = [
     "datasets providers",
     "variables list",
     "stations find",
+    "stations read",
     "stations export",
     "current read",
     "current hydro",
@@ -82,6 +83,7 @@ SPEC_COMMANDS = [
     "store init",
     "store info",
     "store scan",
+    "store versions",
     "store check",
     "store sync",
     "store catalog",
@@ -93,20 +95,26 @@ SPEC_COMMANDS = [
     "series summary",
     "series export",
     "series hec",
+    "series subdaily",
+    "series handoff",
     "profiles read",
     "analyses build",
     "analyses list",
     "analyses read",
+    "analyses compute",
     "analyses export",
     "catchments build",
     "catchments list",
+    "catchments read",
     "catchments export",
+    "instance area",
     "commands list",
     "commands schema",
     "commands guide",
 ]
 GROUPS = list(dict.fromkeys(name.split()[0] for name in SPEC_COMMANDS))
 PUBLIC_MODULES = (
+    "obserwator.instance",
     "obserwator.datasets",
     "obserwator.variables",
     "obserwator.fetch",
@@ -137,6 +145,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         {"kind": "hydro", "query": "raba", "limit": 20},
         {"source": "store", "root": ROOT},
     ],
+    "stations read": [{"root": ROOT, "station": RABA}],
     "stations export": [
         {"root": ROOT},
         {
@@ -189,6 +198,7 @@ VALID: dict[str, list[dict[str, object]]] = {
     "store init": [{"root": "/data/obserwator store"}],
     "store info": [{"root": ROOT}],
     "store scan": [{"root": ROOT, "kind": "problem", "cursor": "MA"}],
+    "store versions": [{"root": ROOT, "kind": "profiles", "cursor": "MA"}],
     "store check": [
         {
             "root": ROOT,
@@ -297,6 +307,26 @@ VALID: dict[str, list[dict[str, object]]] = {
             "force": True,
         },
     ],
+    "series subdaily": [
+        {"root": ROOT, "station": RABA},
+        {"root": ROOT, "station": RABA, "start": "2026-12-01"},
+    ],
+    "series handoff": [
+        {
+            "root": ROOT,
+            "station": RABA,
+            "variable": "H",
+            "first_year": 1991,
+            "last_year": 2020,
+        },
+        {
+            "root": ROOT,
+            "station": RABA,
+            "resolution": "annual",
+            "analysis": "flood_frequency.Q",
+            "options": "first_year=1991;return_periods=10,100",
+        },
+    ],
     "analyses build": [
         {"root": ROOT, "stations": [RABA], "workers": 2},
         {"root": ROOT, "analyses": ["characteristic.Q", "mann_kendall.Q.max"]},
@@ -307,6 +337,15 @@ VALID: dict[str, list[dict[str, object]]] = {
     ],
     "analyses read": [
         {"root": ROOT, "station": "0-203-1-001000", "analysis": "characteristic.Q"}
+    ],
+    "analyses compute": [
+        {"root": ROOT, "station": RABA, "analysis": "characteristic.Q"},
+        {
+            "root": ROOT,
+            "station": RABA,
+            "analysis": "flood_frequency.Q",
+            "options": "first_year=1991;return_periods=10,100",
+        },
     ],
     "analyses export": [
         {
@@ -319,6 +358,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         }
     ],
     "catchments build": [{"root": ROOT, "kartograf_root": "/data/kartograf"}],
+    "catchments read": [{"root": ROOT, "station": "149180100"}],
     "catchments list": [
         {"root": ROOT},
         {
@@ -331,6 +371,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         {"root": ROOT, "station": RABA},
         {"root": ROOT, "format": "gpkg", "output": "/tmp/zlewnie.gpkg", "force": True},
     ],
+    "instance area": [{}],
     "commands list": [{}, {"lang": "en"}],
     "commands schema": [{}, {"command": "stations find"}],
     "commands guide": [
@@ -354,6 +395,10 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     "stations find": [
         ({"query": "raba", "cursor": 3}, "cursor"),
         ({"source": "archive"}, "source"),
+    ],
+    "stations read": [
+        ({"root": ROOT}, "station"),
+        ({"root": ROOT, "station": "15 301"}, "station"),
     ],
     "stations export": [
         ({"root": ROOT, "format": "shapefile"}, "format"),
@@ -392,6 +437,7 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     ],
     "store info": [({"root": ROOT, "dataset": DAILY}, "dataset")],
     "store scan": [({"root": ROOT, "kind": "everything"}, "kind")],
+    "store versions": [({"root": ROOT, "kind": "problem"}, "kind")],
     "store check": [
         (
             {"root": ROOT, "datasets": ["pl.imgw.hydro_phenomena"], "years": [2024]},
@@ -462,6 +508,15 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
             "program",
         ),
     ],
+    "series subdaily": [
+        ({"root": ROOT}, "station"),
+        ({"root": ROOT, "station": RABA, "start": "1.12.2026"}, "start"),
+    ],
+    "series handoff": [
+        ({"root": ROOT, "station": RABA, "variable": "T"}, "variable"),
+        ({"root": ROOT, "station": RABA, "first_year": 1500}, "first_year"),
+        ({"root": ROOT, "station": RABA, "options": "x"}, "options"),
+    ],
     "analyses build": [
         ({"root": ROOT, "workers": 0}, "workers"),
         ({"root": ROOT, "analyses": ["characteristic.X"]}, "analyses"),
@@ -470,15 +525,32 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT, "station": RABA, "analysis": "median.Q"}, "analysis"),
         ({"root": ROOT, "analysis": "characteristic.Q"}, "station"),
     ],
+    "analyses compute": [
+        ({"root": ROOT, "station": RABA, "analysis": "median.Q"}, "analysis"),
+        (
+            {
+                "root": ROOT,
+                "station": RABA,
+                "analysis": "characteristic.Q",
+                "options": "$(id)",
+            },
+            "options",
+        ),
+    ],
     "analyses export": [
         ({"root": ROOT, "station": RABA, "format": "xlsx"}, "format"),
         ({"root": ROOT, "station": RABA, "analyses": ["x"]}, "analyses"),
+    ],
+    "catchments read": [
+        ({"root": ROOT}, "station"),
+        ({"root": ROOT, "station": "149180100", "version": "x"}, "version"),
     ],
     "catchments list": [({"root": ROOT, "stations": ["0-203-1-001000"]}, "stations")],
     "catchments export": [
         ({"root": ROOT, "format": "shp"}, "format"),
         ({"root": ROOT, "station": "15301"}, "station"),
     ],
+    "instance area": [({"root": ROOT}, "root")],
     "commands list": [({"lang": "de"}, "lang")],
     "commands schema": [({"command": "store delete"}, "command")],
     "commands guide": [({"format": "html"}, "format"), ({"lang": "de"}, "lang")],
@@ -1127,7 +1199,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
     root, raw = tmp_path / "data", tmp_path / "raw"
     shutil.copytree(fixture_root, root)
     shutil.copytree(fixture_raw_root, raw)
-    use_fake_hydrolog(monkeypatch)
+    use_fake_programs(monkeypatch)
     store.build_analyses(root)  # the analyses the reading commands plan to read
     # The catchments the reading commands plan to read, from Kartograf's fixture.
     store.build_catchments(root, kartograf_root=kartograf_root)
@@ -1146,6 +1218,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "datasets providers": {},
         "variables list": {},
         "stations find": {"source": "store", "root": root},
+        "stations read": {"root": root, "station": RABA},
         "stations export": {"root": root, "output": tmp_path / "stations.geojson"},
         "current read": {"provider": "PIG", "kind": "groundwater"},
         "current hydro": {},
@@ -1162,6 +1235,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "store init": {"root": tmp_path / "new", "kind": "data"},
         "store info": {"root": root},
         "store scan": {"root": root, "limit": 1},
+        "store versions": {"root": root, "limit": 1},
         "store check": {
             "root": raw,
             "datasets": DAILY,
@@ -1195,6 +1269,8 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "form": "dss",
             "output": tmp_path / "hec.zip",
         },
+        "series subdaily": {"root": root, "station": RABA},
+        "series handoff": {"root": root, "station": RABA},
         "profiles read": {
             "root": root,
             "dataset": "xx.cmems.mooring_profiles",
@@ -1211,6 +1287,12 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "station": RABA,
             "analysis": "characteristic.Q",
         },
+        "analyses compute": {
+            "root": root,
+            "station": RABA,
+            "analysis": "characteristic.Q",
+            "options": "first_year=2024",
+        },
         "analyses export": {
             "root": root,
             "station": RABA,
@@ -1219,12 +1301,14 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         },
         "catchments build": {"root": root, "kartograf_root": kartograf_root},
         "catchments list": {"root": root, "stations": "149180100"},
+        "catchments read": {"root": root, "station": RABA},
         "catchments export": {
             "root": root,
             "station": "149180100",
             "format": "gpkg",
             "output": tmp_path / "catchment.gpkg",
         },
+        "instance area": {},
         "commands list": {"lang": "en"},
         "commands schema": {"command": "store sync"},
         "commands guide": {"format": "llms", "output": tmp_path / "llms.txt"},

@@ -1,10 +1,10 @@
-// „Reżim i sezonowość”: the daily regime (Hydrolog's `stats daily`,
-// the registry's ids `daily.{H,Q,T}`) and the monthly statistics (`stats monthly`, `monthly.{H,Q,T}`) of
+// „Reżim i sezonowość”: the daily regime (Statystyk's `aggregate daily`,
+// the registry's ids `daily.{H,Q,T}`) and the monthly statistics (`aggregate monthly`, `monthly.{H,Q,T}`) of
 // the station's whole record; Pardé's coefficients with Dynowska's regime type (`stats
 // regime`, `regime.Q`) and the dates of the annual extremes of the discharge or the water
-// level on the circle of the year (`stats seasonality`, `seasonality.{Q,H}.{max,min}`, a
+// level on the circle of the year (`series seasonality`, `seasonality.{Q,H}.{max,min}`, a
 // „Q | H” switch where the station has both) over the whole record or the years the person
-// chooses. Every number is Hydrolog's; the page only places the dates on the circle.
+// chooses. Every number is the program's; the page only places the dates on the circle.
 
 import { BadgeLine, Chart, fmt, html, t, tn, useMemo } from "../../lib.js";
 import { periodName } from "../../words.js";
@@ -20,7 +20,7 @@ const seasonality = (variable, extreme) => `seasonality.${variable}.${extreme}`;
 /** Calendar months in the order of the hydrological year. */
 const CALENDAR = [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const MONTH_TICKS = HYDRO_MONTHS.map((label, at) => ({ value: at + 1, label }));
-/** Dynowska's regime types by Hydrolog's code (1 to 5). */
+/** Dynowska's regime types by the program's code (1 to 5). */
 const TYPES = { 1: "nival_weak", 2: "nival_moderate", 3: "nival_strong", 4: "nival_pluvial", 5: "pluvial_nival" };
 /** The symbols of the annual extremes of the discharge and the water level. */
 const EXTREME_NAMES = { Q: { max: "WQ", min: "NQ" }, H: { max: "WW", min: "NW" } };
@@ -126,12 +126,12 @@ const inWinter = (iso) => {
   return month >= 11 || month <= 4;
 };
 
-/** „06-08” (Hydrolog's mean date) as „8 VI”. */
+/** „06-08” (the program's mean date) as „8 VI”. */
 const dayMonth = (text) => `${+text.slice(3, 5)} ${ROMAN[+text.slice(0, 2) - 1]}`;
 
 /**
  * The circle of the year (1 I at the top, clockwise) with each year's date of the extreme
- * at Hydrolog's angle of it, the years outwards, and Hydrolog's mean date as a vector of
+ * at the program's angle of it, the years outwards, and the program's mean date as a vector of
  * the length r.
  */
 function Circle({ result, name }) {
@@ -221,7 +221,7 @@ export function Regime({ station, analyses }) {
   const chosen = opt.from !== undefined || opt.to !== undefined;
   const applyYears = (from, to) => setOpt({ from: flows && from === flows.first ? undefined : from, to: flows && to === flows.last ? undefined : to });
   const extremes = seasonal.length > 0;
-  // The CSV: the calendar month and Hydrolog's statistics with their variable and unit
+  // The CSV: the calendar month and the program's statistics with their variable and unit
   const value = (key) => [[`${variable}_${key} [${RAW_UNITS[variable]}]`, (v) => v]];
   const columns = variable && [
     { key: "month", label: t("hydro.regime.col.month"), format: (v) => v, csv: [["month", (v, row) => CALENDAR[row.at - 1]]] },

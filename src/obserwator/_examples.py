@@ -54,9 +54,10 @@ _ANALYSES_VERSION = "analyses/versions/pl.imgw/2026-11-13_5d1e0a27/analyses.json
 _RABA_ANALYSIS = {
     "station": "149190310",
     "analysis": "flood_frequency.Q",
-    "command": "stats flood-frequency",
+    "command": "series frequency",
     "status": "ok",
     "analyses_version": "2026-11-13_5d1e0a27",
+    "program": {"name": "statystyk", "version": "1.0.0", "computation_version": 3},
 }
 _CATCHMENTS_VERSION = (
     "catchments/versions/imgw_catchments/2026-10-07_f002980a/catchments.json"
@@ -263,6 +264,19 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                 },
                 "obserwator-station/1",
             ),
+        ),
+    ),
+    "stations read": (
+        Example(
+            "obserwator stations read --root /data/obserwator --station 149190310 --json",
+            {
+                "schema": "obserwator-station-card/1",
+                "code": "149190310",
+                "provider": "IMGW",
+                "first": "1951",
+                "last": "2024",
+                "subdaily": True,
+            },
         ),
     ),
     "stations export": (
@@ -531,6 +545,21 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             ),
         ),
     ),
+    "store versions": (
+        Example(
+            "obserwator store versions --root /data/obserwator --kind series --json",
+            _page(
+                {
+                    "slot": "series:pl.imgw.hydro_daily",
+                    "kind": "series",
+                    "dataset": "pl.imgw.hydro_daily",
+                    "provider": "IMGW",
+                    "file": "series.json",
+                },
+                "obserwator-current-version/1",
+            ),
+        ),
+    ),
     "store check": (
         Example(
             "obserwator store check --root /data/obserwator-raw --datasets pl.imgw.hydro_daily "
@@ -763,12 +792,52 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
     ),
+    "series subdaily": (
+        Example(
+            "obserwator series subdaily --root /data/obserwator "
+            "--station 0-203-1-900001 --start 2026-12-01 --json",
+            {
+                "schema": "obserwator-subdaily/1",
+                "station": "0-203-1-900001",
+                "dataset": "cz.chmu.hydro_subdaily",
+                "units": {"H": "cm", "Q": "m3/s", "T": "degC"},
+                "live": {"dataset": "cz.chmu.hydro_current", "tier": "operational"},
+            },
+        ),
+    ),
+    "series handoff": (
+        Example(
+            "obserwator series handoff --root /data/obserwator --station 149190310 "
+            "--first-year 1991 --last-year 2020 --json",
+            {
+                "schema": "nogat-handoff/1",
+                "payload": {
+                    "schema": "hydrolog-series/1",
+                    "variable": "Q",
+                    "unit": "m3/s",
+                    "step": "day",
+                },
+            },
+        ),
+        Example(
+            "obserwator series handoff --root /data/obserwator --station 149190310 "
+            "--resolution annual --json",
+            {
+                "schema": "nogat-handoff/1",
+                "payload": {"step": "year", "statistic": "max"},
+                "result": {"analysis": "flood_frequency.Q"},
+            },
+        ),
+    ),
     "analyses build": (
         Example(
             "obserwator analyses build --root /data/obserwator --json",
             {
                 "status": "new",
-                "hydrolog_version": "1.0.0",
+                "programs": [
+                    {"name": "hydrolog", "status": "ok", "version": "1.0.0"},
+                    {"name": "statystyk", "status": "ok", "version": "1.0.0"},
+                ],
                 "providers": [
                     {
                         "provider": "IMGW",
@@ -820,9 +889,24 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             {
                 **_RABA_ANALYSIS,
                 "envelope": {
-                    "schema": "hydrolog-result/1",
-                    "result": {"schema": "hydrolog-stats-flood-frequency/1"},
+                    "schema": "statystyk-result/1",
+                    "result": {"schema": "statystyk-series-frequency/1"},
                 },
+            },
+        ),
+    ),
+    "analyses compute": (
+        Example(
+            "obserwator analyses compute --root /data/obserwator --station 149190310 "
+            "--analysis flood_frequency.Q "
+            "--options 'first_year=1991;return_periods=10,100' --json",
+            {
+                "schema": "obserwator-analysis/1",
+                "station": "149190310",
+                "analysis": "flood_frequency.Q",
+                "options": {"first_year": 1991, "return_periods": [10, 100]},
+                "stored": False,
+                "status": "ok",
             },
         ),
     ),
@@ -866,6 +950,17 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             _page(_STROZA_CATCHMENT, "obserwator-catchment-summary/1"),
         ),
     ),
+    "catchments read": (
+        Example(
+            "obserwator catchments read --root /data/obserwator --station 149180100 --json",
+            {
+                "schema": "obserwator-catchment/1",
+                "station": "149180100",
+                "held": True,
+                "area_km2": 498.847,
+            },
+        ),
+    ),
     "catchments export": (
         Example(
             "obserwator catchments export --root /data/obserwator --station 149190310",
@@ -877,6 +972,16 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             {
                 "output": _STROZA_GPKG,
                 "files": [{"path": _STROZA_GPKG, "status": "written"}],
+            },
+        ),
+    ),
+    "instance area": (
+        Example(
+            "obserwator instance area --json",
+            {
+                "schema": "obserwator-instance-area/1",
+                "type": "Feature",
+                "properties": {"mode": "focus"},
             },
         ),
     ),

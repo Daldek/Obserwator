@@ -5,9 +5,9 @@ The hydrological sections „Stany charakterystyczne”, „Krzywa natężenia p
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``):
 a section opens with the stored results, so the numbers it shows are compared with the
-stored documents (``source: stored``); a person's choice is computed by Hydrolog's program
+stored documents (``source: stored``); a person's choice is computed by its program
 on request and compared with the API's document of the same options (``source:
-computed``). A flood quantile is compared with Hydrolog's own call on the same exported
+computed``). A flood quantile is compared with Statystyk's own call on the same exported
 series, and the hand-off of the annual maxima with Nogat's schema. Kłodzko (IMGW-PIB,
 1951–2025, with IMGW-PIB's half-year characteristics) and Děčín (ČHMÚ, the Labe since
 1888, with ČHMÚ's thresholds in its catalog entry).
@@ -29,13 +29,14 @@ import jsonschema
 import pytest
 
 from obserwator import export_series
+from tests.contract.support import REAL_PROGRAMS
 
-pytestmark = pytest.mark.hydrolog
+pytestmark = pytest.mark.programs
 
 KLODZKO = "150160180"
 DECIN = "0-203-1-240000"
 WAIT = 120_000
-"""How long a section may take: Hydrolog computes a person's choice on request [ms]."""
+"""How long a section may take: a person's choice is computed on request [ms]."""
 HANDOFF_SCHEMA = (
     Path(__file__).resolve().parents[2] / "schemas" / "nogat" / "handoff-1.schema.json"
 )
@@ -45,7 +46,7 @@ SOURCE = {True: "wynik zapisany", False: "policzony na żądanie"}
 
 def analysis(base: str, code: str, id_: str, **overrides: Any) -> dict[str, Any]:
     """
-    Hydrolog's result of an id as the API serves it to the page: the stored one, or with
+    The result of an id as the API serves it to the page: the stored one, or with
     a person's ``overrides`` the one computed on request.
     """
     query = urllib.parse.urlencode(overrides)
@@ -86,8 +87,8 @@ def figure(card: Any, label: str) -> str:
 
 
 def provenance(card: Any, command: str, *, stored: bool = True) -> None:
-    """The section names Hydrolog's command and whether its result is stored or computed."""
-    chip = card.locator(".ana-prov .prov-hydrolog", has_text=SOURCE[stored]).filter(
+    """The section names the program's command and whether its result is stored or computed."""
+    chip = card.locator(".ana-prov .prov-program", has_text=SOURCE[stored]).filter(
         has=card.page.locator("code", has_text=command)
     )
     chip.first.wait_for(timeout=WAIT)
@@ -120,13 +121,13 @@ def test_each_section_shows_hydrologs_numbers_with_their_provenance(
     )
     assert number(figure(card, "Dni poza progiem")) == events["days_beyond"]
     assert number(figure(card, "Próg")) == pytest.approx(events["threshold"], abs=0.5)
-    provenance(card, "stats threshold-events")
+    provenance(card, "series threshold-events")
 
     card = section(open_page, analysis_url, code, "rating")
     fit = analysis(analysis_url, code, "rating_curve")
     formula = card.locator(".hy-formula").inner_text(timeout=WAIT)
     a, h0, b = curve(formula)
-    assert a == pytest.approx(fit["a"], rel=1e-3)
+    assert a == pytest.approx(fit["a"], rel=5e-3)  # three digits on the page
     assert h0 == pytest.approx(fit["h0"], abs=0.05)
     assert b == pytest.approx(fit["b"], abs=5e-4)
     provenance(card, "hydrometrics rating-curve")
@@ -141,7 +142,7 @@ def test_each_section_shows_hydrologs_numbers_with_their_provenance(
     assert number(figure(card, "NNQ")) == pytest.approx(
         low["empirical"]["values_ascending"][0], abs=5e-4
     )
-    for command in ("stats flood-frequency", "stats homogeneity", "stats low-flow"):
+    for command in ("series frequency", "series homogeneity", "stats low-flow"):
         provenance(card, command)
 
 
@@ -166,7 +167,7 @@ def test_choosing_the_years_refits_the_rating_curve(
     )
     a, h0, b = curve(formula.inner_text())
     assert (fit["first_year"], fit["last_year"]) == (1971, 1980)
-    assert a == pytest.approx(fit["a"], rel=1e-3)
+    assert a == pytest.approx(fit["a"], rel=5e-3)  # three digits on the page
     assert h0 == pytest.approx(fit["h0"], abs=0.05)
     assert b == pytest.approx(fit["b"], abs=5e-4)
     assert number(figure(card, "Par")) == fit["n_points"]
@@ -191,7 +192,7 @@ def test_switching_the_levels_to_discharge_draws_the_discharge(
     assert card.page.get_by_text("Sekcja nie działa").count() == 0
 
 
-def test_a_flood_quantile_equals_hydrologs_own_call(
+def test_a_flood_quantile_equals_statystyks_own_call(
     open_page: Any, analysis_url: str, tmp_path: Path
 ) -> None:
     card = section(open_page, analysis_url, KLODZKO, "extremes")
@@ -205,9 +206,9 @@ def test_a_flood_quantile_equals_hydrologs_own_call(
         output=series,
     )
     command = [
-        *shlex.split(os.environ["OBSERWATOR_HYDROLOG_COMMAND"]),
-        "stats",
-        "flood-frequency",
+        *shlex.split(REAL_PROGRAMS["OBSERWATOR_STATYSTYK_COMMAND"]),
+        "series",
+        "frequency",
         f"--half-year-file={series}",
         "--parameter=Q",
         "--json",

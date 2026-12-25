@@ -35,10 +35,10 @@ from tests.unit.gui.conftest import (
     ANNUAL_MAXIMA,
     HYDRO,
     HYDRO_CHMU,
-    HYDROLOG_VERSION,
     METEO,
     METEO_CHMU,
     PMAXTP_POINT,
+    VERSION,
     write_program,
 )
 
@@ -185,6 +185,8 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
     assert session["version"] == {
         "obserwator": obserwator.__version__,
         "hydrolog": None,
+        "statystyk": None,
+        "meteorolog": None,
     }
     root = session["root"]
     assert set(root["catalogs"]) == {"IMGW", "CHMU"}
@@ -237,7 +239,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
     assert session["basemaps"] == []
     assert session["terms"] is None
     assert session["operator_email"] is None
-    assert session["compute"]["available"] is False
+    assert set(session["compute"]["available"].values()) == {False}
 
 
 def test_the_session_gives_the_notice_of_another_source_in_the_pages_language(
@@ -275,7 +277,10 @@ def test_the_session_names_the_stored_analyses_of_each_provider(
         )
         assert analyses[provider]["version"] == version.name
         assert stored.analyses_version == version.name
-        assert analyses[provider]["hydrolog"] == stored.hydrolog["version"]
+        assert analyses[provider]["programs"] == {
+            tool: [stored.program.version]
+            for tool in ("hydrolog", "statystyk", "meteorolog")
+        }
         assert len(analyses[provider]["sha256"]) == 64
 
 
@@ -402,13 +407,13 @@ def test_the_station_layer_is_built_once_and_a_304_builds_nothing(client, monkey
     from obserwator.gui import _app
 
     built = []
-    origins = _app._station_origins
+    origins = _app.station_origins
 
     def counted(*args, **kwargs):
         built.append(args[0])
         return origins(*args, **kwargs)
 
-    monkeypatch.setattr(_app, "_station_origins", counted)
+    monkeypatch.setattr(_app, "station_origins", counted)
     packed = client.get("/api/stations", headers={"Accept-Encoding": "gzip"})
     after_first = len(built)
     plain = client.get("/api/stations", headers={"Accept-Encoding": "identity"})
@@ -607,19 +612,19 @@ def test_an_unknown_dataset_or_a_series_the_station_lacks_is_404(client):
 # --- analyses ------------------------------------------------------------------------------
 
 
-def test_without_stored_results_or_hydrolog_nothing_is_listed_or_computed(client):
+def test_without_stored_results_or_programs_nothing_is_listed_or_computed(client):
     listed = client.get(f"/api/analyses/{HYDRO}").json()
     asked = client.get(f"/api/analysis/{HYDRO}/characteristic.Q", headers=EN)
     files = client.get(f"/api/downloads/{HYDRO}").json()
     export = client.get(f"/api/files/analyses/{HYDRO}?format=csv", headers=EN)
 
-    assert listed == {"station": HYDRO, "analyses": [], "compute": False}
+    assert listed == {"station": HYDRO, "analyses": []}
     problem(asked, 503, "missing_dependency", "en")
     assert files["analyses"] is None
     problem(export, 404, "not_found", "en")
 
 
-def test_stored_results_are_listed_and_read_without_hydrolog(make_client, stored_root):
+def test_stored_results_are_listed_and_read_without_a_program(make_client, stored_root):
     client = make_client(stored_root)
 
     listed = client.get(f"/api/analyses/{HYDRO}").json()
@@ -630,7 +635,6 @@ def test_stored_results_are_listed_and_read_without_hydrolog(make_client, stored
     )
 
     summaries = obserwator.list_analyses(root=stored_root, station=HYDRO)
-    assert listed["compute"] is False
     assert [entry["analysis"] for entry in listed["analyses"]] == [
         summary.analysis for summary in summaries
     ]
@@ -706,10 +710,8 @@ def test_the_stored_results_download_as_analyses_export_makes_them(
     problem(unknown, 404, "not_found")
 
 
-def test_the_zones_of_the_wrong_rule_are_withheld_and_not_computed(
-    make_client, stored_root, hydrolog
-):
-    client = make_client(stored_root, hydrolog=hydrolog)
+def test_stored_zones_of_the_wrong_rule_are_withheld(make_client, stored_root, program):
+    client = make_client(stored_root, program=program)
     zones = "water_level_zones.H"
 
     listed = client.get(f"/api/analyses/{HYDRO}").json()["analyses"]
@@ -726,10 +728,8 @@ def test_the_zones_of_the_wrong_rule_are_withheld_and_not_computed(
         assert body["message"] == message("analyses.withheld_zones", lang="pl")
 
 
-def test_an_analysis_is_computed_by_hydrolog_once_and_served_again(
-    make_client, hydrolog
-):
-    client = make_client(hydrolog=hydrolog)
+def test_an_analysis_is_computed_once_and_served_again(make_client, program):
+    client = make_client(program=program)
     path = f"/api/analysis/{HYDRO}/flood_frequency.Q"
 
     first = client.get(path)
@@ -740,10 +740,15 @@ def test_an_analysis_is_computed_by_hydrolog_once_and_served_again(
     document = first.json()
     assert document["schema"] == "obserwator-analysis/1"
     assert (document["station"], document["analysis"]) == (HYDRO, "flood_frequency.Q")
-    assert document["command"] == "stats flood-frequency"
+    assert document["command"] == "series frequency"
     assert document["status"] == "ok"
     assert document["source"] == "computed"
-    assert document["hydrolog"] == {"version": HYDROLOG_VERSION}
+    assert document["program"] == {
+        "name": "statystyk",
+        "version": VERSION,
+        "computation_version": 4,
+    }
+    assert document["hydrolog"] == {}
     assert document["envelope"]["result"]["annual_maxima"] == ANNUAL_MAXIMA[1]
     assert document["inputs"][0]["dataset"] == "pl.imgw.hydro_daily"
     assert again.status_code == 304
@@ -751,8 +756,8 @@ def test_an_analysis_is_computed_by_hydrolog_once_and_served_again(
         f'attachment; filename="obserwator_analyses_{HYDRO}_flood_frequency.Q.json"'
     )
     assert json.loads(file.content) == document
-    assert session["compute"]["available"] is True
-    assert session["version"]["hydrolog"] == HYDROLOG_VERSION
+    assert set(session["compute"]["available"].values()) == {True}
+    assert session["version"]["statystyk"] == VERSION
 
 
 @pytest.mark.parametrize(
@@ -774,9 +779,9 @@ def test_an_analysis_is_computed_by_hydrolog_once_and_served_again(
     ],
 )
 def test_an_analysis_outside_the_registry_or_the_station_is_refused(
-    make_client, hydrolog, path, status, code
+    make_client, program, path, status, code
 ):
-    client = make_client(hydrolog=hydrolog)
+    client = make_client(program=program)
 
     problem(client.get(path), status, code)
 
@@ -1162,10 +1167,10 @@ def test_a_meteorological_station_has_no_hydrological_handoff(client):
     )
 
 
-def test_the_handoff_of_annual_maxima_takes_them_from_hydrologs_result(
-    make_client, hydrolog
+def test_the_handoff_of_annual_maxima_takes_them_from_the_computed_result(
+    make_client, program
 ):
-    client = make_client(hydrolog=hydrolog)
+    client = make_client(program=program)
 
     answer = client.get(f"/api/handoff/{HYDRO}", params={"resolution": "annual"}).json()
 
@@ -1177,8 +1182,8 @@ def test_the_handoff_of_annual_maxima_takes_them_from_hydrologs_result(
     )
     assert (payload["years"], payload["values"]) == ANNUAL_MAXIMA
     assert answer["result"]["analysis"] == "flood_frequency.Q"
-    assert answer["result"]["hydrolog"] == {"version": HYDROLOG_VERSION}
-    assert answer["provenance"]["series"]["command"] == "hydrolog stats flood-frequency"
+    assert answer["result"]["program"]["name"] == "statystyk"
+    assert answer["provenance"]["series"]["command"] == "statystyk series frequency"
     assert answer["subject"] == message(
         "gui.handoff.subject_annual",
         lang="pl",
@@ -1187,10 +1192,8 @@ def test_the_handoff_of_annual_maxima_takes_them_from_hydrologs_result(
     )
 
 
-def test_a_failed_hydrolog_result_has_no_annual_maxima_to_hand_off(
-    make_client, tmp_path
-):
-    client = make_client(hydrolog=write_program(tmp_path / "failing.py", fail=True))
+def test_a_failed_result_has_no_annual_maxima_to_hand_off(make_client, tmp_path):
+    client = make_client(program=write_program(tmp_path / "failing.py", fail=True))
 
     problem(
         client.get(f"/api/handoff/{HYDRO}", params={"resolution": "annual"}),
@@ -1329,7 +1332,7 @@ def test_the_page_names_its_address_from_nogat_gui_with_a_stations_query(
 
 @pytest.mark.parametrize("gui", [{}, {"hydrolog": "https://hydrolog.example/"}])
 def test_the_page_without_its_own_address_names_none(make_client, gui):
-    client = make_client(gui=gui)
+    client = make_client(gui=gui, allowed_hosts=("obserwator.example",))
 
     start = client.get(f"/?station={HYDRO}", headers={"Host": "obserwator.example"})
 
@@ -1530,10 +1533,10 @@ def exercise(client) -> None:
 
 
 def test_the_gui_never_writes_under_the_root(
-    make_client, fixture_root, hydrolog, tmp_path
+    make_client, fixture_root, program, tmp_path
 ):
     before = files_of(fixture_root)
-    client = make_client(fixture_root, hydrolog=hydrolog, gui_dir=tmp_path / "state")
+    client = make_client(fixture_root, program=program, gui_dir=tmp_path / "state")
 
     exercise(client)
     client.post("/api/feedback", json=REPORT, headers=SAME_SITE)

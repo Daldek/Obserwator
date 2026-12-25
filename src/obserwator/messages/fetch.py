@@ -19,6 +19,10 @@ MESSAGES = {
         "Timeout waiting for the {source} server: {url}",
         "Przekroczono czas oczekiwania na serwer {source}: {url}",
     ),
+    "answer_too_large": Text(
+        "the answer is larger than {maximum} MB",
+        "odpowiedź jest większa niż {maximum} MB",
+    ),
     "server_returned_http": Text(
         "The {source} server returned HTTP {status}: {url}",
         "Serwer {source} zwrócił HTTP {status}: {url}",

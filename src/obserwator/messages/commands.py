@@ -156,6 +156,12 @@ MESSAGES = {
         "Description of the command catalog obserwator-commands/1 (offline)",
         "Opis katalogu komend obserwator-commands/1 (offline)",
     ),
+    "pmaxtp_near": Text(
+        "PMAXTP of this place is here (source: {source}): the atlas of {edition}, "
+        "IMGW-PIB's answer of {date}; no request",
+        "PMAXTP tego miejsca jest na miejscu (source: {source}): atlas {edition}, "
+        "odpowiedź IMGW-PIB z {date}; bez żądania",
+    ),
     "pmaxtp_url": Text(
         "PMAXTP API URL (offline): {pmaxtp_url}",
         "Adres API PMAXTP (offline): {pmaxtp_url}",
@@ -474,10 +480,10 @@ MESSAGES = {
         "bez pobierania.",
     ),
     "datasets_download_description": Text(
-        "Download the source files of a dataset as plain files or into the raw root. "
+        "Download the source files of a dataset. "
         "Plain files (--output-dir) are named like the provider's server paths, an "
         "existing one needs --force; --root stores versions.",
-        "Pobierz pliki źródłowe zbioru: zwykłe albo do katalogu surowego. Zwykłe "
+        "Pobierz pliki źródłowe zbioru. Zwykłe "
         "pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący "
         "plik wymaga --force; --root zapisuje wersje.",
     ),
@@ -492,6 +498,13 @@ MESSAGES = {
         "of IMGW-PIB, of ČHMÚ and of the providers fed by files.",
         "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje "
         "stacje IMGW-PIB, ČHMÚ i dostawców zasilanych plikami.",
+    ),
+    "stations_read_description": Text(
+        "Read the card of one station. Its catalog entry, the current series and "
+        "profiles that hold it with the coverage of each variable, and the lines of "
+        "each part.",
+        "Odczytaj kartę jednej stacji. Jej wpis w katalogu, bieżące szeregi i profile, "
+        "w których jest, z pokryciem każdej zmiennej, oraz linie każdej części.",
     ),
     "stations_export_description": Text(
         "Export the stations of the current catalogs as GeoJSON or CSV. Each "
@@ -527,12 +540,12 @@ MESSAGES = {
         "wyszukiwaniu po obszarze",
     ),
     "current_read_description": Text(
-        "Read the current values of a provider's stations (obserwator-current/1). One "
-        "row per station and variable with a value: its value, unit, time, flag and "
+        "Read the current values of a provider's stations. A document "
+        "obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and "
         "tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's "
         "automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
-        "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz "
-        "na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
+        "Odczytaj bieżące wartości stacji dostawcy. Dokument obserwator-current/1, "
+        "jeden wiersz na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom "
         "danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne "
         "punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego "
         "kluczem).",
@@ -574,10 +587,10 @@ MESSAGES = {
         "pliki now czyta się stacja po stacji)",
     ),
     "variables_list_description": Text(
-        "List the registry of variables (obserwator-variables/1). Each gives its unit "
+        "List the registry of variables. Each gives its unit "
         "as the files write it, its UCUM code, its CF standard name where one fits, "
         "the kinds of station, a definition and each provider's own codes.",
-        "Wypisz rejestr zmiennych (obserwator-variables/1). Każda podaje jednostkę, "
+        "Wypisz rejestr zmiennych. Każda podaje jednostkę, "
         "jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje "
         "stacji, definicję i własne kody każdego dostawcy.",
     ),
@@ -602,10 +615,8 @@ MESSAGES = {
         "Pobierz bieżące ostrzeżenia hydrologiczne i meteorologiczne IMGW.",
     ),
     "current_hydro_states_description": Text(
-        "Fetch the water states of hydrological stations with coordinates "
-        "(hydro.imgw.pl map).",
-        "Pobierz stany wód stacji hydrologicznych ze współrzędnymi (mapa "
-        "hydro.imgw.pl).",
+        "Fetch the water states of the stations of hydro.imgw.pl's map.",
+        "Pobierz stany wód stacji z mapy hydro.imgw.pl.",
     ),
     "current_poll_description": Text(
         "Poll the sources of current data into the capture spool. Each source is asked "
@@ -624,22 +635,26 @@ MESSAGES = {
         "jedną dziesiątą) jest pomijane bez zapytania",
     ),
     "pmaxtp_fetch_description": Text(
-        "Fetch the PMAXTP maximum precipitation of a point. Live, without saving.",
-        "Pobierz opady maksymalne PMAXTP dla punktu. Na żywo, bez zapisu.",
+        "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw "
+        "root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); "
+        "pmaxtp sync always asks IMGW-PIB.",
+        "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, "
+        "inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, "
+        "fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
     ),
     "pmaxtp_url_description": Text(
         "Build the PMAXTP API URL of a point. Offline, without downloading.",
         "Zbuduj adres URL API PMAXTP dla punktu. Offline, bez pobierania.",
     ),
     "pmaxtp_check_description": Text(
-        "Check the PMAXTP cell in the raw root without downloading data.",
-        "Sprawdź komórkę PMAXTP w katalogu surowym bez pobierania.",
+        "Check the PMAXTP cell in the raw root. Nothing is downloaded.",
+        "Sprawdź komórkę PMAXTP w katalogu surowym. Bez pobierania.",
     ),
     "pmaxtp_sync_description": Text(
-        "Download the PMAXTP cell of a point into the raw root or as plain files. "
-        "The plain files (--output-dir) are cell.json and response.json.",
-        "Pobierz komórkę PMAXTP punktu do katalogu surowego albo jako zwykłe pliki. "
-        "Zwykłe pliki (--output-dir) to cell.json i response.json.",
+        "Download the PMAXTP cell of a point. Into the raw root, or as plain files "
+        "(--output-dir): cell.json and response.json.",
+        "Pobierz komórkę PMAXTP punktu. Do katalogu surowego albo jako zwykłe pliki "
+        "(--output-dir): cell.json i response.json.",
     ),
     "pmaxtp_read_description": Text(
         "Read a saved PMAXTP cell from the raw root. It works offline.",
@@ -654,10 +669,18 @@ MESSAGES = {
         "już w katalogu (podzielony magazyn) są najpierw sprawdzane.",
     ),
     "store_info_description": Text(
-        "Show the state of a raw or data root and the supported contracts. Offline, "
+        "Show the state of a raw or data root. Also the supported contracts. Offline, "
         "without writing.",
-        "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty. Offline, "
-        "bez zapisu.",
+        "Pokaż stan katalogu surowego lub danych. Także obsługiwane kontrakty. "
+        "Offline, bez zapisu.",
+    ),
+    "store_versions_description": Text(
+        "List the current versions of a raw or data root. The one each dataset serves "
+        "now; a sub-daily dataset has one version per month, an "
+        "archive dataset one per file. Offline, without writing.",
+        "Wypisz bieżące wersje katalogu surowego lub danych. Ta, którą każdy zbiór "
+        "podaje teraz; zbiór o kroku krótszym niż doba ma jedną wersję "
+        "na miesiąc, zbiór archiwów jedną na plik. Offline, bez zapisu.",
     ),
     "store_scan_description": Text(
         "List the versions and problems of a raw or data root. Offline, without "
@@ -665,14 +688,14 @@ MESSAGES = {
         "Wypisz wersje i problemy katalogu surowego lub danych. Offline, bez zapisu.",
     ),
     "store_check_description": Text(
-        "Check the freshness of the dataset archives without downloading data. "
+        "Check the freshness of the dataset archives. Nothing is downloaded. "
         "Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's "
         "telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station "
         "metadata without a signal are always downloaded by store sync; the captures "
         "(*_current, *_operational, cz.chmu.hydro_recent) are checked offline "
         "against the capture spool, the closed UTC days from --start to --end when "
         "given.",
-        "Sprawdź aktualność archiwów zbiorów bez pobierania danych. Źródła: listing "
+        "Sprawdź aktualność archiwów zbiorów. Bez pobierania danych. Źródła: listing "
         "i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam "
         "listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez "
         "sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, "
@@ -918,8 +941,8 @@ MESSAGES = {
         "identyfikator WIGOS)",
     ),
     "series_read_description": Text(
-        "Read the values and flags of one station's series from the data root.",
-        "Odczytaj wartości i flagi szeregu stacji z katalogu danych.",
+        "Read the values and flags of one station's series.",
+        "Odczytaj wartości i flagi szeregu stacji.",
     ),
     "series_summary_description": Text(
         "Show the coverage of stations and variables of a series. It reads "
@@ -937,14 +960,83 @@ MESSAGES = {
         "format=parquet needs output; REST answers every format as an attachment",
         "format=parquet wymaga output; REST zwraca każdy format jako załącznik",
     ),
+    "series_subdaily_description": Text(
+        "Read the hours of one hydrological station up to now. The stored hourly series "
+        "with the tier of each hour, then the hours after it, asked of the provider now "
+        "(series read gives the stored ones only).",
+        "Odczytaj godziny jednej stacji hydrologicznej aż do teraz. Zapisany szereg "
+        "godzinowy z klasą każdej godziny, potem godziny po nim, pobrane teraz od "
+        "dostawcy (series read daje tylko zapisane).",
+    ),
+    "subdaily_start_help": Text(
+        "First UTC day (default: every stored hour)",
+        "Pierwszy dzień UTC (domyślnie każda zapisana godzina)",
+    ),
+    "subdaily_rule_live": Text(
+        "a provider that does not answer leaves the stored hours and its error in live",
+        "gdy dostawca nie odpowiada, zostają zapisane godziny i jego błąd w live",
+    ),
+    "store_info_contents_help": Text(
+        "Also the versions a data root serves now, with their numbers of stations",
+        "Także wersje, które katalog danych udostępnia teraz, z liczbami stacji",
+    ),
+    "instance_area_description": Text(
+        "Read the area of the operator's instance. A GeoJSON Feature of the polygon that "
+        "nogat.toml names; not_found without one.",
+        "Odczytaj obszar instancji operatora. Feature GeoJSON z wielokątem wskazanym w "
+        "nogat.toml; not_found bez niego.",
+    ),
+    "group_instance": Text(
+        "Instance: the operator's settings", "Instancja: ustawienia operatora"
+    ),
+    "series_handoff_description": Text(
+        "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document "
+        "around hydrolog-series/1: the days of the hydrological years chosen, or the "
+        "annual maxima an analysis used, with its result.",
+        "Przekaż przepływ albo stan stacji do Hydrologa. Dokument nogat-handoff/1 z "
+        "szeregiem hydrolog-series/1: dni wybranych lat hydrologicznych albo maksima "
+        "roczne użyte przez analizę, z jej wynikiem.",
+    ),
+    "handoff_variable_help": Text("Flow or water level", "Przepływ albo stan wody"),
+    "handoff_resolution_help": Text(
+        "Daily values or annual maxima", "Wartości dobowe albo maksima roczne"
+    ),
+    "handoff_first_year_help": Text(
+        "First hydrological year (daily; default: the first with a value)",
+        "Pierwszy rok hydrologiczny (daily; domyślnie pierwszy z wartością)",
+    ),
+    "handoff_last_year_help": Text(
+        "Last hydrological year (daily; default: the last with a value)",
+        "Ostatni rok hydrologiczny (daily; domyślnie ostatni z wartością)",
+    ),
+    "handoff_analysis_help": Text(
+        "Analysis whose annual maxima are handed over (annual; default: "
+        "flood_frequency.Q for the flow, none for the level)",
+        "Analiza, której maksima roczne są przekazywane (annual; domyślnie "
+        "flood_frequency.Q dla przepływu, dla stanu żadna)",
+    ),
+    "handoff_rule_resolution": Text(
+        "first_year and last_year with resolution daily only; analysis and options "
+        "with annual only, the stored result serves without options",
+        "first_year i last_year tylko z resolution daily; analysis i options tylko z "
+        "annual, bez options służy wynik zapisany",
+    ),
+    "handoff_option_resolution": Text(
+        "The option {option} needs resolution {resolution}",
+        "Opcja {option} wymaga resolution {resolution}",
+    ),
+    "handoff_years": Text(
+        "The first year {first} is later than the last {last}",
+        "Pierwszy rok {first} jest późniejszy niż ostatni {last}",
+    ),
     "series_hec_description": Text(
-        "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. "
+        "Give one station's water level and flow for HEC-RAS or HEC-HMS. "
         "A tab-separated table to paste, with its start, interval and units, or a "
         "HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an "
         "hourly one at its hour; the stage is an elevation where the station catalog "
         "has a gauge zero.",
-        "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo "
-        "HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem "
+        "Podaj stan wody i przepływ stacji dla HEC-RAS albo HEC-HMS. "
+        "Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem "
         "i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca "
         "swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog "
         "stacji ma zero wodowskazu.",
@@ -971,14 +1063,15 @@ MESSAGES = {
         "go jako załącznik",
     ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station with Hydrolog. An analysis "
-        "whose series, thresholds, Hydrolog version, definition and the results it "
-        "reads are unchanged is carried forward without a call, and a build resumes "
-        "an interrupted one from the analyses it computed.",
-        "Oblicz i zapisz analizy każdej stacji Hydrologiem. Analiza o niezmienionych "
-        "szeregach, progach, wersji Hydrologa, definicji i wynikach, z których "
-        "korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną "
-        "od analiz, które ta obliczyła.",
+        "Compute and store the analyses of every station. Hydrolog, Statystyk and "
+        "Meteorolog compute them. An analysis whose series, thresholds, definition, computation "
+        "version of its command and the results it reads are unchanged is carried "
+        "forward without a call, and a build resumes an interrupted one from the "
+        "analyses it computed.",
+        "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i "
+        "Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
+        "obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej "
+        "wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
     ),
     "analyses_list_description": Text(
         "List the stored analyses of a station. Each names its command, options, "
@@ -986,9 +1079,39 @@ MESSAGES = {
         "Wypisz zapisane analizy stacji. Każda podaje polecenie, opcje, stan i wersje.",
     ),
     "analyses_read_description": Text(
-        "Read one stored analysis of a station. Hydrolog's result comes with its "
-        "provenance.",
-        "Odczytaj jedną zapisaną analizę stacji. Wynik Hydrologa ma swoje pochodzenie.",
+        "Read one stored analysis of a station. The result comes with its provenance: "
+        "the program that computed it, its versions and the series it read.",
+        "Odczytaj jedną zapisaną analizę stacji. Wynik ma swoje pochodzenie: program, "
+        "który go policzył, jego wersje i przeczytane szeregi.",
+    ),
+    "analyses_compute_description": Text(
+        "Compute one analysis of a station with changed options. The program of its "
+        "definition computes it now from the current series, within 30 s; nothing is "
+        "stored.",
+        "Policz jedną analizę stacji ze zmienionymi opcjami. Liczy ją teraz program z "
+        "jej definicji, z bieżących szeregów, do 30 s; nic nie jest zapisywane.",
+    ),
+    "changed_options_help": Text(
+        "Changed options of the analysis: name=value, pairs separated by semicolons, "
+        "the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+        "Zmienione opcje analizy: nazwa=wartość, pary oddziela średnik, liczby listy "
+        "przecinek, np. first_year=1991;return_periods=10,100",
+    ),
+    "compute_rule_options": Text(
+        "options takes the names, types and bounds that overridable of analyses list "
+        "gives for the analysis; any other name or value is refused",
+        "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable "
+        "w analyses list; inna nazwa albo wartość jest odrzucana",
+    ),
+    "compute_rule_program": Text(
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no "
+        "option chooses it",
+        "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); "
+        "żadna opcja go nie wybiera",
+    ),
+    "read_station": Text(
+        "Reads the current versions of the station {station}; nothing is written",
+        "Odczyt bieżących wersji stacji {station}; nic nie jest zapisywane",
     ),
     "analyses_export_description": Text(
         "Export the stored analyses of a station as JSON or CSV. The file carries "
@@ -996,10 +1119,14 @@ MESSAGES = {
         "Wyeksportuj zapisane analizy stacji jako JSON albo CSV. Plik niesie atrybucję.",
     ),
     "analyses_rule_program": Text(
-        "Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog "
-        "on PATH; no option chooses it",
-        "program Hydrolog: ustawienie OBSERWATOR_HYDROLOG_COMMAND, inaczej hydrolog "
-        "z PATH; żadna opcja go nie wybiera",
+        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the "
+        "settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and "
+        "OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the "
+        "analyses it computes stay as they are and the status is partial",
+        "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w "
+        "ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i "
+        "OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich "
+        "analizy, które liczy, zostają bez zmian, a status to partial",
     ),
     "analyses_rule_station": Text(
         "the station code names the provider: 9 digits IMGW-PIB, a WIGOS "
@@ -1017,6 +1144,12 @@ MESSAGES = {
         "IMGW-PIB: każdy dostaje zlewnię w pełnej rozdzielczości i uproszczoną do "
         "mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa "
         "zostawiają bieżącą wersję.",
+    ),
+    "catchments_read_description": Text(
+        "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all "
+        "of them simplified for a map; catchments export gives the full ones.",
+        "Odczytaj zlewnię wodowskazu. Jej powierzchnia, wodowskazy powyżej i granice ich "
+        "zlewni uproszczone dla mapy; pełne daje catchments export.",
     ),
     "catchments_list_description": Text(
         "List the catchments. Each gives the gauge's area, the gauges upstream and the "
@@ -1051,10 +1184,10 @@ MESSAGES = {
         "tutaj, a opcje jednej komendy pobierz przez commands schema.",
     ),
     "commands_schema_description": Text(
-        "Describe a command or the whole catalog as obserwator-commands/1. Each "
-        "command has its options, effects, rules, examples and errors.",
-        "Opisz komendę albo cały katalog jako obserwator-commands/1. Każda komenda "
-        "ma opcje, skutki, reguły, przykłady i błędy.",
+        "Describe a command or the whole catalog. In the document obserwator-commands/1 "
+        "each command has its options, effects, rules, examples and errors.",
+        "Opisz komendę albo cały katalog. W dokumencie obserwator-commands/1 każda "
+        "komenda ma opcje, skutki, reguły, przykłady i błędy.",
     ),
     "commands_guide_format_help": Text(
         "Guide format: agents (AGENTS.md) or llms (llms.txt)",
@@ -1134,6 +1267,18 @@ MESSAGES = {
         "(default: the current one)",
         "Wersja komórki: katalog wersji albo cell.json; bezwzględna albo względna do "
         "root (domyślnie bieżąca)",
+    ),
+    "store_versions_kind_help": Text(
+        "Kind of version: archive, pmaxtp (raw root), series, catalog, analyses, "
+        "catchments or profiles (data root); none = all",
+        "Rodzaj wersji: archive, pmaxtp (katalog surowy), series, catalog, analyses, "
+        "catchments albo profiles (katalog danych); brak = wszystkie",
+    ),
+    "store_versions_provider_help": Text(
+        "Provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = "
+        "all providers",
+        "Dostawca: IMGW (IMGW-PIB), CHMU (ČHMÚ) albo identyfikator z pliku dostawcy; "
+        "brak = wszyscy dostawcy",
     ),
     "store_scan_kind_help": Text(
         "Entry kind: archive, series, catalog, pmaxtp, analyses, catchments, "
@@ -1293,8 +1438,8 @@ MESSAGES = {
         "przechodzą bez zmian, nawet nieaktualne, do budowy bez tej opcji",
     ),
     "workers_help": Text(
-        "Hydrolog processes run at a time",
-        "Liczba procesów Hydrologa uruchamianych naraz",
+        "Processes run at a time",
+        "Liczba procesów uruchamianych naraz",
     ),
     "analysis_help": Text(
         "Id of the analysis, e.g. flood_frequency.Q",
@@ -1378,6 +1523,10 @@ MESSAGES = {
         "synoptic station code of 5 digits",
         "kod stacji synoptycznej z 5 cyfr",
     ),
+    "pattern_assignments": Text(
+        "name=value pairs separated by semicolons, e.g. first_year=1991;alpha=0.05",
+        "pary nazwa=wartość oddzielone średnikami, np. first_year=1991;alpha=0.05",
+    ),
     "pattern_pace_until": Text(
         "local time HH:MM (24 h), e.g. 06:30",
         "czas lokalny GG:MM (24 h), np. 06:30",
@@ -1391,8 +1540,8 @@ MESSAGES = {
         "Rejestr zmiennych: jednostki, definicje i kody dostawców",
     ),
     "group_stations": Text(
-        "Stations: search and export",
-        "Stacje: wyszukiwanie i eksport",
+        "Stations: search, card and export",
+        "Stacje: wyszukiwanie, karta i eksport",
     ),
     "group_current": Text(
         "Current data: the current values of every provider and IMGW-PIB's own views",
@@ -1411,8 +1560,8 @@ MESSAGES = {
         "Szeregi stacji",
     ),
     "group_analyses": Text(
-        "Analyses of the stations computed by Hydrolog",
-        "Analizy stacji obliczone przez Hydrologa",
+        "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
+        "Analizy stacji obliczone programami Hydrolog, Statystyk i Meteorolog",
     ),
     "group_catchments": Text(
         "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",
@@ -1726,6 +1875,10 @@ MESSAGES = {
         "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
         "Zapisana wersja zlewni CAMELS-PL wodowskazów IMGW-PIB",
     ),
+    "meaning_kind_profiles": Text(
+        "Stored version of a month of a platform's profiles",
+        "Zapisana wersja miesiąca profili platformy",
+    ),
     "meaning_kind_series": Text(
         "Stored version of a normalized series",
         "Zapisana wersja znormalizowanej serii",
@@ -1818,6 +1971,10 @@ MESSAGES = {
     "meaning_stage_gauge": Text(
         "Metres above the gauge zero, no elevation",
         "Metry nad zerem wodowskazu, nie rzędna",
+    ),
+    "meaning_resolution_daily": Text("Daily values", "Wartości dobowe"),
+    "meaning_resolution_annual": Text(
+        "Annual maxima of an analysis", "Maksima roczne analizy"
     ),
     "meaning_tz_utc": Text(
         "UTC, as every time of Obserwator", "UTC, jak każdy czas Obserwatora"

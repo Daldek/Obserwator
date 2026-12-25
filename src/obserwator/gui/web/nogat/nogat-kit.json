@@ -1,10 +1,13 @@
 {
   "name": "nogat-kit",
-  "version": "1.5.0",
-  "description": "Nogat's GUI kit (DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15, DEV-15.16, DEV-15.17, DEV-15.19, DEV-19.21, DEV-20.5, DEV-20.7, ECO-058, ECO-061 to ECO-068, ECO-071, ECO-079, ECO-080, ECO-082, ECO-083, ECO-086, ECO-087, ECO-089, ECO-090, ECO-092 to ECO-094, ECO-099, ECO-101, ECO-103, ECO-104): plain files a GUI copies byte for byte and never edits. Change them in Nogat design/kit/ and copy again.",
+  "version": "1.6.0",
+  "description": "Nogat's GUI kit (DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15, DEV-15.16, DEV-15.17, DEV-15.19, DEV-19.21, DEV-20.5, DEV-20.7, AGI-6.12, ECO-058, ECO-061 to ECO-068, ECO-071, ECO-079, ECO-080, ECO-082, ECO-083, ECO-086, ECO-087, ECO-089, ECO-090, ECO-092 to ECO-094, ECO-099, ECO-101, ECO-103, ECO-104, ECO-119): plain files a GUI, and a REST server its API page, copies byte for byte and never edits. Change them in Nogat design/kit/ and copy again.",
   "files": {
     "nogat-admin.css": "a4bdf8bd02d016dc39da978f869ccde3d43edf03361f24c4450934ae03477422",
     "nogat-admin.js": "19f3abe211605defaa8b1db0f4418190535766aadeae09d5d68c74c53f619286",
+    "nogat-api-docs.css": "7591bfb94d0e336a727fbfc3c4227f49846323290891aa5497d3e8fee2dc5500",
+    "nogat-api-docs.html": "fe84984972658377323e05506081d3f30555bf9e57d3e20cc94930ae85e15c21",
+    "nogat-api-docs.js": "2997cc3b81eb13c6d32a8fa8900e25b3bc5a505f6c9b1ad172b378fb1dfbe236",
     "nogat-app-menu.css": "2c096d012230f78f58353b354dff4976046ef883fe9006b778a43d5e75ccd9d6",
     "nogat-app-menu.js": "4bc990acc7a05af325a62c3e9ccab7a42756f414f9e39b29cc9493717c2d7283",
     "nogat-basemaps.css": "b2fc38273e912efcc8c4b8446a5e4fdc9bbb2025796b51273bb119028332ea9c",

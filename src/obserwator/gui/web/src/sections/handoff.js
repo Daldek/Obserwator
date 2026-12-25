@@ -34,16 +34,16 @@ export function withResult(doc, analysis) {
   if (!analysis || analysis.status !== "ok" || !analysis.envelope) return doc;
   const attribution = union(doc.attribution, analysis.attribution);
   const terms = union(doc.terms_notice, analysis.terms_notice);
-  const version = analysis.hydrolog ? analysis.hydrolog.version : undefined;
+  const { name, version } = analysis.program;
   return {
     ...doc,
     ...(attribution.length ? { attribution } : {}),
     ...(terms.length ? { terms_notice: terms } : {}),
     provenance: {
       ...doc.provenance,
-      analysis: { source: "hydrolog", analysis: analysis.analysis, command: `hydrolog ${analysis.command}`, version, options: analysis.options },
+      analysis: { source: name, analysis: analysis.analysis, command: `${name} ${analysis.command}`, version, options: analysis.options },
     },
-    result: { analysis: analysis.analysis, hydrolog: analysis.hydrolog, result: analysis.envelope.result },
+    result: { analysis: analysis.analysis, program: analysis.program, result: analysis.envelope.result },
   };
 }
 

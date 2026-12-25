@@ -71,7 +71,7 @@ def test_jsonl_objects_carry_the_normalized_record_fields(root):
         field.name
         for field in dataclasses.fields(NormalizedRecord)
         if not field.metadata.get("omit_none")
-    ]
+    ] + ["extrema_precision"]  # set for half-years (ADR-059)
     lines = attribution("imgw").fields()
     # The first object adds the lines of the data (ADR-012 D4), the others do not.
     first, *others = objects

@@ -28,6 +28,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
+from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.cli import admin, config_cmd, gui_cmd
 from obserwator.cli._dispatch import (
@@ -66,6 +67,7 @@ def version() -> None:
 
 @app.command(cls=ObserwatorCommand, help=message("cli.server_help", lang=_LANG))
 def server(
+    ctx: typer.Context,
     host: str = typer.Option(
         settings.host,
         metavar=message("cli.metavar_address", lang=_LANG),
@@ -99,7 +101,7 @@ def server(
                     "missing_dependency",
                     message("cli.server_needs_extra", module=module),
                     {"extra": "api", "module": module},
-                    hint='pip install "obserwator[api]"',
+                    hint=install_command("api"),
                 )
             ) from None
     from obserwator.api.instance import check_start
@@ -111,7 +113,10 @@ def server(
         raise typer.Exit(
             _error_line(exc.code, exc.detail, exc.details, hint=exc.hint)
         ) from None
-    run_server(host=host, port=port, reload=reload)
+    # A port nobody gave stays the settings' own, which tells the start to warn of it.
+    source = ctx.get_parameter_source("port")
+    given = source is not None and source.name != "DEFAULT"
+    run_server(host=host, port=port if given else None, reload=reload)
 
 
 @app.command(cls=ObserwatorCommand, help=message("cli.mcp_help", lang=_LANG))
@@ -138,7 +143,11 @@ def mcp(
         from obserwator.mcp.server import run_stdio
     except ImportError:
         raise typer.Exit(
-            _error_line("missing_dependency", message("cli.mcp_needs_extra"), {})
+            _error_line(
+                "missing_dependency",
+                message("cli.mcp_needs_extra", install=install_command("mcp")),
+                {},
+            )
         ) from None
     run_stdio(allow_writes=allow_writes, allow_dirs=allow_dir)
 

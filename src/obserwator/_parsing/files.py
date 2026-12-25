@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Literal
 
+from obserwator._install import install_command
 from obserwator.datasets import KINDS, Kind, get_dataset
 from obserwator.exceptions import ObserwatorDataError, ObserwatorStoreDependencyError
 from obserwator.messages import Message, message
@@ -595,7 +596,7 @@ def _parquet_rows(
         raise ObserwatorStoreDependencyError(
             message(
                 "series.building_parquet_series_needs_package",
-                install=message("errors.store_extra"),
+                install=message("errors.store_extra", install=install_command("store")),
             )
         ) from exc
     try:

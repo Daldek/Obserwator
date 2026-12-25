@@ -1,11 +1,11 @@
-// „Przepływy maksymalne i minimalne”: Hydrolog's `stats
-// flood-frequency` of the annual maxima (`flood_frequency.Q`: IMGW-PIB's half-years where the
-// store has them, else the daily series), `stats homogeneity` of the same maxima
+// „Przepływy maksymalne i minimalne”: Statystyk's `series
+// frequency` of the annual maxima (`flood_frequency.Q`: IMGW-PIB's half-years where the
+// store has them, else the daily series), `series homogeneity` of the same maxima
 // (`homogeneity.Q`) and of the maxima of the winter (XI–IV) and summer (V–X) half-years
 // (`homogeneity.Q.{winter,summer}`), with the count, mean and median
-// of the two parts the tests compare where Hydrolog gives them (`before`, `after`, Hydrolog
+// of the two parts the tests compare where the program gives them (`before`, `after`, Hydrolog
 // 0.12.0), and `stats low-flow` of the annual minima of the daily series (`low_flow.Q`). The
-// curves are Hydrolog's quantiles at the registry's return periods, with Hydrolog's intervals
+// curves are the program's quantiles at the registry's return periods, with the program's intervals
 // at the stored level the person chooses (ADR-038, sections/intervals.js): a band under the
 // best fit's curve and the low-flow curve, „Q_p [dolna–górna]” in the tables.
 
@@ -41,7 +41,7 @@ function label(item, many) {
   return many ? `${distName(item.distribution_name)} · ${t(`hydro.extremes.method_short.${item.fit_method}`)}` : distName(item.distribution_name);
 }
 
-/** The position of a return period in Hydrolog's list. */
+/** The position of a return period in the program's list. */
 function at(periods, period) {
   return periods.findIndex((value) => Math.abs(value - period) <= 1e-6 * period);
 }
@@ -96,7 +96,7 @@ function PeriodsForm({ periods, onApply }) {
  */
 function QuantileTable({ periods, items, many, level, csv }) {
   const first = items[0];
-  // The CSV: Hydrolog's probability and return period, each fit's quantile with its interval
+  // The CSV: the program's probability and return period, each fit's quantile with its interval
   const leveled = level !== null && level !== undefined ? [["confidence_level", () => level]] : [];
   const columns = [
     { key: "p", label: "p", format: (v) => v, csv: [["exceedance_probability", (v, row) => row.probability]] },
@@ -137,7 +137,7 @@ function QuantileTable({ periods, items, many, level, csv }) {
 }
 
 function FitTable({ items, many, csv }) {
-  // The CSV: the codes of the fit, its statistics and each parameter of Hydrolog's in a column
+  // The CSV: the codes of the fit, its statistics and each parameter of the program's in a column
   const names = [...new Set(items.flatMap((item) => Object.keys(item.parameters || {})))];
   const columns = [
     {
@@ -160,14 +160,16 @@ function FitTable({ items, many, csv }) {
         ["ks_valid", (v, row) => row.ks_valid],
       ],
     },
-    // the 5 % critical value of the fit: L-moments only, null for the other methods
+    // the 5 % critical value of the fit: L-moments only, null for the other methods; an A²
+    // below it says nothing where the fit's own samples inflate it (`ad_inconclusive_levels`)
     {
       key: "ad",
       label: "A²",
-      format: (v, row) => `${fmt(v, 3)}${Number.isFinite(row.ad5) && v > row.ad5 ? " > 5 %" : ""}`,
+      format: (v, row) => `${fmt(v, 3)}${Number.isFinite(row.ad5) && v > row.ad5 ? " > 5 %" : row.ad5Inconclusive ? " (?)" : ""}`,
       csv: [
         ["ad_statistic", (v) => v],
         ["ad_critical_value_5_percent", (v, row) => row.ad5],
+        ["ad_inconclusive_at_5_percent", (v, row) => row.ad5Inconclusive],
       ],
     },
     {
@@ -186,6 +188,7 @@ function FitTable({ items, many, csv }) {
     ks_valid: item.ks_valid,
     ad: item.ad_statistic,
     ad5: item.ad_critical_values ? item.ad_critical_values["5%"] : undefined,
+    ad5Inconclusive: (item.ad_inconclusive_levels || []).includes("5%"),
     params: Object.entries(item.parameters || {})
       .map(([k, v]) => `${k} ${fmt(v, Math.abs(v) >= 100 ? 1 : 3)}`)
       .join(", "),
@@ -280,7 +283,7 @@ function Homogeneity({ state, halves, half, onHalf }) {
 function LowFlow({ state, code, session, periods, level }) {
   const result = state.result;
   const fitted = result && result.fisher_tippett;
-  // A discharge quantile below 0 m³/s is null in Hydrolog's result (notice `negative_quantiles`)
+  // A discharge quantile below 0 m³/s is null in the program's result (notice `negative_quantiles`)
   const notices = (state.data && state.data.envelope && state.data.envelope.notices) || [];
   const negative = notices.find((notice) => notice.code === "negative_quantiles");
   const zero = negative && negative.details ? negative.details.zero_return_period : null;
@@ -308,7 +311,7 @@ function LowFlow({ state, code, session, periods, level }) {
   const lowest = result && result.empirical.values_ascending[0];
   const lowestYear = result && result.hydrological_years[result.annual_minima.indexOf(lowest)];
   const ten = fitted ? at(fitted.return_periods, 10) : -1;
-  // The CSV: Hydrolog's probability and return period, the quantile with its interval
+  // The CSV: the program's probability and return period, the quantile with its interval
   const columns = [
     { key: "f", label: "F", format: (v) => v, csv: [["non_exceedance_probability", (v, row) => row.probability]] },
     {
@@ -379,7 +382,7 @@ export function Extremes({ station, session, analyses }) {
   const list = Array.isArray(analyses) ? analyses : (analyses && analyses.analyses) || [];
   const entry = list.find((item) => item.analysis === "flood_frequency.Q");
   const maximaDataset = entry && entry.inputs && entry.inputs[0] ? entry.inputs[0].dataset : dailyDataset(station);
-  // `level` is the stored confidence level shown, never an option of Hydrolog's call
+  // `level` is the stored confidence level shown, never an option of the program's call
   const [opt, setOpt] = useOptions({ distribution: "all", fit_method: "l_moments", from: undefined, to: undefined, periods: TABLE_PERIODS, level: undefined, half: undefined }, code);
   const returnPeriods = periodsOverride(opt.periods);
   const years = { first_year: opt.from, last_year: opt.to };

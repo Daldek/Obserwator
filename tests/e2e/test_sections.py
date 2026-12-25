@@ -67,7 +67,7 @@ LOW_FLOW = json.loads(
     (
         Path(__file__).parents[1]
         / "fixtures"
-        / "hydrolog"
+        / "programs"
         / "low_flow_negative_quantiles.json"
     ).read_text(encoding="utf-8")
 )
@@ -124,6 +124,52 @@ def test_low_flow_quantiles_below_zero_flow_show_as_missing(
         LOW_FLOW["error"]["message"], timeout=WAIT
     )
     expect(part.locator(".figures")).to_have_count(0)
+
+
+def test_years_left_out_for_a_missing_half_year_are_worded_without_days(
+    open_page: Any, stored_url: str
+) -> None:
+    left_out = {"statistic": "min", "years": [2017], "values": [0.01]}
+    notices = [
+        {
+            "level": "info",
+            "code": "years_with_one_half_left_out",
+            "message": "in English",
+            "details": {"count": 1, "statistic": "min", "years": [2017]},
+        },
+        {
+            "level": "warning",
+            "code": "extreme_left_out",
+            "message": "in English",
+            "details": {
+                **left_out,
+                "dates": ["2016-11-01/2017-04-30"],
+                "days_with_data": None,
+            },
+        },
+    ]
+    part = _low_flow_part(
+        open_page,
+        stored_url,
+        {
+            "status": "ok",
+            "envelope": {**LOW_FLOW["ok"], "notices": notices},
+            "error": None,
+        },
+    )
+
+    shown = part.locator(".ana-notices li")
+    expect(shown).to_have_text(
+        [
+            "Lata hydrologiczne z wartością tylko jednego półrocza (zimowego, listopad–"
+            "kwiecień, albo letniego, maj–październik) nie mają wartości rocznej i "
+            "pominięto je (1): 2017.",
+            "W latach pominiętych z braku jednego półrocza (2017) jest wartość mniejsza "
+            "niż w każdym roku użytym: 0,01 (2016-11-01–2017-04-30). Wartości roczne i "
+            "dopasowane do nich rozkłady jej nie obejmują.",
+        ],
+        timeout=WAIT,
+    )
 
 
 def test_years_outside_the_record_disable_recompute_and_name_the_record(

@@ -30,6 +30,7 @@ from pathlib import Path
 
 import httpx
 
+from obserwator._client import Client
 from obserwator.attribution import attribution
 from obserwator.config import human_language, settings
 from obserwator.exceptions import ObserwatorError
@@ -142,7 +143,7 @@ def _meteo_format_files(client: httpx.Client) -> Iterator[tuple[str, str]]:
 
 def fetch_descriptions(reference_dir: Path) -> None:
     """Fetch file-format description files (resources outside the library)."""
-    with httpx.Client(timeout=60, follow_redirects=True) as client:
+    with Client(timeout=60, follow_redirects=True) as client:
         print(message("reference.format_descriptions_hydro", lang=_LANG))
         for rel in HYDRO_DESC:
             resp = client.get(f"{DESC_BASE}/{rel}")

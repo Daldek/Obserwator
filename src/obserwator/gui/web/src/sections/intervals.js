@@ -1,6 +1,6 @@
-// Intervals beside Hydrolog's point estimates (Nogat ECO-091, ADR-038). `stats
-// flood-frequency` gives each fit (`distributions[i]`), `stats low-flow` its
-// `fisher_tippett` fit and `stats duration-curve` its median annual curve
+// Intervals beside the program's point estimates (Nogat ECO-091, ADR-038). `series
+// frequency` gives each fit (`distributions[i]`), `stats low-flow` its
+// `fisher_tippett` fit and `series duration-curve` its median annual curve
 // (`annual_median_values`) a list `intervals`: one entry per confidence level in the order
 // asked, `{confidence_level, ci_method, ci_lower, ci_upper, ci_samples}`, the bounds aligned
 // with the quantiles (or with `curve_exceedance_percents`), an element `null` where it is not
@@ -32,7 +32,7 @@ const GUIDE = "methods-intervals";
 const ONE_SIDED = 0.68;
 
 /**
- * The confidence levels of the intervals of results, each once, in Hydrolog's order (the
+ * The confidence levels of the intervals of results, each once, in the program's order (the
  * registry's: 95 % first); none for results without `intervals` (stored before Hydrolog
  * 0.10.0) and for results whose intervals are all not computed (moments, least squares,
  * a likelihood that is not regular), which have nothing to show at any level.

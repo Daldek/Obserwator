@@ -359,8 +359,10 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
   background: var(--surface-2); color: var(--text-2); font-size: var(--text-xs); line-height: 1.3;
 }
 .prov code { font-size: var(--text-xs); color: var(--text); }
-.prov-hydrolog { border-color: color-mix(in srgb, var(--tool-hydrolog) 55%, var(--line)); background: color-mix(in srgb, var(--tool-hydrolog) 12%, var(--surface)); color: var(--text); }
-.prov-hydrolog::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tool-hydrolog); flex: none; }
+.prov-program { --tool: var(--tool-hydrolog); border-color: color-mix(in srgb, var(--tool) 55%, var(--line)); background: color-mix(in srgb, var(--tool) 12%, var(--surface)); color: var(--text); }
+.prov-program.prov-statystyk { --tool: var(--tool-statystyk); }
+.prov-program.prov-meteorolog { --tool: var(--tool-meteorolog); }
+.prov-program::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tool); flex: none; }
 
 .years { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--text-sm); color: var(--text-2); }
 .years label { display: inline-flex; align-items: center; gap: 6px; }

@@ -15,7 +15,8 @@ versions of the raw root (ADR-031 D3):
   answer with status 200 only the full hours of the UTC days before the answer's own
   day (closed days: today's hours, the 10-minute tail and the forecasts never enter),
   the latest answer of an hour winning within the dataset;
-- IMGW-PIB's telemetry: the zip of M, its rows at minute 00 (``999`` is no value);
+- IMGW-PIB's telemetry: the zip of M, its rows at minute 00 (``999`` is a value where a
+  record beside it is near it, else no value, ADR-059);
 - ČHMÚ's validated hours: the file of every station of the year of M;
 - Gdańskie Wody's month files (ADR-034 D8): those of M and of the month before, whose
   last provider day runs to 05:00 UTC of M's first day (`ProviderAdapter.held_period`);
@@ -65,11 +66,13 @@ from array import array
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any, Final, Literal
 from urllib.parse import parse_qs
 
+from obserwator._provider_errors import Bound, bounds, errors_digest
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.captures import Spooled, _instant, from_record
@@ -149,11 +152,14 @@ _REACH: Final = 43
 """Days before a capture day whose hours its answers may hold (ADR-031 D3)."""
 _TIERS: Final[tuple[Tier, ...]] = ("verified", "telemetry", "operational")
 """The tiers, highest first: the dictionary of the ``<V>_tier`` columns."""
-# The tier index of an hour without a value, and the states of an input's hour: no
-# record (0), a record without a value, a value.
+# The tier index of an hour without a value and of one whose only values are beyond the
+# bounds of the variable (ADR-060), and the states of an input's hour: no record (0), a
+# record without a value, a value, a value beyond the bounds.
 _NONE: Final = 255
+_REFUSED: Final = 254
 _ABSENT: Final = 1
 _VALUE: Final = 2
+_WRONG: Final = 3
 _VALUE_FLAG: Final = _FLAGS.index("value")
 _MISSING_FLAG: Final = _FLAGS.index("missing")
 # hydro-back's series of a station below the address of its capture dataset.
@@ -170,6 +176,14 @@ _TELEMETRY_ROW: Final = re.compile(
     r"([^;]*);([^;]*);([0-9]{4}-[0-9]{2})-([0-9]{2}) ([0-9]{2}):00;([^;]*);?"
 )
 _TELEMETRY_NONE: Final = 999.0
+# The file writes its code of no value and a real 999 cm or 999 m3/s alike, so the
+# records beside one tell (ADR-059): a run of real 999 has within an hour of either end a
+# record of the station and parameter between these shares of it.
+_TELEMETRY_NEAR: Final = (0.8 * _TELEMETRY_NONE, 1.25 * _TELEMETRY_NONE)
+_TELEMETRY_REACH: Final = timedelta(hours=1)
+# The method of a month (`extra.method`) in which a 999 was kept as a value; any other
+# month holds what it held before and stays current.
+_KEPT_999: Final = 2
 # The series of ČHMÚ's ``recent`` day files and of its validated hourly files.
 _RECENT_SERIES: Final[Mapping[str, str]] = source_codes("CHMU", "cz.chmu.hydro_recent")
 _RECENT_FILE: Final = re.compile(r"[0-9]{8}_(.+)\.json")
@@ -356,14 +370,17 @@ class _Tier:
     The records of one input in a month: per station and variable, an hour's state.
 
     A series holds the values of the month's hours and their states: no record, a
-    record without a value, or a value. A record put later replaces the one of its
-    hour, so an input read in time order keeps the latest record of every hour.
+    record without a value, or a value, or one beyond the ``limits`` of its variable. A
+    record put later replaces the one of its hour, so an input read in time order keeps
+    the latest record of every hour.
     """
 
-    def __init__(self, hours: int) -> None:
+    def __init__(self, hours: int, limits: Mapping[str, Bound]) -> None:
         self.hours = hours
+        self.limits = limits
         self.series: dict[tuple[str, str], tuple[array[float], bytearray]] = {}
         self.days = bytearray(hours // 24)
+        self.method = 1
 
     def put(self, station: str, variable: str, hour: int, value: float | None) -> None:
         """Record the value of an hour, or that it has none."""
@@ -371,8 +388,11 @@ class _Tier:
         if entry is None:
             entry = (array("d", bytes(8 * self.hours)), bytearray(self.hours))
             self.series[(station, variable)] = entry
+        bound = self.limits.get(variable)
         if value is None:
             entry[1][hour] = _ABSENT
+        elif bound is not None and bound.excludes(value):
+            entry[1][hour] = _WRONG
         else:
             entry[0][hour] = value
             entry[1][hour] = _VALUE
@@ -564,8 +584,9 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
     IMGW-PIB's telemetry of a month: the rows at minute 00 of every ``.csv`` member.
 
     Rows ``code;param;YYYY-MM-DD HH:MM;value`` of ``B00020S`` (H), ``B00050S`` (Q)
-    and ``B00100S`` (T), with a trailing ``;`` in the zips of 2008-2020; ``999`` is no
-    value and a decimal comma is read as a point.
+    and ``B00100S`` (T), with a trailing ``;`` in the zips of 2008-2020; a decimal
+    comma is read as a point and ``999`` is no value, unless the 10-minute records
+    beside it show that it is one (`_real_999`).
 
     Raises
     ------
@@ -580,6 +601,7 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
             for info in sorted(package.infolist(), key=lambda entry: entry.filename):
                 if info.is_dir() or not info.filename.lower().endswith(".csv"):
                     continue
+                doubtful: dict[tuple[str, str], set[int]] = {}
                 with (
                     package.open(info) as member,
                     io.TextIOWrapper(
@@ -603,8 +625,23 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
                         if not codes[code] or not math.isfinite(number):
                             continue
                         value = None if number == _TELEMETRY_NONE else number
-                        tier.put(code, variable, (day - 1) * 24 + hour, value)
+                        at = (day - 1) * 24 + hour
+                        tier.put(code, variable, at, value)
                         held = True
+                        if value is None:
+                            doubtful.setdefault((code, row[2].strip()), set()).add(at)
+                if not doubtful:
+                    continue
+                with (
+                    package.open(info) as member,
+                    io.TextIOWrapper(
+                        member, encoding="utf-8", errors="replace"
+                    ) as rows,
+                ):
+                    for code, parameter, at in _real_999(rows, doubtful, reading.month):
+                        variable = _TELEMETRY_PARAMS[parameter]
+                        tier.put(code, variable, at, _TELEMETRY_NONE)
+                        tier.method = _KEPT_999
     except (
         zipfile.BadZipFile,
         zlib.error,
@@ -622,6 +659,54 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
             )
         ) from exc
     return held
+
+
+def _real_999(
+    rows: Iterable[str],
+    doubtful: Mapping[tuple[str, str], Collection[int]],
+    month: _Month,
+) -> Iterator[tuple[str, str, int]]:
+    """
+    The hours of ``doubtful`` whose 999 is a value: station, parameter and hour.
+
+    ``rows`` are those of one member again, every 10 minutes. From the hour the records
+    are followed back and on, each within an hour of the one before, past every other
+    999 to the first other number: one of the two between `_TELEMETRY_NEAR` shows a
+    level or a discharge passing 999, or staying there for hours.
+    """
+    records: dict[tuple[str, str], dict[datetime, float]] = {
+        key: {} for key in doubtful
+    }
+    for line in rows:
+        cells = line.strip().split(";")
+        if len(cells) < 4 or (key := (cells[0].strip(), cells[1].strip())) not in (
+            records
+        ):
+            continue
+        try:
+            moment = datetime.fromisoformat(cells[2].strip())
+            number = float(cells[3].strip().replace(",", "."))
+        except ValueError:
+            continue
+        if math.isfinite(number):
+            records[key][moment.replace(tzinfo=UTC)] = number
+    low, high = _TELEMETRY_NEAR
+
+    def near(run: Iterable[tuple[datetime, float]]) -> bool:
+        for (last, _), (moment, number) in pairwise(run):
+            if abs(moment - last) > _TELEMETRY_REACH:
+                return False
+            if number != _TELEMETRY_NONE:
+                return low <= number <= high
+        return False
+
+    for (code, parameter), hours in doubtful.items():
+        found = sorted(records[(code, parameter)].items())
+        places = {moment: place for place, (moment, _) in enumerate(found)}
+        for hour in sorted(hours):
+            place = places[month.time(hour)]
+            if near(reversed(found[: place + 1])) or near(found[place:]):
+                yield code, parameter, hour
 
 
 def _chmu_hourly(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> bool:
@@ -900,6 +985,20 @@ class _MonthInputs:
     problems: list[str] = field(default_factory=list)
     cancelled: bool = False
 
+    @property
+    def method(self) -> int:
+        """The method of the month's version: above 1 when a 999 was kept as a value."""
+        return max((tier.method for tier in self.tiers), default=1)
+
+    @property
+    def refused(self) -> bool:
+        """Whether an input holds a value beyond the bounds of its variable (ADR-060)."""
+        return any(
+            _WRONG in states
+            for tier in self.tiers
+            for _, states in tier.series.values()
+        )
+
 
 class _Inputs:
     """The input slots of a sub-daily series and their current versions, each read once."""
@@ -988,6 +1087,9 @@ class _Inputs:
         """
         The input versions holding hours of a month, in ``inputs`` and slot order.
 
+        A file that ends before the month and completes its first hour
+        (`ProviderAdapter.before_month`) follows the month's own of its input.
+
         Also read by the profiles of a dataset of the time unit ``profile``
         (`obserwator.store.profiles`, ADR-047). Returns the slots with their current
         versions and the problems of the unreadable ones (the build's station sources
@@ -995,7 +1097,14 @@ class _Inputs:
         """
         picked: list[tuple[_Slot, _Input]] = []
         problems = list(self._failed)
-        for slot in self._by_month.get(month, ()):
+        adapter = get_provider(self.descriptor.provider).adapter
+        for slot in sorted(
+            self._by_month.get(month, ()),
+            key=lambda slot: (
+                slot.order,
+                adapter.before_month(slot.archive, month.first),
+            ),
+        ):
             version = self._version(slot)
             if isinstance(version, str):
                 problems.append(version)
@@ -1025,7 +1134,8 @@ class _Inputs:
         (`ProviderAdapter.series_read`). The station sources are inputs of a month
         that has a record.
         """
-        result = _MonthInputs([_Tier(month.hours) for _ in self.ranks])
+        limits = bounds(self.descriptor.key)
+        result = _MonthInputs([_Tier(month.hours, limits) for _ in self.ranks])
         picked, problems = self.picked(month)
         result.problems.extend(problems)
         result.read.extend(item for _, item in picked)
@@ -1089,15 +1199,16 @@ class _Merged:
             for _, labels in columns.values()
             for label in set(labels)
         }
-        return sorted(found - {_NONE})
+        return sorted(found - {_NONE, _REFUSED})
 
 
 def _merge(read: _MonthInputs, ranks: Sequence[int], hours: int) -> _Merged:
     """
     The winning value of every station, variable and hour, and the days with a record.
 
-    The first input (in ``inputs`` order) with a value of an hour gives it and its tier;
-    a station without any value is left out.
+    The first input (in ``inputs`` order) with a value of an hour gives it and its tier,
+    a value beyond the bounds being none (ADR-060); a station without any value is left
+    out.
     """
     known = bytearray(hours // 24)
     for tier in read.tiers:
@@ -1117,7 +1228,9 @@ def _merge(read: _MonthInputs, ranks: Sequence[int], hours: int) -> _Merged:
                 if states[hour] == _VALUE:
                     values[hour], labels[hour] = found[hour], rank
                     break
-        if labels.count(_NONE) < hours:
+                if states[hour] == _WRONG:
+                    labels[hour] = _REFUSED
+        if any(label < _REFUSED for label in labels):
             stations.setdefault(station, {})[variable] = (values, labels)
     return _Merged(stations, [day for day, flag in enumerate(known) if flag])
 
@@ -1137,7 +1250,9 @@ def _station_table(
 
     ``time`` (``timestamp[us, tz=UTC]``), ``hydro_year`` and per variable
     ``<V>_value`` and ``<V>_flag``, with ``<V>_tier`` when the version has more than
-    one tier (null without a value); ``lines`` are those of the month's version.
+    one tier (null without a value) and ``<V>_provider_error`` where a value lies beyond
+    the bounds, as in a daily series (ADR-059); ``lines`` are those of the month's
+    version.
     """
     data: dict[str, Any] = {
         "time": pa.array(
@@ -1150,21 +1265,29 @@ def _station_table(
         series = columns.get(variable)
         labels = [_NONE] * len(rows) if series is None else [series[1][h] for h in rows]
         values = [
-            None if series is None or label == _NONE else series[0][hour]
+            None if series is None or label >= _REFUSED else series[0][hour]
             for hour, label in zip(rows, labels, strict=True)
         ]
         data[f"{variable}_value"] = pa.array(values, pa.float64())
         data[f"{variable}_flag"] = pa.DictionaryArray.from_arrays(
             pa.array(
-                [_MISSING_FLAG if label == _NONE else _VALUE_FLAG for label in labels],
+                [
+                    _MISSING_FLAG if label >= _REFUSED else _VALUE_FLAG
+                    for label in labels
+                ],
                 pa.int8(),
             ),
             flags,
         )
+        if _REFUSED in labels:
+            data[f"{variable}_provider_error"] = pa.array(
+                [label == _REFUSED for label in labels], pa.bool_()
+            )
         if tiered:
             data[f"{variable}_tier"] = pa.DictionaryArray.from_arrays(
                 pa.array(
-                    [None if label == _NONE else label for label in labels], pa.int8()
+                    [None if label >= _REFUSED else label for label in labels],
+                    pa.int8(),
                 ),
                 tiers,
             )
@@ -1184,11 +1307,11 @@ def _coverage(
     with one; the hours of days without any record are unknown, never gaps.
     """
     labels = series[1] if series is not None else None
-    valued = [hour for hour in rows if labels is not None and labels[hour] != _NONE]
+    valued = [hour for hour in rows if labels is not None and labels[hour] < _REFUSED]
     runs: list[list[int]] = []
     if labels is not None and valued:
         for hour in rows:
-            if not valued[0] < hour < valued[-1] or labels[hour] != _NONE:
+            if not valued[0] < hour < valued[-1] or labels[hour] < _REFUSED:
                 continue
             if runs and runs[-1][1] == hour - 1:
                 runs[-1][1] = hour
@@ -1358,6 +1481,12 @@ def _write_month(
                     "derived": "series",
                     "series_schema": SERIES_SCHEMA,
                     "source_files": source_files,
+                    **({"method": read.method} if read.method > 1 else {}),
+                    **(
+                        {"provider_errors": errors_digest(descriptor.key)}
+                        if read.refused
+                        else {}
+                    ),
                 },
             }
 
@@ -1384,6 +1513,7 @@ def _write_month(
                     winner is not None
                     and winner.path.parent == target
                     and winner.manifest == manifest
+                    and winner.method == read.method
                 ):
                     # A concurrent build of the same inputs published first.
                     return _report(
@@ -1461,7 +1591,12 @@ def _build_month(
     lines = _month_lines(descriptor, month, read)
     current = _current_series(_series_versions(path, descriptor, month.text))
     if current is not None and _reusable(
-        current, _manifest(read.contributors), lines, None
+        current,
+        _manifest(read.contributors),
+        lines,
+        None,
+        method=read.method,
+        refused=read.refused,
     ):
         series = json.loads(current.path.read_text(encoding="utf-8"))
         recorded = [
@@ -1749,6 +1884,8 @@ def check_months(
                 _manifest(read.contributors),
                 _month_lines(descriptor, month, read),
                 None,
+                method=read.method,
+                refused=read.refused,
             )
             state = "current" if valued and reusable else "outdated"
         if read.problems or valued:

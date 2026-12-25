@@ -56,6 +56,7 @@ SPEC_FUNCTIONS = (
     "store_info",
     "store_root",
     "iter_store",
+    "current_versions",
     "read_meta",
     "current_version",
     "read_catalog",
@@ -119,6 +120,14 @@ SPEC_FUNCTIONS = (
     "read_current",
     # ADR-047: Copernicus Marine's depth profiles of a mooring or an ADCP.
     "read_profile",
+    # ADR-065: what a page shows of a station.
+    "read_station",
+    "read_subdaily",
+    "read_catchment",
+    "make_handoff",
+    "read_instance_area",
+    # An OSError as the interfaces report it: `io_error`'s text and details.
+    "describe_os_error",
 )
 SPEC_TYPES = (
     "PathArg",
@@ -165,6 +174,7 @@ SPEC_TYPES = (
     "SeriesReport",
     "CatalogReport",
     "StoreEntry",
+    "CurrentVersion",
     "Meta",
     "StationFeature",
     "StationSeriesIndex",
@@ -180,6 +190,8 @@ SPEC_TYPES = (
     "SeriesSelection",
     "ErrorSpec",
     "AnalysesReport",
+    "AnalysisProgram",
+    "ProgramState",
     "ProviderAnalyses",
     "AnalysisSource",
     "AnalysisSummary",
@@ -211,6 +223,10 @@ SPEC_VALUES = (
     "IMGW_PUBLIC_DATA_URL",
     "IMGW_API_URL",
     "IMGW_PMAXTP_URL",
+    "STORE_MARKER",
+    "REPLICA_MARKER",
+    "DATA_MARKER",
+    "UNPUBLISHED",
 )
 SPEC_EXCEPTIONS = (
     "ObserwatorError",

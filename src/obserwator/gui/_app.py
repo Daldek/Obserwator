@@ -7,7 +7,7 @@ api/files/table/{code}``; the admin panel is
 relative to the page, so the app works at ``/`` and mounted under any prefix (ADR-013
 D4). They serve this GUI only: no ``/api/v1``, no OpenAPI, no stability promise (a
 deviation from AGI-6.1 recorded in ``CLAUDE.md``). Every parameter is checked before
-the data root or Hydrolog is touched; an error is ``obserwator-error/1`` with the
+the data root or a program is touched; an error is ``obserwator-error/1`` with the
 registry's status, in the page's language, without server paths. ``health`` answers an
 uptime monitor (Nogat DEV-15.21), never limited nor counted.
 """
@@ -19,6 +19,7 @@ import contextlib
 import csv
 import functools
 import io
+import ipaddress
 import logging
 import mimetypes
 import re
@@ -32,16 +33,15 @@ from collections.abc import (
     Callable,
     Iterable,
     Mapping,
-    Sequence,
 )
-from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 from anyio import CapacityLimiter, to_thread
 from starlette.applications import Starlette
+from starlette.datastructures import Headers
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
@@ -64,28 +64,15 @@ from obserwator._http_headers import security_headers
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
-    Origin,
     attribution,
-    border_origin,
-    dataset_origin,
     dataset_origins,
-    fillable,
-    filled,
-    fills,
-    origins,
-    provider_origin,
 )
-from obserwator.captures import publication
 from obserwator.config import check_credentials
 from obserwator.datasets import (
-    _CATALOG_DATASETS,
     KINDS,
     Kind,
-    ProviderDescriptor,
-    datasets,
     get_dataset,
     get_provider,
-    monthly_series,
     providers,
 )
 from obserwator.exceptions import ObserwatorError
@@ -102,9 +89,8 @@ from obserwator.gui._admin import (
 from obserwator.gui._analyses import PROCESSES, TIMEOUT_S, Analyses, definition_of
 from obserwator.gui._catchments import (
     CatchmentFormat,
-    ServedCatchments,
-    catchment_document,
     catchment_file,
+    file_links,
     screen_lines,
 )
 from obserwator.gui._config import GuiConfig
@@ -112,7 +98,6 @@ from obserwator.gui._feedback import Feedback, _same_origin, post_feedback, read
 from obserwator.gui._http import (
     GuiError,
     attachment,
-    clean,
     dumps,
     error_body,
     error_response,
@@ -127,42 +112,51 @@ from obserwator.gui._live import (
     CURRENT_PROVIDER,
     PMAXTP_METHODS,
     CurrentData,
-    LiveTail,
     Pmaxtp,
     PmaxtpMethod,
     hydro_points,
-    iso_utc,
     meteo_points,
     synop_indices,
     synop_record,
-    utc_hour,
-    utc_now,
 )
 from obserwator.gui._page import Site, WebFiles
-from obserwator.gui._root import (
-    ANALYSES_SLOTS,
-    DataRoot,
-    Held,
-    Snapshot,
-    StationsFormat,
-    profile_datasets,
-    record_years,
-    series_datasets,
-    served_providers,
-)
+from obserwator.gui._root import DataRoot, StationsFormat
 from obserwator.gui._state import GuiState
 from obserwator.gui._stripes import stripes as stripes_prototype
 from obserwator.gui._terms import terms_page
-from obserwator.gui._traffic import Traffic, TrafficState, is_admin
+from obserwator.gui._traffic import HEALTH, Traffic, TrafficState, client_of, is_admin
 from obserwator.instance import Instance
 from obserwator.messages import LANGS, Lang, localize, message
 from obserwator.messages.gui import MESSAGES as TEXTS
 from obserwator.nogat_logging import AccessLog, ServerLog
-from obserwator.store import read_meta
-from obserwator.store.catalog import _catalog_lines as _catalog_attribution
+from obserwator.store.cards import (
+    annual_handoff,
+    catalog_lines,
+    daily_handoff,
+    handoff_analysis,
+    known_station,
+    served_lines,
+    station_card,
+    station_origins,
+    subdaily_document,
+    subdaily_stored,
+)
+from obserwator.store.catchment_map import (
+    ServedCatchments,
+    catchment_document,
+    no_catchments,
+)
 from obserwator.store.catchments import FORMATS as CATCHMENT_FORMATS
-from obserwator.store.reader import CATCHMENTS_PROVIDER
-from obserwator.store.series import _version_lines
+from obserwator.store.live_tail import LiveTail
+from obserwator.store.served import (
+    instance_state,
+    root_contents,
+    served_catchments,
+    shown_datasets,
+    shown_lines,
+    shown_providers,
+)
+from obserwator.store.snapshot import Snapshot, slice_document
 from obserwator.store.types import StationFeature
 from obserwator.use_records import (
     USE_RECORDS_FILE,
@@ -177,9 +171,6 @@ DATA = Path(obserwator.__file__).resolve().parent / "_data"
 BORDERS = {name: DATA / name for name in (POLAND, CZECHIA)}
 """The packaged borders, the map's background without a basemap (ADR-013 D8, ADR-018)."""
 SESSION_SCHEMA = "obserwator-gui-session/1"
-HANDOFF_SCHEMA = "nogat-handoff/1"
-SERIES_SCHEMA = "hydrolog-series/1"
-HYDRO_DAILY = ("pl.imgw.hydro_daily", "cz.chmu.hydro_daily")
 PMAXTP_TABLES = ("ks", "sg", "rb")
 SERIES_FORMATS: tuple[str, ...] = ("csv", "json", "parquet")
 """The formats of a station's series file (`export_series`, ADR-014)."""
@@ -189,16 +180,6 @@ ANALYSES_FORMATS: tuple[str, ...] = ("json", "csv")
 """The formats of a station's stored analyses (`export_analyses`, ADR-016)."""
 READERS = 4
 """Blocking reads of the data root running at a time (ADR-013 D5)."""
-PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
-    provider.id: provider.adapter.origins for provider in providers()
-}
-"""The origins of each provider's data (``obserwator.attribution``), a provider fed by
-files among them (ADR-033), dropped when the deployment does not serve it (ADR-025,
-`served_providers`); PMAXTP's follows ``pmaxtp``, the borders' stay."""
-STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
-"""The origins whose lines the kit's strip shows though it does not know them itself
-(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
-in the session's ``screen_lines`` while the deployment serves it."""
 LOGO_CSP = "sandbox; default-src 'none'"
 """The operator's logo's own policy (ADR-025 D8): an SVG opened by itself runs nothing."""
 SEXT = {
@@ -246,27 +227,6 @@ def _route(handler: Handler) -> Handler:
 
 def _instance(request: Request) -> Instance | None:
     return _gui(request).config.instance
-
-
-def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
-    """
-    The origins of the data a deployment serves.
-
-    Those of the packaged providers and borders, then those of the providers fed by
-    files (`obserwator.attribution.origins`, ADR-033), in the order of their lines,
-    without those of a provider the deployment does not serve (`served_providers`)
-    and, on an instance with ``pmaxtp = "off"``, without PMAXTP's.
-    """
-    served = served_providers(instance)
-    dropped: set[str] = {
-        origin
-        for provider, kept in PROVIDER_ORIGINS.items()
-        if provider not in served
-        for origin in kept
-    }
-    if instance is not None and not instance.pmaxtp:
-        dropped.add("pmaxtp")
-    return tuple(origin for origin in origins() if origin not in dropped)
 
 
 def _needs_current(handler: Handler) -> Handler:
@@ -325,72 +285,26 @@ def _inside(request: Request, points: list[dict[str, Any]]) -> list[dict[str, An
     return [p for p in points if instance.keeps_point(p.get("lon"), p.get("lat"))]
 
 
-_STARTS: dict[
-    tuple[str, str], tuple[str, tuple[float, float, float, float] | None]
-] = {}
-"""The start view of each instance and station layer, worked out once (ADR-025 D6)."""
-
-
-def _start(
-    instance: Instance, snapshot: Snapshot
-) -> tuple[str, tuple[float, float, float, float] | None]:
-    """
-    Where the map starts: `Instance.start` of the snapshot's stations, once per layer.
-
-    A start view that holds no station falls back to ``all`` with one warning.
-    """
-    key = (instance.key, snapshot.layer_etag)
-    found = _STARTS.get(key)
-    if found is None:
-        found = instance.start(snapshot.features)
-        if found[0] != instance.start_view:
-            LOG.warning("%s", message("instance.empty_start", view=instance.start_view))
-        if len(_STARTS) > 16:
-            _STARTS.clear()
-        _STARTS[key] = found
-    return found
-
-
 def _instance_document(
     instance: Instance | None, snapshot: Snapshot
 ) -> dict[str, Any] | None:
     """
     What the page needs of the instance (ADR-025 D7): never a path of the server.
 
-    ``title``, ``logo`` (the address of `logo` or null), ``featured`` (a provider or
-    null), ``others_opacity`` (the opacity of the other providers' stations while they
-    are faded), ``providers`` (the state of each provider served, `served_providers`,
-    the featured one first),
-    ``start`` (``view`` and ``box`` [west, south, east, north] or null for the whole
-    data set), ``area`` (``mode``, ``box``, ``bounds`` of the map in ``clip`` and the
-    address of its ``outline``, `area_outline`) and whether ``pmaxtp`` and the
-    ``current`` data are served; null without ``[obserwator.instance]`` (also while
-    the servers' own filter only leaves out the providers off by default, ADR-034).
+    `instance_state` with the ``title``, ``logo`` (the address of `logo` or null),
+    ``featured`` (a provider or null) and the address of the area's ``outline``
+    (`area_outline`); null without ``[obserwator.instance]``.
     """
-    if instance is None or not instance.declared:
+    state = instance_state(instance, snapshot)
+    if instance is None or state is None:
         return None
-    view, box = _start(instance, snapshot) if snapshot.error is None else ("all", None)
-    area = instance.area
+    if state["area"] is not None:
+        state["area"]["outline"] = "api/area"
     return {
         "title": instance.title,
         "logo": None if instance.logo is None else "api/logo",
         "featured": instance.featured,
-        "others_opacity": instance.others_opacity,
-        "providers": {
-            provider: instance.providers[provider]
-            for provider in served_providers(instance)
-        },
-        "start": {"view": view, "box": None if box is None else list(box)},
-        "area": None
-        if area is None
-        else {
-            "mode": area.mode,
-            "box": list(area.box),
-            "bounds": list(area.bounds) if area.clips else None,
-            "outline": "api/area",
-        },
-        "pmaxtp": instance.pmaxtp,
-        "current": instance.serves(CURRENT_PROVIDER),
+        **state,
     }
 
 
@@ -461,13 +375,7 @@ def _snapshot(request: Request) -> Snapshot:
 
 def _station(request: Request, snapshot: Snapshot, value: str | None = None) -> str:
     code = params.station(value if value is not None else request.path_params["code"])
-    if code not in snapshot.features:
-        raise GuiError(
-            "not_found",
-            message("gui.errors.no_station", station=code),
-            details={"option": "station", "value": code},
-        )
-    return code
+    return known_station(snapshot, code).station_code
 
 
 def _dataset(request: Request, snapshot: Snapshot) -> str:
@@ -499,177 +407,25 @@ def _held(request: Request, snapshot: Snapshot, dataset: str) -> str:
     return code
 
 
-def _station_origins(
-    provider: str,
-    properties: Mapping[str, Any],
-    *,
-    location: bool,
-    details: bool = False,
-) -> Attribution:
-    """
-    The lines of what is shown of a station from its catalog.
-
-    Its provider's; with its location, those of the packaged border the catalog
-    checked it against (ADR-018) and hydro.imgw.pl's for a location taken from there;
-    with its details, hydro.imgw.pl's for an IMGW-PIB station whose catalog feature
-    carries them (``details_source``, ADR-021).
-    """
-    adapter = get_provider(provider).adapter
-    lines = attribution(
-        provider_origin(provider),
-        *adapter.station_origins(properties, location=False, details=details),
-    )
-    if not location:
-        return lines
-    border = border_origin(provider)
-    return lines | attribution(
-        *(() if border is None else (border,)),
-        *adapter.station_origins(properties, location=True, details=False),
-    )
-
-
-def _served_w(
-    snapshot: Snapshot, dataset: str, *, labels: Iterable[str] | None = None
-) -> Attribution:
-    """
-    The filled lines the served versions of a dataset's series hold: PIG-PIB's W, L.
-
-    PIG-PIB's W names the years and days of each version (ADR-035) and CAMELS-PL's L
-    the release it was built from (ADR-036), so their lines are those the current
-    versions were written with (`_version_lines`): of an hourly series the months
-    whose labels ``labels`` gives, every month without it. Every other dataset gives
-    none (its lines are its origins'). Reads ``series.json`` once per version
-    (`_held_lines`): call it in a worker thread.
-    """
-    descriptor = get_dataset(dataset)
-    served = snapshot.series.get(dataset)
-    if served is None or not fillable(descriptor.license.attribution):
-        return Attribution()
-    if served.months:
-        chosen = None if labels is None else frozenset(labels)
-        paths = tuple(
-            month.version.path
-            for month in served.months
-            if chosen is None or month.version.label in chosen
-        )
-    else:
-        paths = (served.version.path,)
-    return _held_lines(descriptor.key, paths) if paths else Attribution()
-
-
-@functools.lru_cache(maxsize=64)
-def _held_lines(dataset: str, paths: tuple[Path, ...]) -> Attribution:
-    """The lines series versions hold (`_version_lines`), read once: none ever changes."""
-    return _version_lines(get_dataset(dataset), paths)
-
-
-def _catalog_w(snapshot: Snapshot, provider: str) -> Attribution:
-    """
-    The filled W or L of a provider's current catalog: PIG-PIB's, CAMELS-PL's.
-
-    PIG-PIB's W names the years and days of the station sources its catalog was built
-    from (ADR-035), CAMELS-PL's L the release (ADR-036), as the catalog's sidecar
-    records them (``extra.catalog``) and as ``stations find`` and the stations file
-    fill them; it joins the provider's lines, where the filled line takes the place of
-    the table's. Every other provider gives none. Reads the sidecar once per version
-    (`_held_catalog_w`): call it in a worker thread.
-    """
-    version = snapshot.catalogs.get(provider)
-    if version is None or not fillable(get_provider(provider).license.attribution):
-        return Attribution()
-    return _held_catalog_w(provider, version.path)
-
-
-@functools.lru_cache(maxsize=16)
-def _held_catalog_w(provider: str, path: Path) -> Attribution:
-    """The filled W or L of a catalog version (`_catalog_w`), read once: none ever changes."""
-    sources = cast("list[dict[str, Any]]", read_meta(path).extra.get("catalog") or ())
-    lines = _catalog_attribution(get_provider(provider), {}, sources=sources)
-    return Attribution(filled(lines.attribution))
-
-
-def _joined_lines(snapshot: Snapshot, code: str) -> dict[str, Attribution]:
-    """
-    The lines of each catalog joined to a station (ADR-036), by its provider in lower case.
-
-    A provider whose catalog joins another's stations (`ProviderAdapter.joins`:
-    CAMELS-PL's attributes, ``camels``) adds its groups to the station's properties
-    (`DataRoot`); their lines are those of its current catalog's data (CAMELS-PL's and
-    E-OBS's), its L filled with the release the catalog was built from, without the
-    border's: the station keeps its own location. Reads the sidecar once per version
-    (`_held_joined_lines`): call it in a worker thread.
-    """
-    return {
-        provider.lower(): _held_joined_lines(provider, snapshot.catalogs[provider].path)
-        for provider, codes in snapshot.joined.items()
-        if code in codes
-    }
-
-
-@functools.lru_cache(maxsize=16)
-def _held_joined_lines(provider: str, path: Path) -> Attribution:
-    """The lines of a joined catalog's version (`_joined_lines`), read once."""
-    descriptor = get_provider(provider)
-    own = descriptor.adapter.dataset_origins(_CATALOG_DATASETS[provider])
-    lines = attribution(*(own or (provider_origin(provider),)))
-    return lines | _held_catalog_w(provider, path)
-
-
 # --- the session and the texts ------------------------------------------------------
 
 
-def _without_release(
-    snapshot: Snapshot, shown: Sequence[ProviderDescriptor]
-) -> frozenset[str]:
+def _session_datasets(keys: Iterable[str], lang: Lang) -> dict[str, dict[str, object]]:
     """
-    The providers shown whose line names a release the data root holds none of.
+    The datasets the page shows (`shown_datasets`), each as ``datasets list`` describes it.
 
-    CAMELS-PL's L cites the exact release its data come from (ADR-036): without a
-    catalog or a series of it in the root nothing fills it, so the provider holds no
-    data. Such a provider is not listed, and its L, which would show only the table's
-    placeholders, is never served (#8, as `commands._found_w` gives no L without a
-    root). PIG-PIB's W is not such a line: a product fills it with the days of its own
-    data (ADR-035).
-    """
-    return frozenset(
-        provider.id
-        for provider in shown
-        if fills(provider.license.attribution) == "L"
-        and provider.id not in snapshot.catalogs
-        and not any(get_dataset(key).provider == provider.id for key in snapshot.series)
-    )
-
-
-def _session_datasets(
-    shown: Sequence[ProviderDescriptor], lang: Lang, *, e_obs: bool = False
-) -> dict[str, dict[str, object]]:
-    """
-    The series datasets the GUI serves of the providers shown, then the profiles it names.
-
-    In the registry's order; the profile datasets (Copernicus Marine's, ADR-047) are
-    never served, the page names them by their titles.
-
-    Each with its provider, the kind of its stations, its time step (``time_unit``),
-    its tier, whether its series are unverified as a whole (``unverified``: a tier other
-    than ``verified`` and, of an hourly series, every input of that one tier, as
-    PIG-PIB's automatic hours; an hourly series of several tiers names each hour's own,
-    ADR-031), whether its values are a model's output (``model_output``: CAMELS-PL's
-    simulations, `ProviderAdapter.model_output`, ADR-036) and its title and short label
-    in ``lang`` without the words of its tier, which the page labels itself: the GUI
-    catalog's (``words.dataset.<key>``), or, for a provider fed by files, which the
-    catalog cannot know, its provider file's (ADR-033). A series of a private source
-    is not served, nor one under the E-OBS data policy without ``e_obs``
-    (`series_datasets`).
+    Its provider, the kind of its stations, its time step (``time_unit``), its tier,
+    whether its series are unverified as a whole (`DatasetDescriptor.unverified`) and
+    whether its values are a model's output (`DatasetDescriptor.model_output`), with the
+    page's own title and short label in ``lang`` without the words of its tier, which the
+    page labels itself: the GUI catalog's (``words.dataset.<key>``), or, for a provider
+    fed by files, which the catalog cannot know, its provider file's (ADR-033).
     """
     texts = _texts(lang)["texts"]
-    served = {provider.id for provider in shown}
     found: dict[str, dict[str, object]] = {}
-    for key in (*series_datasets(e_obs), *profile_datasets()):
+    for key in keys:
         descriptor = get_dataset(key)
-        if descriptor.provider not in served:
-            continue
-        adapter = get_provider(descriptor.provider).adapter
-        file = adapter.provider_file
+        file = get_provider(descriptor.provider).adapter.provider_file
         slug = key.replace(".", "_")
         if file is None or descriptor.kind is None:
             title = texts.get(
@@ -682,15 +438,13 @@ def _session_datasets(
             assert kind != "sea"
             title = localize(file.dataset_title(kind), lang)
             short = message("provider_files.short_daily", lang=lang)
-        inputs = {get_dataset(item).tier for item in descriptor.inputs or ()}
         found[key] = {
             "provider": descriptor.provider,
             "kind": descriptor.kind,
             "step": descriptor.time_unit,
             "tier": descriptor.tier,
-            "unverified": descriptor.tier != "verified"
-            and (descriptor.time_unit != "hour" or inputs == {descriptor.tier}),
-            "model_output": key in adapter.model_output,
+            "unverified": descriptor.unverified,
+            "model_output": descriptor.model_output,
             "title": str(title),
             "short": str(short),
         }
@@ -702,143 +456,44 @@ async def session(request: Request) -> Response:
     """
     ``obserwator-gui-session/1``: versions, the data root, providers, base maps, menus.
 
-    ``providers`` describes each provider for the page (names, its country as an ISO
-    3166-1 alpha-2 code, the prefix of its keys, the families of its stations
-    (``kinds``), the origins of its lines and of the border its stations were checked
-    against, the class of its source (``state`` or ``other``, ADR-034 D12), the
-    notice in the page's language of a source of the class
-    ``other`` and of PIG-PIB, null for IMGW-PIB and ČHMÚ, and ``joins``, the provider
-    whose stations its catalog describes, CAMELS-PL's IMGW-PIB, ADR-036, null for any
-    other) and ``datasets`` each series dataset served (`_session_datasets`), so the
-    page names no provider; ``attribution`` holds the lines of each origin
-    (PIG-PIB's W and CAMELS-PL's L filled as its current catalog's, `_catalog_w`),
-    their order, the ``fillable`` formulas among them whose filled lines take their
-    place (ADR-035, ADR-036) and the ``screen_lines`` the kit's strip
-    shows beside its own (each provider fed by files: its line, Nogat kit 1.2.0,
-    ADR-033; the catchments' L in short and LP; CM while Copernicus Marine is served,
-    `STRIP_ORIGINS`). No line or formula with the table's
-    placeholders of a release (``<version>``, ``<year>``, ``<doi>``) is served: a
-    provider whose L no release of the root fills is not in ``providers``, nor are its
-    origins, but where the root holds catchments their filled L stands for that L, in
-    its origin's lines and in ``order`` (`_without_release`, #8). ``root.analyses``
-    names the providers whose stations an analysis applies to (`ANALYSES_SLOTS`);
-    ``root.profiles`` the current profiles of each profile dataset (Copernicus
-    Marine's, ADR-047: their version and how many stations they hold), which the GUI
-    names and never draws; ``root.catchments`` the current CAMELS-PL catchments
-    (ADR-037: their version, ``release`` and the ``provider`` whose hydrological
-    stations have them), null without any or on an instance that does not serve that
-    provider. On an instance (ADR-025) only what it serves: its providers (the
-    featured one first), their datasets, the origins of their lines (the featured
-    provider's lines first in ``order``) and ``instance`` (`_instance_document`); null
-    without one.
+    What a deployment shows is `obserwator.store.served`'s, as ``GET /api/v1/server``,
+    ``datasets providers``, ``datasets list`` and ``store info`` give it (ADR-065), so the
+    page names no provider: ``root`` (`root_contents`, or the root's error), ``providers``
+    (`shown_providers`, each with its lines), ``datasets`` (`_session_datasets`),
+    ``attribution`` (`shown_lines`), ``compute`` (the programs and the bounds of the
+    computations) and ``instance`` (`_instance_document`). The page's own are ``basemaps``,
+    ``gui`` (the menu „Aplikacje”), ``terms`` and ``operator_email``.
     """
     params.only(request.query_params, ())
     state = _gui(request)
     snapshot = await _thread(state.root.snapshot)
     lang = page_lang(request)
-    hydrolog = (
-        await _thread(state.analyses.hydrolog_version)
-        if state.analyses.can_compute
-        else None
-    )
+    programs = await _thread(state.analyses.versions)
     config = state.config
     instance = config.instance
-    served = served_origins(instance)
-    first = (
-        Attribution()
-        if instance is None or instance.featured is None
-        else attribution(provider_origin(instance.featured))
-    )
-    every_shown = tuple(
-        get_provider(provider) for provider in served_providers(instance)
-    )
-    # CAMELS-PL without a release in the root: not listed, no line of its L (#8)
-    empty = _without_release(snapshot, every_shown)
-    shown = tuple(provider for provider in every_shown if provider.id not in empty)
-    e_obs = instance is not None and instance.e_obs
-    datasets_shown = await _thread(lambda: _session_datasets(shown, lang, e_obs=e_obs))
-    catalog_w = await _thread(
-        lambda: {
-            provider_origin(provider.id): _catalog_w(snapshot, provider.id)
-            for provider in shown
-        }
-    )
-    # The catchments follow their provider (ADR-037): none on an instance without it
-    catchments = (
-        snapshot.catchments
-        if instance is None or instance.serves(CATCHMENTS_PROVIDER)
-        else None
+    shown = shown_providers(snapshot, instance)
+    datasets_shown = await _thread(
+        lambda: _session_datasets(shown_datasets(shown, instance), lang)
     )
     held = (
         None
-        if catchments is None
+        if served_catchments(snapshot, instance) is None
         else await _thread(lambda: _readable_catchments(state, snapshot))
     )
-    # An L no release of the root fills (#8): the catchments' filled L stands for it
-    # (ADR-037), else the origins whose lines hold it and the provider's other origins
-    # are not listed
-    unfilled = {get_provider(provider).license.attribution for provider in empty}
-    standing = Attribution(() if held is None else filled(held.index.lines.attribution))
-
-    def stood_for(origin: Origin) -> bool:
-        """Whether the catchments' filled L stands for the unfilled L of an origin."""
-        return bool(standing) and bool(unfilled & set(attribution(origin).attribution))
-
-    without = {origin for provider in empty for origin in PROVIDER_ORIGINS[provider]}
-    listed = tuple(o for o in served if o not in without or stood_for(o))
-    every = attribution(*listed)
-
-    def lines_of(origin: Origin) -> Attribution:
-        """
-        An origin's lines, a provider's with the filled W or L of its catalog.
-
-        An L no release fills is the catchments' filled L, else it is left out (#8).
-        """
-        lines = attribution(origin)
-        found = catalog_w.get(origin) or (standing if stood_for(origin) else None)
-        lines = lines | found if found else lines
-        return Attribution(
-            tuple(line for line in lines.attribution if fills(line) != "L"),
-            lines.terms_notice,
+    lines = await _thread(
+        lambda: shown_lines(
+            snapshot,
+            instance,
+            catchments=() if held is None else held.index.lines.attribution,
+            strip=() if held is None else screen_lines(held),
         )
-
-    order = (
-        line
-        for given in (*first.attribution, *every.attribution)
-        for line in (standing.attribution if given in unfilled else (given,))
     )
 
     document = {
         "schema": SESSION_SCHEMA,
-        "version": {"obserwator": state.version, "hydrolog": hydrolog},
+        "version": {"obserwator": state.version, **programs},
         "root": {
-            "catalogs": {p: v.to_dict() for p, v in snapshot.catalogs.items()},
-            "series": {
-                key: {
-                    **series.version.to_dict(),
-                    "year_type": series.year_type,
-                    "stations": len(series.stations),
-                }
-                for key, series in snapshot.series.items()
-            },
-            "profiles": {
-                key: {**profiles.version.to_dict(), "stations": len(profiles.stations)}
-                for key, profiles in snapshot.profiles.items()
-            },
-            "analyses": {
-                provider: None
-                if (version := snapshot.analyses.get(provider)) is None
-                else {**version.to_dict(), "hydrolog": version.hydrolog}
-                for provider in ANALYSES_SLOTS
-                if instance is None or instance.serves(provider)
-            },
-            "catchments": None
-            if catchments is None
-            else {
-                **catchments.to_dict(),
-                "release": catchments.release,
-                "provider": CATCHMENTS_PROVIDER,
-            },
+            **root_contents(snapshot, instance),
             "error": None
             if snapshot.error is None
             else hide_paths(error_body(snapshot.error, lang), state.directories()),
@@ -849,45 +504,20 @@ async def session(request: Request) -> Response:
                 "name": provider.name,
                 "country": provider.country,
                 "key_prefix": provider.key_prefix,
-                "kinds": list(provider.adapter.kinds),
-                "origin": provider_origin(provider.id),
-                "border": border_origin(provider.id),
+                "kinds": list(provider.kinds),
+                "origin": provider.origin,
+                "border": provider.border,
                 "source_class": provider.source_class,
                 "source_notice": None
-                if (notice := provider.adapter.source_notice) is None
+                if (notice := provider.source_notice) is None
                 else localize(notice, lang),
-                "joins": provider.adapter.joins,
-                **lines_of(provider_origin(provider.id)).fields(),
+                "joins": provider.joins,
+                **lines["origins"][provider.origin],
             }
             for provider in shown
         },
         "datasets": datasets_shown,
-        "attribution": {
-            "origins": {origin: lines_of(origin).fields() for origin in listed},
-            "order": list(dict.fromkeys(order)),
-            "terms_order": list(
-                dict.fromkeys([*first.terms_notice, *every.terms_notice])
-            ),
-            "fillable": [
-                line
-                for line in every.attribution
-                if fillable(line) and line not in unfilled
-            ],
-            "screen_lines": [
-                *(
-                    file.screen_line()
-                    for provider in shown
-                    if (file := provider.adapter.provider_file) is not None
-                ),
-                *([] if held is None else screen_lines(held)),
-                *(
-                    {"text": line}
-                    for origin in STRIP_ORIGINS
-                    if origin in listed
-                    for line in attribution(origin).attribution
-                ),
-            ],
-        },
+        "attribution": lines,
         # The base maps the deployment allows, in the kit's catalogue's order and shape
         # (ADR-040): the page offers them in its legend and draws the chosen one
         "basemaps": [dict(entry) for entry in config.basemaps.entries],
@@ -897,8 +527,7 @@ async def session(request: Request) -> Response:
         if state.terms is not None
         else None,
         "compute": {
-            "available": state.analyses.can_compute,
-            "hydrolog": hydrolog,
+            "available": {tool: found is not None for tool, found in programs.items()},
             "processes": PROCESSES,
             "timeout_s": TIMEOUT_S,
         },
@@ -935,7 +564,7 @@ async def stations(request: Request) -> Response:
 
     A request holding the layer's ETag gets ``304`` before anything is built; else the
     answer built and gzipped once per layer (`GuiState.layer`). Its lines are those of
-    every station, PIG-PIB's W filled as its catalog's (`_catalog_w`).
+    every station, PIG-PIB's W filled as its catalog's (`catalog_lines`).
     """
     params.only(request.query_params, ())
     snapshot = await _thread(lambda: _snapshot(request))
@@ -947,11 +576,11 @@ async def stations(request: Request) -> Response:
     def build() -> dict[str, Any]:
         lines = Attribution()
         for feature in snapshot.features.values():
-            lines = lines | _station_origins(
+            lines = lines | station_origins(
                 feature.provider, feature.properties, location=True
             )
         for provider in dict.fromkeys(f.provider for f in snapshot.features.values()):
-            lines = lines | _catalog_w(snapshot, provider)
+            lines = lines | catalog_lines(snapshot, provider)
         return {**snapshot.layer, **lines.fields()}
 
     bodies = await _thread(lambda: _gui(request).layer.bodies(etag, build))
@@ -961,137 +590,17 @@ async def stations(request: Request) -> Response:
 @_route
 async def station(request: Request) -> Response:
     """
-    One station: its catalog properties, the series holding it and their lines.
+    One station: its card (`station_card`), counted as opened in the statistics.
 
-    ``profiles`` names the profiles that hold a sea platform (ADR-047: each dataset with
-    its version and, per variable, its depths, first and last hour with a record and
-    values; `Snapshot.profiles_of`), which the GUI lists and never draws; the station's
-    record (``first``, ``last``) spans its series and profiles. ``subdaily`` says
-    whether ``api/station/{code}/subdaily`` serves the station's chart of „teraz” (ADR-030's step O6,
-    `_hourly_chart`), so the page asks it only then. The lines of its catalog part fill
-    PIG-PIB's W as its catalog's (`_catalog_w`), those of its series as their
-    versions' (`_served_w`). A catalog joined to the station (CAMELS-PL's attributes,
-    ``properties.camels``, ADR-036) adds its lines to the document's and as a part of
-    their own, named by its provider in lower case (``attribution_parts.camels``,
-    `_joined_lines`).
+    The command ``stations read`` gives the same document.
     """
     params.only(request.query_params, ())
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
-    feature = snapshot.features[code]
-    props = dict(feature.properties)
-    held = snapshot.datasets_of(code)
-    profiled = snapshot.profiles_of(code)
-    lon, lat = feature.geometry if feature.geometry else (None, None)
-    own_w = await _thread(lambda: _catalog_w(snapshot, feature.provider))
-    catalog = (
-        _station_origins(feature.provider, props, location=True, details=True) | own_w
-    )
-    joined = await _thread(lambda: _joined_lines(snapshot, code))
-    shown = catalog
-    for lines in joined.values():
-        shown = shown | lines
-    # The analyses apply to the station's own series: a joined provider's series
-    # (CAMELS-PL's, ADR-036) add their lines to „Dane” alone.
-    series_lines = Attribution()
-    results_lines = Attribution()
-    if held:
-        served = await _thread(
-            lambda: [_served_w(snapshot, entry["dataset"]) for entry in held]
-        )
-        for entry, filled_lines in zip(held, served, strict=True):
-            lines = attribution(*dataset_origins(entry["dataset"])) | filled_lines
-            series_lines = series_lines | lines
-            if entry["provider"] == feature.provider:
-                results_lines = results_lines | lines
-    chart = _serves_chart(feature)
-    document = {
-        "code": code,
-        "provider": feature.provider,
-        "lon": lon,
-        "lat": lat,
-        "properties": props,
-        "datasets": held,
-        "profiles": profiled,
-        "subdaily": chart,
-        **record_years([*held, *profiled]),
-        **shown.fields(),
-        "attribution_parts": {
-            "catalog": catalog.fields(),
-            "series": series_lines.fields() if held else None,
-            "results": results_lines.fields() if held else None,
-            **{name: lines.fields() for name, lines in joined.items()},
-        },
-    }
+    document = await _thread(lambda: station_card(snapshot, code))
     _gui(request).traffic.count("stations_opened")
-    return json_response(
-        request, document, etag=_etag(request, "station", snapshot.key, code, chart)
-    )
-
-
-def _slice(
-    document: Mapping[str, Any],
-    variables: tuple[str, ...] | None,
-    start: date | None,
-    end: date | None,
-) -> dict[str, Any]:
-    """
-    The rows of a series document between two dates, of some variables.
-
-    The rows of an hourly series are its hours: those of the UTC days ``start`` to
-    ``end``, each variable's runs of a tier cut to them.
-    """
-    dates: list[str] = document["dates"]
-    first = (
-        0
-        if start is None
-        else next(
-            (i for i, d in enumerate(dates) if d[:10] >= start.isoformat()), len(dates)
-        )
-    )
-    last = (
-        len(dates)
-        if end is None
-        else next(
-            (i for i, d in enumerate(dates) if d[:10] > end.isoformat()), len(dates)
-        )
-    )
-    names = variables or tuple(document["values"])
-    out = {
-        key: value
-        for key, value in document.items()
-        if key
-        not in ("dates", "hydro_year", "values", "flags", "period", "extremes", "tiers")
-    }
-    out["dates"] = dates[first:last]
-    out["hydro_year"] = document["hydro_year"][first:last]
-    out["units"] = {name: document["units"].get(name) for name in names}
-    out["values"] = {name: document["values"][name][first:last] for name in names}
-    out["flags"] = {
-        name: [
-            [row - first, flag]
-            for row, flag in document["flags"][name]
-            if first <= row < last
-        ]
-        for name in names
-    }
-    if "period" in document:
-        out["period"] = document["period"][first:last]
-        out["extremes"] = {
-            key: values[first:last]
-            for key, values in document["extremes"].items()
-            if key.rsplit("_", 1)[0] in names
-        }
-    if "tiers" in document:
-        out["tiers"] = {
-            name: [
-                [max(low, first) - first, min(high, last - 1) - first, tier]
-                for low, high, tier in document["tiers"][name]
-                if low < last and high >= first
-            ]
-            for name in names
-        }
-    return out
+    etag = _etag(request, "station", snapshot.key, code, document["subdaily"])
+    return json_response(request, document, etag=etag)
 
 
 @_route
@@ -1118,9 +627,9 @@ async def series(request: Request) -> Response:
     document, base = await _thread(
         lambda: _gui(request).root.series_document(dataset, code, since=since)
     )
-    lines = await _thread(lambda: _served_w(snapshot, dataset))
+    lines = await _thread(lambda: served_lines(snapshot, dataset))
     body = {
-        **_slice(document, variables, start, end),
+        **slice_document(document, variables, start, end),
         **(attribution(*dataset_origins(dataset)) | lines).fields(),
     }
     response = json_response(
@@ -1140,23 +649,12 @@ async def analyses(request: Request) -> Response:
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
     found = await _thread(lambda: state.analyses.list(code))
-    document = {
-        "station": code,
-        "analyses": list(found),
-        "compute": state.analyses.can_compute,
-    }
+    document = {"station": code, "analyses": list(found)}
     versions = sorted({str(item.get("analyses_version")) for item in found})
     return json_response(
         request,
         document,
-        etag=_etag(
-            request,
-            "analyses",
-            snapshot.key,
-            code,
-            versions,
-            state.analyses.can_compute,
-        ),
+        etag=_etag(request, "analyses", snapshot.key, code, versions),
     )
 
 
@@ -1168,7 +666,9 @@ async def analysis(request: Request) -> Response:
     code = _station(request, snapshot)
     name = request.path_params["analysis"]
     overrides = state.analyses.overrides(name, params.single(request.query_params))
-    result, etag = await state.analyses.get(snapshot, code, name, overrides)
+    result, etag = await state.analyses.get(
+        snapshot, code, name, overrides, client=client_of(request)
+    )
     if result["source"] == "computed":
         state.traffic.count("analyses_run")
     response = json_response(request, result, etag=_etag(request, etag))
@@ -1183,7 +683,9 @@ async def analysis_file(request: Request) -> Response:
     code = _station(request, snapshot)
     name = request.path_params["analysis"]
     overrides = state.analyses.overrides(name, params.single(request.query_params))
-    result, etag = await state.analyses.get(snapshot, code, name, overrides)
+    result, etag = await state.analyses.get(
+        snapshot, code, name, overrides, client=client_of(request)
+    )
     state.traffic.count("downloads")
     response = attachment(
         request,
@@ -1251,6 +753,13 @@ async def analyses_file(request: Request) -> Response:
     return _used(request, response, "analyses", station_analyses_key(code))
 
 
+def _too_large(request: Request, exc: GuiError) -> Response:
+    """The error answer of a table past a bound: its document with the status ``413``."""
+    response = error_response(request, exc)
+    response.status_code = 413
+    return response
+
+
 @_route
 async def table_file(request: Request) -> Response:
     """
@@ -1261,8 +770,9 @@ async def table_file(request: Request) -> Response:
     lines of those stored analyses (as `export_analyses` carries them) and of those
     datasets (as their series files). ``forbidden`` from another site,
     ``validation_error`` for a body not as `tables.parse_table` describes (``413``
-    above `tables.BODY_MAX_BYTES`), ``not_found`` for an analysis the station has not
-    stored or a dataset it has no series of.
+    above `tables.BODY_MAX_BYTES`, or for a file above `tables.FILE_MAX_BYTES`),
+    ``not_found`` for an analysis the station has not stored or a dataset it has no
+    series of.
     """
     if not _same_origin(request):
         raise GuiError("forbidden", message("gui.errors.table_forbidden"))
@@ -1278,7 +788,7 @@ async def table_file(request: Request) -> Response:
     code = _station(request, snapshot)
     body = await read_body(request, tables.BODY_MAX_BYTES)
     if body is None:
-        response = error_response(
+        return _too_large(
             request,
             GuiError(
                 "validation_error",
@@ -1288,9 +798,8 @@ async def table_file(request: Request) -> Response:
                 details={"reason": "too_large", "maximum": tables.BODY_MAX_BYTES},
             ),
         )
-        response.status_code = 413
-        return response
-    table = tables.parse_table(body)
+    # Reading a large body and writing its file take a second: never on the event loop
+    table = await _thread(partial(tables.parse_table, body))
     lines = Attribution()
     if table.analyses:
         stored = await _thread(lambda: state.analyses.list(code))
@@ -1315,9 +824,14 @@ async def table_file(request: Request) -> Response:
                 message("gui.errors.no_series", station=code, dataset=dataset),
                 details={"option": "datasets", "value": dataset},
             )
-        served = await _thread(partial(_served_w, snapshot, dataset))
+        served = await _thread(partial(served_lines, snapshot, dataset))
         lines |= attribution(*dataset_origins(dataset)) | served
-    body = tables.table_csv(table.columns, table.rows, lines).encode("utf-8")
+    try:
+        body = await _thread(
+            lambda: tables.table_csv(table.columns, table.rows, lines).encode("utf-8")
+        )
+    except GuiError as exc:
+        return _too_large(request, exc)
     state.traffic.count("downloads")
     response = attachment(
         request,
@@ -1352,11 +866,7 @@ async def _served_catchments(request: Request, snapshot: Snapshot) -> ServedCatc
     """The current catchments as the deployment serves them; else ``not_found``."""
     served = await _thread(lambda: _gui(request).root.catchments(snapshot))
     if served is None:
-        raise GuiError(
-            "not_found",
-            message("gui.errors.no_catchments"),
-            details={"option": "root", "reason": "no_catchments"},
-        )
+        raise no_catchments()
     return served
 
 
@@ -1365,7 +875,8 @@ async def catchment(request: Request) -> Response:
     """
     A gauge's CAMELS-PL catchment: area, the gauges upstream, the map's outlines, files.
 
-    The document of `catchment_document`: only the gauges upstream that the deployment
+    The document of `catchment_document`, as ``catchments read`` gives it, with the
+    page's files (`file_links`): only the gauges upstream that the deployment
     serves (its instance's ``keep``), the outlines at the stored levels within
     `MAP_VERTICES`, the release and the catchments' lines (S, P, L and LP with RD).
     """
@@ -1382,6 +893,8 @@ async def catchment(request: Request) -> Response:
     document = await _thread(
         lambda: catchment_document(served, code, snapshot.features, version.to_dict())
     )
+    if document["held"]:
+        document["files"] = file_links(code)
     return json_response(request, document, etag=etag)
 
 
@@ -1533,87 +1046,17 @@ async def current_station(request: Request) -> Response:
 # --- the chart of „teraz” (ADR-030's step O6) -------------------------------------------
 
 
-def _hourly_chart(feature: StationFeature) -> tuple[str, str | None]:
-    """
-    The hourly series and the live tail's dataset of a station's chart in „teraz” (ADR-030's step O6).
-
-    Returns
-    -------
-    tuple of (str, str or None)
-        The provider's hourly hydrological series (ADR-031) and the capture dataset of
-        its adapter's live tail (`ProviderAdapter.live_source`; None without one).
-
-    Raises
-    ------
-    GuiError
-        ``not_found`` before any request: of a station of another kind than
-        hydrological (``details.reason`` ``kind``; a groundwater object has no current
-        chart, ADR-032), of a provider without an hourly series (``provider``), and of
-        one whose series or live tail comes from a source set ``private`` (``private``:
-        ADR-030 D5, the state in force read on every request).
-    """
-    if feature.properties.get("kind") != "hydro":
-        raise GuiError(
-            "not_found",
-            message("gui.errors.no_chart_kind"),
-            details={"reason": "kind"},
-        )
-    provider = get_provider(feature.provider)
-    dataset = next(
-        (
-            descriptor.key
-            for descriptor in datasets()
-            if monthly_series(descriptor)
-            and descriptor.provider == provider.id
-            and descriptor.kind == "hydro"
-        ),
-        None,
-    )
-    if dataset is None:
-        raise GuiError(
-            "not_found",
-            message("gui.errors.no_chart_provider", provider=provider.short_name),
-            details={"reason": "provider"},
-        )
-    live = provider.adapter.live_source
-    if any(publication(key) == "private" for key in (dataset, live) if key is not None):
-        raise GuiError(
-            "not_found",
-            message("gui.errors.chart_private", station=feature.station_code),
-            details={"reason": "private"},
-        )
-    return dataset, live
-
-
-def _serves_chart(feature: StationFeature) -> bool:
-    """Whether ``api/station/{code}/subdaily`` serves a station (`_hourly_chart`)."""
-    try:
-        _hourly_chart(feature)
-    except GuiError:
-        return False
-    return True
-
-
-def _newest_hour(held: Held | None) -> datetime | None:
-    """The newest stored hour of a station's hourly series: the last with a value."""
-    lasts = [] if held is None else [c.last for c in held.variables.values() if c.last]
-    return datetime.fromisoformat(max(lasts)) if lasts else None
-
-
 @_route
 async def subdaily(request: Request) -> Response:
     """
     The hours of a station's chart in „teraz” (ADR-030's step O6): its hourly series and the live tail.
 
-    ``stored``: the station's hours of the data root's hourly series (ADR-031) from
-    00:00 UTC of the day ``from`` on, read from the months of that range only (every
-    stored hour without ``from``), each variable's tiers as runs of rows, the months'
-    versions and ``last``, its newest stored hour. ``live``: when that hour is older
-    than the current one, the hours after it that the station's provider gives now
-    (`LiveTail`: asked at most once per 10 minutes, the answers spooled), with their
-    tier, when they came and the error of a failed request; null when nothing was
-    asked. The lines are those of the tiers served and of the live tail. A station
-    without the chart is ``not_found`` before any request (`_hourly_chart`).
+    The document is `obserwator.store.cards.subdaily_document`'s, as the command
+    ``series subdaily`` gives it: the stored hours from the day ``from`` on, read from
+    the months of that range only, and, when the newest of them is older than the
+    current hour, the hours after it that the provider gives now (`LiveTail`: asked at
+    most once per 10 minutes, the answers spooled). A station without the chart is
+    ``not_found`` before any request (`hourly_chart`).
     """
     query = request.query_params
     params.only(query, ("from",))
@@ -1621,76 +1064,27 @@ async def subdaily(request: Request) -> Response:
     state = _gui(request)
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
-    feature = snapshot.features[code]
-    dataset, live = _hourly_chart(feature)
-    descriptor = get_dataset(dataset)
-    names = tuple(descriptor.variables)
-    series = snapshot.series.get(dataset)
-    held = None if series is None else series.stations.get(code)
-    since = _newest_hour(held)
-    stored: dict[str, Any] = {
-        "dates": [],
-        "values": {name: [] for name in names},
-        "flags": {name: [] for name in names},
-        "tiers": {name: [] for name in names},
-        "versions": [],
-    }
-    if held is not None:
-        month = None if start is None else f"{start:%Y-%m}"
-        document, _ = await _thread(
-            lambda: state.root.series_document(dataset, code, since=month)
+    chart = await _thread(
+        lambda: subdaily_stored(
+            snapshot,
+            code,
+            start,
+            read=lambda dataset, month: state.root.series_document(
+                dataset, code, since=month
+            )[0],
         )
-        part = _slice(document, None, start, None)
-        stored = {key: part[key] for key in stored}
-    stored["last"] = None if since is None else iso_utc(since)
+    )
     tail = None
-    if live is not None and (since is None or since < utc_hour(state.tail.now())):
-        tail = state.tail.cached(feature.provider, code, since)
+    if chart.wants(state.tail.now()):
+        tail = state.tail.cached(chart.provider, code, chart.since)
         if tail is None:
             tail = await _live_thread(
-                partial(state.tail.get, feature.provider, code, since)
+                partial(state.tail.get, chart.provider, code, chart.since)
             )
     lang = page_lang(request)
-    origins: list[Origin] = []
-    tiers = {get_dataset(key).tier: key for key in descriptor.inputs or ()}
-    shown = {tier for runs in stored["tiers"].values() for _, _, tier in runs}
-    origins += [dataset_origin(tiers[tier]) for tier in shown if tier in tiers]
-    recent: dict[str, Any] | None = None
-    if tail is not None and live is not None:
-        first = (
-            None
-            if start is None
-            else datetime(start.year, start.month, start.day, tzinfo=UTC)
-        )
-        times, values = tail.hours_after(since, first)
-        recent = {
-            "dataset": live,
-            "tier": get_dataset(live).tier,
-            "dates": [iso_utc(moment) for moment in times],
-            "values": {name: values.get(name, [None] * len(times)) for name in names},
-            "hours": tail.hours,
-            "fetched_at": tail.fetched_at,
-            "error": None
-            if tail.error is None
-            else error_body(tail.error, lang)["message"],
-        }
-        if times:
-            origins.append(dataset_origin(live))
-    lines = attribution(*origins)
-    if shown:
-        lines |= await _thread(
-            lambda: _served_w(snapshot, dataset, labels=stored["versions"])
-        )
-    body = {
-        "station": code,
-        "provider": feature.provider,
-        "dataset": dataset,
-        "from": None if start is None else start.isoformat(),
-        "units": dict(descriptor.variables),
-        "stored": stored,
-        "live": recent,
-        **lines.fields(),
-    }
+    body = await _thread(lambda: subdaily_document(snapshot, chart, tail))
+    if tail is not None and tail.error is not None:
+        body["live"]["error"] = error_body(tail.error, lang)["message"]
     etag = _etag(
         request,
         "subdaily",
@@ -1701,7 +1095,8 @@ async def subdaily(request: Request) -> Response:
         None if tail is None else tail.serial,
     )
     response = json_response(request, body, etag=etag)
-    return _used(request, response, "series", dataset if stored["dates"] else None)
+    used = chart.dataset if body["stored"]["dates"] else None
+    return _used(request, response, "series", used)
 
 
 def _pmaxtp_query(query: Mapping[str, str]) -> tuple[PmaxtpMethod, float, float]:
@@ -1718,15 +1113,33 @@ def _pmaxtp_query(query: Mapping[str, str]) -> tuple[PmaxtpMethod, float, float]
     return method, round(latitude, 4), round(longitude, 4)
 
 
+async def _pmaxtp_document(
+    request: Request, method: PmaxtpMethod, latitude: float, longitude: float
+) -> dict[str, Any]:
+    """
+    PMAXTP of a point, its new points bounded (`obserwator.gui._live.PointCache`).
+
+    Its thread is none of the `READERS`: a point waits for IMGW-PIB, and the reads of
+    the data root never wait for a point.
+    """
+    return await to_thread.run_sync(
+        partial(
+            _gui(request).pmaxtp.get,
+            method,
+            latitude,
+            longitude,
+            client=client_of(request),
+        )
+    )
+
+
 @_route
 @_needs_pmaxtp
 async def pmaxtp(request: Request) -> Response:
     """PMAXTP of a point: the three tables, IMGW-PIB's address of the answer, the lines."""
     params.only(request.query_params, ("latitude", "longitude", "method"))
     method, latitude, longitude = _pmaxtp_query(request.query_params)
-    document = await _thread(
-        lambda: _gui(request).pmaxtp.get(method, latitude, longitude)
-    )
+    document = await _pmaxtp_document(request, method, latitude, longitude)
     return json_response(request, {**document, **attribution("pmaxtp").fields()})
 
 
@@ -1800,9 +1213,7 @@ async def pmaxtp_file(request: Request) -> Response:
     params.only(query, ("latitude", "longitude", "method", "format"))
     fmt = params.choice(query.get("format"), "format", ("csv", "json"), "csv")
     method, latitude, longitude = _pmaxtp_query(query)
-    document = await _thread(
-        lambda: _gui(request).pmaxtp.get(method, latitude, longitude)
-    )
+    document = await _pmaxtp_document(request, method, latitude, longitude)
     name = pmaxtp_file_name(method, latitude, longitude, fmt)
     if fmt == "json":
         body = dumps(
@@ -1819,6 +1230,7 @@ async def pmaxtp_file(request: Request) -> Response:
                         "data",
                         "edition",
                         "fetched_at",
+                        "source",
                         "source_url",
                     )
                 },
@@ -1872,7 +1284,7 @@ async def downloads(request: Request) -> Response:
     files = []
     served_w = await _thread(
         lambda: {
-            entry["dataset"]: _served_w(snapshot, entry["dataset"])
+            entry["dataset"]: served_lines(snapshot, entry["dataset"])
             for entry in snapshot.datasets_of(code)
         }
     )
@@ -1921,7 +1333,12 @@ async def downloads(request: Request) -> Response:
             }
         analyses = {
             "version": stored[0].get("analyses_version"),
-            "hydrolog": stored[0].get("hydrolog"),
+            "programs": sorted(
+                {
+                    (item["program"]["name"], item["program"]["version"])
+                    for item in stored
+                }
+            ),
             "computed_at": stored[0].get("computed_at"),
             "count": len(stored),
             "formats": formats,
@@ -2034,7 +1451,7 @@ async def stations_downloads(request: Request) -> Response:
     The stations of the current catalogs as files: each format, its command line.
 
     Their lines are those of the stations chosen, PIG-PIB's W filled as its catalog's
-    (`_catalog_w`), as the file `export_stations` makes carries them.
+    (`catalog_lines`), as the file `export_stations` makes carries them.
     """
     query = request.query_params
     params.only(query, ("provider", "kind"))
@@ -2044,10 +1461,10 @@ async def stations_downloads(request: Request) -> Response:
     held = {feature.provider for feature in chosen}
     lines = Attribution()
     for feature in chosen:
-        lines = lines | _station_origins(
+        lines = lines | station_origins(
             feature.provider, feature.properties, location=True, details=True
         )
-    for found in await _thread(lambda: [_catalog_w(snapshot, p) for p in held]):
+    for found in await _thread(lambda: [catalog_lines(snapshot, p) for p in held]):
         lines = lines | found
     selection = {
         key: value for key, value in (("provider", provider), ("kind", kind)) if value
@@ -2123,8 +1540,8 @@ async def handoff(request: Request) -> Response:
     ``nogat-handoff/1`` around ``hydrolog-series/1`` (ADR-013 D12): a daily series or annual maxima.
 
     ``resolution=daily`` hands the days of the hydrological years chosen (a day without a
-    value as null); ``resolution=annual`` hands the annual maxima that Hydrolog's result of
-    the id ``analysis`` used (``annual_maxima`` and ``hydrological_years``), with the id's
+    value as null); ``resolution=annual`` hands the annual maxima that the result of the
+    id ``analysis`` used (``annual_maxima`` and ``hydrological_years``), with the id's
     command, options and result in the envelope.
     """
     query = params.single(request.query_params)
@@ -2135,7 +1552,7 @@ async def handoff(request: Request) -> Response:
         query.pop("resolution", None), "resolution", ("daily", "annual"), "daily"
     )
     first = last = None
-    analysis_id = f"flood_frequency.{variable}"
+    analysis_id = handoff_analysis(variable)
     overrides: dict[str, Any] = {}
     if resolution == "daily":
         first = params.year(query.pop("first_year", None), "first_year")
@@ -2147,147 +1564,29 @@ async def handoff(request: Request) -> Response:
         overrides = state.analyses.overrides(analysis_id, query)
     snapshot = await _thread(lambda: _snapshot(request))
     code = _station(request, snapshot)
-    feature = snapshot.features[code]
-    props = dict(feature.properties)
-    name = str(props.get("name") or code)
-    river = f" ({props['river']})" if props.get("river") else ""
-    producer = {
-        "tool": "obserwator",
-        "version": state.version,
-        "page": _page_address(request, code),
-    }
+    page = _page_address(request, code)
     if resolution == "daily":
-        dataset = next(
-            (
-                key
-                for key in HYDRO_DAILY
-                if key in snapshot.series and code in snapshot.series[key].stations
-            ),
-            None,
+        document = await _thread(
+            lambda: daily_handoff(
+                snapshot,
+                code,
+                lambda dataset: state.root.series_document(dataset, code)[0],
+                variable=variable,
+                first_year=first,
+                last_year=last,
+                page=page,
+            )
         )
-        if dataset is None:
-            raise GuiError(
-                "not_found",
-                message(
-                    "gui.errors.no_series", station=code, dataset=", ".join(HYDRO_DAILY)
-                ),
-            )
-        document, _ = await _thread(lambda: state.root.series_document(dataset, code))
-        keep = [
-            i
-            for i, (year, value) in enumerate(
-                zip(document["hydro_year"], document["values"][variable], strict=True)
-            )
-            if value is not None
-            and (first is None or year >= first)
-            and (last is None or year <= last)
-        ]
-        accumulated = {
-            row for row, flag in document["flags"][variable] if flag == "accumulated"
-        }
-        keep = [i for i in keep if i not in accumulated]
-        if not keep:
-            raise GuiError(
-                "not_found", message("gui.errors.no_values", variable=variable)
-            )
-        rows = range(keep[0], keep[-1] + 1)
-        kept = set(keep)
-        payload = {
-            "schema": SERIES_SCHEMA,
-            "name": f"{name} — {variable}",
-            "variable": variable,
-            "unit": document["units"][variable],
-            "step": "day",
-            "dates": [document["dates"][i] for i in rows],
-            "values": [
-                document["values"][variable][i] if i in kept else None for i in rows
-            ],
-        }
-        lines = attribution(*dataset_origins(dataset))
-        provenance = {
-            "series": {
-                "source": feature.provider.lower(),
-                "provider": feature.provider,
-                "station": code,
-                "dataset": dataset,
-                "series_version": snapshot.series[dataset].version.label,
-            }
-        }
-        subject = message(
-            "gui.handoff.subject_daily",
-            lang=page_lang(request),
-            station=f"{name}{river}",
-            variable=variable,
-        )
-        result = None
     else:
-        result_doc, _ = await state.analyses.get(snapshot, code, analysis_id, overrides)
-        found = (result_doc.get("envelope") or {}).get("result") or {}
-        years, maxima = found.get("hydrological_years"), found.get("annual_maxima")
-        if (
-            result_doc.get("status") != "ok"
-            or not isinstance(years, list)
-            or not isinstance(maxima, list)
-        ):
-            raise GuiError(
-                "not_found", message("gui.errors.no_values", variable=variable)
-            )
-        payload = {
-            "schema": SERIES_SCHEMA,
-            "name": f"{name} — {variable}",
-            "variable": variable,
-            "unit": get_dataset(result_doc["inputs"][0]["dataset"]).variables.get(
-                variable
-            )
-            or get_dataset(result_doc["inputs"][0]["dataset"]).variables.get(
-                f"{variable}_max"
-            ),
-            "step": "year",
-            "statistic": "max",
-            "year_type": "hydrological",
-            "years": years,
-            "values": maxima,
-        }
-        lines = Attribution(
-            tuple(result_doc.get("attribution") or ()),
-            tuple(result_doc.get("terms_notice") or ()),
+        found, _ = await state.analyses.get(
+            snapshot, code, analysis_id, overrides, client=client_of(request)
         )
-        provenance = {
-            "series": {
-                "source": feature.provider.lower(),
-                "provider": feature.provider,
-                "station": code,
-                "dataset": result_doc["inputs"][0]["dataset"],
-                "series_version": result_doc["inputs"][0]["series_version"],
-                "command": f"hydrolog {result_doc['command']}",
-                "options": result_doc["options"],
-            }
-        }
-        subject = message(
-            "gui.handoff.subject_annual",
-            lang=page_lang(request),
-            station=f"{name}{river}",
-            variable=variable,
-        )
-        result = {
-            "analysis": analysis_id,
-            "hydrolog": result_doc["hydrolog"],
-            "result": found,
-        }
-    document = {
-        "schema": HANDOFF_SCHEMA,
-        "created_at": utc_now(),
-        "producer": producer,
-        "subject": str(subject),
-        **lines.fields(),
-        "provenance": provenance,
-        "payload": payload,
-    }
-    if result is not None:
-        document["result"] = result
-    response = json_response(request, clean(document))
-    if result is None:
-        return _used(request, response, "series", provenance["series"]["dataset"])
+        document = annual_handoff(snapshot, code, found, variable=variable, page=page)
+    document["subject"] = localize(document["subject"], page_lang(request))
+    response = json_response(request, document)
+    if resolution == "daily":
+        dataset = document["provenance"]["series"]["dataset"]
+        return _used(request, response, "series", dataset)
     return _used(request, response, "analyses", station_analyses_key(code))
 
 
@@ -2434,13 +1733,8 @@ async def area_outline(request: Request) -> Response:
     found = None if instance is None else instance.area
     if found is None:
         raise GuiError("not_found", message("gui.errors.not_found", path="api/area"))
-    document = {
-        "type": "Feature",
-        "properties": {"mode": found.mode},
-        "geometry": found.geometry,
-    }
     return json_response(
-        request, document, etag=_etag(request, "area", found.mode, found.sha256)
+        request, found.document(), etag=_etag(request, "area", found.mode, found.sha256)
     )
 
 
@@ -2532,17 +1826,59 @@ def _security(policy: str) -> list[tuple[bytes, bytes]]:
     ]
 
 
+def host_name(host: str) -> str:
+    """The name of a ``Host`` header or an address's host: lower case, without the port."""
+    try:
+        return urlsplit(f"//{host.strip()}").hostname or ""
+    except ValueError:
+        return ""
+
+
+def served_hosts(config: GuiConfig) -> frozenset[str]:
+    """
+    The names the GUI answers to (`GuiConfig.allowed_hosts`).
+
+    ``localhost``, the hosts of the deployment's GUIs (``[nogat.gui]``, the GUI's own
+    among them) and those of ``allowed_hosts``. An IP address needs no name here
+    (`_answers`).
+    """
+    addresses = (urlsplit(address).netloc for address in config.gui.values())
+    names = {host_name(host) for host in (*addresses, *config.allowed_hosts)}
+    return frozenset({"localhost", *names} - {""})
+
+
+def _answers(host: str, names: frozenset[str]) -> bool:
+    """
+    Whether a request's ``Host`` is one the GUI answers to: an IP address or a name.
+
+    A page of another site reaches this computer only by a name of its own that it
+    points here, never by an address, which would be another origin to the browser.
+    """
+    name = host_name(host)
+    if name in names:
+        return True
+    try:
+        ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return True
+
+
 class SecurityHeaders:
     """
-    The methods of each path (`methods`) and the headers of ADR-013 D15 on every answer.
+    The names, the methods of each path (`methods`) and the headers of ADR-013 D15.
+
+    A request whose ``Host`` is none of the GUI's names (`served_hosts`) is ``403``
+    ``forbidden`` (``details.reason`` ``invalid_host``) but at ``health``.
 
     An answer of the admin panel (`is_admin`, Nogat DEV-15.13) carries `ADMIN_CSP`
     and ``Cache-Control: no-store`` whatever its route set; any other answer the
     page's policy and ``Cache-Control: no-cache`` unless its route set another.
     """
 
-    def __init__(self, app: ASGIApp, *, policy: str) -> None:
+    def __init__(self, app: ASGIApp, *, policy: str, hosts: frozenset[str]) -> None:
         self.app = app
+        self.hosts = hosts
         self.headers = _security(policy)
         self.admin_headers = _security(ADMIN_CSP)
 
@@ -2575,6 +1911,15 @@ class SecurityHeaders:
                 message["headers"] = given
             await send(message)
 
+        host = Headers(scope=scope).get("host", "")
+        if path != HEALTH and not _answers(host, self.hosts):
+            refused = GuiError(
+                "forbidden",
+                message("gui.errors.invalid_host", host=host[: params.MAX_TEXT]),
+                details={"reason": "invalid_host"},
+            )
+            await error_response(Request(scope), refused)(scope, receive, wrapped)
+            return
         if scope["method"] not in allowed:
             request = Request(scope, receive)
             lang = page_lang(request)
@@ -2651,6 +1996,8 @@ def build_app(
         )
         for _, notice in config.basemaps.notices:
             LOG.warning("%s", notice)
+        if config.operator is not None and served_hosts(config) == {"localhost"}:
+            LOG.warning("%s", message("gui.server.no_name"))
         writes = config.writes_own_files
         if not writes:
             LOG.warning(
@@ -2661,20 +2008,35 @@ def build_app(
                     root=str(config.root),
                 ),
             )
+
+        def public() -> bool:
+            """Whether the GUI is an operator's, for anybody (`GuiConfig.operator`)."""
+            return config.operator is not None
+
         state = GuiState(
             config=config,
             root=DataRoot(config.root, scope=config.instance),
-            analyses=Analyses(config.root),
-            current=CurrentData(log=log),
-            pmaxtp=Pmaxtp(log=log),
-            tail=LiveTail(log=log),
+            analyses=Analyses(config.root, queue=config.analyses_queue),
+            current=CurrentData(log=log, public=public),
+            pmaxtp=Pmaxtp(
+                log=log,
+                limit=config.pmaxtp_limit,
+                total=config.pmaxtp_total_limit,
+                window=config.request_window,
+            ),
+            tail=LiveTail(log=log, public=public),
             traffic=TrafficState(
                 limit=config.request_limit,
                 window=config.request_window,
                 directory=config.gui_dir,
                 writes=writes,
             ),
-            feedback=Feedback(config.gui_dir / "feedback.jsonl", writes=writes),
+            feedback=Feedback(
+                config.gui_dir / "feedback.jsonl",
+                writes=writes,
+                daily=config.feedback_daily_limit,
+                max_bytes=config.feedback_max_mb * 1024 * 1024,
+            ),
             terms=terms_page(config, WEB),
             use_records=UseRecords(
                 config.gui_dir / USE_RECORDS_FILE if writes else None
@@ -2746,7 +2108,7 @@ def build_app(
     ]
     middleware = [
         Middleware(Traffic, state=state.traffic),
-        Middleware(SecurityHeaders, policy=csp(config)),
+        Middleware(SecurityHeaders, policy=csp(config), hosts=served_hosts(config)),
         Middleware(GZipMiddleware, minimum_size=1024),
     ]
     if log is not None:

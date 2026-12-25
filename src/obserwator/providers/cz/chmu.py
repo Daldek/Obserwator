@@ -27,6 +27,7 @@ import httpx
 
 from obserwator import fetch as _fetch
 from obserwator._borders import CZECHIA
+from obserwator._client import Client
 from obserwator._parsing.chmu import (
     GROUNDWATER_CHARACTERISTIC_FILE,
     GROUNDWATER_FILE,
@@ -1461,9 +1462,7 @@ class ChmuAdapter(ProviderAdapter):
         descriptor = get_dataset(_CURRENT)
         url = f"{self.provider.base_url}{descriptor.server_dir}/{code}.json"
         try:
-            with httpx.Client(
-                timeout=timeout, headers={**_GZIP, **_IDENTIFY}
-            ) as client:
+            with Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
                 response = client.get(url)
         except httpx.HTTPError as exc:
             raise _source_error(exc, url, source=self.server_name) from exc
@@ -1521,7 +1520,7 @@ class ChmuAdapter(ProviderAdapter):
         not published yet; a captured answer of ``cz.chmu.meteo_current`` each. A
         station without its file (404) gives no value.
         """
-        with httpx.Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
+        with Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
             if kind == "meteo":
                 assert station is not None, "the climate now files are read per station"
                 today = _fetch._clock().now().astimezone(UTC).date()

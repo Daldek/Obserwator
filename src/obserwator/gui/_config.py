@@ -35,6 +35,18 @@ class GuiConfig:
     request_limit, request_window : int
         At most ``request_limit`` counted requests of one client address in
         ``request_window`` seconds (Nogat DEV-15.9).
+    pmaxtp_limit, pmaxtp_total_limit : int
+        At most this many new points of PMAXTP of one client, and of all clients, in
+        ``request_window`` seconds; a point kept in memory is not counted.
+    analyses_queue : int
+        At most this many computations of a person's choices waiting, half of them of
+        one client.
+    feedback_daily_limit, feedback_max_mb : int
+        At most this many reports of all clients in a UTC day, and the largest
+        ``feedback.jsonl``.
+    allowed_hosts : tuple of str
+        More names the GUI answers to, beside ``localhost``, any IP address and the
+        hosts of ``gui``.
     gui : Mapping of str to str
         The deployment's ``[nogat.gui]`` table (DEV-15.4).
     operator : Mapping of str to str or None
@@ -60,6 +72,12 @@ class GuiConfig:
     operator: Mapping[str, str] | None
     basemaps: Basemaps = Basemaps()
     instance: Instance | None = None
+    pmaxtp_limit: int = 30
+    pmaxtp_total_limit: int = 120
+    analyses_queue: int = 32
+    feedback_daily_limit: int = 200
+    feedback_max_mb: int = 10
+    allowed_hosts: tuple[str, ...] = ()
 
     @property
     def writes_own_files(self) -> bool:
@@ -125,6 +143,12 @@ class GuiConfig:
             operator=dict(operator.values) if operator.usable else None,
             basemaps=basemaps,
             instance=instance,
+            pmaxtp_limit=settings.pmaxtp_limit,
+            pmaxtp_total_limit=settings.pmaxtp_total_limit,
+            analyses_queue=settings.analyses_queue,
+            feedback_daily_limit=settings.feedback_daily_limit,
+            feedback_max_mb=settings.feedback_max_mb,
+            allowed_hosts=tuple(settings.allowed_hosts),
         )
         if instance is not None and instance.terms is not None:
             from obserwator.gui import WEB_DIR

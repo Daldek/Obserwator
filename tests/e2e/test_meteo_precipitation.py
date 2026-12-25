@@ -5,7 +5,7 @@ ADR-016).
 
 The page draws the results of the analysis ids of the API (``api/analysis/{code}/{id}``):
 a section opens with the stored results, so the numbers it shows are compared with the
-stored documents (``source: stored``); a person's choice is computed by Hydrolog's program
+stored documents (``source: stored``); a person's choice is computed by its program
 on request and compared with the API's document of the same options (``source:
 computed``). Kraków (IMGW-PIB climate station, 1961–2025), Praha-Klementinum (ČHMÚ,
 precipitation since 1804) and Nowogród Bobrzański (IMGW-PIB precipitation post with
@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-pytestmark = pytest.mark.hydrolog
+pytestmark = pytest.mark.programs
 
 KRAKOW = "250190390"
 PRAHA = "0-203-0-11514"
@@ -34,14 +34,14 @@ STATIONS = [
     pytest.param(POST, id="precipitation_post"),
 ]
 WAIT = 180_000
-"""How long a section may take: Hydrolog computes a person's choice on request [ms]."""
+"""How long a section may take: a person's choice is computed on request [ms]."""
 SOURCE = {True: "wynik zapisany", False: "policzony na żądanie"}
 """The provenance chip of a stored result and of one computed on request."""
 
 
 def analysis(base: str, code: str, id_: str, **overrides: Any) -> dict[str, Any]:
     """
-    Hydrolog's result of an id as the API serves it to the page: the stored one, or with
+    The result of an id as the API serves it to the page: the stored one, or with
     a person's ``overrides`` the one computed on request.
     """
     query = urllib.parse.urlencode(overrides)
@@ -98,8 +98,8 @@ def note(where: Any, label: str) -> str:
 
 
 def provenance(where: Any, command: str, *, stored: bool = True) -> None:
-    """The part names Hydrolog's command and whether its result is stored or computed."""
-    chip = where.locator(".ana-prov .prov-hydrolog", has_text=SOURCE[stored]).filter(
+    """The part names the program's command and whether its result is stored or computed."""
+    chip = where.locator(".ana-prov .prov-program", has_text=SOURCE[stored]).filter(
         has=where.page.locator("code", has_text=command)
     )
     chip.first.wait_for(timeout=WAIT)
@@ -119,7 +119,7 @@ def test_precipitation_shows_hydrologs_numbers_with_their_provenance(
     assert number(figure(sums, "Średnia suma roczna")) == pytest.approx(
         found["period"]["mean_mm"], abs=0.5
     )
-    provenance(sums, "meteo precipitation")
+    provenance(sums, "climate precipitation")
 
     regime = analysis(analysis_url, code, "precipitation.seasonality")
     shown = figure(part(card, "Reżim i sezonowość opadów"), "PCI normalnych")
@@ -146,7 +146,7 @@ def test_precipitation_shows_hydrologs_numbers_with_their_provenance(
     hundred = best["quantiles"][best["return_periods"].index(100.0)]
     assert number(figure(quantiles, "p = 1 %")) == pytest.approx(hundred, abs=0.05)
     assert number(figure(quantiles, "Lata (maksimów)")) == fit["n_years"]
-    provenance(quantiles, "stats flood-frequency")
+    provenance(quantiles, "series frequency")
 
 
 @pytest.mark.parametrize("code", STATIONS)
@@ -163,7 +163,7 @@ def test_droughts_show_hydrologs_numbers_with_their_provenance(
     )
     assert number(figure(spells, "Najdłuższy w zapisie")) == dry["max_duration_days"]
     assert f"P < {dry['threshold_mm']:g} mm" in note(spells, "Najdłuższy w roku")
-    provenance(spells, "meteo spells")
+    provenance(spells, "climate spells")
 
     spi = analysis(analysis_url, code, "spi")
     calibration = figure(
@@ -180,7 +180,7 @@ def test_droughts_show_hydrologs_numbers_with_their_provenance(
     assert number(row.locator("td").last.inner_text()) == pytest.approx(
         newest["percent_of_normal"], abs=0.5
     )
-    provenance(relative, "meteo spi")
+    provenance(relative, "climate spi")
 
 
 def test_a_dry_spell_threshold_chosen_by_the_person_recomputes(
@@ -205,7 +205,7 @@ def test_a_dry_spell_threshold_chosen_by_the_person_recomputes(
     assert number(shown) == pytest.approx(
         chosen["period"]["mean_max_duration_days"], abs=0.05
     )
-    provenance(spells, "meteo spells", stored=False)
+    provenance(spells, "climate spells", stored=False)
 
 
 def test_precipitation_fits_a_phone_in_english_and_the_dark_theme(

@@ -24,20 +24,14 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from obserwator._jsonable import jsonable
-from obserwator.error_report import ERROR_SCHEMA, error_document
+from obserwator.error_report import error_document
 from obserwator.exceptions import ERROR_CODES, ErrorCode, ObserwatorError
-from obserwator.messages import Lang, localize, message
+from obserwator.messages import Lang
 
 JSON = "application/json"
 NO_CACHE = "no-cache"
 DEFAULT_LANG: Lang = "pl"
 """The page's language when the request names none: the GUI is Polish by default (DEV-2.2)."""
-HTTP_ONLY: Mapping[str, tuple[int, str]] = {
-    "unauthorized": (401, "gui.errors.title_unauthorized"),
-}
-"""The codes of Nogat's registry that only the GUI's HTTP answers use (AGI-6.3), outside
-`ERROR_CODES`: their status and the key of their title (DEV-15.13); ``rate_limited``
-(DEV-15.9), which the public REST server answers too, is one of `ERROR_CODES`."""
 
 
 class GuiError(Exception):
@@ -48,7 +42,7 @@ class GuiError(Exception):
     ----------
     code : str
         A code of the error registry (`ERROR_CODES`: ``rate_limited``, 429, Nogat
-        DEV-15.9, among them), or one of `HTTP_ONLY`: ``unauthorized`` (401, DEV-15.13).
+        DEV-15.9, and ``unauthorized``, 401, DEV-15.13, among them).
     text : str
         What happened: a catalog `Message`, rendered in the page's language.
     details : Mapping or None, optional
@@ -75,8 +69,6 @@ class GuiError(Exception):
     @property
     def status(self) -> int:
         """The HTTP status of the code."""
-        if self.code in HTTP_ONLY:
-            return HTTP_ONLY[self.code][0]
         spec = ERROR_CODES.get(self.code)  # type: ignore[call-overload]
         return (spec.http_status if spec is not None else None) or 500
 
@@ -298,15 +290,6 @@ def error_body(exc: GuiError | ObserwatorError, lang: Lang) -> dict[str, Any]:
         return error_document(
             exc.code, exc.detail, exc.details, hint=exc.hint, lang=lang
         ).to_dict()
-    if exc.code in HTTP_ONLY:
-        return {
-            "schema": ERROR_SCHEMA,
-            "code": exc.code,
-            "title": str(message(HTTP_ONLY[exc.code][1], lang=lang)),
-            "message": localize(exc.text, lang),
-            "details": exc.details,
-            "exit_code": None,
-        }
     code: ErrorCode = exc.code  # type: ignore[assignment]
     return error_document(code, exc.text, exc.details, lang=lang).to_dict()
 
@@ -340,6 +323,8 @@ def error_response(
     else:
         spec = ERROR_CODES[exc.code]
         status, headers = spec.http_status or 500, {}
+        if "retry_after" in exc.details:
+            headers = {"Retry-After": str(exc.details["retry_after"])}
     return Response(
         dumps(body),
         status_code=status,

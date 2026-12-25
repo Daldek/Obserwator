@@ -18,9 +18,10 @@ from obserwator.use_records import UseRecords
 if TYPE_CHECKING:
     from obserwator.gui._analyses import Analyses
     from obserwator.gui._feedback import Feedback
-    from obserwator.gui._live import CurrentData, LiveTail, Pmaxtp
+    from obserwator.gui._live import CurrentData, Pmaxtp
     from obserwator.gui._root import DataRoot
     from obserwator.gui._traffic import TrafficState
+    from obserwator.store.live_tail import LiveTail
 
 
 @dataclass

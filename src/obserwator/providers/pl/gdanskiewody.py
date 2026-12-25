@@ -6,7 +6,7 @@ Gdańskie Wody Sp. z o.o. publishes the
 hourly values of its rain gauges, water-level gauges and weather and water-quality
 stations of the Gdańsk agglomeration through an API with a key
 (``https://pomiary.gdanskiewody.pl/rest/``; the facts in ``docs/providers/
-gdanskiewody.md``). Its key is ``OBSERWATOR_GDANSKIE_WODY_API_KEY`` or the file of
+gdanskiewody.md``). Its key is in ``keys/obserwator-gdanskie-wody-api.key`` or the file of
 ``OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE`` (D2), sent as ``Authorization: Bearer`` and
 never written anywhere; every error is an HTTP 200 answer whose body says so (D7).
 
@@ -41,6 +41,7 @@ import httpx
 
 from obserwator import fetch as _fetch
 from obserwator._borders import POLAND
+from obserwator._client import Client
 from obserwator._parsing.gdanskiewody import (
     PROVIDER,
     GdanskieWodyStation,
@@ -540,7 +541,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         address = _source_address(get_dataset(MEASUREMENTS))
         source = self.server_name
         found: list[CurrentValue] = []
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             listing = self._list_url()
             stations = read_stations(
                 _canonical(_ask(client, listing, source=source)), filename=listing
@@ -679,7 +680,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
     def live_stations(self, kind: Kind, /, *, timeout: float) -> list[StationListEntry]:
         """The list's stations of one family, asked now with the key (one GET)."""
         url = self._list_url()
-        with httpx.Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout, headers=_IDENTIFY) as client:
             payload = _ask(client, url, source=self.server_name)
         return self.parse_station_list(_canonical(payload), kind=kind, filename=url)
 

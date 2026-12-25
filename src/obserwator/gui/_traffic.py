@@ -9,7 +9,10 @@ the manual, the admin page) or a static file, by its path relative to the mount.
   (the one the proxy reports, put in place by uvicorn) are counted in a sliding window
   of ``window`` seconds; above ``limit`` the answer is ``429`` with ``Retry-After``,
   the error document ``rate_limited`` for an API call and a short page for a page. The
-  address lives in memory only, for the window only.
+  address lives in memory only, for the window only. An IPv6 client is its /64, the
+  network one subscriber gets (`client_key`).
+- API calls at once: at most `IN_FLIGHT` of one client are answered at a time, each until
+  its answer is sent; the next ones wait their turn, none is refused.
 - Statistics (DEV-15.11): a visitor is the HMAC-SHA-256 of the address and the
   User-Agent under a random 32-byte salt drawn at start and at each 00:00 UTC; salt and
   hashes stay in memory. Each UTC day is one line of ``<data_dir>/obserwator/stats.jsonl``
@@ -31,6 +34,7 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import math
@@ -40,7 +44,7 @@ import tempfile
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from datetime import UTC, date, datetime
 from html import escape
 from pathlib import Path
@@ -77,6 +81,12 @@ FLUSH_INTERVAL_S = 300.0
 SWEEP_INTERVAL_S = 1.0
 """How often addresses whose window has passed are forgotten [s]."""
 SALT_BYTES = 32
+IPV6_PREFIX = 64
+"""The network of an IPv6 address counted as one client: what one subscriber gets."""
+IN_FLIGHT = 16
+"""API calls of one client answered at a time; a station's page asks 11 in all."""
+PIECE_BYTES = 64 * 1024
+"""An API answer longer than this is sent in two steps, the second once the first has left."""
 
 Kind = Literal["api", "page", "static"]
 
@@ -141,6 +151,37 @@ def is_admin(path: str) -> bool:
     )
 
 
+def client_key(address: str) -> str:
+    """
+    The client a limit counts: an IPv4 address, or the /64 network of an IPv6 one.
+
+    Parameters
+    ----------
+    address : str
+        The address of the connection or the one the trusted proxy names.
+
+    Returns
+    -------
+    str
+        The IPv4 address (also of an IPv4-mapped IPv6 one), ``<network>/64``, or
+        ``address`` itself when it is no IP address.
+    """
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(ip, ipaddress.IPv4Address):
+        return address
+    if ip.ipv4_mapped is not None:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((int(ip), IPV6_PREFIX), strict=False))
+
+
+def client_of(request: Request) -> str:
+    """The client of a request, as the limits count it (`client_key`)."""
+    return client_key(request.client.host if request.client else "")
+
+
 def _utc_day(moment: float) -> str:
     return datetime.fromtimestamp(moment, UTC).date().isoformat()
 
@@ -199,7 +240,7 @@ class RateLimit:
         Parameters
         ----------
         address : str
-            The client's address; kept in memory for the window only.
+            The client's address; its `client_key` is kept in memory for the window only.
 
         Returns
         -------
@@ -207,6 +248,7 @@ class RateLimit:
             None when the request is within the limit (it is then counted); else
             the whole seconds (at least 1) until the window lets one more in.
         """
+        address = client_key(address)
         now = self.monotonic()
         with self._lock:
             if now - self._swept >= SWEEP_INTERVAL_S:
@@ -218,6 +260,13 @@ class RateLimit:
                 return max(1, math.ceil(times[0] + self.window - now))
             times.append(now)
             return None
+
+    def give_back(self, address: str) -> None:
+        """Take back the last request `admit` counted of ``address``: it asked nothing."""
+        with self._lock:
+            times = self._windows.get(client_key(address))
+            if times:
+                times.pop()
 
     def _sweep(self, now: float) -> None:
         self._windows = {
@@ -542,6 +591,29 @@ def _refusal(scope: Scope, kind: Kind, seconds: int) -> Response:
     )
 
 
+def _in_pieces(send: Send) -> Send:
+    """
+    ``send`` that ends only once a long answer has left the server's buffer.
+
+    uvicorn takes the whole body of an answer at once and lets the app go; a second,
+    empty piece waits until the first is written, so the answer counts as in flight
+    until the client has read it.
+    """
+
+    async def pieces(event: Message) -> None:
+        if (
+            event["type"] == "http.response.body"
+            and not event.get("more_body", False)
+            and len(event.get("body", b"")) > PIECE_BYTES
+        ):
+            await send({**event, "more_body": True})
+            await send({"type": "http.response.body", "body": b""})
+            return
+        await send(event)
+
+    return pieces
+
+
 class Traffic:
     """
     ASGI middleware: the rate limit and the statistics of every HTTP request.
@@ -557,6 +629,23 @@ class Traffic:
     def __init__(self, app: ASGIApp, *, state: TrafficState) -> None:
         self.app = app
         self.state = state
+        self._turns: dict[str, tuple[asyncio.Semaphore, int]] = {}
+
+    @contextlib.asynccontextmanager
+    async def _turn(self, address: str) -> AsyncIterator[None]:
+        """One of the `IN_FLIGHT` turns of a client, waited for; forgotten when unused."""
+        key = client_key(address)
+        turns, users = self._turns.get(key, (asyncio.Semaphore(IN_FLIGHT), 0))
+        self._turns[key] = (turns, users + 1)
+        try:
+            async with turns:
+                yield
+        finally:
+            users = self._turns[key][1] - 1
+            if users:
+                self._turns[key] = (turns, users)
+            else:
+                del self._turns[key]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """
@@ -593,6 +682,10 @@ class Traffic:
                 wait = state.admit(address)
                 if wait is not None:
                     await _refusal(scope, kind, wait)(scope, receive, send)
+                    return
+                if kind == "api":
+                    async with self._turn(address):
+                        await self.app(scope, receive, _in_pieces(send))
                     return
             await self.app(scope, receive, send_counted)
         finally:

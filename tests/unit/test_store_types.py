@@ -11,6 +11,7 @@ import pytest
 from pydantic import BaseModel
 
 import obserwator
+from obserwator._install import install_command
 from obserwator.datasets import archive_files
 from obserwator.exceptions import (
     ObserwatorDataError,
@@ -59,7 +60,7 @@ def test_store_errors_extend_obserwator_error(error):
 
 
 def test_dependency_error_instructs_install():
-    assert "pip install obserwator[store]" in str(ObserwatorStoreDependencyError())
+    assert install_command("store") in str(ObserwatorStoreDependencyError())
 
 
 def test_frozen_contracts():

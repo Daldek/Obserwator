@@ -31,6 +31,7 @@ from mcp.client.streamable_http import streamable_http_client
 import obserwator.api
 import obserwator.api.main
 from obserwator import ERROR_CODES
+from obserwator._install import install_command
 from obserwator.config import settings
 from obserwator.mcp._calls import STREAM_LIMIT
 from obserwator.mcp.server import create_server
@@ -323,7 +324,7 @@ def test_without_the_mcp_extra_an_enabled_mcp_is_an_unknown_route_and_a_warning(
     (path,) = (tmp_path / "obserwator" / "logs").glob("app-*.jsonl")
     (record,) = [json.loads(line) for line in path.read_text("utf-8").splitlines()]
     assert (record["level"], record["event"]) == ("warning", "obserwator.api.main")
-    assert "pip install obserwator[mcp]" in record["message"]
+    assert install_command("mcp") in record["message"]
     printed = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
     assert [r["event"] for r in printed] == ["start", "stop"]
 

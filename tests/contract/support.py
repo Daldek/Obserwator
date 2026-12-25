@@ -13,11 +13,13 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable, Iterator, Mapping
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from signal import Signals
 from typing import TYPE_CHECKING, Any, cast
@@ -36,6 +38,7 @@ from obserwator import (
     init_store,
     run_command,
 )
+from obserwator._programs import TOOLS, _known
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import _input_schema, _input_schemas, _spec
 from obserwator.config import settings
@@ -44,6 +47,7 @@ from obserwator.instance import Instance, load_instance
 from obserwator.messages import Lang
 from obserwator.store.types import cursor_index, page_cursor
 from obserwator.testing import fixture_files
+from tests.unit.gui.hourly import HYDRO_CHMU, chmu_now_answer
 from tests.unit.test_parsing_cmems import DROGDEN_CU, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
@@ -123,6 +127,9 @@ def _recordings() -> dict[str, dict[str, Any]]:
 
 RECORDINGS = _recordings()
 SCHEMAS: dict[str, Any] = _json("contract_schemas.json")
+OPENAPI: dict[str, Any] = json.loads(
+    (Path(__file__).parents[2] / "interface" / "openapi.json").read_text("utf-8")
+)
 # Recorded answers of every live endpoint (contract_recordings.json, recordings.json).
 LIVE = (
     "hydro_current",
@@ -265,6 +272,13 @@ class FakeImgw:
                 return_value=httpx.Response(row["status"], json=row["json"])
             )
 
+    def publish_hours(self, now: datetime) -> None:
+        """ČHMÚ's file of today's measurements of the fixture's hydrological station."""
+        answer = chmu_now_answer(HYDRO_CHMU, now, lambda moment, variable: 1.5)
+        self.router.get(answer.url).mock(
+            return_value=httpx.Response(200, content=answer.content)
+        )
+
     def traffic(self, start: int = 0) -> list[tuple[str, str]]:
         """Method and URL of every request from call number ``start`` on."""
         return [
@@ -290,49 +304,66 @@ class FakeImgw:
 
 
 # --------------------------------------------------------------------------
-# Recorded Hydrolog (ADR-016): the program of the stored analyses
+# Recorded programs (ADR-016, ADR-064): Hydrolog, Statystyk and Meteorolog
 # --------------------------------------------------------------------------
 
-# Answers of the real Hydrolog on the fixture store (tests/fixtures/hydrolog).
-FAKE_HYDROLOG = Path(__file__).parents[1] / "fixtures" / "hydrolog" / "fake_hydrolog.py"
+# Real answers on the fixture store (tests/fixtures/programs).
+FAKE_PROGRAM = Path(__file__).parents[1] / "fixtures" / "programs" / "fake_program.py"
+
+
+# The real programs of the tests marked ``programs``, read before any test changes them.
+REAL_PROGRAMS = {
+    tool.variable: os.environ[tool.variable]
+    for tool in TOOLS.values()
+    if os.environ.get(tool.variable)
+}
+needs_programs = pytest.mark.skipif(
+    len(REAL_PROGRAMS) < len(TOOLS),
+    reason="needs the programs of " + ", ".join(t.variable for t in TOOLS.values()),
+)
+
+
+def use_real_programs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the real programs the environment of the tests names."""
+    _known.cache_clear()
+    for variable, line in REAL_PROGRAMS.items():
+        monkeypatch.setenv(variable, line)
+
+
+def path_without_programs() -> str:
+    """``PATH`` without the directories that hold one of the programs."""
+    folders = os.environ.get("PATH", "").split(os.pathsep)
+    return os.pathsep.join(
+        folder
+        for folder in folders
+        if all(shutil.which(tool, path=folder) is None for tool in TOOLS)
+    )
 
 
 def command_line(*words: str) -> str:
-    """``words`` as one command line of the setting ``hydrolog_command``."""
+    """``words`` as one command line of a setting ``<tool>_command``."""
     if os.name == "nt":  # the setting keeps the backslashes of Windows paths
         return subprocess.list2cmdline(words)
     return shlex.join(words)
 
 
-def use_fake_hydrolog(
-    monkeypatch: pytest.MonkeyPatch, scratch: Path | None = None
-) -> None:
+def use_fake_programs(monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    Run the recorded Hydrolog; with ``scratch``, in one fixed directory of series files.
+    Run the recorded programs.
 
-    ``OBSERWATOR_HYDROLOG_COMMAND`` names the fake for this process and every
-    process it starts. Hydrolog's lines echo the paths of the series files, so
-    one fixed scratch directory (made by each computation and removed after it,
-    as the temporary one) makes the stored bytes of equal builds equal.
+    ``OBSERWATOR_<TOOL>_COMMAND`` names the fake for this process and every
+    process it starts.
     """
-    monkeypatch.setenv(
-        "OBSERWATOR_HYDROLOG_COMMAND", command_line(sys.executable, str(FAKE_HYDROLOG))
-    )
-    if scratch is None:
-        return
-    fixed = scratch
-
-    def made(root: Path | None = None) -> Path:
-        fixed.mkdir(parents=True)
-        return fixed
-
-    monkeypatch.setattr("obserwator.store.analyses._scratch", made)
+    _known.cache_clear()
+    for tool in TOOLS.values():
+        words = (sys.executable, str(FAKE_PROGRAM), tool.id)
+        monkeypatch.setenv(tool.variable, command_line(*words))
 
 
 def build_served_analyses(root: Path) -> None:
-    """The analyses of a store served to the read commands, by the recorded Hydrolog."""
+    """The analyses of a store served to the read commands, by the recorded programs."""
     with pytest.MonkeyPatch.context() as patch:
-        use_fake_hydrolog(patch)
+        use_fake_programs(patch)
         assert build_analyses(root).status == "new"
 
 
@@ -436,6 +467,8 @@ def _check(
         for part in schema["$ref"].removeprefix("#/").split("/"):
             target = target[part]
         _check(value, target, root, path, errors)
+    if value is None and schema.get("nullable"):  # OpenAPI 3.0
+        return
     if "type" in schema:
         names = [schema["type"]] if isinstance(schema["type"], str) else schema["type"]
         if not any(_TYPES[name](value) for name in names):
@@ -548,6 +581,21 @@ def violations(document: object, schema: dict[str, Any]) -> list[str]:
     return errors
 
 
+def answer_errors(answered: Any, method: str, path: str) -> list[str]:
+    """
+    Violations of the OpenAPI document (``interface/openapi.json``) by a JSON answer.
+
+    ``path`` is the route's as the document names it. A field the document requires and
+    the answer lacks is one: a front reads the answer by that document (Nogat AGI-6).
+    """
+    content = OPENAPI["paths"][path][method.lower()]["responses"][
+        str(answered.status_code)
+    ]["content"]
+    schema = content[answered.headers["content-type"]]["schema"]
+    components = {"components": OPENAPI["components"]}
+    return violations(answered.json(), {**schema, **components})
+
+
 def envelope_errors(document: Any) -> list[str]:
     """
     Violations of the ``obserwator-result/1`` envelope (ADR-002).
@@ -568,6 +616,19 @@ def envelope_errors(document: Any) -> list[str]:
     if listed != ("page" in document):
         errors.append("$.page: exactly the list commands have a page")
     return errors
+
+
+def complete_server(client: Any, headers: dict[str, str] | None = None) -> Any:
+    """Obserwator's service of ``GET /api/v1/server`` once the data root is read."""
+    until = time.monotonic() + 60
+    while True:
+        answer = client.get("/api/v1/server", headers=headers)
+        assert answer.status_code == 200, answer.text
+        (service,) = answer.json()["services"]
+        if "pending" not in service:
+            return service
+        assert time.monotonic() < until, service["pending"]
+        time.sleep(0.02)
 
 
 def _serves_dataset(instance: Instance, item: dict[str, Any]) -> bool:

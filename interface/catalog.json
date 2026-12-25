@@ -2,7 +2,7 @@
   "commands": [
     {
       "check": "analyses build",
-      "description": "Compute and store the analyses of every station with Hydrolog. An analysis whose series, thresholds, Hydrolog version, definition and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
+      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -27,7 +27,18 @@
         {
           "call": "obserwator analyses build --root /data/obserwator --json",
           "result": {
-            "hydrolog_version": "1.0.0",
+            "programs": [
+              {
+                "name": "hydrolog",
+                "status": "ok",
+                "version": "1.0.0"
+              },
+              {
+                "name": "statystyk",
+                "status": "ok",
+                "version": "1.0.0"
+              }
+            ],
             "providers": [
               {
                 "carried": 0,
@@ -75,12 +86,12 @@
       "group": "analyses",
       "i18n": {
         "pl": {
-          "description": "Oblicz i zapisz analizy każdej stacji Hydrologiem. Analiza o niezmienionych szeregach, progach, wersji Hydrologa, definicji i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
+          "description": "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
           "rules": [
-            "program Hydrolog: ustawienie OBSERWATOR_HYDROLOG_COMMAND, inaczej hydrolog z PATH; żadna opcja go nie wybiera",
+            "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich analizy, które liczy, zostają bez zmian, a status to partial",
             "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
           ],
-          "summary": "Oblicz i zapisz analizy każdej stacji Hydrologiem."
+          "summary": "Oblicz i zapisz analizy każdej stacji."
         }
       },
       "name": "analyses build",
@@ -635,7 +646,7 @@
         },
         {
           "default": 1,
-          "description": "Hydrolog processes run at a time",
+          "description": "Processes run at a time",
           "flags": [
             "--workers"
           ],
@@ -646,6 +657,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/analyses/build",
@@ -659,11 +671,536 @@
       },
       "result_type": "AnalysesReport",
       "rules": [
-        "Hydrolog's program: the setting OBSERWATOR_HYDROLOG_COMMAND, else hydrolog on PATH; no option chooses it",
+        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial",
         "store only: no output_dir, the input or the result of the command is the store"
       ],
       "store_only": true,
-      "summary": "Compute and store the analyses of every station with Hydrolog."
+      "summary": "Compute and store the analyses of every station."
+    },
+    {
+      "check": null,
+      "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "source_unavailable",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "cancelled",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator analyses compute --root /data/obserwator --station 149190310 --analysis flood_frequency.Q --options 'first_year=1991;return_periods=10,100' --json",
+          "result": {
+            "analysis": "flood_frequency.Q",
+            "options": {
+              "first_year": 1991,
+              "return_periods": [
+                10,
+                100
+              ]
+            },
+            "schema": "obserwator-analysis/1",
+            "station": "149190310",
+            "status": "ok",
+            "stored": false
+          }
+        }
+      ],
+      "function": "compute_analysis",
+      "group": "analyses",
+      "i18n": {
+        "pl": {
+          "description": "Policz jedną analizę stacji ze zmienionymi opcjami. Liczy ją teraz program z jej definicji, z bieżących szeregów, do 30 s; nic nie jest zapisywane.",
+          "rules": [
+            "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
+            "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+          ],
+          "summary": "Policz jedną analizę stacji ze zmienionymi opcjami."
+        }
+      },
+      "name": "analyses compute",
+      "operation_id": "obserwator_analyses_compute",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Id of the analysis, e.g. flood_frequency.Q",
+          "enum": [
+            {
+              "meaning": "Characteristic water levels (first and second degree)",
+              "value": "characteristic.H"
+            },
+            {
+              "meaning": "Characteristic water levels from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.H.half_years"
+            },
+            {
+              "meaning": "Characteristic discharges (first and second degree)",
+              "value": "characteristic.Q"
+            },
+            {
+              "meaning": "Characteristic discharges from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.Q.half_years"
+            },
+            {
+              "meaning": "Characteristic water temperatures (first and second degree)",
+              "value": "characteristic.T"
+            },
+            {
+              "meaning": "Characteristic water temperatures from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.T.half_years"
+            },
+            {
+              "meaning": "Days and events at or above SWW",
+              "value": "threshold_events.H.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSW",
+              "value": "threshold_events.H.ssx"
+            },
+            {
+              "meaning": "Days and events below SNW",
+              "value": "threshold_events.H.snx"
+            },
+            {
+              "meaning": "Days and events at or above SWQ",
+              "value": "threshold_events.Q.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSQ",
+              "value": "threshold_events.Q.ssx"
+            },
+            {
+              "meaning": "Days and events below SNQ",
+              "value": "threshold_events.Q.snx"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.H.spa1"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.H.spa2"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.H.spa3"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's level of Q50",
+              "value": "threshold_events.H.q50"
+            },
+            {
+              "meaning": "Days and events of H below ČHMÚ's drought level",
+              "value": "threshold_events.H.drought"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.Q.spa1"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.Q.spa2"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.Q.spa3"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's Q50",
+              "value": "threshold_events.Q.q50"
+            },
+            {
+              "meaning": "Days and events of Q below ČHMÚ's drought level",
+              "value": "threshold_events.Q.drought"
+            },
+            {
+              "meaning": "Rating curve of the last ten years",
+              "value": "rating_curve"
+            },
+            {
+              "meaning": "Rating curves of ten-year periods",
+              "value": "rating_curve.periods"
+            },
+            {
+              "meaning": "Maximum discharges of a given probability",
+              "value": "flood_frequency.Q"
+            },
+            {
+              "meaning": "Minimum discharges of a given probability",
+              "value": "low_flow.Q"
+            },
+            {
+              "meaning": "Homogeneity of the annual maxima",
+              "value": "homogeneity.Q"
+            },
+            {
+              "meaning": "Homogeneity of the winter half-year maxima (XI–IV)",
+              "value": "homogeneity.Q.winter"
+            },
+            {
+              "meaning": "Homogeneity of the summer half-year maxima (V–X)",
+              "value": "homogeneity.Q.summer"
+            },
+            {
+              "meaning": "Low-flow periods below SNQ",
+              "value": "low_flow_sequences.Q"
+            },
+            {
+              "meaning": "Low-water periods below SNW",
+              "value": "low_flow_sequences.H"
+            },
+            {
+              "meaning": "Duration curve and classes of water levels",
+              "value": "duration_curve.H"
+            },
+            {
+              "meaning": "Duration curve and classes of discharges",
+              "value": "duration_curve.Q"
+            },
+            {
+              "meaning": "Water level zones after Rybczyński",
+              "value": "water_level_zones.H"
+            },
+            {
+              "meaning": "Water levels of each day of the year",
+              "value": "daily.H"
+            },
+            {
+              "meaning": "Monthly statistics of water levels",
+              "value": "monthly.H"
+            },
+            {
+              "meaning": "Discharges of each day of the year",
+              "value": "daily.Q"
+            },
+            {
+              "meaning": "Monthly statistics of discharges",
+              "value": "monthly.Q"
+            },
+            {
+              "meaning": "Water temperatures of each day of the year",
+              "value": "daily.T"
+            },
+            {
+              "meaning": "Monthly statistics of water temperature",
+              "value": "monthly.T"
+            },
+            {
+              "meaning": "River regime: Pardé coefficients and the regime type",
+              "value": "regime.Q"
+            },
+            {
+              "meaning": "Seasonality of the annual maxima",
+              "value": "seasonality.Q.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minima",
+              "value": "seasonality.Q.min"
+            },
+            {
+              "meaning": "Seasonality of the annual maximum water levels",
+              "value": "seasonality.H.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minimum water levels",
+              "value": "seasonality.H.min"
+            },
+            {
+              "meaning": "Annual cycle of water temperature (harmonics)",
+              "value": "harmonics.T"
+            },
+            {
+              "meaning": "Days with water temperature of 15 °C or more",
+              "value": "threshold_events.T.ge15"
+            },
+            {
+              "meaning": "Days with water temperature of 20 °C or more",
+              "value": "threshold_events.T.ge20"
+            },
+            {
+              "meaning": "Days with water temperature of 25 °C or more",
+              "value": "threshold_events.T.ge25"
+            },
+            {
+              "meaning": "Days with water temperature below 1 °C",
+              "value": "threshold_events.T.lt1"
+            },
+            {
+              "meaning": "Runoff volumes",
+              "value": "runoff_volume.Q"
+            },
+            {
+              "meaning": "Baseflow and the baseflow index",
+              "value": "baseflow.Q"
+            },
+            {
+              "meaning": "Trend of WQ",
+              "value": "mann_kendall.Q.max"
+            },
+            {
+              "meaning": "Trend of SQ",
+              "value": "mann_kendall.Q.mean"
+            },
+            {
+              "meaning": "Trend of NQ",
+              "value": "mann_kendall.Q.min"
+            },
+            {
+              "meaning": "Trend of WW",
+              "value": "mann_kendall.H.max"
+            },
+            {
+              "meaning": "Trend of SW",
+              "value": "mann_kendall.H.mean"
+            },
+            {
+              "meaning": "Trend of NW",
+              "value": "mann_kendall.H.min"
+            },
+            {
+              "meaning": "Trend of the annual maximum water temperature",
+              "value": "mann_kendall.T.max"
+            },
+            {
+              "meaning": "Trend of the annual mean water temperature",
+              "value": "mann_kendall.T.mean"
+            },
+            {
+              "meaning": "Trend of the annual minimum water temperature",
+              "value": "mann_kendall.T.min"
+            },
+            {
+              "meaning": "Trend of WQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.max"
+            },
+            {
+              "meaning": "Trend of SQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.min"
+            },
+            {
+              "meaning": "Trend of WQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.max"
+            },
+            {
+              "meaning": "Trend of SQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.min"
+            },
+            {
+              "meaning": "Trend of WW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.max"
+            },
+            {
+              "meaning": "Trend of SW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.mean"
+            },
+            {
+              "meaning": "Trend of NW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.min"
+            },
+            {
+              "meaning": "Trend of WW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.max"
+            },
+            {
+              "meaning": "Trend of SW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.mean"
+            },
+            {
+              "meaning": "Trend of NW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.min"
+            },
+            {
+              "meaning": "Precipitation sums, normal and anomaly",
+              "value": "precipitation.sums"
+            },
+            {
+              "meaning": "Maximum precipitation of 1 to 10 days",
+              "value": "precipitation.maxima"
+            },
+            {
+              "meaning": "Days with precipitation",
+              "value": "precipitation.days"
+            },
+            {
+              "meaning": "Mean precipitation and wet-day intensity",
+              "value": "precipitation.intensity"
+            },
+            {
+              "meaning": "Share of heavy precipitation",
+              "value": "precipitation.heavy"
+            },
+            {
+              "meaning": "Seasonality of precipitation",
+              "value": "precipitation.seasonality"
+            },
+            {
+              "meaning": "Maximum daily precipitation of a given probability",
+              "value": "precipitation_quantiles"
+            },
+            {
+              "meaning": "Maximum 2-day precipitation of a given probability",
+              "value": "precipitation_quantiles.2d"
+            },
+            {
+              "meaning": "Maximum 3-day precipitation of a given probability",
+              "value": "precipitation_quantiles.3d"
+            },
+            {
+              "meaning": "Maximum 5-day precipitation of a given probability",
+              "value": "precipitation_quantiles.5d"
+            },
+            {
+              "meaning": "Maximum 10-day precipitation of a given probability",
+              "value": "precipitation_quantiles.10d"
+            },
+            {
+              "meaning": "Dry spells",
+              "value": "spells.dry"
+            },
+            {
+              "meaning": "Wet spells",
+              "value": "spells.wet"
+            },
+            {
+              "meaning": "Standardized precipitation index (SPI) and relative precipitation",
+              "value": "spi"
+            },
+            {
+              "meaning": "Air temperature: means, extremes, normal and anomaly",
+              "value": "temperature.means"
+            },
+            {
+              "meaning": "Characteristic days of air temperature",
+              "value": "temperature.days"
+            },
+            {
+              "meaning": "Growing and heating degree days",
+              "value": "temperature.degree_days"
+            },
+            {
+              "meaning": "Daily range of air temperature",
+              "value": "temperature.range"
+            },
+            {
+              "meaning": "Annual cycle of air temperature (harmonics)",
+              "value": "harmonics.Tmean"
+            },
+            {
+              "meaning": "Sielianinov's hydrothermal coefficient",
+              "value": "hydrothermal"
+            },
+            {
+              "meaning": "Snow cover",
+              "value": "snow"
+            },
+            {
+              "meaning": "Trend of the annual precipitation sums",
+              "value": "mann_kendall.precipitation.sums"
+            },
+            {
+              "meaning": "Trend of the annual maximum daily precipitation",
+              "value": "mann_kendall.precipitation.maxima"
+            },
+            {
+              "meaning": "Trend of the days with precipitation of 10 mm or more",
+              "value": "mann_kendall.precipitation.days"
+            },
+            {
+              "meaning": "Trend of the longest dry spell",
+              "value": "mann_kendall.spells.dry"
+            },
+            {
+              "meaning": "Trend of the annual mean air temperature",
+              "value": "mann_kendall.temperature.means"
+            },
+            {
+              "meaning": "Trend of the frost days",
+              "value": "mann_kendall.temperature.frost_days"
+            },
+            {
+              "meaning": "Trend of the summer days",
+              "value": "mann_kendall.temperature.summer_days"
+            }
+          ],
+          "flags": [
+            "--analysis"
+          ],
+          "name": "analysis",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+          "flags": [
+            "--options"
+          ],
+          "name": "options",
+          "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/analyses/compute",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "AnalysisResult",
+      "rules": [
+        "the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
+        "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+      ],
+      "summary": "Compute one analysis of a station with changed options."
     },
     {
       "check": "analyses export",
@@ -1317,6 +1854,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -1364,7 +1902,12 @@
             {
               "analyses_version": "2026-11-13_5d1e0a27",
               "analysis": "flood_frequency.Q",
-              "command": "stats flood-frequency",
+              "command": "series frequency",
+              "program": {
+                "computation_version": 3,
+                "name": "statystyk",
+                "version": "1.0.0"
+              },
               "schema": "obserwator-analysis-summary/1",
               "station": "149190310",
               "status": "ok"
@@ -1439,6 +1982,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/analyses/list",
@@ -1458,7 +2002,7 @@
     },
     {
       "check": null,
-      "description": "Read one stored analysis of a station. Hydrolog's result comes with its provenance.",
+      "description": "Read one stored analysis of a station. The result comes with its provenance: the program that computed it, its versions and the series it read.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -1481,12 +2025,17 @@
           "result": {
             "analyses_version": "2026-11-13_5d1e0a27",
             "analysis": "flood_frequency.Q",
-            "command": "stats flood-frequency",
+            "command": "series frequency",
             "envelope": {
               "result": {
-                "schema": "hydrolog-stats-flood-frequency/1"
+                "schema": "statystyk-series-frequency/1"
               },
-              "schema": "hydrolog-result/1"
+              "schema": "statystyk-result/1"
+            },
+            "program": {
+              "computation_version": 3,
+              "name": "statystyk",
+              "version": "1.0.0"
             },
             "station": "149190310",
             "status": "ok"
@@ -1497,7 +2046,7 @@
       "group": "analyses",
       "i18n": {
         "pl": {
-          "description": "Odczytaj jedną zapisaną analizę stacji. Wynik Hydrologa ma swoje pochodzenie.",
+          "description": "Odczytaj jedną zapisaną analizę stacji. Wynik ma swoje pochodzenie: program, który go policzył, jego wersje i przeczytane szeregi.",
           "rules": [
             "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii"
           ],
@@ -1956,6 +2505,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/analyses/read",
@@ -2064,6 +2614,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/catchments/build",
@@ -2220,6 +2771,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -2352,6 +2904,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/catchments/list",
@@ -2366,6 +2919,88 @@
       "result_type": "CatchmentSummary",
       "rules": [],
       "summary": "List the catchments."
+    },
+    {
+      "check": null,
+      "description": "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all of them simplified for a map; catchments export gives the full ones.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator catchments read --root /data/obserwator --station 149180100 --json",
+          "result": {
+            "area_km2": 498.847,
+            "held": true,
+            "schema": "obserwator-catchment/1",
+            "station": "149180100"
+          }
+        }
+      ],
+      "function": "read_catchment",
+      "group": "catchments",
+      "i18n": {
+        "pl": {
+          "description": "Odczytaj zlewnię wodowskazu. Jej powierzchnia, wodowskazy powyżej i granice ich zlewni uproszczone dla mapy; pełne daje catchments export.",
+          "rules": [],
+          "summary": "Odczytaj zlewnię wodowskazu."
+        }
+      },
+      "name": "catchments read",
+      "operation_id": "obserwator_catchments_read",
+      "options": [
+        {
+          "description": "Data root: base of a relative version or the root whose current catchments are read",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/catchments/read",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [],
+      "summary": "Read a gauge's catchment."
     },
     {
       "check": "commands guide",
@@ -2486,6 +3121,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -2570,6 +3206,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/commands/list",
@@ -2585,7 +3222,7 @@
     },
     {
       "check": null,
-      "description": "Describe a command or the whole catalog as obserwator-commands/1. Each command has its options, effects, rules, examples and errors.",
+      "description": "Describe a command or the whole catalog. In the document obserwator-commands/1 each command has its options, effects, rules, examples and errors.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2617,9 +3254,9 @@
       "group": "commands",
       "i18n": {
         "pl": {
-          "description": "Opisz komendę albo cały katalog jako obserwator-commands/1. Każda komenda ma opcje, skutki, reguły, przykłady i błędy.",
+          "description": "Opisz komendę albo cały katalog. W dokumencie obserwator-commands/1 każda komenda ma opcje, skutki, reguły, przykłady i błędy.",
           "rules": [],
-          "summary": "Opisz komendę albo cały katalog jako obserwator-commands/1."
+          "summary": "Opisz komendę albo cały katalog."
         }
       },
       "name": "commands schema",
@@ -2637,7 +3274,7 @@
               "value": "datasets files"
             },
             {
-              "meaning": "Download the source files of a dataset as plain files or into the raw root.",
+              "meaning": "Download the source files of a dataset.",
               "value": "datasets download"
             },
             {
@@ -2645,7 +3282,7 @@
               "value": "datasets providers"
             },
             {
-              "meaning": "List the registry of variables (obserwator-variables/1).",
+              "meaning": "List the registry of variables.",
               "value": "variables list"
             },
             {
@@ -2653,11 +3290,15 @@
               "value": "stations find"
             },
             {
+              "meaning": "Read the card of one station.",
+              "value": "stations read"
+            },
+            {
               "meaning": "Export the stations of the current catalogs as GeoJSON or CSV.",
               "value": "stations export"
             },
             {
-              "meaning": "Read the current values of a provider's stations (obserwator-current/1).",
+              "meaning": "Read the current values of a provider's stations.",
               "value": "current read"
             },
             {
@@ -2677,7 +3318,7 @@
               "value": "current warnings"
             },
             {
-              "meaning": "Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map).",
+              "meaning": "Fetch the water states of the stations of hydro.imgw.pl's map.",
               "value": "current hydro-states"
             },
             {
@@ -2693,11 +3334,11 @@
               "value": "pmaxtp url"
             },
             {
-              "meaning": "Check the PMAXTP cell in the raw root without downloading data.",
+              "meaning": "Check the PMAXTP cell in the raw root.",
               "value": "pmaxtp check"
             },
             {
-              "meaning": "Download the PMAXTP cell of a point into the raw root or as plain files.",
+              "meaning": "Download the PMAXTP cell of a point.",
               "value": "pmaxtp sync"
             },
             {
@@ -2709,7 +3350,7 @@
               "value": "store init"
             },
             {
-              "meaning": "Show the state of a raw or data root and the supported contracts.",
+              "meaning": "Show the state of a raw or data root.",
               "value": "store info"
             },
             {
@@ -2717,7 +3358,11 @@
               "value": "store scan"
             },
             {
-              "meaning": "Check the freshness of the dataset archives without downloading data.",
+              "meaning": "List the current versions of a raw or data root.",
+              "value": "store versions"
+            },
+            {
+              "meaning": "Check the freshness of the dataset archives.",
               "value": "store check"
             },
             {
@@ -2745,7 +3390,7 @@
               "value": "series select"
             },
             {
-              "meaning": "Read the values and flags of one station's series from the data root.",
+              "meaning": "Read the values and flags of one station's series.",
               "value": "series read"
             },
             {
@@ -2757,15 +3402,23 @@
               "value": "series export"
             },
             {
-              "meaning": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes.",
+              "meaning": "Give one station's water level and flow for HEC-RAS or HEC-HMS.",
               "value": "series hec"
+            },
+            {
+              "meaning": "Read the hours of one hydrological station up to now.",
+              "value": "series subdaily"
+            },
+            {
+              "meaning": "Hand a station's flow or level over to Hydrolog.",
+              "value": "series handoff"
             },
             {
               "meaning": "Read one platform's profiles (obserwator-profile/1)",
               "value": "profiles read"
             },
             {
-              "meaning": "Compute and store the analyses of every station with Hydrolog.",
+              "meaning": "Compute and store the analyses of every station.",
               "value": "analyses build"
             },
             {
@@ -2775,6 +3428,10 @@
             {
               "meaning": "Read one stored analysis of a station.",
               "value": "analyses read"
+            },
+            {
+              "meaning": "Compute one analysis of a station with changed options.",
+              "value": "analyses compute"
             },
             {
               "meaning": "Export the stored analyses of a station as JSON or CSV.",
@@ -2789,15 +3446,23 @@
               "value": "catchments list"
             },
             {
+              "meaning": "Read a gauge's catchment.",
+              "value": "catchments read"
+            },
+            {
               "meaning": "Export catchments as GeoJSON or GeoPackage.",
               "value": "catchments export"
+            },
+            {
+              "meaning": "Read the area of the operator's instance.",
+              "value": "instance area"
             },
             {
               "meaning": "List the catalog commands.",
               "value": "commands list"
             },
             {
-              "meaning": "Describe a command or the whole catalog as obserwator-commands/1.",
+              "meaning": "Describe a command or the whole catalog.",
               "value": "commands schema"
             },
             {
@@ -2834,6 +3499,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/commands/schema",
@@ -2845,7 +3511,7 @@
       },
       "result_type": "dict",
       "rules": [],
-      "summary": "Describe a command or the whole catalog as obserwator-commands/1."
+      "summary": "Describe a command or the whole catalog."
     },
     {
       "check": "current hydro",
@@ -2923,6 +3589,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/hydro",
@@ -2938,7 +3605,7 @@
     },
     {
       "check": "current hydro-states",
-      "description": "Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map).",
+      "description": "Fetch the water states of the stations of hydro.imgw.pl's map.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2971,9 +3638,9 @@
       "group": "current",
       "i18n": {
         "pl": {
-          "description": "Pobierz stany wód stacji hydrologicznych ze współrzędnymi (mapa hydro.imgw.pl).",
+          "description": "Pobierz stany wód stacji z mapy hydro.imgw.pl.",
           "rules": [],
-          "summary": "Pobierz stany wód stacji hydrologicznych ze współrzędnymi (mapa hydro.imgw.pl)."
+          "summary": "Pobierz stany wód stacji z mapy hydro.imgw.pl."
         }
       },
       "name": "current hydro-states",
@@ -3010,6 +3677,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/hydro-states",
@@ -3021,7 +3689,7 @@
       },
       "result_type": "HydroState",
       "rules": [],
-      "summary": "Fetch the water states of hydrological stations with coordinates (hydro.imgw.pl map)."
+      "summary": "Fetch the water states of the stations of hydro.imgw.pl's map."
     },
     {
       "check": "current meteo",
@@ -3098,6 +3766,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/meteo",
@@ -3186,7 +3855,7 @@
     },
     {
       "check": "current read",
-      "description": "Read the current values of a provider's stations (obserwator-current/1). One row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
+      "description": "Read the current values of a provider's stations. A document obserwator-current/1 with one row per station and variable with a value: its value, unit, time, flag and tier. It reads IMGW-PIB's current-data API, ČHMÚ's now files, PIG-PIB's automatic groundwater points and Gdańskie Wody's hourly values (with its key).",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -3270,12 +3939,12 @@
       "group": "current",
       "i18n": {
         "pl": {
-          "description": "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1). Jeden wiersz na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego kluczem).",
+          "description": "Odczytaj bieżące wartości stacji dostawcy. Dokument obserwator-current/1, jeden wiersz na stację i zmienną z wartością: jej wartość, jednostka, czas, flaga i poziom danych. Czyta API danych bieżących IMGW-PIB, pliki now ČHMÚ, automatyczne punkty wód podziemnych PIG-PIB i godzinowe wartości Gdańskich Wód (z jego kluczem).",
           "rules": [
             "kind jeden z rodzajów dostawcy: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables wyłącznie tego dostawcy i rodzaju",
             "station według gramatyki dostawcy; CHMU meteo wymaga jednej stacji (jego pliki now czyta się stacja po stacji)"
           ],
-          "summary": "Odczytaj bieżące wartości stacji dostawcy (obserwator-current/1)."
+          "summary": "Odczytaj bieżące wartości stacji dostawcy."
         }
       },
       "name": "current read",
@@ -3366,6 +4035,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/read",
@@ -3380,7 +4050,7 @@
         "kind one of the provider's: IMGW hydro, meteo; CHMU hydro, meteo; GDANSKIEWODY hydro, meteo; PIG groundwater; variables only of that provider and kind",
         "station of the provider's grammar; CHMU meteo needs one station (its now files are read station by station)"
       ],
-      "summary": "Read the current values of a provider's stations (obserwator-current/1)."
+      "summary": "Read the current values of a provider's stations."
     },
     {
       "check": "current synop",
@@ -3468,6 +4138,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/synop",
@@ -3566,6 +4237,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/current/warnings",
@@ -3581,7 +4253,7 @@
     },
     {
       "check": "datasets download",
-      "description": "Download the source files of a dataset as plain files or into the raw root. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.",
+      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -3657,7 +4329,7 @@
       "group": "datasets",
       "i18n": {
         "pl": {
-          "description": "Pobierz pliki źródłowe zbioru: zwykłe albo do katalogu surowego. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje.",
+          "description": "Pobierz pliki źródłowe zbioru. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje.",
           "rules": [
             "roczniki nie wcześniejsze niż pierwszy rocznik zbioru (first_year)",
             "years wymagane poza cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic, których pliki obejmują całą historię stacji (tam years niedozwolone)",
@@ -3666,7 +4338,7 @@
             "params wyłącznie dla pl.imgw.hydro_semiannual",
             "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
           ],
-          "summary": "Pobierz pliki źródłowe zbioru: zwykłe albo do katalogu surowego."
+          "summary": "Pobierz pliki źródłowe zbioru."
         }
       },
       "name": "datasets download",
@@ -3992,7 +4664,7 @@
         "params only for pl.imgw.hydro_semiannual",
         "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
       ],
-      "summary": "Download the source files of a dataset as plain files or into the raw root."
+      "summary": "Download the source files of a dataset."
     },
     {
       "check": null,
@@ -4345,6 +5017,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/datasets/files",
@@ -4520,6 +5193,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/datasets/list",
@@ -4596,6 +5270,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/datasets/providers",
@@ -4611,7 +5286,60 @@
     },
     {
       "check": null,
-      "description": "Check the PMAXTP cell in the raw root without downloading data.",
+      "description": "Read the area of the operator's instance. A GeoJSON Feature of the polygon that nogat.toml names; not_found without one.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator instance area --json",
+          "result": {
+            "properties": {
+              "mode": "focus"
+            },
+            "schema": "obserwator-instance-area/1",
+            "type": "Feature"
+          }
+        }
+      ],
+      "function": "read_instance_area",
+      "group": "instance",
+      "i18n": {
+        "pl": {
+          "description": "Odczytaj obszar instancji operatora. Feature GeoJSON z wielokątem wskazanym w nogat.toml; not_found bez niego.",
+          "rules": [],
+          "summary": "Odczytaj obszar instancji operatora."
+        }
+      },
+      "name": "instance area",
+      "operation_id": "obserwator_instance_area",
+      "options": [],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/instance/area",
+        "server_options": []
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [],
+      "summary": "Read the area of the operator's instance."
+    },
+    {
+      "check": null,
+      "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -4647,9 +5375,9 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Sprawdź komórkę PMAXTP w katalogu surowym bez pobierania.",
+          "description": "Sprawdź komórkę PMAXTP w katalogu surowym. Bez pobierania.",
           "rules": [],
-          "summary": "Sprawdź komórkę PMAXTP w katalogu surowym bez pobierania."
+          "summary": "Sprawdź komórkę PMAXTP w katalogu surowym."
         }
       },
       "name": "pmaxtp check",
@@ -4740,6 +5468,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/check",
@@ -4753,11 +5482,11 @@
       },
       "result_type": "StorePlan",
       "rules": [],
-      "summary": "Check the PMAXTP cell in the raw root without downloading data."
+      "summary": "Check the PMAXTP cell in the raw root."
     },
     {
       "check": "pmaxtp fetch",
-      "description": "Fetch the PMAXTP maximum precipitation of a point. Live, without saving.",
+      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -4793,7 +5522,7 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Na żywo, bez zapisu.",
+          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
           "rules": [],
           "summary": "Pobierz opady maksymalne PMAXTP dla punktu."
         }
@@ -4847,6 +5576,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/fetch",
@@ -4965,6 +5695,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/read",
@@ -4982,7 +5713,7 @@
     },
     {
       "check": "pmaxtp sync",
-      "description": "Download the PMAXTP cell of a point into the raw root or as plain files. The plain files (--output-dir) are cell.json and response.json.",
+      "description": "Download the PMAXTP cell of a point. Into the raw root, or as plain files (--output-dir): cell.json and response.json.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -5037,9 +5768,9 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Pobierz komórkę PMAXTP punktu do katalogu surowego albo jako zwykłe pliki. Zwykłe pliki (--output-dir) to cell.json i response.json.",
+          "description": "Pobierz komórkę PMAXTP punktu. Do katalogu surowego albo jako zwykłe pliki (--output-dir): cell.json i response.json.",
           "rules": [],
-          "summary": "Pobierz komórkę PMAXTP punktu do katalogu surowego albo jako zwykłe pliki."
+          "summary": "Pobierz komórkę PMAXTP punktu."
         }
       },
       "name": "pmaxtp sync",
@@ -5155,6 +5886,7 @@
         ]
       },
       "rest": {
+        "key": true,
         "local_options": [
           "output_dir",
           "force"
@@ -5171,7 +5903,7 @@
       },
       "result_type": "PMaXTPStoreResult",
       "rules": [],
-      "summary": "Download the PMAXTP cell of a point into the raw root or as plain files."
+      "summary": "Download the PMAXTP cell of a point."
     },
     {
       "check": null,
@@ -5254,6 +5986,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/pmaxtp/url",
@@ -5407,6 +6140,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/profiles/read",
@@ -5707,6 +6441,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/series/build",
@@ -6069,6 +6804,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -6095,6 +6831,601 @@
       "summary": "Export one station's series as CSV, JSON or Parquet."
     },
     {
+      "check": null,
+      "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "source_unavailable",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "cancelled",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator series handoff --root /data/obserwator --station 149190310 --first-year 1991 --last-year 2020 --json",
+          "result": {
+            "payload": {
+              "schema": "hydrolog-series/1",
+              "step": "day",
+              "unit": "m3/s",
+              "variable": "Q"
+            },
+            "schema": "nogat-handoff/1"
+          }
+        },
+        {
+          "call": "obserwator series handoff --root /data/obserwator --station 149190310 --resolution annual --json",
+          "result": {
+            "payload": {
+              "statistic": "max",
+              "step": "year"
+            },
+            "result": {
+              "analysis": "flood_frequency.Q"
+            },
+            "schema": "nogat-handoff/1"
+          }
+        }
+      ],
+      "function": "make_handoff",
+      "group": "series",
+      "i18n": {
+        "pl": {
+          "description": "Przekaż przepływ albo stan stacji do Hydrologa. Dokument nogat-handoff/1 z szeregiem hydrolog-series/1: dni wybranych lat hydrologicznych albo maksima roczne użyte przez analizę, z jej wynikiem.",
+          "rules": [
+            "first_year i last_year tylko z resolution daily; analysis i options tylko z annual, bez options służy wynik zapisany",
+            "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+          ],
+          "summary": "Przekaż przepływ albo stan stacji do Hydrologa."
+        }
+      },
+      "name": "series handoff",
+      "operation_id": "obserwator_series_handoff",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "default": "Q",
+          "description": "Flow or water level",
+          "enum": [
+            {
+              "meaning": "Flow [m3/s]",
+              "value": "Q"
+            },
+            {
+              "meaning": "Water level [cm]",
+              "value": "H"
+            }
+          ],
+          "flags": [
+            "--variable"
+          ],
+          "name": "variable",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": "daily",
+          "description": "Daily values or annual maxima",
+          "enum": [
+            {
+              "meaning": "Daily values",
+              "value": "daily"
+            },
+            {
+              "meaning": "Annual maxima of an analysis",
+              "value": "annual"
+            }
+          ],
+          "flags": [
+            "--resolution"
+          ],
+          "name": "resolution",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "First hydrological year (daily; default: the first with a value)",
+          "flags": [
+            "--first-year"
+          ],
+          "max": 2200,
+          "min": 1700,
+          "name": "first_year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Last hydrological year (daily; default: the last with a value)",
+          "flags": [
+            "--last-year"
+          ],
+          "max": 2200,
+          "min": 1700,
+          "name": "last_year",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Analysis whose annual maxima are handed over (annual; default: flood_frequency.Q for the flow, none for the level)",
+          "enum": [
+            {
+              "meaning": "Characteristic water levels (first and second degree)",
+              "value": "characteristic.H"
+            },
+            {
+              "meaning": "Characteristic water levels from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.H.half_years"
+            },
+            {
+              "meaning": "Characteristic discharges (first and second degree)",
+              "value": "characteristic.Q"
+            },
+            {
+              "meaning": "Characteristic discharges from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.Q.half_years"
+            },
+            {
+              "meaning": "Characteristic water temperatures (first and second degree)",
+              "value": "characteristic.T"
+            },
+            {
+              "meaning": "Characteristic water temperatures from IMGW-PIB's half-years or those computed for ČHMÚ",
+              "value": "characteristic.T.half_years"
+            },
+            {
+              "meaning": "Days and events at or above SWW",
+              "value": "threshold_events.H.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSW",
+              "value": "threshold_events.H.ssx"
+            },
+            {
+              "meaning": "Days and events below SNW",
+              "value": "threshold_events.H.snx"
+            },
+            {
+              "meaning": "Days and events at or above SWQ",
+              "value": "threshold_events.Q.swx"
+            },
+            {
+              "meaning": "Days and events at or above SSQ",
+              "value": "threshold_events.Q.ssx"
+            },
+            {
+              "meaning": "Days and events below SNQ",
+              "value": "threshold_events.Q.snx"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.H.spa1"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.H.spa2"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.H.spa3"
+            },
+            {
+              "meaning": "Days and events of H at or above ČHMÚ's level of Q50",
+              "value": "threshold_events.H.q50"
+            },
+            {
+              "meaning": "Days and events of H below ČHMÚ's drought level",
+              "value": "threshold_events.H.drought"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 1",
+              "value": "threshold_events.Q.spa1"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 2",
+              "value": "threshold_events.Q.spa2"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's SPA 3",
+              "value": "threshold_events.Q.spa3"
+            },
+            {
+              "meaning": "Days and events of Q at or above ČHMÚ's Q50",
+              "value": "threshold_events.Q.q50"
+            },
+            {
+              "meaning": "Days and events of Q below ČHMÚ's drought level",
+              "value": "threshold_events.Q.drought"
+            },
+            {
+              "meaning": "Rating curve of the last ten years",
+              "value": "rating_curve"
+            },
+            {
+              "meaning": "Rating curves of ten-year periods",
+              "value": "rating_curve.periods"
+            },
+            {
+              "meaning": "Maximum discharges of a given probability",
+              "value": "flood_frequency.Q"
+            },
+            {
+              "meaning": "Minimum discharges of a given probability",
+              "value": "low_flow.Q"
+            },
+            {
+              "meaning": "Homogeneity of the annual maxima",
+              "value": "homogeneity.Q"
+            },
+            {
+              "meaning": "Homogeneity of the winter half-year maxima (XI–IV)",
+              "value": "homogeneity.Q.winter"
+            },
+            {
+              "meaning": "Homogeneity of the summer half-year maxima (V–X)",
+              "value": "homogeneity.Q.summer"
+            },
+            {
+              "meaning": "Low-flow periods below SNQ",
+              "value": "low_flow_sequences.Q"
+            },
+            {
+              "meaning": "Low-water periods below SNW",
+              "value": "low_flow_sequences.H"
+            },
+            {
+              "meaning": "Duration curve and classes of water levels",
+              "value": "duration_curve.H"
+            },
+            {
+              "meaning": "Duration curve and classes of discharges",
+              "value": "duration_curve.Q"
+            },
+            {
+              "meaning": "Water level zones after Rybczyński",
+              "value": "water_level_zones.H"
+            },
+            {
+              "meaning": "Water levels of each day of the year",
+              "value": "daily.H"
+            },
+            {
+              "meaning": "Monthly statistics of water levels",
+              "value": "monthly.H"
+            },
+            {
+              "meaning": "Discharges of each day of the year",
+              "value": "daily.Q"
+            },
+            {
+              "meaning": "Monthly statistics of discharges",
+              "value": "monthly.Q"
+            },
+            {
+              "meaning": "Water temperatures of each day of the year",
+              "value": "daily.T"
+            },
+            {
+              "meaning": "Monthly statistics of water temperature",
+              "value": "monthly.T"
+            },
+            {
+              "meaning": "River regime: Pardé coefficients and the regime type",
+              "value": "regime.Q"
+            },
+            {
+              "meaning": "Seasonality of the annual maxima",
+              "value": "seasonality.Q.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minima",
+              "value": "seasonality.Q.min"
+            },
+            {
+              "meaning": "Seasonality of the annual maximum water levels",
+              "value": "seasonality.H.max"
+            },
+            {
+              "meaning": "Seasonality of the annual minimum water levels",
+              "value": "seasonality.H.min"
+            },
+            {
+              "meaning": "Annual cycle of water temperature (harmonics)",
+              "value": "harmonics.T"
+            },
+            {
+              "meaning": "Days with water temperature of 15 °C or more",
+              "value": "threshold_events.T.ge15"
+            },
+            {
+              "meaning": "Days with water temperature of 20 °C or more",
+              "value": "threshold_events.T.ge20"
+            },
+            {
+              "meaning": "Days with water temperature of 25 °C or more",
+              "value": "threshold_events.T.ge25"
+            },
+            {
+              "meaning": "Days with water temperature below 1 °C",
+              "value": "threshold_events.T.lt1"
+            },
+            {
+              "meaning": "Runoff volumes",
+              "value": "runoff_volume.Q"
+            },
+            {
+              "meaning": "Baseflow and the baseflow index",
+              "value": "baseflow.Q"
+            },
+            {
+              "meaning": "Trend of WQ",
+              "value": "mann_kendall.Q.max"
+            },
+            {
+              "meaning": "Trend of SQ",
+              "value": "mann_kendall.Q.mean"
+            },
+            {
+              "meaning": "Trend of NQ",
+              "value": "mann_kendall.Q.min"
+            },
+            {
+              "meaning": "Trend of WW",
+              "value": "mann_kendall.H.max"
+            },
+            {
+              "meaning": "Trend of SW",
+              "value": "mann_kendall.H.mean"
+            },
+            {
+              "meaning": "Trend of NW",
+              "value": "mann_kendall.H.min"
+            },
+            {
+              "meaning": "Trend of the annual maximum water temperature",
+              "value": "mann_kendall.T.max"
+            },
+            {
+              "meaning": "Trend of the annual mean water temperature",
+              "value": "mann_kendall.T.mean"
+            },
+            {
+              "meaning": "Trend of the annual minimum water temperature",
+              "value": "mann_kendall.T.min"
+            },
+            {
+              "meaning": "Trend of WQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.max"
+            },
+            {
+              "meaning": "Trend of SQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the winter half-year (XI–IV)",
+              "value": "mann_kendall.Q.winter.min"
+            },
+            {
+              "meaning": "Trend of WQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.max"
+            },
+            {
+              "meaning": "Trend of SQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.mean"
+            },
+            {
+              "meaning": "Trend of NQ of the summer half-year (V–X)",
+              "value": "mann_kendall.Q.summer.min"
+            },
+            {
+              "meaning": "Trend of WW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.max"
+            },
+            {
+              "meaning": "Trend of SW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.mean"
+            },
+            {
+              "meaning": "Trend of NW of the winter half-year (XI–IV)",
+              "value": "mann_kendall.H.winter.min"
+            },
+            {
+              "meaning": "Trend of WW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.max"
+            },
+            {
+              "meaning": "Trend of SW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.mean"
+            },
+            {
+              "meaning": "Trend of NW of the summer half-year (V–X)",
+              "value": "mann_kendall.H.summer.min"
+            },
+            {
+              "meaning": "Precipitation sums, normal and anomaly",
+              "value": "precipitation.sums"
+            },
+            {
+              "meaning": "Maximum precipitation of 1 to 10 days",
+              "value": "precipitation.maxima"
+            },
+            {
+              "meaning": "Days with precipitation",
+              "value": "precipitation.days"
+            },
+            {
+              "meaning": "Mean precipitation and wet-day intensity",
+              "value": "precipitation.intensity"
+            },
+            {
+              "meaning": "Share of heavy precipitation",
+              "value": "precipitation.heavy"
+            },
+            {
+              "meaning": "Seasonality of precipitation",
+              "value": "precipitation.seasonality"
+            },
+            {
+              "meaning": "Maximum daily precipitation of a given probability",
+              "value": "precipitation_quantiles"
+            },
+            {
+              "meaning": "Maximum 2-day precipitation of a given probability",
+              "value": "precipitation_quantiles.2d"
+            },
+            {
+              "meaning": "Maximum 3-day precipitation of a given probability",
+              "value": "precipitation_quantiles.3d"
+            },
+            {
+              "meaning": "Maximum 5-day precipitation of a given probability",
+              "value": "precipitation_quantiles.5d"
+            },
+            {
+              "meaning": "Maximum 10-day precipitation of a given probability",
+              "value": "precipitation_quantiles.10d"
+            },
+            {
+              "meaning": "Dry spells",
+              "value": "spells.dry"
+            },
+            {
+              "meaning": "Wet spells",
+              "value": "spells.wet"
+            },
+            {
+              "meaning": "Standardized precipitation index (SPI) and relative precipitation",
+              "value": "spi"
+            },
+            {
+              "meaning": "Air temperature: means, extremes, normal and anomaly",
+              "value": "temperature.means"
+            },
+            {
+              "meaning": "Characteristic days of air temperature",
+              "value": "temperature.days"
+            },
+            {
+              "meaning": "Growing and heating degree days",
+              "value": "temperature.degree_days"
+            },
+            {
+              "meaning": "Daily range of air temperature",
+              "value": "temperature.range"
+            },
+            {
+              "meaning": "Annual cycle of air temperature (harmonics)",
+              "value": "harmonics.Tmean"
+            },
+            {
+              "meaning": "Sielianinov's hydrothermal coefficient",
+              "value": "hydrothermal"
+            },
+            {
+              "meaning": "Snow cover",
+              "value": "snow"
+            },
+            {
+              "meaning": "Trend of the annual precipitation sums",
+              "value": "mann_kendall.precipitation.sums"
+            },
+            {
+              "meaning": "Trend of the annual maximum daily precipitation",
+              "value": "mann_kendall.precipitation.maxima"
+            },
+            {
+              "meaning": "Trend of the days with precipitation of 10 mm or more",
+              "value": "mann_kendall.precipitation.days"
+            },
+            {
+              "meaning": "Trend of the longest dry spell",
+              "value": "mann_kendall.spells.dry"
+            },
+            {
+              "meaning": "Trend of the annual mean air temperature",
+              "value": "mann_kendall.temperature.means"
+            },
+            {
+              "meaning": "Trend of the frost days",
+              "value": "mann_kendall.temperature.frost_days"
+            },
+            {
+              "meaning": "Trend of the summer days",
+              "value": "mann_kendall.temperature.summer_days"
+            }
+          ],
+          "flags": [
+            "--analysis"
+          ],
+          "name": "analysis",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Changed options of the analysis: name=value, pairs separated by semicolons, the numbers of a list by commas, e.g. first_year=1991;return_periods=10,100",
+          "flags": [
+            "--options"
+          ],
+          "name": "options",
+          "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/series/handoff",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [
+        "first_year and last_year with resolution daily only; analysis and options with annual only, the stored result serves without options",
+        "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+      ],
+      "summary": "Hand a station's flow or level over to Hydrolog."
+    },
+    {
       "alternatives": [
         [
           "version"
@@ -6105,7 +7436,7 @@
         ]
       ],
       "check": "series hec",
-      "description": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.",
+      "description": "Give one station's water level and flow for HEC-RAS or HEC-HMS. A tab-separated table to paste, with its start, interval and units, or a HEC-DSS file in a ZIP. A daily value is stamped at the end of its day, an hourly one at its hour; the stage is an elevation where the station catalog has a gauge zero.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -6160,7 +7491,7 @@
       "group": "series",
       "i18n": {
         "pl": {
-          "description": "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog stacji ma zero wodowskazu.",
+          "description": "Podaj stan wody i przepływ stacji dla HEC-RAS albo HEC-HMS. Tabela rozdzielona tabulatorami do wklejenia, z początkiem, krokiem i jednostkami, albo plik HEC-DSS w archiwum ZIP. Wartość dobowa ma czas końca swojej doby, godzinowa swojej godziny; stan wody jest rzędną, gdy katalog stacji ma zero wodowskazu.",
           "rules": [
             "dokładnie jedno z: version albo root+dataset (bieżąca wersja szeregu zbioru)",
             "variables wyłącznie ze zmiennych zbioru",
@@ -6171,7 +7502,7 @@
             "form=dss wymaga output i dodatku hec (x86-64 Linux i Windows); REST zwraca go jako załącznik",
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
           ],
-          "summary": "Podaj stan wody i przepływ stacji w postaci, którą przyjmuje HEC-RAS albo HEC-HMS."
+          "summary": "Podaj stan wody i przepływ stacji dla HEC-RAS albo HEC-HMS."
         }
       },
       "name": "series hec",
@@ -6385,6 +7716,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -6410,7 +7742,7 @@
         "form=dss needs output and the extra hec (x86-64 Linux and Windows); REST answers it as an attachment",
         "output is one file: an existing file needs force and a file in a store is a conflict"
       ],
-      "summary": "Give one station's water level and flow in a form HEC-RAS or HEC-HMS takes."
+      "summary": "Give one station's water level and flow for HEC-RAS or HEC-HMS."
     },
     {
       "alternatives": [
@@ -6423,7 +7755,7 @@
         ]
       ],
       "check": null,
-      "description": "Read the values and flags of one station's series from the data root.",
+      "description": "Read the values and flags of one station's series.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -6463,13 +7795,13 @@
       "group": "series",
       "i18n": {
         "pl": {
-          "description": "Odczytaj wartości i flagi szeregu stacji z katalogu danych.",
+          "description": "Odczytaj wartości i flagi szeregu stacji.",
           "rules": [
             "dokładnie jedno z: version albo root+dataset (bieżąca wersja szeregu zbioru)",
             "variables wyłącznie ze zmiennych zbioru",
             "start nie później niż end"
           ],
-          "summary": "Odczytaj wartości i flagi szeregu stacji z katalogu danych."
+          "summary": "Odczytaj wartości i flagi szeregu stacji."
         }
       },
       "name": "series read",
@@ -6685,6 +8017,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/series/read",
@@ -6702,7 +8035,7 @@
         "variables only from the variables of the dataset",
         "start not later than end"
       ],
-      "summary": "Read the values and flags of one station's series from the data root."
+      "summary": "Read the values and flags of one station's series."
     },
     {
       "check": null,
@@ -6973,6 +8306,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/series/select",
@@ -6992,6 +8326,112 @@
         "stations codes in the grammar of the dataset's provider (IMGW-PIB: 9 digits, ČHMÚ: a WIGOS identifier)"
       ],
       "summary": "Select stations, variables and years of the current series."
+    },
+    {
+      "check": null,
+      "description": "Read the hours of one hydrological station up to now. The stored hourly series with the tier of each hour, then the hours after it, asked of the provider now (series read gives the stored ones only).",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": true,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "source_unavailable",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "cancelled",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator series subdaily --root /data/obserwator --station 0-203-1-900001 --start 2026-12-01 --json",
+          "result": {
+            "dataset": "cz.chmu.hydro_subdaily",
+            "live": {
+              "dataset": "cz.chmu.hydro_current",
+              "tier": "operational"
+            },
+            "schema": "obserwator-subdaily/1",
+            "station": "0-203-1-900001",
+            "units": {
+              "H": "cm",
+              "Q": "m3/s",
+              "T": "degC"
+            }
+          }
+        }
+      ],
+      "function": "read_subdaily",
+      "group": "series",
+      "i18n": {
+        "pl": {
+          "description": "Odczytaj godziny jednej stacji hydrologicznej aż do teraz. Zapisany szereg godzinowy z klasą każdej godziny, potem godziny po nim, pobrane teraz od dostawcy (series read daje tylko zapisane).",
+          "rules": [
+            "gdy dostawca nie odpowiada, zostają zapisane godziny i jego błąd w live"
+          ],
+          "summary": "Odczytaj godziny jednej stacji hydrologicznej aż do teraz."
+        }
+      },
+      "name": "series subdaily",
+      "operation_id": "obserwator_series_subdaily",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "First UTC day (default: every stored hour)",
+          "flags": [
+            "--start"
+          ],
+          "format": "date",
+          "name": "start",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/series/subdaily",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [
+        "a provider that does not answer leaves the stored hours and its error in live"
+      ],
+      "summary": "Read the hours of one hydrological station up to now."
     },
     {
       "alternatives": [
@@ -7252,6 +8692,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/series/summary",
@@ -7470,6 +8911,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -7708,6 +9150,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/stations/find",
@@ -7726,6 +9169,90 @@
         "bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search"
       ],
       "summary": "Find stations by name, river, code prefix or area."
+    },
+    {
+      "check": null,
+      "description": "Read the card of one station. Its catalog entry, the current series and profiles that hold it with the coverage of each variable, and the lines of each part.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator stations read --root /data/obserwator --station 149190310 --json",
+          "result": {
+            "code": "149190310",
+            "first": "1951",
+            "last": "2024",
+            "provider": "IMGW",
+            "schema": "obserwator-station-card/1",
+            "subdaily": true
+          }
+        }
+      ],
+      "function": "read_station",
+      "group": "stations",
+      "i18n": {
+        "pl": {
+          "description": "Odczytaj kartę jednej stacji. Jej wpis w katalogu, bieżące szeregi i profile, w których jest, z pokryciem każdej zmiennej, oraz linie każdej części.",
+          "rules": [],
+          "summary": "Odczytaj kartę jednej stacji."
+        }
+      },
+      "name": "stations read",
+      "operation_id": "obserwator_stations_read",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "flags": [
+            "--station",
+            "-s"
+          ],
+          "name": "station",
+          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/stations/read",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "dict",
+      "rules": [],
+      "summary": "Read the card of one station."
     },
     {
       "check": "store catalog",
@@ -7855,6 +9382,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [],
         "method": "POST",
         "path": "/api/v1/store/catalog",
@@ -7876,7 +9404,7 @@
     },
     {
       "check": null,
-      "description": "Check the freshness of the dataset archives without downloading data. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.",
+      "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -7938,7 +9466,7 @@
       "group": "store",
       "i18n": {
         "pl": {
-          "description": "Sprawdź aktualność archiwów zbiorów bez pobierania danych. Źródła: listing i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, cz.chmu.hydro_recent) sprawdza offline względem bufora zapisów, a podane --start i --end wybierają zakończone doby UTC.",
+          "description": "Sprawdź aktualność archiwów zbiorów. Bez pobierania danych. Źródła: listing i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, cz.chmu.hydro_recent) sprawdza offline względem bufora zapisów, a podane --start i --end wybierają zakończone doby UTC.",
           "rules": [
             "zbiory jednego rodzaju: archiwa krajowe pl.imgw.*, telemetria pl.imgw.hydro_telemetry, archiwa stacji synoptycznych pl.imgw.meteo_synop_daily albo pliki stacji cz.chmu.*",
             "roczniki nie wcześniejsze niż pierwszy rocznik każdego zbioru",
@@ -7950,7 +9478,7 @@
             "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end",
             "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z zapisami ani ze zbiorami innego dostawcy; years, last_years, months i stations wybierają zbiory"
           ],
-          "summary": "Sprawdź aktualność archiwów zbiorów bez pobierania danych."
+          "summary": "Sprawdź aktualność archiwów zbiorów."
         }
       },
       "name": "store check",
@@ -8169,6 +9697,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [
           "plan",
           "dns_wait_minutes"
@@ -8195,7 +9724,7 @@
         "start and end only with capture datasets: closed UTC days, start not later than end",
         "station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets"
       ],
-      "summary": "Check the freshness of the dataset archives without downloading data."
+      "summary": "Check the freshness of the dataset archives."
     },
     {
       "check": "store export",
@@ -8317,6 +9846,7 @@
         ]
       },
       "rest": {
+        "key": false,
         "local_options": [
           "output",
           "force"
@@ -8466,6 +9996,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [
           "staging"
         ],
@@ -8491,7 +10022,7 @@
     },
     {
       "check": null,
-      "description": "Show the state of a raw or data root and the supported contracts. Offline, without writing.",
+      "description": "Show the state of a raw or data root. Also the supported contracts. Offline, without writing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -8525,9 +10056,9 @@
       "group": "store",
       "i18n": {
         "pl": {
-          "description": "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty. Offline, bez zapisu.",
+          "description": "Pokaż stan katalogu surowego lub danych. Także obsługiwane kontrakty. Offline, bez zapisu.",
           "rules": [],
-          "summary": "Pokaż stan katalogu surowego lub danych i obsługiwane kontrakty."
+          "summary": "Pokaż stan katalogu surowego lub danych."
         }
       },
       "name": "store info",
@@ -8543,9 +10074,20 @@
           "path_role": "root",
           "required": false,
           "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Also the versions a data root serves now, with their numbers of stations",
+          "flags": [
+            "--contents"
+          ],
+          "name": "contents",
+          "required": false,
+          "type": "boolean"
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/store/info",
@@ -8559,7 +10101,7 @@
       },
       "result_type": "StoreInfo",
       "rules": [],
-      "summary": "Show the state of a raw or data root and the supported contracts."
+      "summary": "Show the state of a raw or data root."
     },
     {
       "check": "store init",
@@ -8825,6 +10367,7 @@
         }
       ],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/store/scan",
@@ -9216,6 +10759,7 @@
         }
       ],
       "rest": {
+        "key": true,
         "local_options": [
           "output_dir",
           "force",
@@ -9250,7 +10794,188 @@
     },
     {
       "check": null,
-      "description": "List the registry of variables (obserwator-variables/1). Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+      "description": "List the current versions of a raw or data root. The one each dataset serves now; a sub-daily dataset has one version per month, an archive dataset one per file. Offline, without writing.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator store versions --root /data/obserwator --kind series --json",
+          "result": [
+            {
+              "dataset": "pl.imgw.hydro_daily",
+              "file": "series.json",
+              "kind": "series",
+              "provider": "IMGW",
+              "schema": "obserwator-current-version/1",
+              "slot": "series:pl.imgw.hydro_daily"
+            }
+          ]
+        }
+      ],
+      "function": "current_versions",
+      "group": "store",
+      "i18n": {
+        "pl": {
+          "description": "Wypisz bieżące wersje katalogu surowego lub danych. Ta, którą każdy zbiór podaje teraz; zbiór o kroku krótszym niż doba ma jedną wersję na miesiąc, zbiór archiwów jedną na plik. Offline, bez zapisu.",
+          "rules": [],
+          "summary": "Wypisz bieżące wersje katalogu surowego lub danych."
+        }
+      },
+      "name": "store versions",
+      "operation_id": "obserwator_store_versions",
+      "options": [
+        {
+          "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator)",
+          "flags": [
+            "--root",
+            "-r"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Kind of version: archive, pmaxtp (raw root), series, catalog, analyses, catchments or profiles (data root); none = all",
+          "enum": [
+            {
+              "meaning": "Stored version of a source archive",
+              "value": "archive"
+            },
+            {
+              "meaning": "Stored version of a normalized series",
+              "value": "series"
+            },
+            {
+              "meaning": "Stored version of a station catalog",
+              "value": "catalog"
+            },
+            {
+              "meaning": "Stored version of a PMAXTP grid cell",
+              "value": "pmaxtp"
+            },
+            {
+              "meaning": "Stored version of the analyses of a provider's stations",
+              "value": "analyses"
+            },
+            {
+              "meaning": "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+              "value": "catchments"
+            },
+            {
+              "meaning": "Stored version of a month of a platform's profiles",
+              "value": "profiles"
+            }
+          ],
+          "flags": [
+            "--kind",
+            "-k"
+          ],
+          "name": "kind",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            },
+            {
+              "meaning": "Gdańskie Wody Sp. z o.o.",
+              "value": "GDANSKIEWODY"
+            },
+            {
+              "meaning": "Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy",
+              "value": "PIG"
+            },
+            {
+              "meaning": "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland",
+              "value": "CAMELS"
+            },
+            {
+              "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
+              "value": "CMEMS"
+            },
+            {
+              "meaning": "Sveriges meteorologiska och hydrologiska institut",
+              "value": "SMHI"
+            },
+            {
+              "meaning": "Suomen ympäristökeskus",
+              "value": "SYKE"
+            },
+            {
+              "meaning": "Ilmatieteen laitos",
+              "value": "FMI"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Page size",
+          "flags": [
+            "--limit"
+          ],
+          "min": 1,
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "Page to read: page.next_cursor of the previous page (opaque)",
+          "flags": [
+            "--cursor"
+          ],
+          "name": "cursor",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/store/versions",
+        "server_options": [
+          "root"
+        ]
+      },
+      "result": {
+        "cardinality": "bounded",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "CurrentVersion",
+      "rules": [],
+      "summary": "List the current versions of a raw or data root."
+    },
+    {
+      "check": null,
+      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -9304,15 +11029,16 @@
       "group": "variables",
       "i18n": {
         "pl": {
-          "description": "Wypisz rejestr zmiennych (obserwator-variables/1). Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, definicję i własne kody każdego dostawcy.",
+          "description": "Wypisz rejestr zmiennych. Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, definicję i własne kody każdego dostawcy.",
           "rules": [],
-          "summary": "Wypisz rejestr zmiennych (obserwator-variables/1)."
+          "summary": "Wypisz rejestr zmiennych."
         }
       },
       "name": "variables list",
       "operation_id": "obserwator_variables_list",
       "options": [],
       "rest": {
+        "key": false,
         "local_options": [],
         "method": "GET",
         "path": "/api/v1/variables/list",
@@ -9324,7 +11050,7 @@
       },
       "result_type": "VariablesDocument",
       "rules": [],
-      "summary": "List the registry of variables (obserwator-variables/1)."
+      "summary": "List the registry of variables."
     }
   ],
   "lang": "en",

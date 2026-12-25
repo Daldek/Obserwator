@@ -33,10 +33,13 @@ for an unsupported root); ``version`` is a path relative to the root under the
 server's Kartograf store (``KARTOGRAF_ROOT``, ADR-037); the ``store sync`` plan is an
 ``obserwator-plan/1``
 object. Server and local options in a request are refused. Writes (POST
-without ``?check=true``) need ``OBSERWATOR_STORE_WRITES_ENABLED``, a configured
-``OBSERWATOR_STORE_WRITE_TOKEN`` (or ``OBSERWATOR_STORE_WRITE_TOKEN_FILE``, read on
-each write) and a matching ``X-API-Key`` (constant-time comparison) and are checked
-before the root; list commands page by ``limit`` (default and maximum
+without ``?check=true``) need ``OBSERWATOR_STORE_WRITES_ENABLED``, the server's run key
+(`obserwator.config.configured_token`: ``keys/obserwator-api.key``, else the file of
+``OBSERWATOR_API_KEY_FILE``, read on each write) and a matching ``X-API-Key``
+(constant-time comparison) and are checked before the root; without the key the answer
+is ``403``, in 4.0.0 ``401`` (Nogat AGI-6.8). Every ``POST`` route writes and is
+deprecated: 4.0.0 removes it (`obserwator.api.deprecation`, ADR-061), and until then it
+works as before. List commands page by ``limit`` (default and maximum
 ``OBSERWATOR_API_MAX_LIMIT``) and ``cursor`` (``page.next_cursor`` of the previous
 answer). With ``[obserwator.instance]`` every route serves only what the instance
 serves (ADR-025, `obserwator.api.instance`): a provider, dataset, version or station
@@ -55,8 +58,8 @@ catalog.
 Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource class
 (`obserwator.api.caching`, ADR-044): ``catalog`` and ``versioned`` a day,
 ``current_series`` an hour, ``current_data`` the remaining life of the server's cache
-(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. With
-``OBSERWATOR_API_PUBLIC`` (`obserwator.api.public`) ``stations find`` without
+(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. On a
+server for the public (`obserwator.api.front.serves_public`) ``stations find`` without
 ``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
 ``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
 (`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
@@ -76,11 +79,12 @@ import tempfile
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
 
+from anyio import to_thread
 from fastapi import APIRouter, Body, Depends, Request, Security
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.security import APIKeyHeader
@@ -114,7 +118,10 @@ from obserwator.api.caching import (
     pointers,
     series_pointers,
 )
+from obserwator.api.computing import COMMANDS, Computing, waiting_threads
+from obserwator.api.deprecation import SUNSET, DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
+from obserwator.api.front import client_of, serves_public
 from obserwator.api.instance import Scope, scope_of, served_instance
 from obserwator.api.public import Fresh, LiveCache, refuse
 from obserwator.commands import (
@@ -159,7 +166,8 @@ router = APIRouter()
 _API_KEY = APIKeyHeader(
     name="X-API-Key",
     scheme_name="StoreWriteToken",
-    description="Store write token (OBSERWATOR_STORE_WRITE_TOKEN of the server)",
+    description="The server's run key (keys/obserwator-api.key of its configuration, "
+    "else the file of OBSERWATOR_API_KEY_FILE)",
     auto_error=False,
 )
 # Store directory of the versions accepted by the version option of each group.
@@ -438,7 +446,7 @@ def _write_access(request: Request, api_key: str | None = Security(_API_KEY)) ->
             message("api.writing_store_over_rest_disabled"),
             "writes_disabled",
         )
-    # The variable, else the file it names, read now: a rotated file needs no restart.
+    # Its file is read now: a rotated one needs no restart.
     secret = configured_token() or ""
     if not secret:
         raise _forbidden(
@@ -808,7 +816,7 @@ def _respond(
 ) -> Response:
     # An instance refuses a route it does not serve before anything else (ADR-025).
     scope = scope_of(route.spec)
-    # The public mode asks no provider on a request (ADR-044).
+    # A server for the public asks no provider on a request (ADR-044, ADR-062).
     refuse(route.spec.name, options)
     root = _server_root(route, options)
     if root is not None:
@@ -846,10 +854,18 @@ def _respond(
             if route.spec.result == "list":
                 _paged(normalized)
             run: Callable[..., CommandResult[object]] = run_command
-            if settings.api_public and LiveCache.serves(route.spec.name):
+            kept: Computing = request.app.state.computing
+            if kept.answers(route.spec.name, normalized):
+                # From the snapshot and within the bounds the server keeps (ADR-065).
+                run = partial(kept.run, client=client_of(request))
+            if serves_public() and LiveCache.serves(route.spec.name):
                 # From the server's own cache, never one provider request per request.
                 live: LiveCache = request.app.state.live
-                whole, fresh = live.answer(route.spec.name, normalized)
+                whole, fresh = live.answer(
+                    route.spec.name,
+                    normalized,
+                    client=client_of(request),
+                )
                 run = partial(LiveCache.narrowed, whole)
             envelope = (
                 run(route.spec.name, options=normalized)
@@ -918,6 +934,7 @@ _VERSIONED = frozenset(
         "analyses read",
         "analyses export",
         "catchments list",
+        "catchments read",
         "catchments export",
         "pmaxtp read",
         "store export",
@@ -1044,6 +1061,21 @@ class _Endpoint:
         return response
 
 
+class _WaitingEndpoint(_Endpoint):
+    """
+    Endpoint of a GET route of `obserwator.api.computing.COMMANDS`.
+
+    Such a request may wait long for a computation, a provider or the root, so it waits
+    in a thread kept for these routes (`waiting_threads`): the threads of every other
+    route stay free.
+    """
+
+    async def __call__(self, *, request: Request) -> Response:  # type: ignore[override]
+        return await to_thread.run_sync(
+            partial(super().__call__, request=request), limiter=waiting_threads()
+        )
+
+
 # --------------------------------------------------------------------------
 # Route generation and OpenAPI
 # --------------------------------------------------------------------------
@@ -1109,24 +1141,32 @@ def _description(route: _Route) -> str:
     if route.method == "POST":
         lines += [
             "",
-            "Writing needs OBSERWATOR_STORE_WRITES_ENABLED, OBSERWATOR_STORE_WRITE_TOKEN and the "
-            "header X-API-Key; ?check=true returns the obserwator-plan/1 plan without "
-            "writing and without a token. A public server (OBSERWATOR_API_PUBLIC) "
-            "refuses every POST, ?check=true included (403 forbidden).",
+            f"Deprecated: 4.0.0, not before {SUNSET + timedelta(days=1):%Y-%m-%d}, "
+            f"removes this route. Run `obserwator {route.spec.name}` or the Python "
+            f"function `{route.spec.function}` on the computer that keeps the store.",
+            "",
+            "Writing needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in "
+            "the header X-API-Key; ?check=true returns the obserwator-plan/1 plan "
+            "without writing and without a key. A missing or wrong key is 403 "
+            "forbidden, from 4.0.0 401 unauthorized. A server for the public (one with "
+            "clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true "
+            "included (403 forbidden).",
         ]
     elif route.spec.name in ("stations find", "store check"):
         lines += [
             "",
-            "A public server (OBSERWATOR_API_PUBLIC) asks no provider for a request: it "
-            "refuses this command (403 forbidden)"
+            "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
+            "asks no provider for a request: it refuses this command (403 forbidden)"
             + (" unless source=store." if route.spec.name == "stations find" else "."),
         ]
     elif route.spec.network:
         lines += [
             "",
-            "A public server (OBSERWATOR_API_PUBLIC) answers it from its own cache: "
+            "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
+            "answers it from its own cache: "
             "current data from a snapshot of the whole answer at most 600 s old, "
-            "PMAXTP from a day's cache of the point at four decimals "
+            "PMAXTP from a day's cache of the point at four decimals, the raw root or "
+            "the answers kept by grid cell "
             "(Cache-Control max-age: the cache's remaining life).",
         ]
     return "\n".join(lines)
@@ -1287,9 +1327,10 @@ def _add_route(route: _Route) -> None:
                 }
             },
         }
+    waits = route.spec.name in COMMANDS
     router.add_api_route(
         route.path,
-        _Endpoint(route, body),
+        _WaitingEndpoint(route, None) if waits else _Endpoint(route, body),
         methods=[route.method],
         name=route.operation_id,
         operation_id=route.operation_id,
@@ -1304,6 +1345,8 @@ def _add_route(route: _Route) -> None:
         else JSONResponse,
         responses=responses,
         openapi_extra=extra or None,
+        deprecated=route.method == "POST" or None,
+        route_class_override=DeprecatedRoute if route.method == "POST" else None,
     )
 
 
