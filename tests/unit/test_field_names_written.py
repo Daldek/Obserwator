@@ -19,6 +19,7 @@ from obserwator import (
     SynopData,
     build_analyses,
     current_version,
+    dataset_origins,
     export_analyses,
     list_analyses,
     read_analysis,
@@ -34,7 +35,7 @@ from obserwator.current import CurrentRow
 from obserwator.store import build_series, init_store
 from obserwator.store.writer import _canonical
 from tests.contract.support import RABA as STATION
-from tests.contract.support import load, sha256, use_fake_programs
+from tests.contract.support import SCHEMAS, load, sha256, use_fake_programs
 from tests.unit.test_analyses import copy
 from tests.unit.test_parsing_cmems import DROGDEN, DROGDEN_CU, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
@@ -120,6 +121,24 @@ def test_a_month_of_the_old_key_stays_current_and_is_read(raw, tmp_path, dataset
     else:
         reading = read_profile(data, dataset=dataset, station="CMEMS-DrogdenCU")
         assert reading.dataset == dataset and reading.rows
+
+
+@pytest.mark.parametrize("dataset", [GAUGES, MOORINGS, "eu.cmems.monthly"])
+def test_the_lines_of_a_dataset_are_found_by_its_old_key(dataset):
+    old = dataset.replace("eu.", "xx.", 1)
+
+    assert dataset_origins(old) == dataset_origins(dataset) == ("cmems",)
+
+
+def test_the_catalogs_schema_takes_a_source_under_either_key():
+    properties = SCHEMAS["schemas"]["stations.geojson"]["properties"]["features"]
+    source = properties["items"]["properties"]["properties"]["properties"]
+    (keys,) = [
+        form["enum"] for form in source["location_source"]["anyOf"] if "enum" in form
+    ]
+
+    assert {"eu.cmems.platforms", "xx.cmems.platforms"} <= set(keys)
+    assert len(keys) == len(set(keys))
 
 
 def test_a_new_version_has_the_new_key(raw, tmp_path):

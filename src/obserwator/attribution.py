@@ -977,8 +977,9 @@ def dataset_origin(key: str, /) -> Origin:
         If the key belongs to no known provider (a program error: keys come
         from the registry).
     """
-    from obserwator.datasets import providers
+    from obserwator.datasets import providers, resolve_dataset_key
 
+    key = resolve_dataset_key(key) or key
     prefix = key.rpartition(".")[0]
     for provider in providers():
         if provider.key_prefix == prefix:
@@ -1014,8 +1015,9 @@ def dataset_origins(key: str, /) -> tuple[Origin, ...]:
         If the key belongs to no known provider (a program error: keys come
         from the registry).
     """
-    from obserwator.datasets import datasets
+    from obserwator.datasets import datasets, resolve_dataset_key
 
+    key = resolve_dataset_key(key) or key
     descriptor = next((item for item in datasets() if item.key == key), None)
     if descriptor is not None:
         own = _adapter(descriptor.provider).dataset_origins(key)

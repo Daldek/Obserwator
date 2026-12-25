@@ -584,7 +584,7 @@
                           "cz.chmu.meteo_stations",
                           "cz.chmu.groundwater_now",
                           "cz.chmu.groundwater_stations",
-                          "eu.cmems.platforms",
+                          "xx.cmems.platforms",
                           "eu.cmems.platforms",
                           "se.smhi.meteo_stations",
                           "se.smhi.hydro_stations",
