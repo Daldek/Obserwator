@@ -94,6 +94,7 @@ from obserwator.store.types import (
     SyncReport,
 )
 from obserwator.store.writer import (
+    _archive_slot_dir,
     lenient_store,
     refuse_root,
     root_conflict_plan,
@@ -485,7 +486,13 @@ def _check_target(root: Path, target: _Target) -> PlanItem:
     """
     archive = target.archive
     try:
-        reference = _reference_signal(root, slot=_archive_slot(archive))
+        # A slot without a directory holds no version, and its root may not be
+        # made yet: the sync makes it with the first file
+        reference = (
+            _reference_signal(root, slot=_archive_slot(archive))
+            if (root / _archive_slot_dir(archive.server_path)).exists()
+            else None
+        )
     except ObserwatorDataError as exc:
         return _listed_item(root, archive, "check_failed", error=reason(exc))
     if target.error is not None:

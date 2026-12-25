@@ -149,6 +149,20 @@ def publish_first(root, server):
     return report
 
 
+def test_the_first_sync_of_a_new_computer_makes_the_root(tmp_path, server):
+    """A root that does not exist yet: the check plans, the sync makes it."""
+    new = tmp_path / "data" / "raw"
+    serve(server, "hydro_listing", *FIRST)
+
+    plan = check_store(new, datasets=[HYDRO], stations=[S1])
+    assert [item.status for item in plan.items] == ["missing", "missing"]
+    assert not new.exists()
+
+    report = sync_store(new, datasets=[HYDRO], stations=[S1])
+    assert [item.status for item in report.items] == ["new", "new"]
+    assert current_version(new, slot=report.items[0].slot) is not None
+
+
 def test_recordings_follow_the_nginx_format_of_the_source():
     """ETag = "<hex mtime>-<hex size>", HEAD = GET headers, listings match the files."""
     signals = {}
