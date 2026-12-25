@@ -177,6 +177,57 @@ def test_an_old_and_a_new_name_of_one_option_exclude_each_other():
         )
 
     assert refused.value.details["options"] == ["version_path", "version"]
+    assert "version is the old name of version_path" in refused.value.detail
+
+
+@pytest.mark.parametrize("null_last", [True, False])
+@pytest.mark.parametrize(
+    ("command", "old", "new", "value"),
+    [
+        ("series handoff", {"station": RABA, "first_year": 1991}, "years", "1991-"),
+        (
+            "store sync",
+            {"datasets": "pl.imgw.hydro_operational", "pace_minutes": 5},
+            "pace_min",
+            5,
+        ),
+    ],
+)
+def test_a_new_name_without_a_value_does_not_hide_the_old_one(
+    command, old, new, value, null_last
+):
+    options = {**old, new: None} if null_last else {new: None, **old}
+
+    assert validate_command(command, options=options)[new] == value
+
+
+def test_a_text_of_an_error_has_the_name_of_today():
+    with pytest.raises(ObserwatorValidationError) as refused:
+        run_command(
+            "store sync",
+            options={"root": "/r", "datasets": DAILY, "years": 2023, "pace_min": 5},
+        )
+
+    assert "pace_min " in refused.value.detail
+    assert "pace_minutes" not in refused.value.detail
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("store scan", "store list"),
+        ("store catalog", "stations build"),
+        ("store check", "store sync"),
+        ("pmaxtp check", "pmaxtp sync"),
+    ],
+)
+def test_the_schema_of_an_old_command_is_that_of_the_new_one(old, new):
+    document = run_command("commands schema", options={"command": old}).to_json()
+
+    (entry,) = document["result"]["commands"]
+    assert entry["name"] == new
+    (text,) = told(document)
+    assert old in text and new in text
 
 
 def test_an_error_names_the_option_as_the_catalog_does(fixture_root):
@@ -198,6 +249,14 @@ def test_a_refused_call_names_the_old_names_before_its_error():
         assert result.exit_code == 2
         assert "store scan" in lines[0] and "store list" in lines[0]
         assert json.loads(lines[-1])["schema"] == "obserwator-error/1"
+
+
+def test_an_old_name_refused_beside_the_new_one_still_says_the_others():
+    line = "store sync -d hydro/dobowe -y2023 --pace-minutes 5 --pace-min 6 --json"
+    result, lines = cli(*line.split())
+
+    assert result.exit_code == 2
+    assert sum("deprecated" in text for text in lines[:-1]) == 3
 
 
 def test_a_value_like_an_old_flag_is_no_old_flag():
@@ -270,3 +329,10 @@ def test_the_bare_key_of_admin_and_its_short_flags_still_work(tmp_path, monkeypa
     assert any("--key-id" in line for line in bare)
     assert not any("--key-id" in line for line in flagged)
     assert missing.exit_code == 2
+
+
+def test_admin_refuses_the_bare_key_beside_key_id():
+    result, lines = cli("admin", "revoke", "old", "--key-id", "new")
+
+    assert result.exit_code == 2
+    assert json.loads(lines[-1])["details"]["reason"] == "exclusive_options"

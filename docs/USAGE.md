@@ -1174,6 +1174,12 @@ Outside the catalog: `obserwator --version`, `obserwator server`, `obserwator mc
 
 **Options.** Flag = `--` + option name with `-` instead of `_`; a truth value is `--x` or `--no-x`, apart from `--force`; the one short form is `-o` (`--output-dir`). Write target (DEV-19.1): `--output-dir` (`-o`) writes plain files into a directory, `--root` writes to the versioned store, the raw root of a download or the data root of a build (the options are mutually exclusive; with neither of them, the default root of the command's kind: [ADR-017](DECISIONS.md#adr-017-the-data-root)), `--output` (no short form) writes one export file, and `--force` replaces existing plain files. `--raw-root` names the raw root that `series build` and `stations build` read and never write (default: the raw root of `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`). Lists: comma-separated values or a repeated flag. List commands have `--limit` and `--cursor` (the opaque `page.next_cursor` of the previous page; any other text → `validation_error` with `details.option="cursor"`). `--provider` (`IMGW` for IMGW-PIB or `CHMU` for ČHMÚ) narrows `datasets list`, `stations find`, `stations export` and `store list` to one provider (omitted = both) and selects the catalog in `stations build` (default `IMGW`). `--check` (only in commands with a `--check` column) prints the plan without writing and without downloading data, `--schema` — the description of the command options without running it, `--json` (every command) — the envelope instead of the summary for a person, `--lang pl|en` (every command) — the language of that summary and of the stderr lines. Dataset-dependent rules (e.g. `--stations` for `cz.chmu.*`) are in `x-obserwator.rules` of the schema. `OBSERWATOR_LANG=en` switches the CLI help and the default `--lang` of the summary to English (a value outside `pl|en` → `validation_error`, code 2).
 
+**Flags of every command.** Before the group or after the command: `-h`/`--help`, `-V`/`--version`, `--json`, `--lang pl|en` (also the language of the help), `-v`/`--verbose` and `--quiet` (AGI-3.10; `-q` is still `--query` and becomes `--quiet` in 4.0.0). `obserwator` alone prints the help. The help of a command names the meaning of each value of an option and ends with examples.
+
+**Log.** A command writes the records of the library's log to stderr from the level `warning`. `OBSERWATOR_LOG_LEVEL`, `NOGAT_LOG_LEVEL` or `log_level` in `nogat.toml` set another: `debug`, `info`, `warning` or `error`; `--verbose` is `debug`, `--quiet` is `error` and leaves the progress lines out. Another value ends every call with `validation_error`. The servers' logs keep their fixed levels ([Server logs](#server-logs)).
+
+**Questions and repeated options.** Only `admin delete` asks, and only at a terminal; `--yes` answers beforehand, and without a terminal it is required. An option with one value given twice takes the last one and warns; from 4.0.0 it is an error.
+
 **Old names.** These work in every 3.x release, in the CLI, Python (`run_command`), REST and MCP, and each call answers with the notice `deprecated` (in the CLI also a line on stderr). 4.0.0, not before 2027-11-01, removes them ([ADR-067](DECISIONS.md#adr-067-one-convention-of-names-old-ones-until-400)). An old and a new name of one option exclude each other.
 
 | Old name | Use |
@@ -1190,7 +1196,7 @@ Outside the catalog: `obserwator --version`, `obserwator server`, `obserwator mc
 | `--staging` of `store import` | `--staging-dir` |
 | `--lat`, `--lon` | `--latitude`, `--longitude` |
 | `-d`, `-y`, `-m`, `-s`, `-k`, `-q`, `-r`, `-f` | the long name; `-o` (`--output-dir`) stays |
-| `admin revoke KEY-ID`, `admin delete KEY-ID`; `-n`, `-l` of `admin create` | `--key-id`; `--name`, `--limit` |
+| `admin revoke KEY-ID`, `admin delete KEY-ID`; `-n`, `-l` of `admin create`; `--force` of `admin delete` | `--key-id`; `--name`, `--limit`; `--yes` |
 
 The parameters of the Python functions keep their names (`sync_store(pace_minutes=…)`).
 
@@ -2173,6 +2179,7 @@ api_max_limit = 500
 | `OBSERWATOR_STATE_DIR` (also `NOGAT_STATE_DIR`) | `state_dir` | `nogat` user state directory (`~/.local/state/nogat`) | state kept between runs: the servers' logs in `<state_dir>/obserwator/logs` (section [Server logs](#server-logs)) and the capture spool in `<state_dir>/obserwator/captures` (section [Captures of current data](#captures-of-current-data)) |
 | `OBSERWATOR_REFERENCE_DIR` | `reference_dir` | `<cache_dir>/obserwator/reference` | IMGW-PIB reference data (`python -m obserwator.reference_data`) |
 | `OBSERWATOR_LANG` (also `NOGAT_LANG`) | `lang` | `pl` | `pl` or `en`: CLI help, progress lines, the summary without `--json` and the default `--lang` (the last error line and the envelope of `--json` are always in English; Polish descriptions in it via `--lang pl`) |
+| `OBSERWATOR_LOG_LEVEL` (also `NOGAT_LOG_LEVEL`) | `log_level` | `warning` | `debug`, `info`, `warning` or `error`: the level from which a command writes the log to stderr; `--verbose` and `--quiet` win |
 | `OBSERWATOR_ROOT` | `root` | `<data_dir>/obserwator` | the data root (series, station catalogs, analyses; [ADR-017](DECISIONS.md#adr-017-the-data-root)): `--root` of its commands and of `store info\|list` for the CLI, the library and `obserwator mcp`; the data root of the REST server (without it the routes of those commands answer 503, never the default directory) |
 | `OBSERWATOR_RAW_ROOT` | `raw_root` | `<data_dir>/obserwator-raw` | the raw root (archives, station sources, PMAXTP cells; [ADR-017](DECISIONS.md#adr-017-the-data-root)): `--root` of `datasets download`, `store init\|sync\|export` and `pmaxtp sync\|read` and `--raw-root` of `series build` and `stations build`, for the CLI, the library and `obserwator mcp`; the raw root of the REST server (without it the routes of those commands answer 503, never the default directory) |
 | `OBSERWATOR_STORE_WRITES_ENABLED` | `store_writes_enabled` | `false` | writes over REST (POST without `?check=true`) |
@@ -2506,7 +2513,7 @@ Full list with migration tables: [`docs/CHANGELOG.md`](CHANGELOG.md) (also earli
   (Jinja2 and HTMX: the map, the download forms, `/static`) are removed: `GET /`, `/docs` and
   `/redoc` redirect to its packaged API page `/api/v1/docs/` (also under a mount prefix).
   The separate map GUI is `obserwator gui serve` ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)).
-- Settings: `IMGW_LOG_LEVEL` has no successor (no `OBSERWATOR_LOG_LEVEL`; fixed levels, [ADR-019](DECISIONS.md#adr-019-nogat-server-logs)).
+- Settings: `IMGW_LOG_LEVEL` has no successor for the servers (fixed levels, [ADR-019](DECISIONS.md#adr-019-nogat-server-logs)); `OBSERWATOR_LOG_LEVEL` is of the commands only.
 - Python: `station_id` → `station` (argument) and `station_code` (field); `list_*_stations` →
   `find_stations`, `get_hydro_stations_with_coords` → `fetch_hydro_states`,
   `build_hydro_url`/`build_meteo_url` → `archive_files`; `download_hydro_data`,

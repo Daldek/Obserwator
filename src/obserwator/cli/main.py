@@ -32,8 +32,6 @@ from obserwator._install import install_command
 from obserwator._version import __version__
 from obserwator.cli import admin, config_cmd, gui_cmd
 from obserwator.cli._dispatch import (
-    _HELP,
-    _LANG,
     ObserwatorCommand,
     ObserwatorGroup,
     _error_line,
@@ -44,11 +42,19 @@ from obserwator.cli._dispatch import (
 from obserwator.commands import _deprecated
 from obserwator.config import settings
 from obserwator.exceptions import ObserwatorError
-from obserwator.messages import localize, message
+from obserwator.messages import message
 
 app = typer.Typer(
     name="obserwator",
-    help=message("cli.app_help", lang=_LANG),
+    help="cli.app_help",
+    epilog="\n".join(
+        (
+            "obserwator stations find --kind hydro --query warszawa",
+            "obserwator store sync --datasets pl.imgw.hydro_daily --years 2024 --check",
+            "obserwator current hydro --station 149190310 --json",
+            "obserwator commands list",
+        )
+    ),
     add_completion=False,
     cls=ObserwatorGroup,
 )
@@ -59,27 +65,12 @@ console = Console()
 register_catalog(app)
 
 
-def _print_version(given: bool) -> None:
-    if given:
-        typer.echo(f"obserwator {__version__}")
-        raise typer.Exit
-
-
 @app.callback()
-def root(
-    version: bool = typer.Option(
-        False,
-        "--version",
-        "-V",
-        is_eager=True,
-        callback=_print_version,
-        help=message("cli.version_help", lang=_LANG),
-    ),
-) -> None:
-    """Take the flags of the program itself."""
+def root() -> None:
+    """Take the flags of every command before the group."""
 
 
-app.add_typer(admin.app, name="admin", help=message("cli.admin_group_help", lang=_LANG))
+app.add_typer(admin.app, name="admin")
 app.add_typer(config_cmd.app, name="config")
 app.add_typer(gui_cmd.app, name="gui")
 
@@ -89,7 +80,8 @@ _VERSION_RENAMED = _deprecated("command", "obserwator version", "obserwator --ve
 
 @app.command(
     cls=with_old_names(ObserwatorCommand, {}, _VERSION_RENAMED),
-    help=localize(_VERSION_RENAMED.message, _LANG),
+    help="cli.version_help",
+    epilog="obserwator --version",
     hidden=True,
 )
 def version(ctx: typer.Context) -> None:
@@ -98,22 +90,24 @@ def version(ctx: typer.Context) -> None:
     console.print(f"[bold]Obserwator[/bold] v{__version__}")
 
 
-@app.command(cls=ObserwatorCommand, help=message("cli.server_help", lang=_LANG))
+@app.command(
+    cls=ObserwatorCommand,
+    help="cli.server_help",
+    epilog="obserwator server --port 8001",
+)
 def server(
     ctx: typer.Context,
     host: str = typer.Option(
         settings.host,
-        metavar=message("cli.metavar_address", lang=_LANG),
-        help=message("cli.server_host_help", lang=_LANG),
+        metavar="cli.metavar_address",
+        help="cli.server_host_help",
     ),
     port: int = typer.Option(
         settings.port,
-        metavar=_HELP.metavars["int"],
-        help=message("cli.server_port_help", lang=_LANG),
+        metavar="cli.metavar_number",
+        help="cli.server_port_help",
     ),
-    reload: bool = typer.Option(
-        False, help=message("cli.server_reload_help", lang=_LANG)
-    ),
+    reload: bool = typer.Option(False, help="cli.server_reload_help"),
 ) -> None:
     """
     Start the API server: REST and /mcp (with OBSERWATOR_MCP_ENABLED=true).
@@ -152,17 +146,21 @@ def server(
     run_server(host=host, port=port if given else None, reload=reload)
 
 
-@app.command(cls=ObserwatorCommand, help=message("cli.mcp_help", lang=_LANG))
+@app.command(
+    cls=ObserwatorCommand,
+    help="cli.mcp_help",
+    epilog="obserwator mcp\nobserwator mcp --allow-writes --allow-dir ./data",
+)
 def mcp(
     allow_writes: bool = typer.Option(
         settings.mcp_allow_writes,
         "--allow-writes/--no-allow-writes",
-        help=message("cli.mcp_allow_writes_help", lang=_LANG),
+        help="cli.mcp_allow_writes_help",
     ),
     allow_dir: list[Path] = typer.Option(
         [],
         "--allow-dir",
-        help=message("cli.mcp_allow_dir_help", lang=_LANG),
+        help="cli.mcp_allow_dir_help",
     ),
 ) -> None:
     """

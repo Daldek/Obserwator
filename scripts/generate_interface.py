@@ -154,6 +154,13 @@ def _old_commands() -> dict[str, str]:
     return {**renamed, "version": "--version"}
 
 
+def _next_major() -> str:
+    """The release that removes the old names (AGI-3.20)."""
+    from obserwator.commands import _NEXT_MAJOR
+
+    return _NEXT_MAJOR
+
+
 def _errors() -> dict[str, Any]:
     """Return the codes Obserwator reports, with their exit and HTTP codes."""
     from obserwator.exceptions import ERROR_CODES
@@ -212,6 +219,7 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
             "obserwator",
             program="obserwator",
             old_commands=_old_commands(),
+            removed_in=_next_major(),
         ),
         "mcp.json": lambda: _mcp(reference),
         "openapi.json": lambda: reference.read_openapi(

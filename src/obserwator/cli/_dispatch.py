@@ -20,21 +20,25 @@ compact JSON on its last line, in the human mode after one readable line. Exit
 codes follow the error registry and the envelope status. The first
 Ctrl+C requests cancellation, the second aborts at once.
 
-The help is in the language of ``OBSERWATOR_LANG`` (``Settings.lang``, ``pl`` by
-default, chosen at import): catalog texts and the help elements of Typer and
-Click (panels, ``--help``, the usage line with its ``[OPTIONS]`` and ``COMMAND
-[ARGS]...`` placeholders, the environment and default markers, the abort
-message); the progress and notice lines, the human rendering and the readable
-error line follow ``--lang`` too. Another value of ``OBSERWATOR_LANG`` ends every
-call with ``validation_error``. The JSON error line
-is English whatever the setting (AGI-9.2), as is the envelope of ``--json``;
-``--lang`` of the description commands defaults to English with ``--json`` and
-to the language of the call without it.
+The help (`obserwator.cli._help`), the progress and notice lines, the human rendering
+and the readable error line follow ``--lang``, else ``OBSERWATOR_LANG`` (``Settings.lang``,
+``pl`` by default). Another value of ``OBSERWATOR_LANG`` ends every call with
+``validation_error``. The JSON error line is English whatever the setting (AGI-9.2), as is
+the envelope of ``--json``; ``--lang`` of the description commands defaults to English
+with ``--json`` and to the language of the call without it.
+
+Every command takes ``-h``, ``-V``, ``--json``, ``--lang``, ``-v``/``--verbose`` and
+``--quiet``, before its group and after its name (AGI-3.10). Records of the library's
+loggers go to stderr from the level of ``--verbose`` (``debug``) or ``--quiet``
+(``error``), else from ``log_level`` (``OBSERWATOR_LOG_LEVEL``, AGI-3.18); ``--quiet``
+turns off the progress and the notices of the level ``info`` too.
 """
 
+import difflib
 import errno
 import inspect
 import json
+import logging
 import os
 import signal
 import sys
@@ -51,15 +55,20 @@ from typing import Any, cast
 import typer
 from rich.console import Console
 from typer import rich_utils
-from typer.core import TyperCommand, TyperGroup
+from typer.core import TyperCommand, TyperGroup, TyperOption
 
+from obserwator._version import __version__
+from obserwator.cli._help import render_help
 from obserwator.cli._render import render
 from obserwator.commands import (
+    _GROUPS,
     _NEXT_MAJOR,
     _OLD_COMMANDS,
+    _PROGRAM,
     _current_call,
     _deprecated,
     _flag_of,
+    _general_after,
     _has_lang_option,
     _is_pair,
     _renamed_option,
@@ -70,7 +79,7 @@ from obserwator.commands import (
     run_command,
     validate_command,
 )
-from obserwator.config import check_config, human_language, settings
+from obserwator.config import LOG_LEVELS, check_config, human_language, settings
 from obserwator.error_report import error_document
 from obserwator.exceptions import (
     ERROR_CODES,
@@ -85,67 +94,14 @@ __all__ = [
     "ObserwatorCommand",
     "ObserwatorGroup",
     "ObserwatorSubgroup",
-    "old_flags_help",
+    "human",
     "print_old_names",
     "register_catalog",
     "with_old_names",
 ]
 
 _LANG_ENV = "OBSERWATOR_LANG"
-
-
-@dataclass(frozen=True)
-class _HelpTexts:
-    """Help texts of the CLI in one language."""
-
-    required_panel: str
-    optional_panel: str
-    commands_panel: str
-    arguments_panel: str
-    help_option: str
-    usage: str
-    envvar: str
-    default: str
-    required: str
-    options_metavar: str
-    commands_metavar: str
-    aborted: str
-    check: str
-    schema: str
-    json: str
-    lang: str
-    metavars: Mapping[str, str]
-
-
-def _help_texts(lang: Lang) -> _HelpTexts:
-    """Help texts of the CLI in ``lang`` (the English ones are those of Typer and Click)."""
-    return _HelpTexts(
-        required_panel=message("cli.help_required_panel", lang=lang),
-        optional_panel=message("cli.help_optional_panel", lang=lang),
-        commands_panel=message("cli.help_commands_panel", lang=lang),
-        arguments_panel=message("cli.help_arguments_panel", lang=lang),
-        help_option=message("cli.help_help_option", lang=lang),
-        usage=message("cli.help_usage", lang=lang),
-        envvar=message("cli.help_envvar", lang=lang),
-        default=message("cli.help_default", lang=lang),
-        required=message("cli.help_required", lang=lang),
-        options_metavar=message("cli.help_options_metavar", lang=lang),
-        commands_metavar=message("cli.help_commands_metavar", lang=lang),
-        aborted=message("cli.help_aborted", lang=lang),
-        check=message("cli.help_check", lang=lang),
-        schema=message("cli.help_schema", lang=lang),
-        json=message("cli.help_json", lang=lang),
-        lang=message("cli.help_lang", lang=lang),
-        metavars={
-            "str": message("cli.metavar_text", lang=lang),
-            "int": message("cli.metavar_number", lang=lang),
-            "float": message("cli.metavar_number", lang=lang),
-            "date": message("cli.metavar_date", lang=lang),
-            "path": message("cli.metavar_path", lang=lang),
-            "choice": message("cli.metavar_value", lang=lang),
-            "list": message("cli.metavar_list", lang=lang),
-        },
-    )
+_LEVEL_ENV = "OBSERWATOR_LOG_LEVEL"
 
 
 _LEVELS = {
@@ -158,47 +114,32 @@ _ERR = Console(stderr=True, highlight=False, soft_wrap=True)
 _click_errors = sys.modules[typer.BadParameter.__module__]
 
 
-# Language of the help and of the lines printed to stderr, chosen once: an invalid
-# OBSERWATOR_LANG keeps the Polish help while every call ends with the validation_error
-# line (ObserwatorGroup).
+# Language of a call without --lang: an invalid OBSERWATOR_LANG keeps Polish while every
+# call ends with the validation_error line (ObserwatorGroup).
 _LANG: Lang = human_language() or "pl"
-_HELP = _help_texts(_LANG)
-rich_utils.OPTIONS_PANEL_TITLE = _HELP.optional_panel
-rich_utils.COMMANDS_PANEL_TITLE = _HELP.commands_panel
-rich_utils.ARGUMENTS_PANEL_TITLE = _HELP.arguments_panel
-rich_utils.ENVVAR_STRING = _HELP.envvar
-rich_utils.DEFAULT_STRING = _HELP.default
-rich_utils.REQUIRED_LONG_STRING = _HELP.required
-rich_utils.ABORTED_TEXT = _HELP.aborted
-# Usage-line placeholders of Click (``Command.options_metavar``,
-# ``Group.subcommand_metavar``) in the CLI language.
-_USAGE_PIECES = {
-    "[OPTIONS]": _HELP.options_metavar,
-    "COMMAND [ARGS]...": _HELP.commands_metavar,
-}
+rich_utils.ABORTED_TEXT = message("cli.help_aborted", lang=_LANG)
 
 
-def _catalog_tables() -> tuple[dict[str, str], dict[str, int]]:
-    document = command_schema(lang=_LANG)
-    return (
-        cast(dict[str, str], document["groups"]),
-        cast(dict[str, int], document["exit_codes"]),
-    )
-
-
-_GROUPS, _EXIT_CODES = _catalog_tables()
+_EXIT_CODES = cast(dict[str, int], command_schema()["exit_codes"])
 _JSON_FLAG = "--json"
-# Where a call's context keeps the notices of the old names its line used.
+# Where a call's context keeps the notices of the old names its line used, and the flags
+# of every command it has.
 _OLD_NAMES = "obserwator.old_names"
+_GENERAL = "obserwator.general"
 _LANG_FLAG = "--lang"
 
 
 @dataclass(frozen=True)
 class _Output:
-    """How the current call prints: ``--json`` (machine) or for a person in ``lang``."""
+    """
+    How the current call prints: ``--json`` (machine) or for a person in ``lang``.
+
+    ``quiet`` leaves out the progress and the notices of the level ``info``.
+    """
 
     json: bool
     lang: Lang
+    quiet: bool = False
 
 
 # Set per call: from the words of the line before parsing (an error of the line
@@ -211,6 +152,11 @@ _FOR_PERSON = _Output(json=False, lang=_LANG)
 def _output() -> _Output:
     """The output of the current call."""
     return _OUTPUT.get(_FOR_PERSON)
+
+
+def human(key: str, /, **values: object) -> str:
+    """The message ``key`` in the language of the call, for a person."""
+    return message(key, lang=_output().lang, **values)
 
 
 def _output_of(words: Sequence[str]) -> _Output:
@@ -236,6 +182,8 @@ def _json(document: object) -> str:
 
 
 def _print_progress(progress: Progress) -> None:
+    if _output().quiet:
+        return
     lang = _output().lang
     text = localize(progress.message, lang) or f"{progress.unit}: {progress.status}"
     _ERR.print(
@@ -245,6 +193,8 @@ def _print_progress(progress: Progress) -> None:
 
 def _print_notice(level: str, text: str) -> None:
     lang = _output().lang
+    if level == "info" and _output().quiet:
+        return
     key, style = _LEVELS.get(level, ("", "white"))
     label = message(key, lang=lang) if key else level
     _ERR.print(
@@ -291,6 +241,38 @@ def _utf8_streams() -> None:
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             reconfigure(encoding="utf-8", newline="\n")
+
+
+class _LogLines(logging.Handler):
+    """The records of the loggers as lines of stderr, whatever stream that is now."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """Write one record."""
+        typer.echo(self.format(record), err=True)
+
+
+@contextmanager
+def _log_lines(level: str) -> Iterator[None]:
+    """
+    Write the records from ``level`` on to stderr while a command runs (AGI-3.18).
+
+    ``debug`` and ``info`` open the library's own loggers, ``debug`` the addresses httpx
+    asks too. A server takes the handlers of the root logger over with its own.
+    """
+    handler = _LogLines(level.upper())
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+    opened = {"debug": ("obserwator", "httpx"), "info": ("obserwator",)}
+    loggers = [logging.getLogger(name) for name in opened.get(level, ())]
+    before = [logger.level for logger in loggers]
+    logging.getLogger().addHandler(handler)
+    for logger in loggers:
+        logger.setLevel(level.upper())
+    try:
+        yield
+    finally:
+        logging.getLogger().removeHandler(handler)
+        for logger, old in zip(loggers, before, strict=True):
+            logger.setLevel(old)
 
 
 # --- błędy -----------------------------------------------------------------------------------
@@ -363,10 +345,23 @@ def _option_name(flag: str) -> str:
     return flag.lstrip("-").replace("-", "_")
 
 
+class _UnknownCommand(_click_errors.UsageError):  # type: ignore[misc, name-defined]
+    """A word that names no command of its group."""
+
+    def __init__(self, word: str, ctx: Any) -> None:
+        super().__init__(f"No such command {word!r}.", ctx)
+        self.word = word
+
+
 def _usage_failure(exc: Any) -> int:
-    """Report a Click syntax error as ``validation_error``; return the exit code."""
+    """
+    Report a Click syntax error as ``validation_error``; return the exit code.
+
+    ``details.reason`` is one of AGI-3.3 where it applies and ``details.flag`` the flag as
+    typed.
+    """
     ctx = exc.ctx
-    path = "obserwator" if ctx is None else ctx.command_path
+    path = _PROGRAM if ctx is None else ctx.command_path
     command = (
         path.split(" ", 1)[1]
         if ctx is not None and isinstance(ctx.command, _CatalogCommand)
@@ -376,7 +371,11 @@ def _usage_failure(exc: Any) -> int:
     detail: Message
     hint = message("cli.hint_help", path=path)
     if isinstance(exc, _click_errors.NoSuchOption):
-        details["option"] = _option_name(exc.option_name)
+        details |= {
+            "option": _option_name(exc.option_name),
+            "flag": exc.option_name,
+            "reason": "unknown_option",
+        }
         if exc.possibilities:
             similar = ", ".join(sorted(exc.possibilities))
             detail = message(
@@ -389,74 +388,212 @@ def _usage_failure(exc: Any) -> int:
         else:
             detail = message("cli.unknown_option", option=exc.option_name, path=path)
     elif isinstance(exc, _click_errors.BadOptionUsage):
-        details["option"] = _option_name(exc.option_name)
+        details |= {
+            "option": _option_name(exc.option_name),
+            "flag": exc.option_name,
+            "reason": "wrong_type",
+        }
         detail = message("cli.bad_option_usage", option=exc.option_name, path=path)
     elif isinstance(exc, _click_errors.BadParameter) and exc.param is not None:
-        details["option"] = exc.param.name
+        missing = isinstance(exc, _click_errors.MissingParameter)
         flags = "/".join(exc.param.opts)
-        detail = (
-            message("cli.missing_option", flags=flags, path=path)
-            if isinstance(exc, _click_errors.MissingParameter)
-            else message("cli.invalid_option_value", flags=flags, path=path)
+        details |= {
+            "option": _option_name(exc.param.opts[-1]) or exc.param.name,
+            "flag": exc.param.opts[0],
+            "reason": "missing_option" if missing else "wrong_type",
+        }
+        detail = message(
+            "cli.missing_option" if missing else "cli.invalid_option_value",
+            flags=flags,
+            path=path,
         )
     elif ctx is not None and isinstance(ctx.command, TyperGroup):
-        names = ctx.command.list_commands(ctx)
+        names = [
+            name
+            for name in ctx.command.list_commands(ctx)
+            if (found := ctx.command.get_command(ctx, name)) and not found.hidden
+        ]
         details["allowed"] = names
         detail = message("cli.unknown_command", path=path, names=", ".join(names))
+        if isinstance(exc, _UnknownCommand):
+            details["reason"] = "unknown_command"
+            details["suggestions"] = difflib.get_close_matches(exc.word, names)
     else:
         detail = message("cli.invalid_call", path=path)
     return _error_line("validation_error", detail, details, hint=hint, command=command)
 
 
-def _language_failure() -> int:
-    """Report ``OBSERWATOR_LANG`` outside ``pl`` and ``en``; return the exit code."""
-    value = settings.lang
+def _setting_failure(variable: str, value: str, allowed: Sequence[str]) -> int:
+    """Report a value ``variable`` does not take; return the exit code."""
     return _error_line(
         "validation_error",
         message(
-            "cli.invalid_language_variable",
+            "cli.invalid_variable",
             value=value,
-            variable=_LANG_ENV,
-            allowed=", ".join(LANGS),
+            variable=variable,
+            allowed=", ".join(allowed),
         ),
-        {"option": _LANG_ENV, "value": value, "allowed": list(LANGS)},
-        hint=message("cli.hint_language", variable=_LANG_ENV, allowed=", ".join(LANGS)),
+        {
+            "option": variable,
+            "value": value,
+            "allowed": list(allowed),
+            "reason": "not_allowed",
+        },
+        hint=message(
+            "cli.hint_variable", variable=variable, allowed=", ".join(allowed)
+        ),
     )
 
 
-def _help_option(option: Any) -> Any:
-    """``--help`` described in the CLI language (Click caches it per command)."""
-    if option is not None:
-        option.help = _HELP.help_option
-    return option
+def _language_error(given: str, command: str | None = None) -> int:
+    """Report a value of ``--lang`` that is no language; return the exit code."""
+    return _error_line(
+        "validation_error",
+        message(
+            "commands.invalid_value_option_allowed",
+            text=given,
+            name="lang",
+            choices=", ".join(LANGS),
+        ),
+        {
+            "option": "lang",
+            "value": given,
+            "allowed": list(LANGS),
+            "reason": "not_allowed",
+        },
+        command=command,
+    )
 
 
-def _write_usage(command: Any, ctx: Any, formatter: Any) -> None:
-    """Write the usage line of ``command`` in the CLI language."""
-    pieces: list[str] = command.collect_usage_pieces(ctx)
-    line = " ".join(_USAGE_PIECES.get(piece, piece) for piece in pieces)
-    formatter.write_usage(ctx.command_path, line, prefix=_HELP.usage)
+# --- flagi każdej komendy --------------------------------------------------------------------
 
 
-class ObserwatorGroup(TyperGroup):
+def _print_version(ctx: Any, param: Any, given: bool) -> None:
+    """Print ``obserwator <version>`` and end, for ``--version`` and ``-V``."""
+    if given and not ctx.resilient_parsing:
+        typer.echo(f"{_PROGRAM} {__version__}")
+        ctx.exit()
+
+
+def _print_help(ctx: Any, param: Any, given: bool) -> None:
+    if given and not ctx.resilient_parsing:
+        typer.echo(ctx.get_help())
+        ctx.exit()
+
+
+def _keep(ctx: Any, param: Any, given: object) -> None:
+    """Keep a flag of every command beside the options of this one."""
+    if given:
+        ctx.meta.setdefault(_GENERAL, {})[param.opts[-1]] = given
+
+
+# The flags of every command (AGI-3.10): the declarations, the text of the help, what
+# takes them and whether they come before the others.
+_GENERAL_FLAGS: tuple[tuple[tuple[str, ...], str, Callable[..., None], bool], ...] = (
+    (("-h", "--help"), "cli.help_help_option", _print_help, True),
+    (("-V", "--version"), "cli.version_help", _print_version, True),
+    ((_JSON_FLAG,), "cli.help_json", _keep, False),
+    ((_LANG_FLAG,), "cli.help_lang", _keep, False),
+    (("-v", "--verbose"), "cli.help_verbose", _keep, False),
+    (("--quiet",), "cli.help_quiet", _keep, False),
+)
+
+
+def _general_flags(params: Sequence[Any], without: Iterable[str]) -> list[Any]:
+    """The flags of every command that ``params`` and ``without`` do not name."""
+    taken = {*without, *(flag for param in params for flag in param.opts)}
+    found = []
+    for flags, text, callback, eager in _GENERAL_FLAGS:
+        free = [flag for flag in flags if flag not in taken]
+        if not free:
+            continue
+        given: dict[str, Any] = (
+            {"metavar": "|".join(LANGS)}
+            if flags == (_LANG_FLAG,)
+            else {"is_flag": True, "default": False}
+        )
+        found.append(
+            TyperOption(
+                param_decls=[f"general_{flags[-1][2:]}", *free],
+                help=text,
+                callback=callback,
+                expose_value=False,
+                is_eager=eager,
+                **given,
+            )
+        )
+    return found
+
+
+class _Shared:
     """
-    Root ``obserwator`` group: checks ``OBSERWATOR_LANG`` and reports syntax errors as JSON.
+    What the groups and the commands of ``obserwator`` have in common.
 
-    ``OBSERWATOR_LANG`` outside ``pl`` and ``en`` ends every call, ``--help``
-    included, with the ``validation_error`` line (``details.option`` is
-    ``OBSERWATOR_LANG``, ``details.allowed`` the languages, exit code 2). An unknown
-    flag or command, a missing option value or a missing command is the
-    ``validation_error``: stdout stays empty, the last stderr
-    line is the English ``obserwator-error/1`` document with the original Click
-    message in ``details.click``, a ``hint`` naming ``--help`` (or the similar
-    flag) and the ``command`` when it is a catalog command, and the exit code is 2. The
-    help elements of Typer and Click are in the CLI language. stdout and stderr
-    are written in UTF-8 whatever the locale (cp1252 and the like on Windows).
+    ``old_words`` maps the flags a command had to those of today, ``old_flags`` holds
+    their notices ``deprecated`` and ``renamed`` that of a command under an old name
+    (AGI-3.20); ``spec`` is the entry of a command of the catalog.
+    """
+
+    params: list[Any]
+    old_flags: Mapping[str, Notice] = {}
+    old_words: Mapping[str, str] = {}
+    old_release = _NEXT_MAJOR
+    renamed: Notice | None = None
+    spec: DataCommand | None = None
+    no_json = False
+    _general: list[Any] | None = None
+
+    def get_params(self, ctx: Any) -> list[Any]:
+        """The parameters with the flags of every command."""
+        if self._general is None:
+            taken = (_JSON_FLAG,) if self.no_json else ()
+            self._general = _general_flags(self.params, taken)
+        return [*self.params, *self._general]
+
+    def format_help(self, ctx: Any, formatter: Any) -> None:
+        """Write the help in the language of the call (`obserwator.cli._help`)."""
+        found = {
+            param.opts[-1]: param
+            for param in self.get_params(ctx)
+            if not getattr(param, "hidden", False)
+        }
+        general = [found[name] for name in _GENERAL_NAMES if name in found]
+        formatter.write(render_help(self, ctx, general, _output().lang))
+
+
+_GENERAL_NAMES = tuple(flags[-1] for flags, *_ in _GENERAL_FLAGS)
+
+
+class _Group(_Shared, TyperGroup):
+    """A group whose syntax errors name the word that is no command."""
+
+    def resolve_command(self, ctx: Any, args: list[str]) -> Any:
+        """The command that the first word names."""
+        if self.get_command(ctx, args[0]) is None:
+            raise _UnknownCommand(args[0], ctx)
+        return super().resolve_command(ctx, args)
+
+
+class ObserwatorGroup(_Group):
+    """
+    Root ``obserwator`` group: checks the settings and reports syntax errors as JSON.
+
+    ``OBSERWATOR_LANG`` outside ``pl`` and ``en`` and ``OBSERWATOR_LOG_LEVEL`` outside
+    `obserwator.config.LOG_LEVELS` end every call, ``--help`` included, with the
+    ``validation_error`` line (``details.option`` names the variable, ``details.allowed``
+    its values, exit code 2). An unknown flag or command or a missing option value is the
+    ``validation_error``: stdout stays empty, the last stderr line is the English
+    ``obserwator-error/1`` document with the original Click message in ``details.click``,
+    a ``hint`` naming ``--help`` (or the similar flag) and the ``command`` when it is a
+    catalog command, and the exit code is 2. A call without a command prints the help.
+    stdout and stderr are written in UTF-8 whatever the locale (cp1252 and the like on
+    Windows).
     """
 
     def main(self, *args: Any, **kwargs: Any) -> Any:
         """Run ``obserwator`` with stdout and stderr in UTF-8."""
         _utf8_streams()
+        kwargs["prog_name"] = _PROGRAM
         return super().main(*args, **kwargs)
 
     def make_context(
@@ -469,7 +606,12 @@ class ObserwatorGroup(TyperGroup):
         """Parse the root arguments; a syntax error ends with the JSON error line."""
         _OUTPUT.set(_output_of(args))
         if human_language() is None:
-            raise typer.Exit(_language_failure())
+            raise typer.Exit(_setting_failure(_LANG_ENV, settings.lang, LANGS))
+        if settings.log_level not in LOG_LEVELS:
+            raise typer.Exit(
+                _setting_failure(_LEVEL_ENV, settings.log_level, LOG_LEVELS)
+            )
+        args = _general_after(args) or ["--help"]
         if args[:1] != [
             "config"
         ]:  # `obserwator config show` reports the problem itself
@@ -489,50 +631,22 @@ class ObserwatorGroup(TyperGroup):
         except _click_errors.UsageError as exc:
             raise typer.Exit(_usage_failure(exc)) from None
 
-    def get_help_option(self, ctx: Any) -> Any:
-        """Return the ``--help`` option described in the CLI language."""
-        return _help_option(super().get_help_option(ctx))
 
-    def format_usage(self, ctx: Any, formatter: Any) -> None:
-        """Write the usage line with the prefix of the CLI language."""
-        _write_usage(self, ctx, formatter)
+class ObserwatorSubgroup(_Group):
+    """Group under ``obserwator`` (``typer.Typer(cls=ObserwatorSubgroup)``)."""
 
 
-class ObserwatorSubgroup(TyperGroup):
-    """
-    Group under ``obserwator`` (``typer.Typer(cls=ObserwatorSubgroup)``).
-
-    Its ``--help`` option and usage line are in the CLI language, like those
-    of the catalog groups.
-    """
-
-    def get_help_option(self, ctx: Any) -> Any:
-        """Return the ``--help`` option described in the CLI language."""
-        return _help_option(super().get_help_option(ctx))
-
-    def format_usage(self, ctx: Any, formatter: Any) -> None:
-        """Write the usage line with the prefix of the CLI language."""
-        _write_usage(self, ctx, formatter)
-
-
-class ObserwatorCommand(TyperCommand):
+class ObserwatorCommand(_Shared, TyperCommand):
     """
     Command of the ``obserwator`` tree (``@app.command(cls=ObserwatorCommand)``).
 
-    Its ``--help`` option and usage line are in the CLI language, also for
-    the commands outside the catalog (``obserwator server``, ``obserwator admin …``).
-
-    ``old_flags`` holds the flags it had, each with its notice ``deprecated``, and
-    ``renamed`` that of a command under an old name (AGI-3.20). They are accepted; the
-    notices of a line are in ``ctx.meta``, or on stderr when it cannot be read.
+    The notices of the old names a line used are in ``ctx.meta``, or on stderr when it
+    cannot be read.
     """
-
-    old_flags: Mapping[str, Notice] = {}
-    renamed: Notice | None = None
 
     def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
         """Parse the options; ``ctx.meta`` keeps the notices of the old names used."""
-        told = ctx.meta[_OLD_NAMES] = self._used(args)
+        told = ctx.meta[_OLD_NAMES] = self._used(ctx, args)
         try:
             return super().parse_args(ctx, args)
         except _click_errors.UsageError:
@@ -540,17 +654,44 @@ class ObserwatorCommand(TyperCommand):
                 _print_notice(notice.level, notice.message)
             raise
 
-    def _used(self, args: Sequence[str]) -> tuple[Notice, ...]:
-        """The notices of the command's name and of each old flag of a line."""
-        renamed = () if self.renamed is None else (self.renamed,)
-        if not self.old_flags:
-            return renamed
+    def invoke(self, ctx: Any) -> Any:
+        """Run the command with the language and the log level of its flags."""
+        flags = ctx.meta.get(_GENERAL, {})
+        verbose, quiet = "--verbose" in flags, "--quiet" in flags
+        if verbose and quiet:
+            raise typer.Exit(
+                _error_line(
+                    "validation_error",
+                    message(
+                        "commands.options_exclude_each_other",
+                        first="--verbose",
+                        second="--quiet",
+                    ),
+                    {
+                        "option": "quiet",
+                        "options": ["verbose", "quiet"],
+                        "reason": "exclusive_options",
+                    },
+                    command=None if self.spec is None else self.spec.name,
+                )
+            )
+        lang = flags.get(_LANG_FLAG)
+        if lang is not None and lang not in LANGS:
+            raise typer.Exit(_language_error(lang))
+        _OUTPUT.set(replace(_output(), quiet=quiet))
+        level = "debug" if verbose else "error" if quiet else settings.log_level
+        with _log_lines(level):
+            return super().invoke(ctx)
+
+    def _used(self, ctx: Any, args: Sequence[str]) -> tuple[Notice, ...]:
+        """The notices of the command's name, of each old flag and of a flag repeated."""
         flags = {
             flag: param
-            for param in self.params
+            for param in self.get_params(ctx)
             for flag in (*param.opts, *param.secondary_opts)
         }
-        used: dict[Notice, None] = {}
+        used = {} if self.renamed is None else {self.renamed: None}
+        once: set[Any] = set()
         words = iter(args)
         for word in words:
             if word == "--":
@@ -559,47 +700,22 @@ class ObserwatorCommand(TyperCommand):
             if flag in self.old_flags:
                 used[self.old_flags[flag]] = None
             param = flags.get(flag)
-            if param is not None and joined is None and not _is_switch(param):
+            if param is None or getattr(param, "is_flag", False):
+                continue
+            if joined is None:
                 next(words, None)
-        return (*renamed, *used)
-
-    def format_help(self, ctx: Any, formatter: Any) -> None:
-        """Write the help with the flags of today; its last lines name the old ones."""
-        kept = [(param, param.opts) for param in self.params]
-        try:
-            for param, opts in kept:
-                param.opts = [o for o in opts if o not in self.old_flags] or opts
-            super().format_help(ctx, formatter)
-        finally:
-            for param, opts in kept:
-                param.opts = opts
-
-    def get_help_option(self, ctx: Any) -> Any:
-        """Return the ``--help`` option described in the CLI language."""
-        return _help_option(super().get_help_option(ctx))
-
-    def format_usage(self, ctx: Any, formatter: Any) -> None:
-        """Write the usage line with the prefix of the CLI language."""
-        _write_usage(self, ctx, formatter)
+            if param in once:
+                text = message("cli.repeated_option", flag=flag, release=_NEXT_MAJOR)
+                used[Notice("warning", "deprecated", text)] = None
+            elif not param.multiple:
+                once.add(param)
+        return tuple(used)
 
 
 def print_old_names(ctx: typer.Context) -> None:
     """Say on stderr which old names the line of a command outside the catalog used."""
     for notice in ctx.meta[_OLD_NAMES]:
         _print_notice(notice.level, notice.message)
-
-
-def _is_switch(param: Any) -> bool:
-    """Whether a Click parameter takes no value."""
-    return bool(getattr(param, "is_flag", False))
-
-
-def old_flags_help(old_flags: Mapping[str, str]) -> str | None:
-    """The help's last line: the old flags with those to use instead; None without any."""
-    if not old_flags:
-        return None
-    names = ", ".join(f"{old} ({new})" for old, new in old_flags.items())
-    return message("cli.help_old_names", lang=_LANG, names=names, release=_NEXT_MAJOR)
 
 
 def with_old_names(
@@ -609,7 +725,11 @@ def with_old_names(
 ) -> type[ObserwatorCommand]:
     """``base`` for a command that had ``old_flags`` (old: new), or another name."""
     notices = {old: _deprecated("flag", old, new) for old, new in old_flags.items()}
-    return type(base.__name__, (base,), {"old_flags": notices, "renamed": renamed})
+    return type(
+        base.__name__,
+        (base,),
+        {"old_flags": notices, "old_words": dict(old_flags), "renamed": renamed},
+    )
 
 
 class _CatalogCommand(ObserwatorCommand):
@@ -685,9 +805,11 @@ def _run(
     with _interrupt() as requested:
         try:
             # Before the validation, so that a refused call has them too
-            first = dict.fromkeys((*told, *_current_call(command, options)[2]))
-            for notice in first:
+            for notice in told:
                 on_notice(notice)
+            for notice in _current_call(command, options)[2]:
+                on_notice(notice)
+            first = tuple(shown)
             # The root of the result is the validated one, the default root included.
             root = validate_command(command, options=options).get("root")
             dispatch = check_command if check else run_command
@@ -702,6 +824,11 @@ def _run(
             outcome = replace(outcome, notices=notices)
             if isinstance(outcome.result, Iterator):
                 flush_notices()
+                if output.json:  # the data lines themselves, no envelope (AGI-3.2)
+                    warning = message(
+                        "cli.stream_without_envelope", release=_NEXT_MAJOR
+                    )
+                    _print_notice("warning", warning)
                 _write_lines(outcome.result)
             else:
                 base = root if isinstance(root, Path) else None
@@ -724,40 +851,19 @@ def _run(
 # --- rejestracja -----------------------------------------------------------------------------
 
 
-def _metavar(option: CommandOption) -> str:
-    choices = "|".join(option.choices)
-    return choices if choices and len(choices) <= 40 else _HELP.metavars[option.type]
-
-
 def _option(option: CommandOption) -> inspect.Parameter:
     """Click option of a catalog option: raw text in, defaults left to the catalog."""
-    panel = _HELP.required_panel if option.required else _HELP.optional_panel
-    help_ = localize(option.help, _LANG)
     annotation: object
     if _is_pair(option):
-        default = typer.Option(
-            None,
-            f"{option.flag}/--no-{option.flag[2:]}",
-            help=help_,
-            rich_help_panel=panel,
-        )
+        default = typer.Option(None, f"{option.flag}/--no-{option.flag[2:]}")
         annotation = bool | None
     elif option.type == "bool":
-        default = typer.Option(
-            False, option.flag, *option.aliases, help=help_, rich_help_panel=panel
-        )
+        default = typer.Option(False, option.flag, *option.aliases)
         annotation = bool
     else:
-        default = typer.Option(
-            None,
-            option.flag,
-            *option.aliases,
-            *option.old_flags,
-            help=help_,
-            metavar=_metavar(option),
-            rich_help_panel=panel,
-        )
+        default = typer.Option(None, option.flag, *option.aliases, *option.old_flags)
         default.old_names = dict.fromkeys(option.old_flags, option.flag)
+        default.unit = option.unit  # for the snapshot of the command line
         annotation = list[str] | None if option.type == "list" else str | None
     return inspect.Parameter(
         option.name,
@@ -772,7 +878,7 @@ def _old_options(option: CommandOption) -> list[inspect.Parameter]:
     parameters = []
     for name in option.old_names:
         flag = _flag_of(name)
-        default = typer.Option(None, flag, hidden=True, metavar=_metavar(option))
+        default = typer.Option(None, flag, hidden=True)
         default.old_names = {flag: option.flag}
         parameters.append(
             inspect.Parameter(
@@ -785,10 +891,8 @@ def _old_options(option: CommandOption) -> list[inspect.Parameter]:
     return parameters
 
 
-def _command_class(
-    spec: DataCommand, old_name: str
-) -> tuple[type[ObserwatorCommand], str | None]:
-    """The class of a catalog command with its old names, and the line of its help."""
+def _command_class(spec: DataCommand, old_name: str) -> type[ObserwatorCommand]:
+    """The class of a catalog command, with its old names."""
     flags = {old: option.flag for option in spec.options for old in option.old_flags}
     renamed = (
         _deprecated("command", old_name, _OLD_COMMANDS[old_name][1])
@@ -796,6 +900,10 @@ def _command_class(
         else None
     )
     cls = with_old_names(_CatalogCommand, flags, renamed)
+    replaced = {
+        _flag_of(name): option for option in spec.options for name in option.old_names
+    }
+    cls.spec = spec
     cls.old_flags = {
         **cls.old_flags,
         **{
@@ -804,17 +912,15 @@ def _command_class(
             for name in option.old_names
         },
     }
-    flags |= {_flag_of(n): o.flag for o in spec.options for n in o.old_names}
-    return cls, old_flags_help(flags)
+    cls.old_words = flags | {flag: option.flag for flag, option in replaced.items()}
+    return cls
 
 
-def _flag(name: str, help_: str) -> inspect.Parameter:
+def _flag(name: str, text: str) -> inspect.Parameter:
     return inspect.Parameter(
         name,
         inspect.Parameter.KEYWORD_ONLY,
-        default=typer.Option(
-            False, f"--{name}", help=help_, rich_help_panel=_HELP.optional_panel
-        ),
+        default=typer.Option(False, f"--{name}", help=text),
         annotation=bool,
     )
 
@@ -825,11 +931,7 @@ def _lang_option() -> inspect.Parameter:
         "lang",
         inspect.Parameter.KEYWORD_ONLY,
         default=typer.Option(
-            None,
-            _LANG_FLAG,
-            help=_HELP.lang,
-            metavar="|".join(LANGS),
-            rich_help_panel=_HELP.optional_panel,
+            None, _LANG_FLAG, help="cli.help_lang", metavar="|".join(LANGS)
         ),
         annotation=str | None,
     )
@@ -844,11 +946,11 @@ def _parameters(spec: DataCommand) -> list[inspect.Parameter]:
         *(old for option in spec.options for old in _old_options(option)),
     ]
     if spec.check is not None:
-        parameters.append(_flag("check", _HELP.check))
-    parameters.append(_flag("json", _HELP.json))
+        parameters.append(_flag("check", "cli.help_check"))
+    parameters.append(_flag("json", "cli.help_json"))
     if not _has_lang_option(spec):
         parameters.append(_lang_option())
-    parameters.append(_flag("schema", _HELP.schema))
+    parameters.append(_flag("schema", "cli.help_schema"))
     return parameters
 
 
@@ -884,20 +986,10 @@ def _set_output(spec: DataCommand, values: dict[str, Any]) -> int:
     given = values.get("lang") if own else values.pop("lang")
     valid = given is None or given in LANGS
     lang = cast(Lang, given) if given and valid else _LANG
-    _OUTPUT.set(_Output(bool(values.pop("json")), lang))
+    _OUTPUT.set(replace(_output(), json=bool(values.pop("json")), lang=lang))
     if valid or own:
         return 0
-    return _error_line(
-        "validation_error",
-        message(
-            "commands.invalid_value_option_allowed",
-            text=given,
-            name="lang",
-            choices=", ".join(LANGS),
-        ),
-        {"option": "lang", "value": given, "allowed": list(LANGS)},
-        command=spec.name,
-    )
+    return _language_error(str(given), spec.name)
 
 
 def _call(
@@ -925,7 +1017,6 @@ def _call(
 def _register(group: typer.Typer, spec: DataCommand, old_name: str = "") -> None:
     """Add the command of ``spec`` to its group, under ``old_name`` hidden."""
     called = old_name or spec.name
-    cls, epilog = _command_class(spec, old_name)
 
     def callback(ctx: typer.Context, **values: Any) -> None:
         told = ctx.meta[_OLD_NAMES]
@@ -934,15 +1025,9 @@ def _register(group: typer.Typer, spec: DataCommand, old_name: str = "") -> None
             raise typer.Exit(code)
 
     cast(Any, callback).__signature__ = inspect.Signature(_parameters(spec))
-    description = localize(spec.description, _LANG)
-    if cls.renamed is not None:
-        description = f"{localize(cls.renamed.message, _LANG)}. {description}"
     group.command(
         called.split(" ", 1)[1],
-        cls=cls,
-        help=description,
-        short_help=description,
-        epilog=epilog,
+        cls=_command_class(spec, old_name),
         hidden=bool(old_name),
     )(callback)
 
@@ -954,10 +1039,9 @@ def register_catalog(app: typer.Typer, /) -> None:
     Each group of the catalog (``datasets``, ``stations``, ``current``,
     ``pmaxtp``, ``store``, ``series``, ``commands``) becomes a
     subcommand group with the catalog group description as its help, holding
-    every catalog command of that group. Command help is the catalog
-    description in the language of ``OBSERWATOR_LANG``; options are the catalog
-    flags and aliases (required ones in the "Opcje wymagane" panel, in
-    English "Required options"), ``--root`` defaults to the root of the
+    every catalog command of that group. The help is made of the catalog's
+    texts (`obserwator.cli._help`); options are the catalog
+    flags and aliases, ``--root`` defaults to the root of the
     command's kind: the data root (``OBSERWATOR_ROOT``, ``[obserwator] root`` or
     ``<data_dir>/obserwator``) or the raw root of a command on downloaded sources
     (``OBSERWATOR_RAW_ROOT``, ``[obserwator] raw_root`` or
@@ -976,7 +1060,7 @@ def register_catalog(app: typer.Typer, /) -> None:
         syntax errors end with the JSON error line.
     """
     groups = {
-        name: typer.Typer(help=text, cls=ObserwatorSubgroup)
+        name: typer.Typer(help=text.key, cls=ObserwatorSubgroup)
         for name, text in _GROUPS.items()
     }
     for spec in data_commands():
@@ -984,4 +1068,4 @@ def register_catalog(app: typer.Typer, /) -> None:
     for old_name, (spec, _) in _OLD_COMMANDS.items():
         _register(groups[old_name.split(" ", 1)[0]], spec, old_name)
     for name, group in groups.items():
-        app.add_typer(group, name=name, help=_GROUPS[name])
+        app.add_typer(group, name=name)

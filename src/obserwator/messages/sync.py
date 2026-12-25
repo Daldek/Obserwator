@@ -71,9 +71,9 @@ MESSAGES = {
     ),
     "give_plan_selectors_datasets_years": Text(
         "Give a plan or the selectors datasets/years/last_years/months/stations/"
-        "start/end/pace_until/pace_minutes/release, not both",
+        "start/end/pace_until/{pace}/release, not both",
         "Podaj plan albo selektory datasets/years/last_years/months/stations/"
-        "start/end/pace_until/pace_minutes/release, nie oba naraz",
+        "start/end/pace_until/{pace}/release, nie oba naraz",
     ),
     "without_plan_parameter_datasets_required": Text(
         "Without a plan the parameter datasets is required",
@@ -238,8 +238,8 @@ MESSAGES = {
         "pl.pig.groundwater_logger na wywołanie; podano {keys}",
     ),
     "pace_exclusive": Text(
-        "Give pace_until (a local time) or pace_minutes (a duration), not both",
-        "Podaj pace_until (czas lokalny) albo pace_minutes (czas trwania), nie oba",
+        "Give pace_until (a local time) or {pace} (a duration), not both",
+        "Podaj pace_until (czas lokalny) albo {pace} (czas trwania), nie oba",
     ),
     "minutes_invalid": Text(
         "Invalid {option} {value!r}: expected a whole number of minutes from 0 to "

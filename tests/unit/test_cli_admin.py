@@ -144,22 +144,46 @@ def test_cli_admin_revoke_by_prefix_deactivates_only_matching_key(seeded_keys):
     assert listing.output.count("Nie") == 1
 
 
-def test_cli_admin_revoke_unknown_key_exits_1_without_changes(seeded_keys):
+def test_cli_admin_revoke_unknown_key_is_not_found_without_changes(seeded_keys):
     before = seeded_keys.read_text(encoding="utf-8")
 
     result = RUNNER.invoke(app, ["admin", "revoke", "brak"])
 
-    assert result.exit_code == 1
+    assert result.exit_code == 3
+    assert json.loads(result.stderr.splitlines()[-1])["code"] == "not_found"
     assert "Nie znaleziono klucza: brak" in result.output
     assert seeded_keys.read_text(encoding="utf-8") == before
 
 
-def test_cli_admin_revoke_without_key_file_exits_1(keys_file):
+def test_cli_admin_revoke_without_key_file_is_not_found(keys_file):
     result = RUNNER.invoke(app, ["admin", "revoke", "alpha"])
 
-    assert result.exit_code == 1
+    assert result.exit_code == 3
+    assert json.loads(result.stderr.splitlines()[-1])["code"] == "not_found"
     assert "Nie znaleziono klucza: alpha" in result.output
     assert not keys_file.exists()
+
+
+@pytest.fixture
+def terminal(monkeypatch):
+    """Standard input is a terminal: a person can answer."""
+    monkeypatch.setattr("obserwator.cli.admin._at_a_terminal", lambda: True)
+
+
+def test_cli_admin_delete_without_a_terminal_needs_yes(seeded_keys):
+    before = seeded_keys.read_text(encoding="utf-8")
+
+    refused = RUNNER.invoke(app, ["admin", "delete", "--key-id", "beta"], input="y\n")
+    assert refused.exit_code == 2
+    assert "Usunąć" not in refused.output
+    details = json.loads(refused.stderr.splitlines()[-1])["details"]
+    assert (details["flag"], details["reason"]) == ("--yes", "missing_option")
+    assert seeded_keys.read_text(encoding="utf-8") == before
+
+    done = RUNNER.invoke(app, ["admin", "delete", "--key-id", "beta", "--yes"])
+    assert done.exit_code == 0, done.output
+    assert "deprecated" not in done.stderr
+    assert [key["id"] for key in stored_keys(seeded_keys)] == [ALPHA_ID]
 
 
 def test_cli_admin_delete_force_removes_only_matching_key(seeded_keys):
@@ -170,7 +194,7 @@ def test_cli_admin_delete_force_removes_only_matching_key(seeded_keys):
     assert [key["id"] for key in stored_keys(seeded_keys)] == [BETA_ID]
 
 
-def test_cli_admin_delete_confirmed_removes_key(seeded_keys):
+def test_cli_admin_delete_confirmed_removes_key(seeded_keys, terminal):
     result = RUNNER.invoke(app, ["admin", "delete", "beta"], input="y\n")
 
     assert result.exit_code == 0, result.output
@@ -178,7 +202,7 @@ def test_cli_admin_delete_confirmed_removes_key(seeded_keys):
     assert [key["id"] for key in stored_keys(seeded_keys)] == [ALPHA_ID]
 
 
-def test_cli_admin_delete_declined_aborts_and_keeps_key(seeded_keys):
+def test_cli_admin_delete_declined_aborts_and_keeps_key(seeded_keys, terminal):
     before = seeded_keys.read_text(encoding="utf-8")
 
     result = RUNNER.invoke(app, ["admin", "delete", "beta"], input="n\n")
@@ -188,10 +212,11 @@ def test_cli_admin_delete_declined_aborts_and_keeps_key(seeded_keys):
     assert seeded_keys.read_text(encoding="utf-8") == before
 
 
-def test_cli_admin_delete_unknown_key_exits_1_without_prompt(seeded_keys):
+def test_cli_admin_delete_unknown_key_is_not_found_without_prompt(seeded_keys):
     result = RUNNER.invoke(app, ["admin", "delete", "brak"])
 
-    assert result.exit_code == 1
+    assert result.exit_code == 3
+    assert json.loads(result.stderr.splitlines()[-1])["code"] == "not_found"
     assert "Nie znaleziono klucza: brak" in result.output
     assert "Usunąć" not in result.output
     assert len(stored_keys(seeded_keys)) == 2

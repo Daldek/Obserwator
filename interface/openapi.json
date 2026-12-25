@@ -13424,7 +13424,7 @@
     },
     "/api/v1/commands/guide": {
       "get": {
-        "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
+        "description": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered in Polish or English from the command catalog and the registries.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict",
         "operationId": "obserwator_commands_guide",
         "parameters": [
           {
@@ -13433,10 +13433,11 @@
             "required": false,
             "schema": {
               "default": "agents",
-              "description": "Guide format: agents (AGENTS.md) or llms (llms.txt)",
+              "description": "Kind of guide",
               "enum": [
                 "agents",
-                "llms"
+                "llms",
+                "agents-md-block"
               ]
             }
           },

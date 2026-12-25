@@ -115,7 +115,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `instance area` — Read the area of the operator's instance.
 - `commands list` — List the catalog commands.
 - `commands schema` — Describe a command or the whole catalog.
-- `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output, force]
+- `commands guide` — Generate AGENTS.md, llms.txt or a block for another AGENTS.md. [output, inject, force]
 
 **Network — connects to a source, writes nothing**
 

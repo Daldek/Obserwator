@@ -283,7 +283,14 @@ async def test_fetch_pmaxtp_rejects_coords_outside_poland_before_request(
         fetch_pmaxtp(latitude, longitude)
     with pytest.raises(ObserwatorValidationError, match=word):
         await fetch_pmaxtp_async(latitude, longitude)
-    assert error.value.details == {"option": option, "value": value}
+    low, high = (49.0, 55.0) if option == "latitude" else (14.0, 24.5)
+    assert error.value.details == {
+        "option": option,
+        "value": value,
+        "reason": "out_of_range",
+        "minimum": low,
+        "maximum": high,
+    }
     assert not respx_mock.calls
 
 

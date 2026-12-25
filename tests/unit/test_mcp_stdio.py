@@ -204,11 +204,11 @@ def test_obserwator_mcp_sends_stray_output_of_a_command_to_stderr_never_to_the_c
     assert process.returncode == 0
 
 
-def test_obserwator_mcp_has_no_language_option():
-    result = RUNNER.invoke(cli_main.app, ["mcp", "--lang", "en"])
+def test_obserwator_mcp_refuses_a_language_that_is_none():
+    result = RUNNER.invoke(cli_main.app, ["mcp", "--lang", "de"])
 
     assert result.exit_code == 2
     assert result.stdout == ""
     error = json.loads(result.stderr.splitlines()[-1])
     assert error["code"] == "validation_error"
-    assert "--lang" in error["message"]
+    assert error["details"]["option"] == "lang"

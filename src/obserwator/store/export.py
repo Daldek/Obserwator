@@ -125,13 +125,13 @@ def _format(value: object, allowed: tuple[str, ...]) -> None:
         )
 
 
-def _file(output: PathArg) -> Path:
+def _file(output: PathArg, option: str = "output") -> Path:
     """Absolute path of the one output file of an export; a directory is no file."""
     target = Path(output).expanduser().absolute()
     if target.is_dir():
         raise ObserwatorValidationError(
             message("export.output_is_directory", target=target),
-            details={"option": "output", "value": str(target)},
+            details={"option": option, "value": str(target)},
         )
     return target
 

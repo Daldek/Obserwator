@@ -9,6 +9,7 @@ config show`` reports a leftover file as a problem.
 
 import json
 import secrets
+import sys
 from datetime import datetime
 from typing import Any
 
@@ -17,12 +18,11 @@ from rich.console import Console
 from rich.table import Table
 
 from obserwator.cli._dispatch import (
-    _HELP,
-    _LANG,
     ObserwatorCommand,
     ObserwatorSubgroup,
     _error_line,
-    old_flags_help,
+    _output,
+    human,
     print_old_names,
     with_old_names,
 )
@@ -30,19 +30,27 @@ from obserwator.commands import _deprecated
 from obserwator.config import settings
 from obserwator.messages import localize, message
 
-app = typer.Typer(help=message("cli.admin_help", lang=_LANG), cls=ObserwatorSubgroup)
+
+class _AdminCommand(ObserwatorCommand):
+    """A command without ``--json``: it goes in 4.0.0 and prints for a person only."""
+
+    no_json = True
+
+
+app = typer.Typer(help="cli.admin_help", cls=ObserwatorSubgroup)
 console = Console()
 
 
 @app.callback()
 def deprecated() -> None:
     """Say on every call that the keys are checked by nothing and go in v4.0.0."""
-    typer.echo(message("cli.admin_deprecated", lang=_LANG), err=True)
+    typer.echo(human("cli.admin_deprecated"), err=True)
 
 
 # The flags and the bare value these commands took (AGI-3.1, AGI-3.10, AGI-3.20).
 _CREATE_FLAGS = {"-n": "--name", "-l": "--limit"}
-_DELETE_FLAGS = {"-f": "--force"}
+_DELETE_FLAGS = {"-f": "--yes", "--force": "--yes"}
+_BARE_KEY = {"KEY-ID": "--key-id"}
 _KEY_ID = _deprecated("option", "KEY-ID", "--key-id KEY-ID")
 
 
@@ -55,9 +63,7 @@ def _old(info: Any, names: dict[str, str]) -> Any:
 def _bare_key_id() -> Any:
     """The old form of ``--key-id``: a value without a flag."""
     return _old(
-        typer.Argument(
-            None, hidden=True, metavar=message("cli.admin_metavar_id", lang=_LANG)
-        ),
+        typer.Argument(None, hidden=True, metavar="cli.admin_metavar_id"),
         {"key-id": "--key-id"},
     )
 
@@ -65,14 +71,26 @@ def _bare_key_id() -> Any:
 def _given_key(ctx: typer.Context, given: str | None, bare: str | None) -> str | None:
     """The key of ``--key-id``, or of the bare value with its notice on stderr."""
     print_old_names(ctx)
+    if bare is not None and given is not None:
+        raise typer.Exit(
+            _error_line(
+                "validation_error",
+                message("commands.old_beside_new", old="KEY-ID", new="--key-id"),
+                {"option": "key_id", "reason": "exclusive_options"},
+            )
+        )
     if bare is not None:
         typer.echo(
-            message("cli.level_warning", lang=_LANG)
-            + ": "
-            + localize(_KEY_ID.message, _LANG),
+            f"{human('cli.level_warning')}: "
+            f"{localize(_KEY_ID.message, _output().lang)}",
             err=True,
         )
     return bare if given is None else given
+
+
+def _at_a_terminal() -> bool:
+    """Whether a person can answer a question (AGI-3.5)."""
+    return sys.stdin.isatty()
 
 
 def _needed(key: str | None) -> str:
@@ -83,10 +101,22 @@ def _needed(key: str | None) -> str:
                 message(
                     "cli.missing_option", flags="--key-id", path="obserwator admin"
                 ),
-                {"option": "key_id"},
+                {"option": "key_id", "flag": "--key-id", "reason": "missing_option"},
             )
         )
     return key
+
+
+def _unknown(key_id: str) -> typer.Exit:
+    """The end of a call whose key does not exist."""
+    return typer.Exit(
+        _error_line(
+            "not_found",
+            message("cli.admin_key_not_found", key_id=key_id),
+            {"option": "key_id", "value": key_id},
+            hint=message("cli.admin_hint_keys"),
+        )
+    )
 
 
 def load_api_keys() -> dict[str, Any]:
@@ -109,11 +139,14 @@ def save_api_keys(data: dict[str, Any]) -> None:
 
 def _say(text: str, style: str | None = None, /, **values: object) -> None:
     """Print the catalog text ``text`` in the language of the CLI; values stay plain."""
-    console.print(message(text, lang=_LANG, **values), style=style, markup=False)
+    console.print(human(text, **values), style=style, markup=False)
 
 
 @app.command(
-    "keys", cls=ObserwatorCommand, help=message("cli.admin_keys_help", lang=_LANG)
+    "keys",
+    cls=_AdminCommand,
+    help="cli.admin_keys_help",
+    epilog="obserwator admin keys",
 )
 def list_keys() -> None:
     """List the API keys."""
@@ -124,21 +157,18 @@ def list_keys() -> None:
         _say("cli.admin_no_keys", "yellow")
         return
 
-    table = Table(title=message("cli.admin_keys_title", lang=_LANG))
+    table = Table(title=human("cli.admin_keys_title"))
     table.add_column("ID", style="cyan")
-    table.add_column(message("cli.admin_column_name", lang=_LANG), style="green")
-    table.add_column(message("cli.admin_column_created", lang=_LANG), style="blue")
-    table.add_column(message("cli.admin_column_active", lang=_LANG), style="yellow")
+    table.add_column(human("cli.admin_column_name"), style="green")
+    table.add_column(human("cli.admin_column_created"), style="blue")
+    table.add_column(human("cli.admin_column_active"), style="yellow")
 
     for key in keys:
         table.add_row(
             key["id"][:8] + "...",
             key["name"],
             key["created_at"],
-            message(
-                "cli.admin_yes" if key.get("active", True) else "cli.admin_no",
-                lang=_LANG,
-            ),
+            human("cli.admin_yes" if key.get("active", True) else "cli.admin_no"),
         )
 
     console.print(table)
@@ -146,9 +176,9 @@ def list_keys() -> None:
 
 @app.command(
     "create",
-    cls=with_old_names(ObserwatorCommand, _CREATE_FLAGS),
-    help=message("cli.admin_create_help", lang=_LANG),
-    epilog=old_flags_help(_CREATE_FLAGS),
+    cls=with_old_names(_AdminCommand, _CREATE_FLAGS),
+    help="cli.admin_create_help",
+    epilog='obserwator admin create --name "User1" --limit 100',
 )
 def create_key(
     ctx: typer.Context,
@@ -157,8 +187,8 @@ def create_key(
             ...,
             "--name",
             "-n",
-            metavar=_HELP.metavars["str"],
-            help=message("cli.admin_name_help", lang=_LANG),
+            metavar="cli.metavar_text",
+            help="cli.admin_name_help",
         ),
         {"-n": "--name"},
     ),
@@ -167,8 +197,8 @@ def create_key(
             100,
             "--limit",
             "-l",
-            metavar=_HELP.metavars["int"],
-            help=message("cli.admin_limit_help", lang=_LANG),
+            metavar="cli.metavar_number",
+            help="cli.admin_limit_help",
         ),
         {"-l": "--limit"},
     ),
@@ -203,17 +233,17 @@ def create_key(
 
 @app.command(
     "revoke",
-    cls=with_old_names(ObserwatorCommand, {}),
-    help=message("cli.admin_revoke_help", lang=_LANG),
-    epilog=old_flags_help({"KEY-ID": "--key-id"}),
+    cls=with_old_names(_AdminCommand, _BARE_KEY),
+    help="cli.admin_revoke_help",
+    epilog="obserwator admin revoke --key-id abc123",
 )
 def revoke_key(
     ctx: typer.Context,
     key: str | None = typer.Option(
         None,
         "--key-id",
-        metavar=message("cli.admin_metavar_id", lang=_LANG),
-        help=message("cli.admin_revoke_id_help", lang=_LANG),
+        metavar="cli.admin_metavar_id",
+        help="cli.admin_revoke_id_help",
     ),
     key_id: str | None = _bare_key_id(),
 ) -> None:
@@ -230,38 +260,32 @@ def revoke_key(
             break
 
     if not found:
-        _say("cli.admin_key_not_found", "red", key_id=key_id)
-        raise typer.Exit(1)
+        raise _unknown(key_id)
 
     save_api_keys(data)
 
 
 @app.command(
     "delete",
-    cls=with_old_names(ObserwatorCommand, _DELETE_FLAGS),
-    help=message("cli.admin_delete_help", lang=_LANG),
-    epilog=old_flags_help({**_DELETE_FLAGS, "KEY-ID": "--key-id"}),
+    cls=with_old_names(_AdminCommand, {**_DELETE_FLAGS, **_BARE_KEY}),
+    help="cli.admin_delete_help",
+    epilog="obserwator admin delete --key-id abc123 --yes",
 )
 def delete_key(
     ctx: typer.Context,
     key: str | None = typer.Option(
         None,
         "--key-id",
-        metavar=message("cli.admin_metavar_id", lang=_LANG),
-        help=message("cli.admin_delete_id_help", lang=_LANG),
+        metavar="cli.admin_metavar_id",
+        help="cli.admin_delete_id_help",
     ),
     key_id: str | None = _bare_key_id(),
+    yes: bool = typer.Option(False, "--yes", help="cli.admin_force_help"),
     force: bool = _old(
-        typer.Option(
-            False,
-            "--force",
-            "-f",
-            help=message("cli.admin_force_help", lang=_LANG),
-        ),
-        _DELETE_FLAGS,
+        typer.Option(False, "--force", "-f", hidden=True), _DELETE_FLAGS
     ),
 ) -> None:
-    """Delete an API key (``obserwator admin delete --key-id abc123 --force``)."""
+    """Delete an API key (``obserwator admin delete --key-id abc123 --yes``)."""
     key_id = _needed(_given_key(ctx, key, key_id))
     data = load_api_keys()
 
@@ -272,14 +296,20 @@ def delete_key(
             break
 
     if not key_to_delete:
-        _say("cli.admin_key_not_found", "red", key_id=key_id)
-        raise typer.Exit(1)
+        raise _unknown(key_id)
 
-    if not force:
-        confirm = typer.confirm(
-            message("cli.admin_confirm_delete", lang=_LANG, name=key_to_delete["name"])
-        )
-        if not confirm:
+    if not (yes or force):
+        if not _at_a_terminal():
+            raise typer.Exit(
+                _error_line(
+                    "validation_error",
+                    message("cli.admin_needs_yes"),
+                    {"option": "yes", "flag": "--yes", "reason": "missing_option"},
+                    hint=message("cli.admin_hint_yes"),
+                )
+            )
+        question = human("cli.admin_confirm_delete", name=key_to_delete["name"])
+        if not typer.confirm(question):
             raise typer.Abort()
 
     data["keys"].remove(key_to_delete)
@@ -290,17 +320,17 @@ def delete_key(
 
 @app.command(
     "stats",
-    cls=with_old_names(ObserwatorCommand, {}),
-    help=message("cli.admin_stats_help", lang=_LANG),
-    epilog=old_flags_help({"KEY-ID": "--key-id"}),
+    cls=with_old_names(_AdminCommand, _BARE_KEY),
+    help="cli.admin_stats_help",
+    epilog="obserwator admin stats\nobserwator admin stats --key-id abc123",
 )
 def key_stats(
     ctx: typer.Context,
     key: str | None = typer.Option(
         None,
         "--key-id",
-        metavar=message("cli.admin_metavar_id", lang=_LANG),
-        help=message("cli.admin_stats_id_help", lang=_LANG),
+        metavar="cli.admin_metavar_id",
+        help="cli.admin_stats_id_help",
     ),
     key_id: str | None = _bare_key_id(),
 ) -> None:
@@ -313,19 +343,18 @@ def key_stats(
         _say("cli.admin_no_keys", "yellow")
         return
 
-    table = Table(title=message("cli.admin_stats_title", lang=_LANG))
-    table.add_column(message("cli.admin_column_name", lang=_LANG), style="green")
+    table = Table(title=human("cli.admin_stats_title"))
+    table.add_column(human("cli.admin_column_name"), style="green")
     table.add_column("Limit", style="cyan")
-    table.add_column(message("cli.admin_column_requests", lang=_LANG), style="blue")
+    table.add_column(human("cli.admin_column_requests"), style="blue")
     table.add_column("Status", style="yellow")
 
     for entry in keys:
         if key_id is None or entry["id"].startswith(key_id):
-            status = message(
+            status = human(
                 "cli.admin_active"
                 if entry.get("active", True)
                 else "cli.admin_inactive",
-                lang=_LANG,
             )
             table.add_row(
                 entry["name"],
