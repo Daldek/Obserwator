@@ -10,7 +10,7 @@ nothing is read from the root but the lines its current catalogs were written wi
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -25,13 +25,15 @@ from obserwator.attribution import (
     origins,
     provider_origin,
 )
+from obserwator.captures import private_datasets
 from obserwator.datasets import (
     ProviderDescriptor,
     get_dataset,
     get_provider,
     providers,
 )
-from obserwator.instance import Instance
+from obserwator.exceptions import ObserwatorError
+from obserwator.instance import Instance, provider_of_code
 from obserwator.messages import message
 from obserwator.store.analysis_registry import analysis_definitions
 from obserwator.store.cards import catalog_lines
@@ -50,7 +52,9 @@ __all__ = [
     "ANALYSES_SLOTS",
     "current_analyses",
     "instance_state",
+    "private_inputs",
     "read_contents",
+    "refuse_private",
     "root_contents",
     "served_catchments",
     "served_origins",
@@ -90,6 +94,43 @@ _SHORT: Mapping[str, Mapping[str, str]] = {
     }
 }
 """The short form of a line of `STRIP_ORIGINS` where it has one."""
+
+
+def private_inputs(station: str) -> frozenset[str]:
+    """
+    The private datasets that analyses of a station may read (ADR-030 D5).
+
+    A product of a private source is left out of the public surfaces, a stored or a
+    computed analysis too; the command line and the library give it.
+    """
+    provider = provider_of_code(station)
+    read = {
+        key
+        for definition in analysis_definitions()
+        for key in definition.datasets()
+        if get_dataset(key).provider == provider
+    }
+    return frozenset(item.key for item in private_datasets() if item.key in read)
+
+
+def refuse_private(
+    analysis: str, datasets: Iterable[str], private: Collection[str]
+) -> None:
+    """
+    Refuse an analysis that read, or would read, a private dataset.
+
+    Raises
+    ------
+    ObserwatorError
+        ``not_found`` (``details.option`` ``analysis``, ``details.reason`` ``private``).
+    """
+    dataset = next((key for key in datasets if key in private), None)
+    if dataset is not None:
+        raise ObserwatorError(
+            message("analyses.private", analysis=analysis, dataset=dataset),
+            code="not_found",
+            details={"option": "analysis", "value": analysis, "reason": "private"},
+        )
 
 
 def served_origins(instance: Instance | None) -> tuple[Origin, ...]:

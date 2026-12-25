@@ -222,6 +222,14 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **A page of `series read` of an hourly series reads the months of the page alone.** The others
+  are counted from their indexes: about 2 s for any page of sixty years of a synoptic station,
+  where each page took 22 s; the answers are the same byte for byte. The files of the other
+  months are no longer checked against their SHA-256 on each page.
+- **The analyses of a source set `private` are not served.** `[obserwator.capture]` left its
+  series out of REST and the GUI, but not their analyses: `analyses list`, `read`, `export` and
+  `compute`, the page and its files. They are `not_found`, `details.reason` `private`, as the
+  series; the command line, Python and MCP on stdio give them.
 - **An hourly record of sixty years is read in a fraction of the memory.** `series export`
   held every hour as an object: 1.4 GB for one synoptic station, and `series read` as much for
   a page of ten rows, more than a small server has. Now 0.3 GB for CSV and for a page, 0.6 GB

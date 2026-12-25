@@ -4705,7 +4705,9 @@ def run_command(
     normalized = _validate(spec, given)
     _present(spec, normalized)
     called = dict(normalized)
-    limit, start = _page(called)  # the function takes no paging
+    # The function takes no paging, but `series_page`, which reads no more than a page.
+    limit, start = _page(called)
+    result: Any
     total = None
     hooks = {
         "on_progress": on_progress,
@@ -4715,10 +4717,16 @@ def run_command(
     }
     try:
         with _named_options(spec):
-            result = _call(spec.function, called, hooks)
+            if spec.function == "read_series":
+                version = called.pop("version_path", None)
+                result, total = _reader.series_page(
+                    version, first=start, limit=limit, **called
+                )
+            else:
+                result = _call(spec.function, called, hooks)
         if spec.function in _DOCUMENTS:
             result = _DOCUMENTS[spec.function](result)
-        if spec.result == "list":
+        if spec.result == "list" and total is None:
             result, total = _window(result, start, limit)
     except ObserwatorCancelledError:
         return CommandResult(spec.name, False, "cancelled", None, notices.collected())
