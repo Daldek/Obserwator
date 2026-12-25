@@ -4,7 +4,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
-## [Unreleased]
+## [3.13.0] - 2026-12-25
+
+A minor release: every command, option, route and document of 3.x stays, the old names of the
+section „Deprecated” until 4.0.0, which does not come before 2027-11-01. Three things ask something of an operator:
+
+- **`obserwator server` listens on this computer only.** A server that others reach needs
+  `--host` or `OBSERWATOR_HOST`.
+- **The analyses are computed by three programs, Hydrolog, Statystyk and Meteorolog.** Install
+  all three before the upgrade. The first `obserwator analyses build` after it computes every
+  result again, which takes many hours for a large store, and **many numbers change**: the years
+  that count, the zones by Rybczyński, the minimum flows. Until that build the stored results are
+  read as before. Upgrade every reader of the store before the build.
+- `deploy/` with its scripts and systemd units is gone; copies already installed go on working.
 
 ### Security
 
@@ -295,6 +307,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `read_series_index` and `series summary` still validate every station. A whole hourly
   record of IMGW-PIB (228 months) takes 7 s of CPU instead of 16 s, a daily series up to
   0.4 s less.
+- Kartograf is pinned at its release tag `v0.15.0` in the extra `catchments` (it was `v0.14.1`;
+  Nogat REL-5.3).
 
 ### Removed
 
