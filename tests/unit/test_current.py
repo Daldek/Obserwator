@@ -244,11 +244,16 @@ def test_imgw_a_station_the_api_does_not_know_has_no_rows_an_outage_is_an_error(
         503, json={"message": "Service Unavailable"}
     )
 
-    unknown = read_current(provider="IMGW", kind="hydro", station="149190399")
+    notices = []
+    unknown = read_current(
+        provider="IMGW", kind="hydro", station="149190399", on_notice=notices.append
+    )
     with pytest.raises(ObserwatorError) as outage:
         read_current(provider="IMGW", kind="meteo")
 
     assert unknown.rows == ()
+    assert [(n.level, n.code) for n in notices] == [("warning", "no_current_values")]
+    assert "149190399" in notices[0].message
     assert outage.value.code == "source_unavailable"
     assert outage.value.details["status"] == 503
     # Both answers are kept, whatever their status (ADR-030 D7).

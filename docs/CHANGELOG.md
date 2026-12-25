@@ -87,6 +87,13 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- `current read` of one station without a current value says so: the warning `no_current_values` in
+  `notices`, on standard error and through `on_notice` of `read_current`. The answer was empty
+  without a word. It stays a success (exit code 0) without rows.
+- The Polish note of the left-out winters on the card „Śnieg” names the right month: a winter is
+  left out for a month that has too few measurements. It said so of a month that counts.
+- The GUI's hint and guide give the classes of the seasonality index SI as Meteorolog computes
+  them: a bound belongs to the class above it (0.20 is no longer "very equable").
 - [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
   file; the former example's station has none, so its answer was empty. The guide quotes the note
   of the left-out winters as the page shows it.

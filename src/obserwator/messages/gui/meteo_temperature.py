@@ -637,7 +637,7 @@ MESSAGES: dict[str, Text] = {
         "a winter with a month that fails this is left out: {seasons}.",
         "Pominięte niepełne sezony: miesiąc X–V liczy się, gdy brakuje w nim najwyżej "
         "10 dni pomiarów pokrywy, w tym mniej niż 5 z rzędu (WMO-No. 1203); sezon z choć "
-        "jednym takim miesiącem pomijamy: {seasons}.",
+        "jednym miesiącem, który tego nie spełnia, pomijamy: {seasons}.",
     ),
     "meteo.snow.incomplete_season": Text(
         "{season} (too few observations: {months})",
