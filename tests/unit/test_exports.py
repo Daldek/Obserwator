@@ -486,6 +486,7 @@ def test_the_station_details_of_hydro_imgw_pl_are_exported_with_their_lines(
         "established_year": 1884,
         "gauge_zero_m": 281.617,
         "gauge_zero_datum": "EVRF2007",
+        "gauge_zero_vertical_crs": "EPSG:9651",
         "river_km": 130.04,
         "catchment_area_km2": 1082.27,
         "province": "dolnośląskie",
