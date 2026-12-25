@@ -2,6 +2,7 @@
 
 import json
 import re
+import shlex
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
@@ -166,7 +167,13 @@ def test_an_old_name_does_what_the_new_one_does_and_says_so_everywhere(
 def test_a_stored_line_is_read_into_the_names_of_today(line, canonical):
     call = parse_command(line)
 
-    assert format_command(call.command, options=call.options, run=call.run) == canonical
+    # The paths of a canonical line are absolute: on Windows each has its drive.
+    words = [
+        str(Path(word).absolute()) if word.startswith("/") else word
+        for word in canonical.split()
+    ]
+    written = format_command(call.command, options=call.options, run=call.run)
+    assert written == shlex.join(words)
 
 
 def test_an_old_and_a_new_name_of_one_option_exclude_each_other():
