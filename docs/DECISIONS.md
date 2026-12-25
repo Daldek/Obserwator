@@ -2517,3 +2517,26 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Alternatives rejected.** The new names only in a new version of each schema: every consumer would change on one day. `gauge_zero_datum` changed to the key: a published field would change its value.
 
 **Tests.** `tests/unit/test_field_names_written.py`, `tests/unit/test_field_names_read.py`.
+
+---
+
+## ADR-070: When a day begins, both years and the origin of a CSV
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-3.2, DAT-3.3, DAT-3.4, DAT-6.4, DAT-7.1; goes on from [ADR-014](#adr-014-harmonized-exports)
+
+**Context.** The day of a daily value is another one at each provider, and at some for each variable. The notes said so in words, which no program reads. An exported CSV said neither its form nor the series it was made of.
+
+**Decisions.**
+
+- **D1 `interval` is a property of the registry.** `_intervals.py` has one table, by dataset and variable, from what each provider writes. `{"known": false}` wherever it does not say, or where the hours differ from value to value (SMHI's extremes): never an assumed day. A reading of one moment, snow at 06:00 UTC, has the length `PT0H`.
+- **D2 A meaning that changed has `periods` beside `known` `false`.** IMGW-PIB's daily level is the mean of 00:00 to 23:00 UTC from 2009-11-01. Before, its hours are not known: it equals the reading of 06:00 UTC on a quarter to a half of the days. A program that does not know `periods` takes the whole as not known.
+- **D3 No Parquet file has it.** The SHA-256 of a station's Parquet file is an input of every analysis of the station, so one more key in it would compute them all again. `series.json` has `intervals` from the next build of a series; a stored series without them stays current. The exported Parquet does without too, so that both kinds hold the same; the registry and the JSON have it.
+- **D4 `hydro_year` and `calendar_year` stand beside `year`** in every export. A half-year row has no `calendar_year`: a winter lies in two.
+- **D5 A time without a zone says so in a column.** `<V>_time_zone` is `unknown` where the time of a half-year extremum has an hour. The stored series stays as it is; the column follows from the precision it holds.
+- **D6 A CSV is described from outside.** Its rows have a schema, `obserwator-series-csv/1`, which the catalog names (`file_schemas`), and `PROVENANCE.json` beside it names its inputs. The entries of other files stay; a file of that name in another form is a conflict. The files a build of analyses hands to the programs get none, since they are deleted after the call.
+
+**Alternatives rejected.** `interval` as a list of periods: a reader of DAT-3.3 expects one object and would refuse it. A comment line above the CSV's header: DAT-6.2 has one header row.
+
+**Tests.** `tests/unit/test_series_interval.py`, `tests/unit/test_exports.py`.

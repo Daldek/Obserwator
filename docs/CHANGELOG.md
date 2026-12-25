@@ -86,6 +86,25 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **When the day of a daily value begins
+  ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv), Nogat
+  DAT-3.3).** `intervals` in `datasets list` and in a newly built `series.json`, `interval` of
+  each variable in the JSON of `series export`: `{"zone", "start", "length", "label"}`, or
+  `{"known": false}` where the provider does not say (IMGW-PIB's discharge and temperature,
+  ČHMÚ's hydrology, Syke). IMGW-PIB's daily level has two `periods`, before and from 2009-11-01.
+  No stored series is built again for it.
+- **`hydro_year` and `calendar_year` beside `year` in every `series export`** (CSV, JSON,
+  Parquet; Nogat DAT-3.4); a half-year series has `hydro_year` alone, since a winter lies in two
+  calendar years. A program that reads the columns by position must read them by name.
+- **`<V>_time_zone` beside the times of a half-year extremum:** `unknown` where such a time has
+  an hour, because IMGW-PIB does not name its zone (Nogat DAT-3.2).
+- **`PROVENANCE.json` beside an exported CSV** (`series export`, `stations export`,
+  `store export`, `analyses export`): the versions and SHA-256 the file comes from
+  (`nogat-provenance/1`, Nogat DAT-7.1). The entries of other files in it stay; a file of that
+  name in another form is a `conflict` before anything is written. It is the second of `files`.
+- **The CSV of `series export` has a schema,** `obserwator-series-csv/1`
+  (`schemas/obserwator-series-csv-1.schema.json`), named with that of the other formats in
+  `file_schemas` of `commands schema`; `obserwator.testing.build_series_csv` writes a small one.
 - **The new field names of Nogat's data model in every document, beside the old ones**
   (the table under Deprecated;
   [ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones)). In Python

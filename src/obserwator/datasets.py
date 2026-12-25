@@ -12,6 +12,7 @@ from urllib.parse import quote
 
 from obserwator._camels import RECORDS_PATH, ZENODO
 from obserwator._environment import PREFIX, config_file
+from obserwator._intervals import Interval, daily_intervals
 from obserwator._provider_files import (
     CODE_GRAMMAR,
     STATIONS_FILE,
@@ -526,7 +527,11 @@ class DatasetDescriptor:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-dataset/1"
-    PROPERTIES: ClassVar[tuple[str, ...]] = ("unverified", "model_output")
+    PROPERTIES: ClassVar[tuple[str, ...]] = (
+        "unverified",
+        "model_output",
+        "intervals",
+    )
     """The properties the document gives after the fields (ADR-065)."""
 
     key: str
@@ -598,6 +603,18 @@ class DatasetDescriptor:
     def model_output(self) -> bool:
         """Whether the values are a model's output (CAMELS-PL's simulations, ADR-036)."""
         return self.key in get_provider(self.provider).adapter.model_output
+
+    @property
+    def intervals(self) -> Mapping[str, Interval]:
+        """
+        When the day of each daily variable begins (Nogat DAT-3.3, ADR-070).
+
+        ``{"zone", "start", "length", "label"}`` or ``{"known": false}``; empty for a
+        dataset of another time unit.
+        """
+        if self.time_unit != "day":
+            return {}
+        return daily_intervals(self.key, self.variables)
 
 
 @dataclass(frozen=True)

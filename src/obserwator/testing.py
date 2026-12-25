@@ -15,6 +15,10 @@ real member paths and headers (ADR-036), and ``camels_releases`` pins the suppor
 releases to such ZIPs for a block, so the store's release scope, its checks and the
 builds run offline.
 
+``build_series_csv`` writes a small synthetic CSV of ``series export``
+(``obserwator-series-csv/1``) with the program's own writer, for the tests of a program
+that reads it.
+
 ``Answer`` with ``write_spool`` puts a provider's answer into the capture spool of
 ``state_dir``, as a request would, for a test of its sealing by ``store sync``, and
 ``write_attribution`` writes the ``ATTRIBUTION.txt`` of a plain download, for a test
@@ -58,6 +62,7 @@ from obserwator.exceptions import (
 )
 from obserwator.fetch import download_hydro_data, download_meteo_data
 from obserwator.messages import message
+from obserwator.models import Measurement, NormalizedRecord
 from obserwator.output import write_attribution
 from obserwator.providers.base import Answer
 from obserwator.providers.pl import imgw as _imgw
@@ -69,6 +74,7 @@ from obserwator.store import (
     write_archive,
 )
 from obserwator.store import captures as _store_captures
+from obserwator.store import export as _store_export
 from obserwator.store import writer as _writer
 from obserwator.store.types import PathArg, StoreHandle
 from obserwator.store.writer import _canonical
@@ -79,6 +85,7 @@ __all__ = [
     "FixtureVariant",
     "build_camels_archive",
     "build_fixture_store",
+    "build_series_csv",
     "camels_releases",
     "fixture_files",
     "write_attribution",
@@ -1124,6 +1131,87 @@ def _camels_cell(column: str, gauge: int, day: int) -> str:
     if column == "discharge_spec_sim_lstm" and day == 0:
         return "-0.01"  # the LSTM's negative discharge, kept as published
     return f"{(day + 1) * 0.5 + gauge:.2f}"
+
+
+def build_series_csv(
+    path: PathArg,
+    /,
+    *,
+    dataset: str = "pl.imgw.hydro_daily",
+    station: str = "149180010",
+    first: date = date(2023, 10, 30),
+    rows: int = 4,
+) -> Path:
+    """
+    Write a small synthetic CSV as ``series export`` writes it (``obserwator-series-csv/1``).
+
+    The header, the forms of the cells and the attribution columns are those of the
+    program; the values are made up: 0.5, 1.0, … in every variable, the last row
+    ``missing``. No store is needed and no ``PROVENANCE.json`` is written.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        The file to write; it must not exist.
+    dataset : str, optional
+        A dataset of daily or hourly values.
+    station : str, optional
+        The station code of the records.
+    first : datetime.date, optional
+        The first day; the default runs over the turn of a hydrological year.
+    rows : int, optional
+        The number of days or hours, at least one.
+
+    Returns
+    -------
+    pathlib.Path
+        The absolute path of the file.
+
+    Raises
+    ------
+    ValueError
+        If the dataset has another time unit, or ``rows`` is below one.
+    """
+    descriptor = get_dataset(dataset)
+    step = {"day": timedelta(days=1), "hour": timedelta(hours=1)}.get(
+        descriptor.time_unit
+    )
+    if step is None or rows < 1:
+        raise ValueError(f"{descriptor.key}: a daily or hourly dataset, rows from 1")
+    start = datetime(first.year, first.month, first.day, tzinfo=UTC)
+    hourly = descriptor.time_unit == "hour"
+    records = []
+    for number in range(rows):
+        moment = start + number * step
+        measurement = (
+            Measurement(None, "missing")
+            if number == rows - 1
+            else Measurement(
+                (number + 1) * 0.5, "value", tier="operational" if hourly else None
+            )
+        )
+        records.append(
+            NormalizedRecord(
+                station_code=station,
+                dataset=descriptor.key,
+                date=moment.date(),
+                hydro_year=moment.year + (moment.month >= 11),
+                period=None,
+                measurements=dict.fromkeys(descriptor.variables, measurement),
+                time=moment if hourly else None,
+            )
+        )
+    columns = _store_export._series_columns(
+        descriptor, list(descriptor.variables), "hydrological"
+    )
+    report = _store_export._station_csv(
+        [column.header for column in columns],
+        ([column.cell(record) for column in columns] for record in records),
+        descriptor,
+        station=station,
+        output=path,
+    )
+    return report.output
 
 
 def build_camels_archive(

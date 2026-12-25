@@ -80,8 +80,9 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         function="obserwator._parsing.hydro.normalize_hydro_archive",
         definition="Daily water level, discharge and water temperature of IMGW-PIB",
         convention=_convention(
-            day=f"{_HYDRO_DATE}; the level is the reading of 06:00 UTC to 2009-10-31 "
-            "and the mean of 00:00 to 23:00 UTC from 2009-11-01; the hours of the "
+            day=f"{_HYDRO_DATE}; from 2009-11-01 the level is the mean of 00:00 "
+            "to 23:00 UTC, before that its hours are not known (it agrees with the reading "
+            "of 06:00 UTC on a quarter to a half of the days); the hours of the "
             "daily discharge are not documented",
             gaps="9999 (level), 99999.999 (discharge) and 99.9 (temperature) are no "
             "value",

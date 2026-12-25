@@ -22,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from obserwator._install import install_command
+from obserwator._jsonable import jsonable
 from obserwator._parsing import CARRY_DATASETS, normalize_in_sequence
 from obserwator._provider_errors import errors_digest, without_errors
 from obserwator._version import __version__
@@ -1468,6 +1469,11 @@ def _station_table(
     return pa.table(columns).replace_schema_metadata(_table_metadata(descriptor, lines))
 
 
+def _plain_intervals(descriptor: DatasetDescriptor) -> object:
+    """The intervals of the daily variables as JSON values; empty for another series."""
+    return jsonable(descriptor.intervals)
+
+
 def _table_metadata(
     descriptor: DatasetDescriptor, lines: Attribution
 ) -> dict[str, str]:
@@ -2385,6 +2391,7 @@ def build_series(
                         )
                     )
             _fsync_dir(staging / "stations")
+            intervals = _plain_intervals(descriptor)
             series = {
                 "schema": SERIES_SCHEMA,
                 "dataset": descriptor.key,
@@ -2401,6 +2408,9 @@ def build_series(
                     )
                 ),
                 "stations": index_stations,
+                # Here and not in the Parquet files: a new key there would change the
+                # SHA-256 every analysis of the station depends on (ADR-070).
+                **({"intervals": intervals} if intervals else {}),
                 **lines.fields(),
             }
             if subset is not None:
