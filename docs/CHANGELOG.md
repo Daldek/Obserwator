@@ -85,17 +85,13 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
   the old ones or those of the same convention; no stored result is computed again.
 - The code between two releases carries the development version `3.14.0.dev0` (Nogat REL-1.1); it
-  called itself 3.13.0, a release it is not.
+  called itself 3.13.1, a release it is not.
 
 ### Fixed
 
 - **`analyses list` of a station with an analysis that a newer Obserwator stored** gives the
   others, in the CLI, REST, MCP and the GUI; one unknown name refused the whole station, as
   on a read-only replica updated after its source.
-- **`store sync` of ČHMÚ's station files works on a new computer.** With a raw root that did
-  not exist yet, the check and the run ended with `store_unavailable`, and the hint named the
-  same command again; only `store init` helped. The root is now made with the first file, as
-  for the other datasets. Also in 3.13.0 and before.
 - A directory of plain files (`--output-dir`) given as the raw root is told apart from a
   store: the error of `series build` has a hint. `datasets download` says that `series
   build` reads only what `--root` stores, and `pmaxtp fetch` what `ks`, `sg` and `rb` are.
@@ -157,6 +153,20 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - The command that installs a missing extra (`store`, `mcp`, …) is right in a development version too: it
   names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
   tag of a release that did not exist.
+
+## [3.13.1] - 2026-12-25
+
+A patch for everyone who starts with ČHMÚ's data on a new computer. Who has a raw root
+already, and who takes no data of ČHMÚ, need not upgrade: no stored file and no result
+changes.
+
+### Fixed
+
+- **`store sync` of ČHMÚ's station files works with a raw root that does not exist yet**
+  (`cz.chmu.hydro_daily`, `hydro_hourly`, `meteo_daily`, the groundwater datasets; the
+  command line, Python and MCP). The check and the run ended with `store_unavailable`, and
+  the hint named the same command again; only `obserwator store init` helped. The root is
+  made with the first file now, as for the other datasets.
 
 ## [3.13.0] - 2026-12-25
 
