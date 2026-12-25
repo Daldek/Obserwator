@@ -322,10 +322,10 @@ MESSAGES = {
         "Roczniki: liczby lub zakresy, np. 2023-2025 albo 2020,2022",
     ),
     "release_help": Text(
-        "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; "
-        "default the newest supported one",
-        "Wydanie zbioru publikowanego wydaniami (pl.camels.release), np. 2.1.0; "
-        "domyślnie najnowsze obsługiwane",
+        "Release of a dataset published in releases (pl.camels.release, "
+        "cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
+        "Wydanie zbioru publikowanego wydaniami (pl.camels.release, "
+        "cz.camelschmu.release), np. 2.2.0; domyślnie najnowsze obsługiwane",
     ),
     "archive_years_help": Text(
         "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required except for "
@@ -1652,11 +1652,12 @@ MESSAGES = {
         "params wyłącznie dla pl.imgw.hydro_semiannual",
     ),
     "release_rule": Text(
-        "release only for a dataset published in releases (pl.camels.release: one ZIP "
-        "of every gauge, so no years, months, params or stations); 1.0.0 is refused",
-        "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden "
-        "ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 "
-        "jest odrzucane",
+        "release only for a dataset published in releases (pl.camels.release, "
+        "cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or "
+        "stations); CAMELS-PL 1.0.0 is refused",
+        "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release, "
+        "cz.camelschmu.release: jeden ZIP wszystkich wodowskazów, więc bez years, "
+        "months, params i stations); CAMELS-PL 1.0.0 jest odrzucane",
     ),
     "store_rule_1": Text(
         "datasets of one kind: country archives pl.imgw.*, the telemetry "

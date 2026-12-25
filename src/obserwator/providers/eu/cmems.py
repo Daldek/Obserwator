@@ -122,7 +122,7 @@ _TYPES: Mapping[str, str] = MappingProxyType(
     }
 )
 _WIND_SERIES = "eu.cmems.wind_hourly"
-"""The series of the wind, which every type of platform may measure (ADR-074)."""
+"""The series of the wind, which every type of platform may measure (ADR-075)."""
 """The type of platform whose files each series or profile dataset reads."""
 _PROPERTIES = (
     "station_code",
@@ -700,7 +700,7 @@ class CmemsAdapter(ProviderAdapter):
 
         The series of the wind reads its parameters alone, and beside each speed the
         height it was measured at: the level's depth turned upwards, no value where the
-        file gives the sea surface or nothing (ADR-074).
+        file gives the sea surface or nothing (ADR-075).
 
         Raises
         ------

@@ -121,7 +121,7 @@ WIND: Mapping[str, str] = MappingProxyType(
 )
 """
 The parameters of the wind, by the In Situ TAC's code: read apart from `PARAMETERS` for
-the series of the platforms' wind alone (ADR-074). Their level is a height above the sea,
+the series of the platforms' wind alone (ADR-075). Their level is a height above the sea,
 a negative depth.
 """
 _SURFACE: frozenset[str] = frozenset({"SLEV", "VHM0", "VZMX", "VTPK", "VTM02", "VMDR"})

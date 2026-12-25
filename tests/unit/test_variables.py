@@ -185,6 +185,12 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
         "definition": localize(get_variable("dew_point").definition, "en"),
         "providers": {
             "IMGW": [{"code": "TPTR", "datasets": ["pl.imgw.meteo_synop_terms"]}],
+            "CAMELSCHMU": [
+                {
+                    "code": "dewpoint_temperature_2m_mean_ERA5_LAND",
+                    "datasets": ["cz.camelschmu.forcing_era5land_daily"],
+                }
+            ],
             "SMHI": [
                 {
                     "code": "39",

@@ -1,4 +1,4 @@
-"""pl.imgw.meteo_subdaily: the synoptic terms of IMGW-PIB as an hourly series (ADR-073).
+"""pl.imgw.meteo_subdaily: the synoptic terms of IMGW-PIB as an hourly series (ADR-074).
 
 The archives are real ones of danepubliczne.imgw.pl (2026-12) with the rows of a few
 days: ``1991_1995_375_s.zip`` (Warszawa-Okęcie, eight terms on 1992-07-01, then every

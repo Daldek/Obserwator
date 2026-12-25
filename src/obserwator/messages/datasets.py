@@ -188,6 +188,17 @@ MESSAGES = {
         "i oznaczenia zmian; jego szeregi zlewniowe pochodne E-OBS są z niej wyłączone "
         "i podlegają zasadom danych ECA&D/E-OBS.",
     ),
+    # ČHMÚ's CAMELS-CZ (ADR-073): the licence file inside its ZIP.
+    "provider_notice_camels_cz": Text(
+        "The CC BY-NC 4.0 licence permits copying and changes for non-commercial "
+        "purposes provided that CAMELS-CZ is credited, the licence is given and the "
+        "changes are marked. The Zenodo record names CC BY 4.0, the licence file in the "
+        "ZIP CC BY-NC 4.0; the stricter one applies.",
+        "Licencja CC BY-NC 4.0 dopuszcza kopiowanie i zmiany w celach niekomercyjnych "
+        "pod warunkiem uznania autorstwa CAMELS-CZ, podania licencji i oznaczenia "
+        "zmian. Rekord Zenodo podaje CC BY 4.0, plik licencji w ZIP-ie CC BY-NC 4.0; "
+        "obowiązuje bardziej restrykcyjna.",
+    ),
     # A provider without station lists of its own (CAMELS-PL: its gauges are IMGW-PIB's
     # stations, ADR-036).
     "provider_has_no_station_lists": Text(
@@ -1029,6 +1040,37 @@ MESSAGES = {
         "potential evapotranspiration (Hargreaves, Penman–Monteith)",
         "CAMELS-PL — wynik modeli: przepływ symulowany modelami LSTM i HBV oraz "
         "ewapotranspiracja potencjalna (Hargreaves, Penman–Monteith)",
+    ),
+    # ČHMÚ's CAMELS-CZ (ADR-073).
+    "title_camels_cz_release": Text(
+        "CAMELS-CZ — the ZIP of a release as published on Zenodo (daily series and "
+        "attributes of the catchments of ČHMÚ's gauges)",
+        "CAMELS-CZ — ZIP wydania, jak opublikowano w Zenodo (szeregi dobowe i atrybuty "
+        "zlewni wodowskazów ČHMÚ)",
+    ),
+    "title_camels_cz_forcing_era5land_daily": Text(
+        "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, "
+        "snow, radiation, wind, soil water, evapotranspiration)",
+        "CAMELS-CZ — dobowe średnie zlewniowe ERA5-Land (opad, temperatura, śnieg, "
+        "promieniowanie, wiatr, woda w glebie, ewapotranspiracja)",
+    ),
+    "title_camels_cz_forcing_chmu_daily": Text(
+        "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, "
+        "with potential evapotranspiration",
+        "CAMELS-CZ — dobowe średnie zlewniowe opadu i temperatury ČHMÚ, z "
+        "ewapotranspiracją potencjalną",
+    ),
+    "note_camels_cz_era5_land": Text(
+        "Catchment mean of ERA5-Land, the column {column} of CAMELS-CZ as published; "
+        "the days are those of the time zone Europe/Paris, as its NetCDF files say",
+        "Średnia zlewniowa ERA5-Land, kolumna {column} CAMELS-CZ, jak ją opublikowano; "
+        "doby strefy czasowej Europe/Paris, jak podają jego pliki NetCDF",
+    ),
+    "note_camels_cz_chmu": Text(
+        "Catchment mean of ČHMÚ's data, the column {column} of CAMELS-CZ as published; "
+        "the release does not say when its day begins",
+        "Średnia zlewniowa danych ČHMÚ, kolumna {column} CAMELS-CZ, jak ją "
+        "opublikowano; wydanie nie podaje początku jej doby",
     ),
     "note_camels_eobs_p": Text(
         "Catchment mean of the daily precipitation of E-OBS v33.0e, as CAMELS-PL "

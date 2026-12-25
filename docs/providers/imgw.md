@@ -117,7 +117,7 @@ No file description of the telemetry was found that names a code of no value. Al
 
 ## The synoptic terms
 
-The files `s_t` read for [ADR-073](../DECISIONS.md#adr-073-the-synoptic-terms-as-an-hourly-series) on 2026-12-25: 352200375 (1991–1995, 2023), 350150510 (1966–1970, 1981–1985, 2015), 354150100 (1966–1970, 2005, 2024) and the country's October 2026, 209,326 rows.
+The files `s_t` read for [ADR-074](../DECISIONS.md#adr-074-the-synoptic-terms-as-an-hourly-series) on 2026-12-25: 352200375 (1991–1995, 2023), 350150510 (1966–1970, 1981–1985, 2015), 354150100 (1966–1970, 2005, 2024) and the country's October 2026, 209,326 rows.
 
 - **UTC.** The precipitation of 6 hours has values at 00, 06, 12 and 18 alone (10 other rows in 1991–1995), and in the files of 2024 and 2026 the extremes of 12 hours stand at 06 and 18 alone: the main hours of synoptic reports, which are UTC.
 - **Whole m/s:** every wind speed and gust. The directions are in steps of 10° in the files to 2005 and in whole degrees from 2015.

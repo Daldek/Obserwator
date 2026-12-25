@@ -898,6 +898,7 @@ def test_provider_is_validated_and_key_prefix_names_it(store):
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",

@@ -12,6 +12,7 @@ attribution origins of its data, its station catalog and the hook of its capture
 The modules are named by country and the provider's acronym (ECO-082, ADR-028):
 ``pl.imgw`` (IMGW-PIB), ``cz.chmu`` (ČHMÚ), ``pl.gdanskiewody`` (Gdańskie Wody,
 ADR-034), ``pl.pig`` (PIG-PIB, ADR-035), ``pl.camels`` (CAMELS-PL, ADR-036),
+``cz.camels`` (ČHMÚ's CAMELS-CZ, ADR-073; both over `obserwator.providers._camels`),
 ``eu.cmems`` (Copernicus Marine, ADR-047), ``se.smhi`` (SMHI, ADR-048), ``fi.syke``
 (Syke, ADR-048) and ``fi.fmi`` (FMI, ADR-048). Adding a provider is one module here,
 one entry in `_ADAPTERS`, its registry entries, its attribution lines and its
@@ -33,6 +34,7 @@ from obserwator.providers.base import (
     ProviderAdapter,
     SourceAction,
 )
+from obserwator.providers.cz.camels import ADAPTER as _CAMELS_CZ
 from obserwator.providers.cz.chmu import ADAPTER as _CHMU
 from obserwator.providers.eu.cmems import ADAPTER as _CMEMS
 from obserwator.providers.fi.fmi import ADAPTER as _FMI
@@ -62,6 +64,7 @@ _ADAPTERS: Mapping[str, ProviderAdapter] = MappingProxyType(
             _GDANSKIEWODY,
             _PIG,
             _CAMELS,
+            _CAMELS_CZ,
             _CMEMS,
             _SMHI,
             _SYKE,

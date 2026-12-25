@@ -19,7 +19,7 @@ versions of the raw root (ADR-031 D3):
 - IMGW-PIB's telemetry: the zip of M, its rows at minute 00 (``999`` is a value where a
   record beside it is near it, else no value, ADR-059);
 - ČHMÚ's validated hours: the file of every station of the year of M;
-- IMGW-PIB's synoptic terms (ADR-073): the rows of M of every station's file of the
+- IMGW-PIB's synoptic terms (ADR-074): the rows of M of every station's file of the
   years that hold it and of the month's file of the whole country, a station's own file
   over its rows in the country's;
 - Gdańskie Wody's month files (ADR-034 D8): those of M and of the month before, whose

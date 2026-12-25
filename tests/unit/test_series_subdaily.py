@@ -831,9 +831,9 @@ def test_the_hourly_series_are_built_by_series_build_never_synced_or_downloaded(
         "pl.gdanskiewody.meteo_hourly",
         "pl.pig.groundwater_subdaily",
         "pl.pig.groundwater_logger_subdaily",
-        # ADR-073: the terms of IMGW-PIB's synoptic stations.
+        # ADR-074: the terms of IMGW-PIB's synoptic stations.
         "pl.imgw.meteo_subdaily",
-        # ADR-047, ADR-074: Copernicus Marine's hourly series of its tide gauges, its
+        # ADR-047, ADR-075: Copernicus Marine's hourly series of its tide gauges, its
         # moorings and the wind of its platforms.
         "eu.cmems.tide_gauge_hourly",
         "eu.cmems.mooring_hourly",

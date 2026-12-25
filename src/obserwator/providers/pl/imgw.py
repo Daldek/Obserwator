@@ -1920,7 +1920,7 @@ class ImgwAdapter(ProviderAdapter):
         *,
         context: SeriesContext | None = None,
     ) -> Iterator[tuple[str, str, list[tuple[object, object]]]]:
-        """The synoptic terms of an archive, those of the month built alone (ADR-073)."""
+        """The synoptic terms of an archive, those of the month built alone (ADR-074)."""
         if archive.dataset != _SYNOP_TERMS:
             yield from super().hourly_points(archive, data, context=context)
             return

@@ -92,16 +92,17 @@ CAMELS_TITLE = (
     "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
     "catchments in Poland"
 )
-"""The data set's title as the data descriptions of 2.0.0 and 2.1.0 cite it (L's title)."""
+"""The data set's title as the data descriptions of 2.0.0 to 2.2.0 cite it (L's title)."""
 CAMELS_AUTHORS = (
     "Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., "
     "Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D."
 )
 """
-L's ``<authors>`` of 2.0.0 and 2.1.0: „2 Citation” of their data descriptions
+L's ``<authors>`` of 2.0.0 to 2.2.0: „2 Citation” of their data descriptions
 (``CAMELS_PL_Data_Description_v2.pdf`` of Zenodo record 23102156, MD5
 8356c209e9015f94cffcb911148a87da; ``CAMELS_PL_Data_Description.pdf`` of record 23275336,
-MD5 c5421c0a37325b31be531b2fd180ff8a; read on 2026-11-30), in their order and form, which
+MD5 c5421c0a37325b31be531b2fd180ff8a, and of record 24725254, MD5
+a835e5f5b645e34ff2f498cbf0f7454c; read on 2026-11-30 and 2026-12-25), in their order and form, which
 puts Perz before Maharjan, unlike the records' creators (Nogat DEV §20, ECO-100).
 """
 _CAMELS_ATTRIBUTION = (
@@ -120,6 +121,36 @@ L of Nogat standards 1.2 to 1.5, which Obserwator 3.4 and Kartograf 0.9 wrote: r
 the full L of the release its DOI names, never written (DEV-20.4, ECO-100).
 """
 _CAMELS_PROCESSED = "Dane CAMELS-PL zostały przetworzone"
+# ČHMÚ's CAMELS-CZ (ADR-073): LC, the citation its record asks for with the DOI of the
+# record read (the record's own text names an older one), LCK, LCP, and EL, the credit
+# of ERA5-Land with the words its licence prescribes. Nogat's table of provider lines
+# holds no row of them yet: the wording is that of the plan it approved.
+_CAMELS_CZ_SHORT = "CAMELS-CZ (ČHMÚ)"
+CAMELS_CZ_AUTHORS = "Krejči, J. & Nearing, G."
+"""The authors of LC, as the record's „How to Cite” spells them."""
+CAMELS_CZ_YEAR = "2025"
+CAMELS_CZ_TITLE = (
+    "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample "
+    "studies in Czechia"
+)
+"""The data set's title in the record's „How to Cite”."""
+CAMELS_CZ_DOI = "10.5281/zenodo.17769325"
+"""The DOI of the record whose files Obserwator reads."""
+_CAMELS_CZ_ATTRIBUTION = (
+    f"Źródło danych: {CAMELS_CZ_AUTHORS} ({CAMELS_CZ_YEAR}). {CAMELS_CZ_TITLE} "
+    f"[Dataset]. Zenodo. https://doi.org/{CAMELS_CZ_DOI}, licencja CC BY-NC 4.0 "
+    "(https://creativecommons.org/licenses/by-nc/4.0/)"
+)
+_CAMELS_CZ_SCREEN = "Źródło: CAMELS-CZ (ČHMÚ), CC BY-NC 4.0"
+_CAMELS_CZ_PROCESSED = "Dane CAMELS-CZ zostały przetworzone"
+_ERA5_LAND_ATTRIBUTION = (
+    "Generated using or contains modified Copernicus Climate Change Service information "
+    "2019. Neither the European Commission nor ECMWF is responsible for any use that may "
+    "be made of the Copernicus information or data it contains. Muñoz Sabater, J. "
+    "(2019): ERA5-Land hourly data from 1950 to present. Copernicus Climate Change "
+    "Service (C3S) Climate Data Store (CDS). DOI: 10.24381/cds.e2161bac, licencja CC BY "
+    "4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
 _EOBS_ATTRIBUTION = (
     "We acknowledge the E-OBS dataset and the data providers in the ECA&D project "
     "(https://www.ecad.eu). Cornes, R., G. van der Schrier, E.J.M. van den Besselaar, "
@@ -251,6 +282,13 @@ MESSAGES = {
     "eobs_attribution": Text(_EOBS_ATTRIBUTION, _EOBS_ATTRIBUTION),
     "g2dc_attribution": Text(_G2DC_ATTRIBUTION, _G2DC_ATTRIBUTION),
     "eobs_terms": Text(_TERMS_EOBS, _TERMS_EOBS),
+    # CAMELS-CZ's names, LC, LCK and LCP, and EL of ERA5-Land (ADR-073).
+    "camels_cz_name": Text(CAMELS_CZ_TITLE, CAMELS_CZ_TITLE),
+    "camels_cz_short_name": Text(_CAMELS_CZ_SHORT, _CAMELS_CZ_SHORT),
+    "camels_cz_attribution": Text(_CAMELS_CZ_ATTRIBUTION, _CAMELS_CZ_ATTRIBUTION),
+    "camels_cz_screen_attribution": Text(_CAMELS_CZ_SCREEN, _CAMELS_CZ_SCREEN),
+    "camels_cz_processed_attribution": Text(_CAMELS_CZ_PROCESSED, _CAMELS_CZ_PROCESSED),
+    "era5_land_attribution": Text(_ERA5_LAND_ATTRIBUTION, _ERA5_LAND_ATTRIBUTION),
     # Copernicus Marine's names and CM, the credit of licence 2.4(a) (Nogat DEV-20.14,
     # ADR-047): no processed text, no terms line, no short form.
     "cmems_name": Text(_CMEMS_NAME, _CMEMS_NAME),

@@ -1,4 +1,4 @@
-"""eu.cmems.wind_hourly: the wind of Copernicus Marine's fixed platforms (ADR-074).
+"""eu.cmems.wind_hourly: the wind of Copernicus Marine's fixed platforms (ADR-075).
 
 Real monthly files of November 2026 cut to 24 records: the mast of the Darss Sill
 (6600024), whose wind is measured 9 m above the sea and lies at the

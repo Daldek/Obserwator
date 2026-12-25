@@ -87,7 +87,7 @@ Everything below works in 3.x as before and goes in 4.0.0.
 ### Added
 
 - **The hourly series of IMGW-PIB's synoptic stations, `pl.imgw.meteo_subdaily`
-  ([ADR-073](DECISIONS.md#adr-073-the-synoptic-terms-as-an-hourly-series)),** since 1966:
+  ([ADR-074](DECISIONS.md#adr-074-the-synoptic-terms-as-an-hourly-series)),** since 1966:
   wind speed, direction and gust, air temperature, dew point, humidity, pressure at the
   station and the precipitation of 6 hours (`P_6h`). `wind_variable` is 1 where the wind had
   no one direction; a calm has the flag `no_phenomenon` in its direction. Its files,
@@ -95,9 +95,23 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `series build --dataset pl.imgw.meteo_subdaily --start … --end …` builds one version per
   month. `meteorolog wind rose` reads its export.
 - **The hourly wind of Copernicus Marine's fixed platforms, `eu.cmems.wind_hourly`
-  ([ADR-074](DECISIONS.md#adr-074-the-wind-of-the-seas-platforms)):** `wind_speed`,
+  ([ADR-075](DECISIONS.md#adr-075-the-wind-of-the-seas-platforms)):** `wind_speed`,
   `wind_direction` and `wind_height`, the metres above the sea at which the wind was
   measured, built from the monthly files and records the raw root already holds.
+- **ČHMÚ's CAMELS-CZ, the catchments of 248 ČHMÚ gauges: the provider `CAMELSCHMU`
+  ([ADR-073](DECISIONS.md#adr-073-the-camels-family-and-chmús-camels-cz)).**
+  `cz.camelschmu.release` keeps the ZIP of Zenodo record 17769325 (707 MB) in the raw root;
+  `cz.camelschmu.forcing_era5land_daily` (39 variables) and
+  `cz.camelschmu.forcing_chmu_daily` (5) are daily catchment means from 1978-06-30 to
+  2025-01-01; `stations build --provider CAMELSCHMU` joins the attributes to ČHMÚ's
+  stations. The licence is CC BY-NC 4.0, so the servers leave all of it out until
+  `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The discharge of the
+  release is ČHMÚ's daily one, which `cz.chmu.hydro_daily` has, so it is no series here.
+- **CAMELS-PL 2.2.0** (Zenodo record 24725254, 1.55 GB) is the default of
+  `pl.camels.release`: geologic and human-influence attributes, three climatic and five
+  hydrologic ones more; its series and boundaries are those of 2.1.0
+  ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)). 2.0.0 and
+  2.1.0 stay supported by `--release`.
 - **`obserwator store prune` deletes superseded versions of the slots you name**
   (`--slot`, `--version-path`;
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).

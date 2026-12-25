@@ -376,7 +376,7 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             url="https://epsg.org/guidance-notes.html",
         ),
     ),
-    # --- Gdańskie Wody, PIG-PIB, CAMELS-PL ------------------------------------------
+    # --- Gdańskie Wody, PIG-PIB, the CAMELS family ----------------------------------
     TierBSpec(
         name="gdanskiewody_daily",
         function="obserwator._parsing.gdanskiewody.parse_gdanskiewody_month",
@@ -474,6 +474,23 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             citation="CAMELS-PL, data description",
             locator="time series",
             url="https://doi.org/10.5281/zenodo.23275336",
+        ),
+    ),
+    TierBSpec(
+        name="camels_cz_daily",
+        function="obserwator._parsing.camels_cz.parse_camels_cz_series",
+        definition="Daily forcings of CAMELS-CZ",
+        convention=_convention(
+            day="the date of the row; the release's NetCDF files name the time zone "
+            "Europe/Paris, and nothing says when the day of ČHMÚ's data begins",
+            gaps="an empty cell is no value",
+            sums="none; the units of the release",
+            order="none",
+        ),
+        source=Source(
+            citation="CAMELS-CZ, Zenodo record 17769325",
+            locator="timeseries",
+            url="https://doi.org/10.5281/zenodo.17769325",
         ),
     ),
     # --- rules of the builds ---------------------------------------------------------
