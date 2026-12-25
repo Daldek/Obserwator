@@ -1215,8 +1215,8 @@ def _archive_slot(server_path: str) -> str | None:
     datasets (``<YYYY-MM-DD>.jsonl.gz``, ADR-030 D3) and per-station datasets
     accept only their own file names, so one of them may share a directory with
     another dataset (the captures of ``api/data/hydro`` lie below the slot of
-    ``pl.imgw.hydro_now``; ČHMÚ's daily and weekly groundwater files, ADR-032),
-    other datasets a selector with a folder; any other path has no slot.
+    ``pl.imgw.hydro_now``; ČHMÚ's daily and weekly groundwater files, ADR-032; the
+    releases of the CAMELS family, ADR-073), other datasets a selector with a folder; any other path has no slot.
     """
     for descriptor in _archive_descriptors():
         if not server_path.startswith(f"{descriptor.server_dir}/"):
@@ -1230,8 +1230,8 @@ def _archive_slot(server_path: str) -> str | None:
             if _archive_from_path(descriptor.key, server_path) is None:
                 continue
             valid = True
-        elif descriptor.archive_scope != "country":
-            # Per-station files follow the file-name grammar of the dataset.
+        elif descriptor.archive_scope != "country" or descriptor.time_unit == "release":
+            # Per-station files and releases follow the file-name grammar of the dataset.
             if _archive_from_path(descriptor.key, server_path) is None:
                 continue
             valid = True

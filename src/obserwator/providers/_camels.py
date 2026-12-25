@@ -340,9 +340,12 @@ class CamelsFamilyAdapter(ProviderAdapter):
     def archive_from_path(
         self, descriptor: DatasetDescriptor, server_path: str, /
     ) -> ArchiveFile | None:
-        """``api/records/<record>/files/<name>.zip``: the ZIP of a release."""
-        if descriptor.key != self.release_dataset or not _RELEASE_PATH.fullmatch(
-            server_path
+        """``api/records/<record>/files/<name>.zip``: the ZIP of a release, by its name."""
+        matched = _RELEASE_PATH.fullmatch(server_path)
+        if (
+            descriptor.key != self.release_dataset
+            or matched is None
+            or not self.data.file.fullmatch(matched[2])
         ):
             return None
         return ArchiveFile(

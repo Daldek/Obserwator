@@ -60,7 +60,7 @@ src/obserwator/
 ├── nogat_http.py         # who asks a provider and when it is asked again: reference module, byte copy, never edited (ADR-071)
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)
 ├── attribution.py        # provider attribution lines and terms notice of every product (ADR-012)
-├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py, fi/syke.py and fi/fmi.py (SMHI, Syke and FMI, ADR-048), files.py (every provider fed by files, ADR-033)
+├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), cz/camels.py (ČHMÚ's CAMELS-CZ, ADR-073; both over _camels.py), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py, fi/syke.py and fi/fmi.py (SMHI, Syke and FMI, ADR-048), files.py (every provider fed by files, ADR-033)
 ├── _provider_errors.py   # values a provider published that are known to be wrong (ADR-059) and the bounds of a variable (ADR-060), flagged provider_error in a series
 ├── _provider_files.py    # provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, ProviderFile
 ├── messages/             # message catalog: English text with a Polish variant per key (ADR-006); gui/ = the GUI's texts

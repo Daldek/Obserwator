@@ -66,6 +66,7 @@ from obserwator.config import (
 from obserwator.current import CurrentReading
 from obserwator.datasets import (
     DatasetDescriptor,
+    _archive_from_path,
     check_provider_files,
     datasets,
     get_dataset,
@@ -523,6 +524,25 @@ def _data_root() -> Path | None:
     return root if root is not None and root.is_absolute() else None
 
 
+def _archive_datasets(rest: Sequence[str]) -> list[DatasetDescriptor]:
+    """
+    The datasets whose server directory a path below ``archives/versions`` lies in.
+
+    The releases of the CAMELS family share one directory (ADR-073): of them only those
+    whose ZIP has the name of the slot, ``…/files/<name>/``, where any has.
+    """
+    path = "/".join(rest)
+    found = [
+        item
+        for item in datasets()
+        if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
+    ]
+    if len(found) < 2 or any(item.time_unit != "release" for item in found):
+        return found
+    slot = f"{'/'.join(rest[:5])}.zip"
+    return [item for item in found if _archive_from_path(item.key, slot)] or found
+
+
 def _version_provider(parts: Sequence[str]) -> str | None:
     """
     The provider a version's path names; None when the path names none.
@@ -543,12 +563,7 @@ def _version_provider(parts: Sequence[str]) -> str | None:
     except ObserwatorValidationError:
         return None
     if tree == "archives":
-        path = "/".join(rest)
-        owners = {
-            item.provider
-            for item in datasets()
-            if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
-        }
+        owners = {item.provider for item in _archive_datasets(rest)}
         return owners.pop() if len(owners) == 1 else None
     return None
 
@@ -570,12 +585,7 @@ def _version_restricted(instance: Instance, parts: Sequence[str]) -> str | None:
         except ObserwatorValidationError:
             return None
     elif tree == "archives":
-        path = "/".join(rest)
-        keys = [
-            item.key
-            for item in datasets()
-            if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
-        ]
+        keys = [item.key for item in _archive_datasets(rest)]
     refused = [
         key
         for key in keys

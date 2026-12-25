@@ -139,12 +139,13 @@ def test_datasets_providers_lists_every_provider():
         "GDANSKIEWODY",
         "PIG",
         "CAMELS",
+        "CAMELSCHMU",
         "CMEMS",
         "SMHI",
         "SYKE",
         "FMI",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 9)
+    assert (listed.result, listed.page.total) == (providers(), 10)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -183,6 +184,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",
@@ -197,6 +199,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",

@@ -86,6 +86,15 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **ČHMÚ's CAMELS-CZ, the catchments of 248 ČHMÚ gauges: the provider `CAMELSCHMU`
+  ([ADR-073](DECISIONS.md#adr-073-the-camels-family-and-chmús-camels-cz)).**
+  `cz.camelschmu.release` keeps the ZIP of Zenodo record 17769325 (707 MB) in the raw root;
+  `cz.camelschmu.forcing_era5land_daily` (39 variables) and
+  `cz.camelschmu.forcing_chmu_daily` (5) are daily catchment means from 1978-06-30 to
+  2025-01-01; `stations build --provider CAMELSCHMU` joins the attributes to ČHMÚ's
+  stations. The licence is CC BY-NC 4.0, so the servers leave all of it out until
+  `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The discharge of the
+  release is ČHMÚ's daily one, which `cz.chmu.hydro_daily` has, so it is no series here.
 - **CAMELS-PL 2.2.0** (Zenodo record 24725254, 1.55 GB) is the default of
   `pl.camels.release`: geologic and human-influence attributes, three climatic and five
   hydrologic ones more; its series and boundaries are those of 2.1.0

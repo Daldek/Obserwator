@@ -271,6 +271,49 @@ MESSAGES = {
         "Potential evapotranspiration computed by the Penman–Monteith equation",
         "Ewapotranspiracja potencjalna obliczona równaniem Penmana–Monteitha",
     ),
+    # A catchment's hours of ERA5-Land by day (CAMELS-CZ, ADR-073)
+    "pet_era5_land": Text(
+        "Potential evaporation as ERA5-Land computes it, positive upward (condensation "
+        "gives values below zero)",
+        "Parowanie potencjalne, jak liczy je ERA5-Land, dodatnie w górę (kondensacja "
+        "daje wartości poniżej zera)",
+    ),
+    "of_the_day": Text("{quantity}: {statistic}", "{quantity}: {statistic}"),
+    "day_mean": Text("the mean of the day's hours", "średnia z godzin doby"),
+    "day_least": Text("the least hour of the day", "najmniejsza godzina doby"),
+    "day_greatest": Text("the greatest hour of the day", "największa godzina doby"),
+    "snow_water": Text(
+        "Depth of the water the snow cover holds",
+        "Warstwa wody zawarta w pokrywie śnieżnej",
+    ),
+    "net_shortwave": Text(
+        "Net solar radiation at the surface, positive downward",
+        "Bilans promieniowania słonecznego przy powierzchni, dodatni w dół",
+    ),
+    "net_longwave": Text(
+        "Net thermal radiation at the surface, positive downward",
+        "Bilans promieniowania cieplnego przy powierzchni, dodatni w dół",
+    ),
+    "surface_pressure": Text(
+        "Air pressure at the surface of the ground",
+        "Ciśnienie powietrza przy powierzchni terenu",
+    ),
+    "dew_point_2m": Text(
+        "Dew point temperature 2 m above the ground",
+        "Temperatura punktu rosy 2 m nad gruntem",
+    ),
+    "wind_east": Text(
+        "Eastward component of the wind 10 m above the ground (negative westward)",
+        "Składowa wschodnia wiatru 10 m nad gruntem (ujemna ku zachodowi)",
+    ),
+    "wind_north": Text(
+        "Northward component of the wind 10 m above the ground (negative southward)",
+        "Składowa północna wiatru 10 m nad gruntem (ujemna ku południu)",
+    ),
+    "soil_water": Text(
+        "Volume of water in a volume of soil {depth} cm below the ground",
+        "Objętość wody w objętości gleby {depth} cm pod powierzchnią",
+    ),
     # Copernicus Marine's sea (ADR-047).
     "sea_level": Text(
         "Sea level: the height of the sea surface in metres above the platform's own "

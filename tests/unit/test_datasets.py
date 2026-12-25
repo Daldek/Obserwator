@@ -215,6 +215,11 @@ _CAMELS_KEYS = [
     "pl.camels.forcing_g2dc_daily",
     "pl.camels.simulations_daily",
 ]
+_CAMELS_CZ_KEYS = [
+    "cz.camelschmu.release",
+    "cz.camelschmu.forcing_era5land_daily",
+    "cz.camelschmu.forcing_chmu_daily",
+]
 # Copernicus Marine's platform list, its three collections and the series and profiles
 # built from them (ADR-047).
 _CMEMS_KEYS = [
@@ -312,6 +317,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.hydro_hourly",
         "pl.gdanskiewody.hydro_daily",
         *_CAMELS_KEYS,
+        *_CAMELS_CZ_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
     ]
@@ -339,6 +345,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _GDANSKIEWODY_KEYS
         + _PIG_KEYS
         + _CAMELS_KEYS
+        + _CAMELS_CZ_KEYS
         + _CMEMS_KEYS
         + _SMHI_KEYS
         + _SYKE_KEYS

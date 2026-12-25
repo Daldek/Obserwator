@@ -148,6 +148,9 @@ class CamelsData:
         Gives the supported releases, oldest first; the last is the default.
     refused : Mapping of str to str
         Known releases Obserwator refuses, by version, with their record.
+    file : re.Pattern
+        The name of a release's ZIP: every dataset of the family lies in the same server
+        directory (`RECORDS_PATH`), so the name says whose a stored ZIP is.
     concept_record : str
         The concept record: Zenodo answers it as its newest release.
     gauge : re.Pattern
@@ -164,6 +167,7 @@ class CamelsData:
     name: str
     releases: Callable[[], tuple[Release, ...]]
     refused: Mapping[str, str]
+    file: re.Pattern[str]
     concept_record: str
     gauge: re.Pattern[str]
     series_files: Mapping[SeriesKind, re.Pattern[str]]
@@ -353,6 +357,7 @@ CAMELS_PL = CamelsData(
     # Read at each call: `obserwator.testing.camels_releases` pins others for a test.
     releases=lambda: RELEASES,
     refused=REFUSED,
+    file=re.compile(r"CAMELS[-_]PL[^/]*\.zip"),
     concept_record=CONCEPT_RECORD,
     gauge=re.compile(_GAUGE),
     series_files=SERIES_FILES,

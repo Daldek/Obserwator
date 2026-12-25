@@ -71,6 +71,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) | When a day begins, both years and the origin of a CSV | 2026-12-25 | Accepted |
 | [ADR-071](#adr-071-one-way-to-ask-a-provider) | One way to ask a provider | 2026-12-25 | Accepted |
 | [ADR-072](#adr-072-the-operator-deletes-superseded-versions) | The operator deletes superseded versions | 2026-12-25 | Accepted; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 |
+| [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) | The CAMELS family and ČHMÚ's CAMELS-CZ | 2026-12-25 | Accepted; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) |
 
 ---
 
@@ -2594,3 +2595,30 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Builds of another host or with another `state_dir`, and any on Windows, are seen by what they write into `.incoming` alone. A superseded raw version that a stored series names in its sidecar can go; the series stays readable, and its next build uses the current file. A list of pins is as old as its file: make it right before. Archiwista shows a pinned version that is gone as missing.
 
 **Tests.** `tests/unit/test_store_prune.py`.
+
+---
+
+## ADR-073: The CAMELS family and ČHMÚ's CAMELS-CZ
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-086, ECO-088, ECO-100, DEV §20; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments), builds on [ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) (a provider off by default)
+
+**Context.** ČHMÚ publishes on Zenodo (record 17769325, 2025-11-30) daily catchment series and attributes of 250 of its gauges in the form of the Caravan data set: 39 columns of ERA5-Land, five of ČHMÚ's own precipitation, temperature and Penman–Monteith evapotranspiration, the discharge over the catchment's area, climate indices and HydroATLAS. It is the same kind of source as CAMELS-PL: one ZIP per release, whose gauges are a national service's stations. The record's metadata say CC BY 4.0, the licence file inside the ZIP CC BY-NC 4.0.
+
+**Decisions.**
+
+- **D1 One adapter for the family.** `obserwator.providers._camels.CamelsFamilyAdapter` holds what CAMELS-PL's adapter did over a release's ZIP: the pinned releases, the check before any write, the HEAD and the concept record, the series read in place, the catalog that joins another provider's stations. A dataset gives a `CamelsData` (releases, member patterns, headers), its series and its lines. CAMELS-PL behaves as before.
+- **D2 The provider `CAMELSCHMU`** (keys `cz.camelschmu.*`), named by the publisher, since another CAMELS-CZ is announced by a university. Its catalog joins ČHMÚ's stations (`joins = "CHMU"`).
+- **D3 A release is named by its record,** `17769325`: the publisher labels no version. 17338511 (no files) and 17593968 (a `.tgz`) are refused. A record above the supported one is told, never taken. Every dataset of the family lies below `api/records`, so the name of a stored ZIP (`CamelsData.file`) says whose it is.
+- **D4 A gauge's station is read from the shapefile's attribute table,** not from the gauge's name: nine of the 249 names do not hold their station number. All 248 numbers are in ČHMÚ's station metadata. Two gauges have Žatec's number; the one whose name holds it is the station's, the other (a catchment a tenth smaller, a point 7.7 km off, a file with five columns more) is left out, and so is the gauge with attributes alone. Each is named among the problems of `stations build`, with every gauge that ČHMÚ's current catalog lacks or places more than 1 km away.
+- **D5 Two series:** `forcing_era5land_daily` (39 variables: the mean and the least and greatest hour of a day) and `forcing_chmu_daily` (5), units and values as published. When a day begins stays unknown in `intervals`: the release's NetCDF files name the zone Europe/Paris and nothing more.
+- **D6 No series of the discharge.** For nine gauges, 112,239 days, `streamflow` times the area equals `cz.chmu.hydro_daily` on every day within the rounding to 0.01 mm, and no day is in CAMELS-CZ alone.
+- **D7 CC BY-NC 4.0 governs,** the stricter of the two, until the authors say otherwise. The provider is off in the servers by default (`served_by_default`): neither its datasets, nor its attributes on ČHMÚ's stations, nor its lines are served until `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The command line and the library read it.
+- **D8 Lines.** LC, the citation the record asks for with the DOI of the record read, and LCP on every product; EL, the Copernicus credit of ERA5-Land, on its series, the attributes (the climate indices are its means of 1981–2020) and the ZIP; ČHMÚ's C and CP on its forcing, the attributes and the ZIP. LC names one record, so nothing fills it.
+
+**Alternatives rejected.** A second adapter copied from CAMELS-PL's. A switch of its own beside `e_obs`: the state of a provider is one already, off by default, and covers every route. The code from the gauge's name: wrong for nine. The boundaries of the release's shapefile: geometry comes from Kartograf ([ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which has no product of it yet, so ČHMÚ's stations have no catchment. The record's two other ZIPs: `CAMELS-CZ-Hourly.zip` was not asked for, and `Caravan-Extension-CZ.zip` (913 MB) repeats ERA5-Land and the attributes with the same values; its days are more (read for one gauge: 1950-01-02 to 2025-07-29), which nobody has asked for yet.
+
+**Consequences.** Additive under ECO-085: the provider, its three datasets and catalog, 33 variables, the origins `camels_cz`, `camels_cz_chmu` and `era5_land`. Nogat's table of provider lines holds no row of LC, LCP and EL yet, and the regulamin's template no block of them. A release that ČHMÚ confirms as CC BY 4.0 needs another LC and another default.
+
+**Tests.** `tests/unit/test_camels_cz.py`, `tests/unit/gui/test_camels_cz.py`, `tests/e2e/test_camels_cz.py`, on rows cut from the real release.

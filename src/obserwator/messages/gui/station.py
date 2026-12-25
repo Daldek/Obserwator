@@ -65,6 +65,48 @@ MESSAGES: dict[str, Text] = {
         "dobrze modele LSTM i HBV symulują przepływ. "
         "Średnie dobowe w mm na dobę; udziały w procentach powierzchni zlewni.",
     ),
+    # „Atrybuty zlewni CAMELS-CZ” (ADR-073): the attributes of a ČHMÚ gauge
+    "station.camels_cz.title": Text(
+        "CAMELS-CZ catchment attributes", "Atrybuty zlewni CAMELS-CZ"
+    ),
+    "station.camels_cz.release": Text(
+        "CAMELS-CZ, Zenodo record {version}", "CAMELS-CZ, rekord Zenodo {version}"
+    ),
+    "station.camels_cz.note": Text(
+        "The attributes CAMELS-CZ publishes of this gauge's catchment, with the names "
+        "and values of the release's files, for non-commercial use (CC BY-NC 4.0). The "
+        "climate indices derive from ERA5-Land, 1981–2020.",
+        "Atrybuty zlewni tego wodowskazu opublikowane w CAMELS-CZ, z nazwami i "
+        "wartościami z plików wydania, do użytku niekomercyjnego (CC BY-NC 4.0). "
+        "Wskaźniki klimatyczne pochodzą z ERA5-Land, 1981–2020.",
+    ),
+    "station.camels_cz.info": Text(
+        "CAMELS-CZ of ČHMÚ describes the catchments of its gauges in the form of the "
+        "Caravan data set: the area and the place, climate indices, and means of "
+        "HydroATLAS over the catchment (relief, soils, land cover, population). "
+        "HydroATLAS names its attributes by its own code, whose letters give the "
+        "quantity, the unit and the kind of mean. Precipitation in mm a day.",
+        "CAMELS-CZ ČHMÚ opisuje zlewnie jego wodowskazów w postaci zbioru Caravan: "
+        "powierzchnia i położenie, wskaźniki klimatyczne oraz średnie HydroATLAS w "
+        "zlewni (rzeźba, gleby, pokrycie terenu, ludność). HydroATLAS nazywa atrybuty "
+        "własnym kodem, którego litery podają wielkość, jednostkę i rodzaj średniej. "
+        "Opad w mm na dobę.",
+    ),
+    "station.camels.group.other": Text("Area and location", "Powierzchnia i położenie"),
+    "station.camels.group.caravan": Text(
+        "Climate indices (Caravan)", "Wskaźniki klimatyczne (Caravan)"
+    ),
+    "station.camels.group.hydroatlas": Text(
+        "Relief, climate, soils and use (HydroATLAS)",
+        "Rzeźba, klimat, gleby i użytkowanie (HydroATLAS)",
+    ),
+    "station.camels.figure.area": Text(
+        "Catchment area [km²]", "Powierzchnia zlewni [km²]"
+    ),
+    "station.camels.figure.ele_mt_sav": Text(
+        "Mean elevation [m]", "Średnia wysokość [m]"
+    ),
+    "station.camels.figure.for_pc_sse": Text("Forests [%]", "Lasy [%]"),
     "station.camels.attribute": Text("Attribute", "Atrybut"),
     "station.camels.value": Text("Value", "Wartość"),
     "station.camels.group.topographic_glo30": Text(

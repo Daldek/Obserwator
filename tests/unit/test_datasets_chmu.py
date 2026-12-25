@@ -61,7 +61,18 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
+    imgw, chmu, gdanskiewody, pig, camels, camels_cz, cmems, _smhi, _syke, _fmi = (
+        providers()
+    )
+    # ČHMÚ's CAMELS-CZ (ADR-073): its gauges are ČHMÚ's stations.
+    assert (camels_cz.id, camels_cz.country, camels_cz.key_prefix) == (
+        "CAMELSCHMU",
+        "CZ",
+        "cz.camelschmu",
+    )
+    assert camels_cz.station_code_pattern == chmu.station_code_pattern
+    assert camels_cz.license.id == "CC-BY-NC-4.0"
+    assert camels_cz.adapter.joins == "CHMU"
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -195,6 +206,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",
@@ -281,6 +293,7 @@ def test_registry_invariants_across_providers():
         "GDANSKIEWODY": {"rest"},
         "PIG": {"mwp", "mwp_auto"},
         "CAMELS": {"api"},
+        "CAMELSCHMU": {"api"},
         # ADR-047: the product's directory on CloudFerro's S3.
         "CMEMS": {"INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032"},
         # ADR-048: one host per SMHI API.
@@ -673,9 +686,10 @@ def _every_file() -> list[ArchiveFile]:
             # The newest supported release's ZIP and that of each one named (ADR-036).
             adapter = get_provider(item.provider).adapter
             files += archive_files(item.key)
+            named = {"CAMELS": ("2.0.0", "2.1.0"), "CAMELSCHMU": ("17769325",)}
             files += [
                 file
-                for version in ("2.0.0", "2.1.0")
+                for version in named[item.provider]
                 for file in adapter.archive_release(item, version)
             ]
         else:

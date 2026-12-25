@@ -20,6 +20,14 @@ MESSAGES = {
         "układ (katalog główny CAMELS-PL/, inne nazwy plików), a rekord inną licencję "
         "(CC BY-NC 4.0); obsługiwane: {supported}",
     ),
+    "release_refused_cz": Text(
+        "CAMELS-CZ {version} is refused: that Zenodo record holds no files or a .tgz, "
+        "which nothing reads in place, and a newer record replaced it; supported: "
+        "{supported}",
+        "CAMELS-CZ {version} jest odrzucane: ten rekord Zenodo nie ma plików albo ma "
+        "plik .tgz, którego nic nie czyta na miejscu, a zastąpił go nowszy rekord; "
+        "obsługiwane: {supported}",
+    ),
     "release_hint": Text(
         "Give one of the supported releases ({supported}), or none for the newest",
         "Podaj jedno z obsługiwanych wydań ({supported}) albo żadne, by wybrać najnowsze",
@@ -110,6 +118,32 @@ MESSAGES = {
     "bad_gauge": Text(
         "{member}, line {line}: {value} is no gauge of {data}",
         "{member}, wiersz {line}: {value} nie jest wodowskazem {data}",
+    ),
+    "bad_code_table": Text(
+        "{member} gives no station number of every gauge",
+        "{member} nie podaje numeru stacji każdego wodowskazu",
+    ),
+    "gauge_without_code": Text(
+        "The gauge {gauge} is left out: the release gives its attributes but no "
+        "station number, catchment or series",
+        "Wodowskaz {gauge} pominięto: wydanie podaje jego atrybuty, ale nie numer "
+        "stacji, zlewnię ani szereg",
+    ),
+    "gauge_of_other_station": Text(
+        "The gauge {gauge} is left out: the release gives it the station number of "
+        "another gauge, whose name holds that number",
+        "Wodowskaz {gauge} pominięto: wydanie podaje dla niego numer stacji innego "
+        "wodowskazu, którego nazwa zawiera ten numer",
+    ),
+    "gauge_not_in_catalog": Text(
+        "The gauge {code} is not in the station catalog of its provider: its "
+        "attributes join no station",
+        "Wodowskazu {code} nie ma w katalogu stacji jego dostawcy: jego atrybuty nie "
+        "dołączają do żadnej stacji",
+    ),
+    "gauge_far": Text(
+        "The gauge {code} lies {distance} km from its station in the provider's catalog",
+        "Wodowskaz {code} leży {distance} km od swojej stacji w katalogu dostawcy",
     ),
     "needs_series": Text(
         "A CAMELS release ({name}) holds series and the attributes of its "

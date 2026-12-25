@@ -263,6 +263,43 @@ MESSAGES: dict[str, Text] = {
         "opublikowano) oraz ewapotranspiracja potencjalna według Hargreavesa i "
         "Penmana-Monteitha. Zmierzony przepływ podają dane dobowe IMGW-PIB.",
     ),
+    # CAMELS-CZ's catchment series of ČHMÚ's gauges (ADR-073)
+    "words.dataset.cz_camelschmu_forcing_era5land_daily.title": Text(
+        "Daily catchment meteorology from ERA5-Land (CAMELS-CZ)",
+        "Dobowa meteorologia zlewni z ERA5-Land (CAMELS-CZ)",
+    ),
+    "words.dataset.cz_camelschmu_forcing_era5land_daily.short": Text(
+        "ERA5-Land meteorology", "Meteorologia ERA5-Land"
+    ),
+    "words.dataset.cz_camelschmu_forcing_era5land_daily.note": Text(
+        "CAMELS-CZ's daily means of ERA5-Land over the gauge's catchment, as "
+        "published: precipitation, temperatures, dew point, wind, pressure, radiation, "
+        "snow, soil water and potential evapotranspiration; min and max are the least "
+        "and the greatest hour of the day. Values of a reanalysis, not measurements at "
+        "the gauge; for non-commercial use.",
+        "Dobowe średnie ERA5-Land dla zlewni wodowskazu z CAMELS-CZ, jak je "
+        "opublikowano: opad, temperatury, punkt rosy, wiatr, ciśnienie, "
+        "promieniowanie, śnieg, woda w glebie i ewapotranspiracja potencjalna; min i "
+        "max to najmniejsza i największa godzina doby. Wartości reanalizy, nie pomiary "
+        "na wodowskazie; do użytku niekomercyjnego.",
+    ),
+    "words.dataset.cz_camelschmu_forcing_chmu_daily.title": Text(
+        "Daily catchment meteorology from ČHMÚ (CAMELS-CZ)",
+        "Dobowa meteorologia zlewni z ČHMÚ (CAMELS-CZ)",
+    ),
+    "words.dataset.cz_camelschmu_forcing_chmu_daily.short": Text(
+        "Catchment meteorology", "Meteorologia zlewni"
+    ),
+    "words.dataset.cz_camelschmu_forcing_chmu_daily.note": Text(
+        "CAMELS-CZ's daily means of ČHMÚ's precipitation and temperature over the "
+        "gauge's catchment, as published, with potential evapotranspiration by "
+        "Penman-Monteith. Means over the catchment, not measurements at the gauge; for "
+        "non-commercial use.",
+        "Dobowe średnie opadu i temperatury ČHMÚ dla zlewni wodowskazu z CAMELS-CZ, "
+        "jak je opublikowano, z ewapotranspiracją potencjalną według "
+        "Penmana-Monteitha. Średnie ze zlewni, nie pomiary na wodowskazie; do użytku "
+        "niekomercyjnego.",
+    ),
     "words.variable.h": Text("water level", "stan wody"),
     "words.variable.q": Text("discharge", "przepływ"),
     "words.variable.t": Text("water temperature", "temperatura wody"),
@@ -306,6 +343,37 @@ MESSAGES: dict[str, Text] = {
     "words.variable.pet_penman": Text(
         "potential evapotranspiration (Penman-Monteith)",
         "ewapotranspiracja potencjalna (Penman-Monteith)",
+    ),
+    # CAMELS-CZ's ERA5-Land (ADR-073); `_min` and `_max` are the hour's of the day
+    "words.variable.pet_era5_land": Text(
+        "potential evaporation (ERA5-Land)", "parowanie potencjalne (ERA5-Land)"
+    ),
+    "words.variable.swe": Text("water in the snow cover", "woda w pokrywie śnieżnej"),
+    "words.variable.net_shortwave": Text(
+        "net solar radiation", "bilans promieniowania słonecznego"
+    ),
+    "words.variable.net_longwave": Text(
+        "net thermal radiation", "bilans promieniowania cieplnego"
+    ),
+    "words.variable.surface_pressure": Text(
+        "pressure at the surface", "ciśnienie przy powierzchni terenu"
+    ),
+    "words.variable.dew_point": Text(
+        "dew point temperature", "temperatura punktu rosy"
+    ),
+    "words.variable.wind_east": Text("eastward wind", "składowa wschodnia wiatru"),
+    "words.variable.wind_north": Text("northward wind", "składowa północna wiatru"),
+    "words.variable.soil_water_1": Text(
+        "soil water at 0–7 cm", "woda w glebie na 0–7 cm"
+    ),
+    "words.variable.soil_water_2": Text(
+        "soil water at 7–28 cm", "woda w glebie na 7–28 cm"
+    ),
+    "words.variable.soil_water_3": Text(
+        "soil water at 28–100 cm", "woda w glebie na 28–100 cm"
+    ),
+    "words.variable.soil_water_4": Text(
+        "soil water at 100–289 cm", "woda w glebie na 100–289 cm"
     ),
     "words.variable.tmax": Text("maximum temperature", "temperatura maksymalna"),
     "words.variable.tmin": Text("minimum temperature", "temperatura minimalna"),
