@@ -17,7 +17,7 @@ def without_texts(entry: dict[str, Any]) -> dict[str, Any]:
     for key in ("summary", "description", "rules"):
         del copy[key]
     for option in copy["options"]:
-        del option["description"]
+        del option["label"], option["description"]
         for value in option.get("enum", []):
             del value["meaning"]
     return copy
@@ -39,7 +39,8 @@ def texts(document: dict[str, Any]) -> list[str]:
     found = list(document["groups"].values())
     for entry in document["commands"]:
         found.append(entry["description"])
-        found += [option["description"] for option in entry["options"]]
+        for option in entry["options"]:
+            found += [option["label"], option["description"]]
         found += entry["rules"]
     return found + [error["title"] for error in document["errors"]]
 

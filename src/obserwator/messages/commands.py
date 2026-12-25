@@ -2015,4 +2015,76 @@ MESSAGES = {
         "UTC+01:00 without summer time (an hourly series only)",
         "UTC+01:00 bez czasu letniego (tylko szereg godzinowy)",
     ),
+    # The labels of the options (``label`` of ``commands schema``).
+    "label_kind": Text("Kind", "Rodzaj"),
+    "label_provider": Text("Provider", "Dostawca danych"),
+    "label_limit": Text("Page size", "Liczba wierszy na stronie"),
+    "label_cursor": Text("Next page", "Następna strona"),
+    "label_dataset": Text("Dataset", "Zbiór danych"),
+    "label_datasets": Text("Datasets", "Zbiory danych"),
+    "label_years": Text("Years", "Lata"),
+    "label_last_years": Text("Number of last years", "Liczba ostatnich lat"),
+    "label_months": Text("Months", "Miesiące"),
+    "label_params": Text("Parameters", "Parametry"),
+    "label_stations": Text("Stations", "Stacje"),
+    "label_station": Text("Station", "Stacja"),
+    "label_station_name": Text("Station name", "Nazwa stacji"),
+    "label_release": Text("Release", "Wydanie zbioru"),
+    "label_output_dir": Text("Output directory", "Katalog plików wynikowych"),
+    "label_output": Text("Output file", "Plik wynikowy"),
+    "label_format": Text("File format", "Format pliku"),
+    "label_force": Text("Replace existing files", "Zastąp istniejące pliki"),
+    "label_root": Text("Store directory", "Katalog magazynu"),
+    "label_raw_root": Text("Raw data directory", "Katalog surowych danych"),
+    "label_kartograf_root": Text(
+        "Kartograf's store directory", "Katalog magazynu Kartografa"
+    ),
+    "label_query": Text("Text to find", "Szukany tekst"),
+    "label_source": Text("Source of the list", "Źródło listy"),
+    "label_bbox": Text("Area", "Obszar"),
+    "label_series": Text(
+        "Name the series of each station", "Podaj szeregi każdej stacji"
+    ),
+    "label_user_locations_file": Text(
+        "File of station locations", "Plik z położeniem stacji"
+    ),
+    "label_variables": Text("Variables", "Zmienne"),
+    "label_variable": Text("Variable", "Zmienna"),
+    "label_main_only": Text("Main stations only", "Tylko stacje główne"),
+    "label_latitude": Text("Latitude", "Szerokość geograficzna"),
+    "label_longitude": Text("Longitude", "Długość geograficzna"),
+    "label_method": Text("Method", "Metoda"),
+    "label_ind_x": Text("Column of the grid", "Kolumna siatki"),
+    "label_ind_y": Text("Row of the grid", "Wiersz siatki"),
+    "label_version_path": Text("Version to read", "Wersja do odczytu"),
+    "label_contents": Text("Name the versions in use", "Podaj wersje w użyciu"),
+    "label_plan": Text("Plan file", "Plik planu"),
+    "label_start": Text("First day", "Pierwszy dzień"),
+    "label_end": Text("Last day", "Ostatni dzień"),
+    "label_pace_until": Text(
+        "Spread the requests until", "Rozłóż zapytania do godziny"
+    ),
+    "label_pace_min": Text(
+        "Spread the requests over (min)", "Rozłóż zapytania na czas (min)"
+    ),
+    "label_dns_wait_min": Text(
+        "Wait for the network (min)", "Czekaj na sieć najwyżej (min)"
+    ),
+    "label_provider_file": Text("Provider file", "Plik dostawcy"),
+    "label_staging_dir": Text(
+        "Directory of the capture", "Katalog przechwyconych danych"
+    ),
+    "label_year_type": Text("Kind of year", "Rodzaj roku"),
+    "label_program": Text("Program", "Program obliczeniowy"),
+    "label_form": Text("Form of the result", "Postać wyniku"),
+    "label_stage": Text("Stage reference", "Odniesienie stanu wody"),
+    "label_tz": Text("Time zone", "Strefa czasowa"),
+    "label_resolution": Text("Values", "Wartości"),
+    "label_analysis": Text("Analysis", "Analiza"),
+    "label_analyses": Text("Analyses", "Analizy"),
+    "label_options": Text("Settings of the analysis", "Ustawienia analizy"),
+    "label_workers": Text("Processes at a time", "Liczba procesów naraz"),
+    "label_lang": Text("Language", "Język"),
+    "label_command": Text("Command", "Polecenie"),
+    "label_inject": Text("File to put the text into", "Plik, do którego wstawić tekst"),
 }

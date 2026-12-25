@@ -107,6 +107,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   as well as a bare `obserwator-plan/1`.
 - **`commands schema` gives each option its `unit`** (`min`, `deg`) and the names it had,
   `deprecated_names`.
+- **`commands schema` gives each option a `label`**, its name for a person, in the language of
+  the texts: `datasets` is „Zbiory danych” with `lang="pl"` and "Datasets" in English. A form
+  shows it in place of the name, which stays the key of the option.
 - **JSON Schemas of two more documents** in `schemas/`, each with an example:
   `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
   `pmaxtp read`). The documents did not change.
