@@ -767,7 +767,8 @@ def read_year(
     ------
     ObserwatorDataError
         If the bytes are no page of the quantity's table, the page has a next one (a
-        year is one page), or a row has no day of ``year``.
+        year is one page), or a row has no day of ``year`` or an ``Arvo`` that is no
+        number.
     """
     try:
         text = plain(content)
@@ -785,9 +786,13 @@ def read_year(
                 f"value[{index}]",
                 message("syke.row_of_other_year", year=year),
             )
-        values.append(
-            DayValue(day, _number(row.get("Arvo")), _int(row.get("Lippu_id")))
-        )
+        given = row.get("Arvo")
+        value = _number(given)
+        if value is None and given is not None:
+            raise _fail(
+                filename, f"value[{index}]", message("syke.not_number", value=given)
+            )
+        values.append(DayValue(day, value, _int(row.get("Lippu_id"))))
     return tuple(values)
 
 

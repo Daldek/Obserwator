@@ -685,6 +685,7 @@ def test_location_precedence_rejections_and_reasons(
     user.write_text(
         "station_code,latitude,longitude,source\n"
         "149190311,50.0512,19.9512,GPS\n"  # API point is 0,0 -> user fills the gap
+        "149190312,52,23,21,01,GPS\n"  # decimal commas: not the point 52, 23
         "150000021,50.1000,18.5000,ręczny\n"  # static location wins over user
         "150000020,50.1000,18.5000,ręczny\n",  # API wins over static and user
         encoding="utf-8",
@@ -713,6 +714,7 @@ def test_location_precedence_rejections_and_reasons(
     assert props("149190312")["location_missing_reason"] == "none"
     assert any("149190311" in p and "zero" in p for p in report.problems)
     assert any("149190313" in p and "outside_country" in p for p in report.problems)
+    assert any("149190312" in p and "more cells" in p for p in report.problems)
     codes = {notice.code for notice in notices}
     assert {
         "location_rejected",

@@ -37,6 +37,7 @@ from obserwator._parsing.chmu import (
     METEO_FILE,
     ListingEntry,
     MetadataTable,
+    check_hour_unit,
     groundwater_kind,
     iter_stations,
     parse_chmu_groundwater,
@@ -158,7 +159,9 @@ _GROUNDWATER_LETTERS: Mapping[str, str] = MappingProxyType(
 _GROUNDWATER_STATIONS = "cz.chmu.groundwater_stations"
 _GROUNDWATER_NOW = "cz.chmu.groundwater_now"
 # Units of the SPA thresholds (SPAH_UNIT, SPAQ_UNIT) in the catalog.
-_THRESHOLD_UNITS: Mapping[str, str] = MappingProxyType({"CM": "cm", "M3_S": "m3/s"})
+_THRESHOLD_UNITS: Mapping[str, tuple[str, str]] = MappingProxyType(
+    {"H": ("CM", "cm"), "Q": ("M3_S", "m3/s")}
+)
 # The validated hourly files of a station's year (ADR-030 D2).
 _HOURLY = "cz.chmu.hydro_hourly"
 # The operational files of ``recent`` (one station and UTC day, the night's harvest)
@@ -506,7 +509,9 @@ def _thresholds(source: _Metadata, code: str) -> dict[str, Any] | None:
 
     ``drought`` = ``DRY*``, ``spa1``…``spa3`` = ``SPA1*``…``SPA3*`` and ``q50`` =
     ``SPA4*`` (stage or flow of the 50-year flow, not a fourth degree), numbers
-    as published; None when the row has neither ``SPA_TYP`` nor a threshold.
+    as published; None when the row has neither ``SPA_TYP`` nor a threshold. The
+    analyses compare the numbers with the series, so a stage in another unit than
+    cm, or a flow in another than m3/s, is an error.
     """
     levels: dict[str, dict[str, Any]] = {}
     present = False
@@ -523,14 +528,15 @@ def _thresholds(source: _Metadata, code: str) -> dict[str, Any] | None:
         }
         present = present or any(value is not None for value in values.values())
         unit = source.text(code, f"SPA{variable}_UNIT")
-        if unit is not None and unit not in _THRESHOLD_UNITS:
+        published, name = _THRESHOLD_UNITS[variable]
+        if unit is not None and unit != published:
             raise source.table.cell_error(
                 source.rows[code],
                 f"SPA{variable}_UNIT",
                 message("catalog.unknown_unit", unit=unit),
             )
         levels[variable] = {
-            "unit": None if unit is None else _THRESHOLD_UNITS[unit],
+            "unit": None if unit is None else name,
             **values,
         }
     kind = source.text(code, "SPA_TYP")
@@ -957,6 +963,11 @@ def _hydro_now_values(
     The series of the registry's codes of ``cz.chmu.hydro_current`` (``H``, ``Q``,
     ``TH``) of the station's object; a point without a number or a time is no value,
     the forecasts (``H_F``, ``Q_F``) are no current data.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the file is no such object, or a series is not in the unit of its variable.
     """
     try:
         body = json.loads(content)
@@ -977,6 +988,7 @@ def _hydro_now_values(
             points = entry.get("tsData") if isinstance(entry, dict) else None
             if variable not in variables or not isinstance(points, list):
                 continue
+            check_hour_unit(entry, filename=url)
             for point in points:
                 if not isinstance(point, dict):
                     continue

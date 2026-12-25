@@ -426,6 +426,7 @@ class LiveTail:
             began = time.perf_counter()
             try:
                 answers = self._fetch(provider, code, hours)
+                start, values = _columns(tail_hours(answers, code), since)
             except Exception as exc:
                 log_tail(self._log, provider, time.perf_counter() - began, error=exc)
                 if not isinstance(exc, ObserwatorError):
@@ -435,7 +436,6 @@ class LiveTail:
                     return replace(known, error=exc, serial=serial)
                 return Tail(asked_at=now, hours=hours, error=exc, serial=serial)
             seconds = time.perf_counter() - began
-        start, values = _columns(tail_hours(answers, code), since)
         given = sum(
             not math.isnan(value) for column in values.values() for value in column
         )

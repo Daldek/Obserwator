@@ -572,7 +572,8 @@ def _read_locations(
     ``static`` names the provider's static file, None reads the user file. Both
     start with ``station_code,latitude,longitude``; only the user file reads the
     optional ``source`` column. Codes of ``provider`` are read, codes of another
-    provider are skipped silently and other codes are problems.
+    provider are skipped silently and other codes are problems. So is a row with more
+    cells than the header: ``52,23,21,01`` would be the point 52°, 23°.
     """
     user = static is None
     text = data.decode("utf-8-sig")
@@ -597,10 +598,11 @@ def _read_locations(
     known = re.compile(STATION_CODE_PATTERN)
     result: dict[str, tuple[str, str, str | None]] = {}
     problems: list[str] = []
-    for line, row in enumerate(reader, start=2):
+    for line, cells in enumerate(reader, start=2):
+        extra = any(cell.strip() for cell in cells.pop(None, None) or ())
         row = {
             (key or "").strip(): (value or "").strip()
-            for key, value in row.items()
+            for key, value in cells.items()
             if key
         }
         code = row["station_code"]
@@ -613,6 +615,11 @@ def _read_locations(
         if code in result:
             problems.append(
                 message("catalog.location_row_repeated_code", line=line, code=code)
+            )
+            continue
+        if extra:
+            problems.append(
+                message("catalog.location_row_too_long", line=line, code=code)
             )
             continue
         result[code] = (
