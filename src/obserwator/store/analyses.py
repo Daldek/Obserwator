@@ -1397,8 +1397,12 @@ def _compute(
             if derived is not None:
                 report = _DERIVED[derived](series, station=station.code, output=target)
             elif len(keys) == 1:
-                report = _series_export(
-                    series, station=station.code, output=target, beside=False
+                # With a target it is always a report, never the lines.
+                report = cast(
+                    OutputReport,
+                    _series_export(
+                        series, station=station.code, output=target, beside=False
+                    ),
                 )
             else:
                 report = _export_joined(
