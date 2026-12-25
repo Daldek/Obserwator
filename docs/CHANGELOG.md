@@ -226,6 +226,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **Typer 0.15.4 is the oldest that works** (extra `cli`); older ones fail with the Click of
+  today.
 - **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
   `--user-locations-file`, `--staging-dir`), where it was `data_error` or a failed plan.
 - **`obserwator` without a command prints the help and exits 0;** it was an error.

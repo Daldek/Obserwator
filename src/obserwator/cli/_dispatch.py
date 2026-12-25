@@ -34,6 +34,7 @@ loggers go to stderr from the level of ``--verbose`` (``debug``) or ``--quiet``
 turns off the progress and the notices of the level ``info`` too.
 """
 
+import copy
 import difflib
 import errno
 import inspect
@@ -55,7 +56,7 @@ from typing import Any, cast
 import typer
 from rich.console import Console
 from typer import rich_utils
-from typer.core import TyperCommand, TyperGroup, TyperOption
+from typer.core import TyperCommand, TyperGroup
 
 from obserwator._version import __version__
 from obserwator.cli._help import render_help
@@ -487,41 +488,63 @@ def _keep(ctx: Any, param: Any, given: object) -> None:
         ctx.meta.setdefault(_GENERAL, {})[param.opts[-1]] = given
 
 
-# The flags of every command (AGI-3.10): the declarations, the text of the help, what
-# takes them and whether they come before the others.
-_GENERAL_FLAGS: tuple[tuple[tuple[str, ...], str, Callable[..., None], bool], ...] = (
-    (("-h", "--help"), "cli.help_help_option", _print_help, True),
-    (("-V", "--version"), "cli.version_help", _print_version, True),
-    ((_JSON_FLAG,), "cli.help_json", _keep, False),
-    ((_LANG_FLAG,), "cli.help_lang", _keep, False),
-    (("-v", "--verbose"), "cli.help_verbose", _keep, False),
-    (("--quiet",), "cli.help_quiet", _keep, False),
-)
+def _declared_flags() -> list[Any]:
+    """
+    The flags of every command (AGI-3.10), as Typer reads their declaration.
+
+    Their names differ from those of the commands' own options (``version``, ``lang``).
+    """
+
+    def switch(*flags: str, text: str, callback: Any = _keep) -> Any:
+        return typer.Option(
+            False,
+            *flags,
+            help=text,
+            callback=callback,
+            expose_value=False,
+            is_eager=callback is not _keep,
+        )
+
+    declaration = typer.Typer(add_completion=False)
+
+    @declaration.command()
+    def flags(
+        general_help: bool = switch(
+            "-h", "--help", text="cli.help_help_option", callback=_print_help
+        ),
+        general_version: bool = switch(
+            "-V", "--version", text="cli.version_help", callback=_print_version
+        ),
+        general_json: bool = switch(_JSON_FLAG, text="cli.help_json"),
+        general_lang: str = typer.Option(
+            None,
+            _LANG_FLAG,
+            help="cli.help_lang",
+            metavar="|".join(LANGS),
+            callback=_keep,
+            expose_value=False,
+        ),
+        general_verbose: bool = switch("-v", "--verbose", text="cli.help_verbose"),
+        general_quiet: bool = switch("--quiet", text="cli.help_quiet"),
+    ) -> None:
+        """Hold the declarations; nothing runs it."""
+
+    return list(typer.main.get_command(declaration).params)
+
+
+_GENERAL_FLAGS = _declared_flags()
 
 
 def _general_flags(params: Sequence[Any], without: Iterable[str]) -> list[Any]:
     """The flags of every command that ``params`` and ``without`` do not name."""
     taken = {*without, *(flag for param in params for flag in param.opts)}
     found = []
-    for flags, text, callback, eager in _GENERAL_FLAGS:
-        free = [flag for flag in flags if flag not in taken]
-        if not free:
-            continue
-        given: dict[str, Any] = (
-            {"metavar": "|".join(LANGS)}
-            if flags == (_LANG_FLAG,)
-            else {"is_flag": True, "default": False}
-        )
-        found.append(
-            TyperOption(
-                param_decls=[f"general_{flags[-1][2:]}", *free],
-                help=text,
-                callback=callback,
-                expose_value=False,
-                is_eager=eager,
-                **given,
-            )
-        )
+    for declared in _GENERAL_FLAGS:
+        free = [flag for flag in declared.opts if flag not in taken]
+        if free:
+            param = copy.copy(declared)
+            param.opts = free
+            found.append(param)
     return found
 
 
@@ -561,7 +584,7 @@ class _Shared:
         formatter.write(render_help(self, ctx, general, _output().lang))
 
 
-_GENERAL_NAMES = tuple(flags[-1] for flags, *_ in _GENERAL_FLAGS)
+_GENERAL_NAMES = tuple(param.opts[-1] for param in _GENERAL_FLAGS)
 
 
 class _Group(_Shared, TyperGroup):
