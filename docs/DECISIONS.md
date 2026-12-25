@@ -2456,6 +2456,10 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 
 **Tests.** `tests/unit/gui/test_kept_root.py`, `tests/unit/test_api_server_at_once.py`.
 
+### Erratum
+
+**2026-12-25 — D2, D3, D4 and Consequences (the first start).** The first start without the file still read the root file after file, for 45 minutes on a busy disk, where each read waits its turn behind other programs. **Several at a time:** a reading asks for eight files at a time (sidecars, indexes up to 2 MB, and the directories on its first look), in daemon threads (`obserwator._readers`), so a server stopped meanwhile ends at once. **Not lost:** once a minute, and when it is stopped, a reading leaves what it has in `<id>.partial`; the next one takes every slot that still holds by D3, and the finished one removes it. No server starts from it: a slot missing in it may be one the root has. **Another set of datasets:** the `<id>` is of the datasets served, so a release that serves one more, or renames one, found no file and read everything; now its first reading takes the slots that hold from the files beside it. A file of another root gives nothing, as the times of its directories differ. **Before the switch:** `obserwator server --prepare` makes the file with the server's own settings and starts no server, `--check` with it counts what is missing (`obserwator-prepared/1`). It is an option of `server` and no command of the catalog, as it is of use only for that server, on its computer. Rejected: a first answer with the stations alone while the series are read, since a station without its series reads as one that has none, and the document of the server already says `pending`.
+
 ## ADR-067: One convention of names, old ones until 4.0.0
 
 **Date:** 2026-12-24  

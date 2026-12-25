@@ -31,6 +31,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from obserwator._readers import Readers
 from obserwator.captures import publication
 from obserwator.datasets import (
     builds_profiles,
@@ -843,6 +844,7 @@ def read_versions(
     wanted: Callable[[str], bool] = lambda provider: True,
     current: Callable[[str], Version | None] | None = None,
     months: Callable[[str, str], Iterable[str]] | None = None,
+    readers: Readers | None = None,
 ) -> Versions:
     """
     The current versions of the catalogs, series and profiles of a root.
@@ -860,6 +862,8 @@ def read_versions(
     months : callable, optional
         The slots of the months of a dataset, ascending, by its kind (``series``,
         ``profiles``) and key; those the root has by default.
+    readers : Readers, optional
+        Asks for several months at a time; one after the other by default.
 
     Returns
     -------
@@ -874,7 +878,8 @@ def read_versions(
     listed = partial(_month_slots, root=root) if months is None else months
 
     def found(slots: Iterable[str]) -> tuple[Version, ...]:
-        return tuple(v for slot in slots if (v := ask(slot)) is not None)
+        asked = map(ask, slots) if readers is None else readers.map(ask, slots)
+        return tuple(version for version in asked if version is not None)
 
     held = {
         key: found(

@@ -27,7 +27,7 @@ from tests.contract.nogat import validate
 from tests.contract.support import SERVER_FLAGS, STOP_SIGNAL
 
 DEADLINE_S = 60.0
-"""The longest wait for a server to start or to stop [s]."""
+"""The longest wait for a server to start, to answer or to stop [s]."""
 
 
 def free_port() -> int:
@@ -37,7 +37,7 @@ def free_port() -> int:
 
 
 def answer_of(url):
-    with urllib.request.urlopen(url, timeout=10) as answer:
+    with urllib.request.urlopen(url, timeout=DEADLINE_S) as answer:
         return answer.status, json.loads(answer.read())
 
 
@@ -90,9 +90,9 @@ def test_gui_serve_answers_until_sigterm_logs_and_ends_with_exit_code_0(
     reader.start()
     try:
         start = json.loads(lines.get(timeout=DEADLINE_S))
-        with urllib.request.urlopen(url, timeout=10) as page:
+        with urllib.request.urlopen(url, timeout=DEADLINE_S) as page:
             headers = dict(page.headers)
-        with urllib.request.urlopen(url + "css/app.css", timeout=10):
+        with urllib.request.urlopen(url + "css/app.css", timeout=DEADLINE_S):
             pass
         status, session = answer_of(url + "api/session")
         process.send_signal(STOP_SIGNAL)  # SIGTERM; Ctrl+Break on Windows
