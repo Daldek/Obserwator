@@ -2625,7 +2625,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 
 **Alternatives rejected.** A second adapter copied from CAMELS-PL's. A switch of its own beside `e_obs`: the state of a provider is one already, off by default, and covers every route. The code from the gauge's name: wrong for nine. The boundaries of the release's shapefile: geometry comes from Kartograf ([ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which has no product of it yet, so ČHMÚ's stations have no catchment. The record's two other ZIPs: `CAMELS-CZ-Hourly.zip` was not asked for, and `Caravan-Extension-CZ.zip` (913 MB) repeats ERA5-Land and the attributes with the same values; its days are more (read for one gauge: 1950-01-02 to 2025-07-29), which nobody has asked for yet.
 
-**Consequences.** Additive under ECO-085: the provider, its three datasets and catalog, 33 variables, the origins `camels_cz`, `camels_cz_chmu` and `era5_land`. Nogat's table of provider lines holds no row of LC, LCP and EL yet, and the regulamin's template no block of them. A release that ČHMÚ confirms as CC BY 4.0 needs another LC and another default.
+**Consequences.** Additive under ECO-085: the provider, its three datasets and catalog, 33 variables, the origins `camels_cz`, `camels_cz_chmu` and `era5_land`. LC, LCP and EL are rows of Nogat DEV §20 (ECO-136), at the end of its order; the regulamin's template has no block of them yet. A release that ČHMÚ confirms as CC BY 4.0 needs another LC and another default.
 
 **Tests.** `tests/unit/test_camels_cz.py`, `tests/unit/gui/test_camels_cz.py`, `tests/e2e/test_camels_cz.py`, on rows cut from the real release.
 

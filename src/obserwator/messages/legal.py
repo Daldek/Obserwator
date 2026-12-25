@@ -123,8 +123,8 @@ the full L of the release its DOI names, never written (DEV-20.4, ECO-100).
 _CAMELS_PROCESSED = "Dane CAMELS-PL zostały przetworzone"
 # ČHMÚ's CAMELS-CZ (ADR-073): LC, the citation its record asks for with the DOI of the
 # record read (the record's own text names an older one), LCK, LCP, and EL, the credit
-# of ERA5-Land with the words its licence prescribes. Nogat's table of provider lines
-# holds no row of them yet: the wording is that of the plan it approved.
+# of ERA5-Land with the words its licence prescribes: the rows
+# of Nogat DEV §20 (ECO-136), byte for byte.
 _CAMELS_CZ_SHORT = "CAMELS-CZ (ČHMÚ)"
 CAMELS_CZ_AUTHORS = "Krejči, J. & Nearing, G."
 """The authors of LC, as the record's „How to Cite” spells them."""

@@ -208,8 +208,8 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     filled = attribution("pig", processed=False, period="2025–2026", date="2026-11-25")
 
     marks = (
-        *("S", "P", "PS", "PP", "M", "C", "CP", "L", "LP", "LC", "LCP"),
-        *("E", "EL", "D", "W", "WP"),
+        *("S", "P", "PS", "PP", "M", "C", "CP", "L", "LP", "E", "D"),
+        *("W", "WP"),
     )
     assert every.attribution == (
         *(table[mark] for mark in marks),
@@ -223,6 +223,9 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
         table["FP"],
         table["G"],
         table["Z"],
+        table["LC"],
+        table["LCP"],
+        table["EL"],
     )
     assert every.terms_notice == tuple(
         table[mark] for mark in ("RD", "RH", "RK", "RE", "RW")
@@ -272,8 +275,8 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():
     # fmt: off
     (
-        s, p, ps, pp, m, c, cp, cl, clp, lc, lcp, e, el, d, w, wp, wn, cm,
-        h, hp, y, yp, f, fp, g, z,
+        s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, cm,
+        h, hp, y, yp, f, fp, g, z, lc, lcp, el,
     ) = attribution(*STANDARD).attribution
     # fmt: on
     rd, rh, rk, re_, rw = attribution(*STANDARD).terms_notice
