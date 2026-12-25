@@ -228,6 +228,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
   for JSON; the files are the same byte for byte.
 - `POST /api/v1/analyses/build` of a server with a provider that is off, as every server has by
   default, was refused as an invalid slot since the analyses of the wind and of the sea.
+- **`analyses list` of a station with an analysis that a newer Obserwator stored** gives the
+  others, in the CLI, REST, MCP and the GUI; one unknown name refused the whole station, as
+  on a read-only replica updated after its source.
 - [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
   file; the former example's station has none, so its answer was empty. The guide quotes the note
   of the left-out winters as the page shows it.
