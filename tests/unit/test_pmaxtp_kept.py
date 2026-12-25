@@ -330,7 +330,7 @@ def test_the_gui_tells_an_old_answer_and_asks_again_after_a_minute(imgw, kept_fi
     clock[0] = PMAXTP_RETRY_S - 1
     assert gui.get("POT", *POINT.values()) is first
     assert (first["source"], first["stale"], first["fetched_at"]) == ("kept", True, old)
-    assert imgw.call_count == 2
+    assert imgw.call_count == 1 + 3  # the refused fetch is three requests (ADR-071)
 
     imgw.mock(side_effect=None, return_value=httpx.Response(200, json=ANSWER["json"]))
     clock[0] = PMAXTP_RETRY_S
