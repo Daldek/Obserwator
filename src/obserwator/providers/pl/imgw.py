@@ -686,7 +686,8 @@ def _located(
     The rows of a live list with the coordinates of the current-data API.
 
     Each row whose code the API answer lists with a numeric ``lat`` and ``lon``
-    gets them as published (no border check); other rows keep None.
+    gets them as published (no border check); other rows keep None, those the answer
+    puts at 0°, 0° too (IMGW-PIB's mark of a station without a location).
     """
     url = str(response.url)
     payload = _json_payload(response)
@@ -702,7 +703,12 @@ def _located(
             continue
         code = str(row.get(code_key) or "").strip()
         latitude, longitude = _degrees(row.get("lat")), _degrees(row.get("lon"))
-        if code and latitude is not None and longitude is not None:
+        if (
+            code
+            and latitude is not None
+            and longitude is not None
+            and (latitude or longitude)
+        ):
             points.setdefault(code, (latitude, longitude))
     return [
         replace(entry, latitude=point[0], longitude=point[1])

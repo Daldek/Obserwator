@@ -79,6 +79,9 @@ _HYDRO_SERIES = {
     con: (source_codes(PROVIDER, HYDRO_DATASET)[con], unit)
     for con, unit in _HYDRO_UNITS.items()
 }
+# tsConID → unit of the hours: ``H``, ``Q`` and ``TH`` of the ``recent`` and ``now``
+# files, ``HH`` and ``QH`` of the validated ones.
+_HOUR_UNITS = {"H": "CM", "HH": "CM", "Q": "M3_S", "QH": "M3_S", "TH": "0C"}
 _HYDRO_CODES = ("HD", "QD", "TD", "PD")
 _HYDRO_VARIABLES = ("H", "Q", "T")
 # tsConID → (variable of the registry, unit required by ČHMÚ) of the groundwater files
@@ -231,6 +234,35 @@ def _utc_moment(value: object) -> datetime | None:
         return datetime.fromisoformat(value)
     except ValueError:
         return None
+
+
+def check_hour_unit(series: Mapping[str, object], /, *, filename: str) -> None:
+    """
+    Check that a series of hours is in the unit its variable has.
+
+    Parameters
+    ----------
+    series : Mapping
+        A series ``H``, ``Q`` or ``TH`` of a ``recent`` or ``now`` file, or ``HH`` or
+        ``QH`` of a validated one, with its ``unit``.
+    filename : str
+        The file's name or address, for errors.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If ``unit`` is another one or missing: the values would be read as cm, m3/s or
+        degC whatever they are.
+    """
+    con = str(series.get("tsConID"))
+    expected = _HOUR_UNITS[con]
+    unit = series.get("unit")
+    if unit != expected:
+        raise _json_error(
+            filename,
+            f"tsList[{con}].unit",
+            message("chmu.unit_series_expected", unit=unit, con=con, expected=expected),
+        )
 
 
 def _filename_match(
