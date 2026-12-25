@@ -187,7 +187,7 @@ def test_a_record_with_the_new_names_is_read_as_one_with_the_old(
 @pytest.mark.parametrize(
     "properties",
     [
-        {"gauge_zero_datum": "PL-EVRF2007-NH"},
+        {"gauge_zero_datum": "EVRF2007"},
         {"gauge_zero_vertical_crs": "EPSG:9651"},
         {"gauge_zero_vertical_crs": "EPSG:9651", "gauge_zero_datum": "PL-KRON86-NH"},
     ],
@@ -195,7 +195,7 @@ def test_a_record_with_the_new_names_is_read_as_one_with_the_old(
 def test_a_station_file_names_the_system_of_its_zero_either_way(properties):
     (station,) = stations(collection(feature(gauge_zero_m=1.5, **properties)))
 
-    assert (station.gauge_zero_m, station.gauge_zero_datum) == (1.5, "PL-EVRF2007-NH")
+    assert (station.gauge_zero_m, station.gauge_zero_datum) == (1.5, "EVRF2007")
 
 
 def test_a_series_file_may_have_both_years():
@@ -245,7 +245,7 @@ def test_a_catalog_of_the_new_key_and_names_is_the_slot_of_the_old_key(
 
     assert found == {version / old.name}
     assert read_meta(version / old.name).dataset_key == "eu.cmems.stations"
-    assert station.properties["gauge_zero_datum"] == "PL-EVRF2007-NH"
+    assert station.properties["gauge_zero_datum"] == "EVRF2007"
     assert station.properties["location_source"] == "eu.cmems.platforms"
 
 

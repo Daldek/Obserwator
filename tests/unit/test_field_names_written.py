@@ -9,6 +9,7 @@ import csv
 import io
 import json
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 import pytest
 
@@ -39,6 +40,7 @@ from tests.unit.test_parsing_cmems import DROGDEN, DROGDEN_CU, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
 GAUGES, MOORINGS = "eu.cmems.tide_gauge_hourly", "eu.cmems.mooring_profiles"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 NOVEMBER = {"start": date(2026, 11, 1), "end": date(2026, 11, 30)}
 
 
@@ -202,6 +204,31 @@ def test_a_gauge_zero_names_its_height_system_by_the_key_too(datum, key):
     assert gauge_zero_names({"gauge_zero_datum": datum}) == properties
     assert gauge_zero_names(properties) == properties
     assert gauge_zero_names({"name": "A"}) == {"name": "A"}
+
+
+def test_the_rows_of_the_real_catalogs_get_the_key_and_give_the_label_back():
+    """Rows of the catalogs of IMGW-PIB and Syke, as stored before ADR-069."""
+    document = load(FIXTURES / "height_systems.json")
+    found = {}
+    for row in document["features"]:
+        written = gauge_zero_names(row["properties"])
+        label = row["properties"]["gauge_zero_datum"]
+        assert written == {
+            **row["properties"],
+            "gauge_zero_vertical_crs": written["gauge_zero_vertical_crs"],
+        }
+        found[label] = written.pop("gauge_zero_vertical_crs")
+        # A document with the new name alone reads as the label the catalog holds.
+        del written["gauge_zero_datum"]
+        written["gauge_zero_vertical_crs"] = found[label]
+        assert gauge_zero_names(written)["gauge_zero_datum"] == label
+
+    assert found == {
+        "EVRF2007": "EPSG:9651",
+        "Kronsztad86": "EPSG:9650",
+        "N2000": "EPSG:3900",
+        "N60": "EPSG:5717",
+    }
 
 
 def test_a_catalog_of_before_is_given_out_with_both_names(fixture_root):

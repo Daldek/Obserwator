@@ -38,10 +38,11 @@ _NEW_NAMES: Mapping[str, str] = {
     "temperature_c": "temperature_degc",
 }
 _GAUGE_ZERO = _NEW_NAMES["gauge_zero_datum"]
-# The keys of the height systems (DAT-5.2) by the names the catalogs hold for them.
+# The keys of the height systems (DAT-5.2) and the names the catalogs hold for them:
+# those of IMGW-PIB's station pages and of Syke's tables, as published.
 _HEIGHT_SYSTEMS: Mapping[str, str] = {
-    "EPSG:9651": "PL-EVRF2007-NH",
-    "EPSG:9650": "PL-KRON86-NH",
+    "EPSG:9651": "EVRF2007",
+    "EPSG:9650": "Kronsztad86",
     "EPSG:8357": "Bpv",
     "EPSG:7837": "DHHN2016",
     "EPSG:5613": "RH2000",
@@ -51,12 +52,12 @@ _HEIGHT_SYSTEMS: Mapping[str, str] = {
     "EPSG:9666": "LAS07",
     "EPSG:5799": "DVR90",
 }
-# The keys by those names and by the ones IMGW-PIB's station pages use.
+# The keys by those names and by the other names of the two Polish systems.
 _VERTICAL_CRS: Mapping[str, str] = {
     **{name: key for key, name in _HEIGHT_SYSTEMS.items()},
-    "EVRF2007": "EPSG:9651",
+    "PL-EVRF2007-NH": "EPSG:9651",
+    "PL-KRON86-NH": "EPSG:9650",
     "KRON86": "EPSG:9650",
-    "Kronsztad86": "EPSG:9650",
 }
 _COMPUTED_WITH: Mapping[str, Any] = {
     "description": "The tool that computed, its version and its command's (DAT-7.3)",
