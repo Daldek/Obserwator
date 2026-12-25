@@ -88,7 +88,7 @@ gui = [
 # declared here as well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared
 # boundaries.
 catchments = [
-    "kartograf @ git+https://github.com/Daldek/Kartograf.git@27ab1909f05deda874b9e864e35623eb78e42105",
+    "kartograf @ git+https://github.com/Daldek/Kartograf.git@6c7ddc01d163de143e79ce921d65bb54848a359a",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
