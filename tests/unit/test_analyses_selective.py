@@ -404,7 +404,7 @@ def test_analyses_computes_the_named_ones_and_keeps_the_others_as_they_stand(
 ):
     root = copy(stored[1], tmp_path / "store")
     old = current(root)
-    # Every result is stale; one version later, four commands only renamed fields.
+    # Every result is stale
     monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all,all")
     named = "mann_kendall.Q.max"
     together = {named, "characteristic.Q"}  # with the stale result it reads

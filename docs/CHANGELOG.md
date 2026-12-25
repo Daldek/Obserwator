@@ -82,7 +82,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   Obserwator still writes and answers with the old names.
   - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
     (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
-    `exceedances_percent`) are read as before. **No stored analysis is computed again.**
+    `exceedances_percent`) are read as before. **A release of theirs that only renamed the
+    fields of a command computes no stored analysis again;** one that changed its results does.
   - A station file of a provider may give `gauge_zero_vertical_crs`, a key as `EPSG:9651`,
     in place of `gauge_zero_datum`, and a series file the columns `hydro_year` and
     `calendar_year`.

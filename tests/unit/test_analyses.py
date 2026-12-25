@@ -543,7 +543,7 @@ def test_a_missing_program_leaves_its_analyses_and_computes_the_others(
 ):
     root = copy(built, tmp_path / "store")
     before = {item.analysis: item for item in list_analyses(root=root, station=RABA)}
-    # Every result is stale; one version later, four commands only renamed fields.
+    # Every result is stale
     monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all,all")
     missing = command_line(str(tmp_path / "brak" / "hydrolog"))
     monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", missing)
