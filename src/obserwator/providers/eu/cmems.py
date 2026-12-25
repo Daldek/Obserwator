@@ -121,9 +121,9 @@ _TYPES: Mapping[str, str] = MappingProxyType(
         "eu.cmems.adcp_profiles": "AD",
     }
 )
+"""The type of platform whose files each series or profile dataset reads."""
 _WIND_SERIES = "eu.cmems.wind_hourly"
 """The series of the wind, which every type of platform may measure (ADR-075)."""
-"""The type of platform whose files each series or profile dataset reads."""
 _PROPERTIES = (
     "station_code",
     "kind",
