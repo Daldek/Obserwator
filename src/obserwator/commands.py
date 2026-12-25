@@ -5883,6 +5883,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
         codes |= {"io_error", "forbidden", "cancelled"}
     if spec.function in ("build_analyses", "compute_analysis", "make_handoff"):
         codes |= {"source_unavailable", "cancelled"}
+    if spec.function == "export_series":
+        codes.add("no_data")
     if spec.function == "export_hec":
         codes |= {"no_data", "unsupported"}
     if any(option.type == "path" for option in spec.options):

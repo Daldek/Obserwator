@@ -6334,6 +6334,7 @@
         "io_error",
         "cancelled",
         "forbidden",
+        "no_data",
         "internal_error"
       ],
       "examples": [

@@ -10,9 +10,13 @@ MESSAGES = {
         "czyta {providers}",
     ),
     "kind_not_served": Text(
-        "{provider} has no current data of the kind {kind}; its kinds: {kinds}",
-        "{provider} nie ma danych bieżących rodzaju {kind}; jego rodzaje: {kinds}",
+        "{provider} has no current data of this kind: {kind}",
+        "{provider} nie ma danych bieżących tego rodzaju: {kind}",
     ),
+    "kind_hydro": Text("hydrological", "hydrologiczne"),
+    "kind_meteo": Text("meteorological", "meteorologiczne"),
+    "kind_groundwater": Text("groundwater", "wody podziemne"),
+    "kind_sea": Text("sea", "morskie"),
     "station_not_of_provider": Text(
         "{station} is no station code of {provider} (its codes match {pattern})",
         "{station} nie jest kodem stacji {provider} (jego kody pasują do {pattern})",
@@ -20,13 +24,13 @@ MESSAGES = {
     "station_required": Text(
         "The current {kind} data of {provider} are read station by station: name one "
         "station",
-        "Dane bieżące rodzaju {kind} dostawcy {provider} czyta się stacja po stacji: "
+        "Dane bieżące ({kind}) dostawcy {provider} czyta się stacja po stacji: "
         "podaj jedną stację",
     ),
     "variable_not_served": Text(
         "{variable} is no current {kind} variable of {provider}; its variables: "
         "{variables}",
-        "{variable} nie jest bieżącą zmienną rodzaju {kind} dostawcy {provider}; jego "
+        "{variable} nie jest bieżącą zmienną ({kind}) dostawcy {provider}; jego "
         "zmienne: {variables}",
     ),
     "no_variables": Text(
