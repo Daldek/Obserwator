@@ -3,7 +3,7 @@ User environment of Obserwator: ``nogat.toml``, ``NOGAT_*`` variables, user dire
 
 Every setting comes from the first of: the command-line option, the environment
 variable ``OBSERWATOR_<KEY>``, the shared variable ``NOGAT_<KEY>`` (only the shared
-keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang`` and ``basemaps``), the section
+keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang``, ``log_level`` and ``basemaps``), the section
 ``[obserwator]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared keys only, those
 and the table ``basemap_mirrors``) and the
 built-in default (DEV-18.1, ECO-028). The file is ``nogat.toml`` in
@@ -42,6 +42,7 @@ SHARED_KEYS: tuple[str, ...] = (
     "cache_dir",
     "state_dir",
     "lang",
+    "log_level",
     "basemaps",
     "basemap_mirrors",
 )
@@ -52,6 +53,7 @@ SHARED_VARIABLES: tuple[str, ...] = (
     "cache_dir",
     "state_dir",
     "lang",
+    "log_level",
     "basemaps",
 )
 """The shared keys a variable ``NOGAT_<KEY>`` gives too: not ``basemap_mirrors``, a table

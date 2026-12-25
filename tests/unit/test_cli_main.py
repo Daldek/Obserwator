@@ -131,4 +131,5 @@ def test_cli_main_entry_point_unknown_command_ends_with_the_json_error_line(
     assert captured.out == ""
     error = json.loads(captured.err.splitlines()[-1])
     assert error["code"] == "validation_error"
-    assert "version" in error["details"]["allowed"]
+    assert "version" not in error["details"]["allowed"]  # an old name
+    assert "server" in error["details"]["allowed"]

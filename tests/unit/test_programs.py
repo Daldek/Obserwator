@@ -111,9 +111,10 @@ def test_a_program_gets_the_names_it_knows_and_no_key_changes(
     log = tmp_path / "calls.jsonl"
     monkeypatch.setenv("FAKE_PROGRAM_LOG", str(log))
     trees, sent = [], []
-    for number, renamed in enumerate(("", "1")):
+    today = {"series trend": ["value_years"], "climate spi": ["reference_years"]}
+    for number, names in enumerate(({}, today)):
         use_fake_programs(monkeypatch)
-        monkeypatch.setenv("FAKE_PROGRAM_RENAMED", renamed)
+        monkeypatch.setenv("FAKE_PROGRAM_OPTIONS", json.dumps(names))
         root = Path(shutil.copytree(fixture_root, tmp_path / f"data{number}"))
         log.write_text("", encoding="utf-8")
         assert build_analyses(root).status == "new"
@@ -140,30 +141,55 @@ def test_a_program_gets_the_names_it_knows_and_no_key_changes(
     assert trees[0] and trees[0] == trees[1]
 
 
+PERIOD, ENDS = ("years",), ("first_year", "last_year")
+
+
 @pytest.mark.parametrize(
-    ("command", "options", "today"),
+    ("command", "known", "options", "today"),
     [
         (
             "series frequency",
+            PERIOD,
             {"first_year": 1991, "last_year": 2020},
             {"years": "1991-2020"},
         ),
-        ("series harmonics", {"first_year": 1991}, {"years": "1991-"}),
-        ("climate spells", {"last_year": 2020}, {"years": "-2020"}),
-        ("climate spi", {"first_year": 2024, "last_year": 2024}, {"years": "2024"}),
-        # Statystyk's test keeps the ends: its `years` were those of the values.
+        ("stats regime", PERIOD, {"first_year": 1991}, {"years": "1991-"}),
+        ("climate spells", PERIOD, {"last_year": 2020}, {"years": "-2020"}),
         (
-            "series homogeneity",
-            {"first_year": 1991, "years": [1991, 1992]},
-            {"first_year": 1991, "value_years": [1991, 1992]},
+            "climate spi",
+            PERIOD,
+            {"first_year": 2024, "last_year": 2024},
+            {"years": "2024"},
+        ),
+        ("stats regime", ENDS, {"first_year": 1991}, {"first_year": 1991}),
+        # `years` of the test of homogeneity: the values' years, then no name, then the
+        # period, in three releases of Statystyk.
+        *(
+            (
+                "series homogeneity",
+                known,
+                {"first_year": 1991, "years": [1991, 1992]},
+                today,
+            )
+            for known, today in (
+                (("years", *ENDS), {"first_year": 1991, "years": [1991, 1992]}),
+                (
+                    ("value_years", *ENDS),
+                    {"first_year": 1991, "value_years": [1991, 1992]},
+                ),
+                (
+                    ("value_years", "years"),
+                    {"years": "1991-", "value_years": [1991, 1992]},
+                ),
+            )
         ),
         (
             "climate temperature",
+            ("reference_years", "frost_tmin_degc"),
             {"reference_first_year": 1961, "frost_tmin_c": 0.0},
             {"reference_years": "1961-", "frost_tmin_degc": 0.0},
         ),
-        ("stats regime", {"first_year": 1991}, {"first_year": 1991}),
     ],
 )
-def test_the_options_in_the_names_of_today(command, options, today):
-    assert _today(command, options) == today
+def test_a_call_has_the_option_names_the_program_knows(command, known, options, today):
+    assert _today(command, options, known) == today

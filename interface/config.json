@@ -118,6 +118,10 @@
       "default": "pl",
       "secret": false
     },
+    "log_level": {
+      "default": "warning",
+      "secret": false
+    },
     "mcp_allow_writes": {
       "default": false,
       "secret": false

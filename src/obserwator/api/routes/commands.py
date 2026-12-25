@@ -201,12 +201,17 @@ _MEDIA_TYPES = {
     "gpkg": "application/geopackage+sqlite3",
     "zip": "application/zip",
     "agents": "text/markdown; charset=utf-8",
+    "agents-md-block": "text/markdown; charset=utf-8",
     "llms": "text/markdown; charset=utf-8",
 }
 # The file of a binary form of series hec: a HEC-DSS file in a ZIP (ADR-045).
 _FORM_FORMATS = dict.fromkeys(_BINARY_FORMS_OF_HEC, "zip")
 # File names of the guide streams of commands guide.
-_GUIDE_FILES = {"agents": "AGENTS.md", "llms": "llms.txt"}
+_GUIDE_FILES = {
+    "agents": "AGENTS.md",
+    "llms": "llms.txt",
+    "agents-md-block": "AGENTS-block.md",
+}
 # An example of each stream's attachment name (Nogat DEV-19.21; see `_attachment`).
 _ATTACHMENT_EXAMPLES = {
     "series export": "obserwator_series_pl.imgw.hydro_daily_150160180.csv",

@@ -508,7 +508,8 @@ Obserwator/
 │   │   ├── main.py       # Entry point (version, server, mcp, admin, config, gui, catalog groups)
 │   │   ├── config_cmd.py # obserwator config show
 │   │   ├── gui_cmd.py    # obserwator gui serve
-│   │   ├── _dispatch.py  # Catalog-driven command generation (only adapter), OBSERWATOR_LANG
+│   │   ├── _dispatch.py  # Catalog-driven command generation (only adapter), flags of every command
+│   │   ├── _help.py      # The help of every level, in the language of the call
 │   │   ├── _render.py    # Summary for a person of the envelope (without --json)
 │   │   └── admin.py      # REST API key management (api_keys.json)
 │   ├── mcp/              # MCP server [optional: obserwator[mcp]]: _tools, _calls, server

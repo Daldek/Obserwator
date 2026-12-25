@@ -34,6 +34,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
   | `--lat`, `--lon` | `--latitude`, `--longitude` |
   | `-d`, `-y`, `-m`, `-s`, `-k`, `-q`, `-r`, `-f` | the long name; `-o` stays |
   | `admin revoke KEY-ID`, `admin delete KEY-ID`, `admin create -n -l` | `--key-id`, `--name`, `--limit` |
+- **What a call prints or does (Nogat AGI §3),** each until 4.0.0: an option with one value
+  given twice takes the last one and warns; a command that writes data lines without
+  `--output` writes them with `--json` too and warns on stderr, where 4.0.0 prints the
+  envelope; `config show --json` prints the bare `obserwator-config/1`, in 4.0.0 as the
+  `result` of the envelope; `-q` is `--query`, in 4.0.0 `--quiet`; `admin delete --force`
+  is `--yes`.
 - **`OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE`**, the former
   names of the REST server's run key: put the key in
   `~/.config/nogat/keys/obserwator-api.key`, mode `0600`, or in the file
@@ -66,6 +72,20 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **Every command takes `-h`, `-V`, `--json`, `--lang`, `-v`/`--verbose` and `--quiet`,**
+  before the group and after its name. `--verbose` writes the library's log to stderr,
+  `--quiet` leaves the progress out; `OBSERWATOR_LOG_LEVEL` (`NOGAT_LOG_LEVEL`,
+  `log_level` in `nogat.toml`) sets the level, `warning` by default.
+- **A new help:** one sentence, the options with the meaning of each value, examples that
+  run, all in the language of `--lang`, without colours or frames.
+- **`commands guide --format agents-md-block`** prints a short block for the `AGENTS.md` of a
+  repository that uses Obserwator; `--inject AGENTS.md` puts it there or renews it.
+- **Errors say more:** `details.reason` is `unknown_command`, `unknown_option`,
+  `missing_option`, `wrong_type`, `out_of_range`, `not_allowed` or `path_missing`,
+  `details.flag` the flag as typed, `details.suggestions` similar commands, and a wrong
+  value has a hint. In REST the same word is `errors[].type`, which was `invalid`.
+- **`config show --json` has the list `settings`** (`key`, `value`, `source`, `name`) beside
+  `keys`.
 - **`obserwator --version` and `-V`** print the program and its version.
 - **`store sync --plan` reads what `store sync --check --json` prints**, the whole envelope,
   as well as a bare `obserwator-plan/1`.
@@ -206,11 +226,18 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
+  `--user-locations-file`, `--staging-dir`), where it was `data_error` or a failed plan.
+- **`obserwator` without a command prints the help and exits 0;** it was an error.
+- **`admin`:** an unknown key is `not_found` with the error document, exit code 3 instead
+  of 1; `admin delete` asks only at a terminal and without one needs `--yes`.
+- **`data_commands()`, `list_commands()` and the actions of a plan (`obserwator-plan/1`) have
+  the names of today only:** the actions of `stations build` were named `store catalog`.
 - **An error names an option as the catalog does:** `details.option` is `version_path`,
   `pace_min`, `user_locations_file`, where it was `version`, `pace_minutes`,
   `user_locations`.
 - **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
-- **Statystyk and Meteorolog get their options in the names the installed version knows,**
+- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
   the old ones or those of the same convention; no stored result is computed again.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
