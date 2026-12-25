@@ -4,14 +4,14 @@ The providers answer through respx from recorded answers (``tests/fixtures/opera
 ``tests/fixtures/current`` and the contract recordings of `FakeImgw`); no request leaves
 a test. ČHMÚ's recorded ``now`` files answer under the codes of the fixture catalog's
 Špindlerův Mlýn and Zapadlá Ves, so the ``latest-*`` collections join them to its
-points. The server's cache runs on a clock of the test's and refreshes in the request's
-thread (`live`).
+points. The server's cache runs on a clock of the test's (`live`).
 """
 
 import importlib.util
 import io
 import json
 import re
+import time
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 import respx
+from anyio.from_thread import start_blocking_portal
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
 from starlette.routing import Mount
@@ -69,6 +70,16 @@ class Reading:
     water_level_cm: int
     longitude: float = 20.1
     latitude: float = 49.7
+    provider: str = "IMGW"
+
+
+@dataclass(frozen=True)
+class WholeReading:
+    """What ``current read`` gives, as far as the server's cache looks at it."""
+
+    rows: tuple[object, ...] = ()
+    attribution: tuple[str, ...] = ("A line",)
+    terms_notice: tuple[str, ...] = ()
 
 
 @pytest.fixture
@@ -99,16 +110,10 @@ def public(client, monkeypatch):
 
 @pytest.fixture
 def live():
-    """The server's cache on the test's clock [s], each refresh run in the request's thread.
-
-    Set and restored by hand, not by ``monkeypatch.setattr``: Starlette's ``State`` keeps its
-    attributes outside ``__dict__``, and pytest 9.2 undoes such a patch by deleting ``live``.
-    """
+    """The server's cache on the test's clock [s]."""
     clock = [0.0]
-    served = app.state.live
-    app.state.live = LiveCache(clock=lambda: clock[0], start=lambda job: job())
-    yield clock
-    app.state.live = served
+    app.state.live = LiveCache(clock=lambda: clock[0])
+    return clock
 
 
 @pytest.fixture
@@ -266,6 +271,62 @@ def test_public_mounted_health_and_api_page_do_not_spend_the_limit(
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("path", "fresh", "forgotten"),
+    [
+        ("current/hydro", 600, 3600),
+        (f"current/hydro?station={HYDRO}", 600, 600),
+        (f"current/read?provider=CHMU&kind=meteo&station={CLIMATE}", 600, 600),
+        ("stations/find?query=a&limit=1", 86400, 86400),
+        ("pmaxtp/fetch?latitude=52.23004&longitude=21.01", 86400, 86400),
+    ],
+)
+def test_a_server_without_keys_asks_its_provider_once(client, path, fresh, forgotten):
+    asked = []
+
+    def run(command, *, options, keep=None):
+        asked.append(options)
+        records = (Reading(HYDRO, 250), Reading("149190311", 120))
+        result = WholeReading() if command == "current read" else records
+        return _envelope(command, options, result)
+
+    clock = [0.0]
+    app.state.live = LiveCache(clock=lambda: clock[0], run=run, limits=(1, 1, 60))
+    first = client.get(f"/api/v1/{path}")
+    clock[0] = fresh - 0.5
+    late = client.get(f"/api/v1/{path}")
+    asked_once = len(asked) == 1
+    clock[0] = forgotten
+    client.get(f"/api/v1/{path}")
+
+    assert (first.status_code, late.status_code) == (200, 200), first.text
+    assert late.json()["result"] == first.json()["result"]
+    assert first.headers["cache-control"] == f"private, max-age={fresh}"
+    assert asked_once and len(asked) == 2
+    # Asked as the client asked, but for the page.
+    assert "limit" not in asked[0]
+    assert asked[0].get("latitude", 52.23004) == 52.23004
+
+
+def test_a_failure_of_a_station_asked_by_its_code_is_not_kept(client):
+    down = [True]
+
+    def run(command, *, options, keep=None):
+        if down[0]:
+            raise ObserwatorConnectionError("no answer")
+        return _envelope(command, options, (Reading(HYDRO, 250),))
+
+    app.state.live = LiveCache(clock=lambda: 0.0, run=run)
+    path = f"/api/v1/current/hydro?station={HYDRO}"
+    problem(client.get(path), 502, "source_unavailable")
+    down[0] = False
+
+    answer = client.get(path)
+
+    assert answer.status_code == 200
+    assert "current_data_kept" not in answer.text
+
+
 def test_public_current_data_come_from_one_snapshot(public):
     asked = []
 
@@ -275,14 +336,11 @@ def test_public_current_data_come_from_one_snapshot(public):
         return _envelope(command, options, records)
 
     clock = [0.0]
-    app.state.live = LiveCache(clock=lambda: clock[0], start=lambda job: job(), run=run)
-    try:
-        first = public.get("/api/v1/current/hydro")
-        one = public.get(f"/api/v1/current/hydro?station={HYDRO}")
-        clock[0] = 599.5
-        late = public.get("/api/v1/current/hydro?limit=1")
-    finally:
-        app.state.live = LiveCache()
+    app.state.live = LiveCache(clock=lambda: clock[0], run=run)
+    first = public.get("/api/v1/current/hydro")
+    one = public.get(f"/api/v1/current/hydro?station={HYDRO}")
+    clock[0] = 599.5
+    late = public.get("/api/v1/current/hydro?limit=1")
 
     assert asked == [("current hydro", {})]
     assert [r["station_code"] for r in first.json()["result"]] == [HYDRO, "149190311"]
@@ -293,31 +351,48 @@ def test_public_current_data_come_from_one_snapshot(public):
     assert first.json()["attribution"]
 
 
-def test_public_current_data_bridge_an_outage_for_an_hour_and_say_so(public):
+@pytest.mark.parametrize("anybody", [True, False])
+def test_current_data_bridge_an_outage_for_an_hour_and_say_so(
+    client, monkeypatch, anybody
+):
+    monkeypatch.setattr(settings, "api_public", anybody)
     down = [False]
+    refused = []
 
     def run(command, *, options, keep=None):
         if down[0]:
+            refused.append(clock[0])
             raise ObserwatorConnectionError("no answer")
         return _envelope(command, options, (Reading(HYDRO, 250),))
 
     clock = [0.0]
-    app.state.live = LiveCache(clock=lambda: clock[0], start=lambda job: job(), run=run)
-    try:
-        good = public.get("/api/v1/current/hydro")
+    app.state.live = LiveCache(clock=lambda: clock[0], run=run)
+    with start_blocking_portal() as portal:
+        client.portal = portal  # one event loop, where a refresh outlives its request
+        good = client.get("/api/v1/current/hydro")
         down[0] = True
+        clock[0] = 600.0
+        behind = client.get("/api/v1/current/hydro")
         clock[0] = 3599.0
-        bridged = public.get("/api/v1/current/hydro", headers={"Accept-Language": "pl"})
+        deadline = time.monotonic() + 30
+        bridged = behind
+        while "current_data_kept" not in bridged.text and time.monotonic() < deadline:
+            bridged = client.get(
+                "/api/v1/current/hydro", headers={"Accept-Language": "pl"}
+            )
         clock[0] = 3600.0
-        gone = public.get("/api/v1/current/hydro")
-    finally:
-        app.state.live = LiveCache()
+        gone = client.get("/api/v1/current/hydro")
 
     assert "current_data_kept" not in good.text
+    assert behind.json()["result"] == good.json()["result"]
+    # Asked again after ten minutes, then at most once a minute.
+    assert refused[0] == 600.0 and len(refused) <= 3
     assert bridged.json()["result"] == good.json()["result"]
     assert "current_data_kept" in bridged.text
     assert "Dostawca danych teraz nie odpowiada; te dane pobrano 2" in bridged.text
-    assert bridged.headers["cache-control"] == "public, max-age=0"
+    visibility = "public" if anybody else "private"
+    assert good.headers["cache-control"] == f"{visibility}, max-age=600"
+    assert bridged.headers["cache-control"] == f"{visibility}, max-age=0"
     problem(gone, 502, "source_unavailable")
     assert gone.headers["cache-control"] == "no-store"
 
@@ -353,6 +428,7 @@ def test_public_current_read_is_narrowed_from_one_whole_reading(
     one = public.get(f"{path}&station={ZAPADLA}")
     temperature = public.get(f"{path}&station={ZAPADLA}&variables=T")
     flows = public.get(f"{path}&variables=Q,H")
+    without = public.get(f"{path}&station={ZAPADLA}&variables=Q")
     live[0] = 599.5
     late = public.get(path)
     whole_read = asked(upstream)
@@ -378,12 +454,15 @@ def test_public_current_read_is_narrowed_from_one_whole_reading(
     assert rows(temperature) == rows(whole)[3:]
     # The variables asked, in the registry's order whatever the order asked.
     assert rows(flows) == rows(whole)[:3]
+    assert rows(without) == []
+    assert [n["code"] for n in without.json()["notices"]] == ["no_current_values"]
+    assert "no_current_values" not in one.text
     assert whole.json()["attribution"] == asked_live.json()["attribution"]
     assert any("ČHMÚ" in line for line in whole.json()["attribution"])
     assert whole.headers["cache-control"] == "public, max-age=600"
     assert late.headers["cache-control"] == "public, max-age=0"
     assert late.json() == whole.json()
-    assert asked_live.headers["cache-control"] == "private, max-age=0"
+    assert asked_live.headers["cache-control"] == "private, max-age=600"
 
 
 def test_public_current_read_refuses_a_pair_read_per_station_and_a_private_source(
@@ -485,14 +564,10 @@ def test_public_pmaxtp_fetch_bounds_the_new_points_of_a_client(
 ):
     FakeImgw(upstream).publish_pmaxtp("pmaxtp_pot_first", "pmaxtp_amp")
     path = "/api/v1/pmaxtp/fetch?latitude=52.23&longitude=21.01&method="
-    served = app.state.live
     app.state.live = LiveCache(clock=lambda: 0.0, limits=(1, 3, 60))
-    try:
-        first = public.get(f"{path}POT")
-        refused = public.get(f"{path}AMP")
-        kept = public.get(f"{path}POT")
-    finally:
-        app.state.live = served
+    first = public.get(f"{path}POT")
+    refused = public.get(f"{path}AMP")
+    kept = public.get(f"{path}POT")
 
     assert (first.status_code, refused.status_code, kept.status_code) == (200, 429, 200)
     assert refused.json()["code"] == "rate_limited"

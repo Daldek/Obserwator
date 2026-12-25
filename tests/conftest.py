@@ -5,6 +5,7 @@ Shared pytest fixtures for Obserwator tests.
 import atexit
 import os
 import shutil
+import sys
 import tempfile
 
 import pytest
@@ -80,6 +81,14 @@ def pauses(monkeypatch):
     monkeypatch.setattr("obserwator._client._pause", waited.append)
     monkeypatch.setattr("obserwator._client._pause_async", pause_async)
     return waited
+
+
+@pytest.fixture(autouse=True)
+def fresh_provider_cache():
+    """No answer the REST server kept of a provider reaches the next test."""
+    server = sys.modules.get("obserwator.api.main")
+    if server is not None:
+        server.app.state.live = server.LiveCache(log=server.SERVER_LOG)
 
 
 @pytest.fixture(scope="session")

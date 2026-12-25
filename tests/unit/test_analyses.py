@@ -52,6 +52,7 @@ from obserwator.attribution import Attribution, attribution
 from obserwator.commands import run_command
 from obserwator.messages import message
 from obserwator.store import analysis_registry as registry
+from obserwator.store import reader
 from obserwator.store.export import _export_half_years
 from tests.contract.support import (
     BEZ_Q,
@@ -1356,6 +1357,26 @@ def test_compute_answers_on_the_fly_and_keeps_nothing(fixture_root, temporary):
     assert Attribution(result.attribution, result.terms_notice) == attribution("imgw")
     assert (snapshot(fixture_root), stamps(fixture_root)) == before
     assert list(temporary.iterdir()) == []
+
+
+def test_compute_reads_the_index_of_a_series_once_and_no_other_station(
+    fixture_root, tmp_path, monkeypatch
+):
+    root = copy(fixture_root, tmp_path / "store")
+    index = current_version(root, slot=f"series:{DAILY}").version
+    (index.parent / "stations" / f"{BEZ_Q}.parquet").unlink()
+    read, indexes = reader._json, []
+
+    def counted(path):
+        indexes.append(path)
+        return read(path)
+
+    monkeypatch.setattr(reader, "_json", counted)
+
+    result = compute_analysis(root, station=RABA, analysis="characteristic.H")
+
+    assert result.status == "ok"
+    assert indexes == [index]
 
 
 def test_compute_passes_a_changed_option_on_to_the_analyses_it_depends_on(

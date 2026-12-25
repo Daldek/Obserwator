@@ -4540,7 +4540,7 @@
     },
     {
       "check": "datasets download",
-      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.",
+      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions, the only files series build reads.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -4616,7 +4616,7 @@
       "group": "datasets",
       "i18n": {
         "pl": {
-          "description": "Pobierz pliki źródłowe zbioru. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje.",
+          "description": "Pobierz pliki źródłowe zbioru. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje i tylko je czyta series build.",
           "rules": [
             "roczniki nie wcześniejsze niż pierwszy rocznik zbioru (first_year)",
             "years wymagane poza cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic, których pliki obejmują całą historię stacji (tam years niedozwolone)",
@@ -5651,7 +5651,7 @@
     },
     {
       "check": "pmaxtp fetch",
-      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB.",
+      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] by duration [min] and probability of exceedance [%], data.sg their upper confidence bounds and data.rb their estimation errors.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -5687,7 +5687,7 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
+          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, fetched_at); pmaxtp sync zawsze pyta IMGW-PIB. data.ks zawiera wysokości (kwantyle) [mm] według czasu trwania [min] i prawdopodobieństwa przewyższenia [%], data.sg ich górne granice ufności, a data.rb błędy ich oszacowania.",
           "rules": [],
           "summary": "Pobierz opady maksymalne PMAXTP dla punktu."
         }
@@ -6699,6 +6699,7 @@
         "io_error",
         "cancelled",
         "forbidden",
+        "no_data",
         "internal_error"
       ],
       "examples": [
@@ -11157,5 +11158,5 @@
   "lang": "en",
   "schema": "obserwator-commands/1",
   "tool": "obserwator",
-  "version": "3.13.0"
+  "version": "3.14.0.dev0"
 }

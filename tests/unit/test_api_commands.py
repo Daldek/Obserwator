@@ -16,7 +16,7 @@ import respx
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
 
-from obserwator.api import deprecation
+from obserwator import _deprecation as deprecation
 from obserwator.api.errors import hide_server_paths
 from obserwator.api.main import app
 from obserwator.commands import (
@@ -323,10 +323,10 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
 
     document = client.get("/openapi.json").json()
     served = {
-        (method.upper(), path): operation
+        (method.upper(), f"/api/v1{path}"): operation
         for path, operations in document["paths"].items()
-        # /api/v1/server is the server's own document (nogat-server/1), no command.
-        if path.startswith("/api/v1/") and path != "/api/v1/server"
+        # /server is the server's own document (nogat-server/1), no command.
+        if path != "/server"
         for method, operation in operations.items()
     }
 

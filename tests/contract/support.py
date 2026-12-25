@@ -585,12 +585,11 @@ def answer_errors(answered: Any, method: str, path: str) -> list[str]:
     """
     Violations of the OpenAPI document (``interface/openapi.json``) by a JSON answer.
 
-    ``path`` is the route's as the document names it. A field the document requires and
+    ``path`` is the route's; the document names it below the API's base. A field the document requires and
     the answer lacks is one: a front reads the answer by that document (Nogat AGI-6).
     """
-    content = OPENAPI["paths"][path][method.lower()]["responses"][
-        str(answered.status_code)
-    ]["content"]
+    operation = OPENAPI["paths"][path.removeprefix("/api/v1")][method.lower()]
+    content = operation["responses"][str(answered.status_code)]["content"]
     schema = content[answered.headers["content-type"]]["schema"]
     components = {"components": OPENAPI["components"]}
     return violations(answered.json(), {**schema, **components})

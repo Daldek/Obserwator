@@ -1283,7 +1283,7 @@
         "readOnlyHint": true,
         "title": "obserwator datasets download"
       },
-      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
+      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions, the only files series build reads.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused\n\nThe MCP server runs without writes: a call returns the obserwator-plan/1 plan (check).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1644,7 +1644,7 @@
         "readOnlyHint": true,
         "title": "obserwator pmaxtp fetch"
       },
-      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB.",
+      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] by duration [min] and probability of exceedance [%], data.sg their upper confidence bounds and data.rb their estimation errors.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

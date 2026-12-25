@@ -188,6 +188,10 @@ MESSAGES: dict[str, Text] = {
         "PMAXTP did not answer; an older kept answer was served",
         "PMAXTP nie odpowiedziało; podano starszą, zachowaną odpowiedź",
     ),
+    "errors.analysis_running": Text(
+        "This analysis is still being computed. Ask again in {seconds} s.",
+        "Ta analiza jeszcze się liczy. Spróbuj ponownie za {seconds} s.",
+    ),
     "errors.analyses_busy": Text(
         "Too many analyses wait to be computed. Try again in {seconds} s.",
         "Zbyt wiele analiz czeka na obliczenie. Spróbuj ponownie za {seconds} s.",

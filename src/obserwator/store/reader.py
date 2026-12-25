@@ -16,7 +16,7 @@ from collections.abc import (
 )
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
-from functools import partial
+from functools import lru_cache, partial
 from itertools import chain, islice
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
@@ -452,11 +452,13 @@ def _open(root: RootArg, *, kind: RootKind | None = None) -> Path:
     """
     info = _inspect(_safe_root(root.root if isinstance(root, StoreHandle) else root))
     if not info.supported:
-        missing = info.problem_codes == ("missing_store",)
+        hint = None
+        if info.problem_codes == ("missing_store",):
+            hint = _missing_hint(info.root, kind)
+        elif info.problem_codes == ("missing_marker",) and kind == "raw":
+            hint = message("errors.hint_no_raw_root")
         raise ObserwatorStoreError(
-            "; ".join(info.problems),
-            details={"reason": "unsupported"},
-            hint=_missing_hint(info.root, kind) if missing else None,
+            "; ".join(info.problems), details={"reason": "unsupported"}, hint=hint
         )
     if kind is not None and info.store_schema != _SCHEMAS[kind]:
         raise _wrong_root(info.root, kind)
@@ -3184,9 +3186,29 @@ def _series_index(version: PathArg, station: str | None = None) -> SeriesIndex:
 
     The checksum of the whole ``series.json`` is verified either way. With ``station``,
     ``stations`` of the result holds that one, or none when the series lacks it; the
-    entries and Parquet files of the others are not looked at.
+    entries and Parquet files of the others are not looked at, and the index is kept
+    while the file and its sidecar are unchanged: one request reads it several times, and
+    a daily index of a country is tens of MB.
     """
     path = _main_file(version, SERIES_FILE)
+    if station is None:
+        return _read_index(path)
+    try:
+        states = [
+            os.stat(item) for item in (path, path.with_name(path.name + _SIDECAR))
+        ]
+    except OSError:
+        return _read_index(path, station)  # says what is missing
+    stamp = tuple((state.st_mtime_ns, state.st_size) for state in states)
+    return _kept_index(path, station, stamp)
+
+
+@lru_cache(maxsize=64)
+def _kept_index(path: Path, station: str, stamp: object) -> SeriesIndex:
+    return _read_index(path, station)
+
+
+def _read_index(path: Path, station: str | None = None) -> SeriesIndex:
     document = _json(path)
     try:
         if not isinstance(document, dict):

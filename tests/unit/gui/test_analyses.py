@@ -24,7 +24,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from obserwator import ObserwatorError, read_analysis
-from obserwator._programs import TOOLS, open_program
+from obserwator._programs import TOOLS, known_program
 from obserwator.datasets import get_dataset
 from obserwator.gui import _analyses
 from obserwator.gui._analyses import Analyses
@@ -319,14 +319,14 @@ def test_a_program_that_did_not_answer_at_the_start_is_asked_again(
     stored_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fake_programs(monkeypatch)
-    opened, answers = open_program, {"hydrolog": False}
+    opened, answers = known_program, {"hydrolog": False}
 
     def ask(program: Any, *rest: Any) -> Any:
         if program.id == "hydrolog" and not answers["hydrolog"]:
             raise ObserwatorError("busy", code="source_unavailable")
         return opened(program, *rest)
 
-    monkeypatch.setattr(_analyses, "open_program", ask)
+    monkeypatch.setattr(_analyses, "known_program", ask)
     monkeypatch.setattr(_analyses, "ASK_AGAIN_S", 0.0, raising=False)
     analyses = Analyses(stored_root)
     first = dict(analyses.versions())
@@ -351,7 +351,7 @@ def test_a_program_that_cannot_compute_is_not_asked_again(
         asked.append(program.id)
         raise ObserwatorError("too old", code="missing_dependency")
 
-    monkeypatch.setattr(_analyses, "open_program", ask)
+    monkeypatch.setattr(_analyses, "known_program", ask)
     monkeypatch.setattr(_analyses, "ASK_AGAIN_S", 0.0, raising=False)
     analyses = Analyses(stored_root)
 
@@ -416,6 +416,45 @@ def test_at_most_two_computations_run_at_once_and_one_per_result(
     assert results[-1] == results[-2] == results[-3]
     assert calls == len(different) + 1
     assert most == _analyses.PROCESSES == 2
+
+
+def test_a_request_that_waits_too_long_is_told_and_the_next_has_the_result(
+    stored_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    release = threading.Event()
+    calls = 0
+
+    def compute(root: Path, /, **asked: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        assert release.wait(20)
+        return read_analysis(
+            root=stored_root, station=asked["station"], analysis=asked["analysis"]
+        )
+
+    monkeypatch.setattr(_analyses, "compute_analysis", compute)
+    monkeypatch.setattr(_analyses, "ANSWER_S", 0.05)
+    use_fake_programs(monkeypatch)
+    analyses = Analyses(stored_root)
+    snapshot = DataRoot(stored_root).snapshot()
+
+    async def ask() -> tuple[dict[str, Any], str]:
+        return await analyses.get(snapshot, CZ_HYDRO, "daily.Q", {"first_year": 2024})
+
+    async def run() -> list[object]:
+        found: list[object] = []
+        for _ in range(2):
+            with pytest.raises(ObserwatorError) as told:
+                await ask()
+            found.append((told.value.code, told.value.details))
+        release.set()
+        monkeypatch.setattr(_analyses, "ANSWER_S", 20)
+        found.append((await ask())[0]["source"])
+        return found
+
+    running = {"reason": "analysis_running", "retry_after": _analyses.RUNNING_S}
+    assert asyncio.run(run()) == [("rate_limited", running)] * 2 + ["computed"]
+    assert calls == 1
 
 
 def test_computations_past_the_queue_are_refused_and_one_client_takes_half_of_it(

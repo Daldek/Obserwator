@@ -2,21 +2,30 @@
 ``obserwator gui serve``: the web GUI on this computer until it is stopped (ADR-013).
 
 A command outside the catalog, beside ``obserwator server`` and ``obserwator mcp``: a
-server inside a tool is no MCP tool and no REST route (ADR-013 D2).
+server inside a tool is no MCP tool and no REST route (ADR-013 D2). Deprecated: 4.0.0
+removes it.
 """
 
 from pathlib import Path
 
 import typer
 
+from obserwator._deprecation import FIRST_DAY
 from obserwator.cli._dispatch import (
     ObserwatorCommand,
     ObserwatorSubgroup,
     _error_line,
 )
 from obserwator.exceptions import ObserwatorError
+from obserwator.messages import message
 
 app = typer.Typer(help="cli.gui_help", cls=ObserwatorSubgroup)
+
+
+@app.callback()
+def deprecated() -> None:
+    """Say on every call, before the server's own records, that the GUI goes."""
+    typer.echo(message("cli.gui_deprecated", first_day=FIRST_DAY), err=True)
 
 
 @app.command(

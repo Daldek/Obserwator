@@ -306,7 +306,7 @@ def test_points_of_one_cell_asked_at_once_make_and_count_one_request(imgw, kept_
     assert started.wait(20)
     for thread in threads[1:]:
         thread.start()
-    while gui._points._waiting < 3:
+    while gui._waiting < 3:
         threads[1].join(0.01)
     release.set()
     for thread in threads:
@@ -348,22 +348,23 @@ def test_a_public_server_serves_kept_answers_and_says_when_they_are_old(
     refuse(imgw)
     client = TestClient(app)
     path = "/api/v1/pmaxtp/fetch"
-    served = app.state.live
-    try:
-        app.state.live = LiveCache(clock=lambda: 0.0, limits=(1, 1, 60))
-        young = [client.get(path, params=point) for point in (POINT, SAME_CELL, POINT)]
-        old = aged(kept_file, 45)
-        app.state.live = LiveCache(clock=lambda: 0.0, limits=(2, 2, 60))
-        stale = client.get(path, params=POINT)
-        unknown = client.get(path, params=NEXT_CELL)
-    finally:
-        app.state.live = served
+    app.state.live = LiveCache(clock=lambda: 0.0, limits=(1, 1, 60))
+    young = [client.get(path, params=point) for point in (POINT, SAME_CELL, POINT)]
+    old = aged(kept_file, 45)
+    asked = imgw.call_count
+    app.state.live = LiveCache(clock=lambda: 0.0, limits=(9, 9, 60))
+    stale = client.get(path, params=POINT)
+    again = client.get(path, params=POINT)
+    unknown = client.get(path, params=NEXT_CELL)
 
     assert [response.json()["result"]["source"] for response in young] == ["kept"] * 3
     assert young[0].headers["cache-control"] == "public, max-age=86400"
     assert stale.json()["result"]["fetched_at"] == old
     assert [n["code"] for n in stale.json()["notices"]] == ["kept_answer"]
-    assert stale.headers["cache-control"] == "public, max-age=60"
+    assert stale.headers["cache-control"] == "public, max-age=0"
+    # A point that failed is not asked for again within a minute.
+    assert again.json() == stale.json()
+    assert imgw.call_count == asked + 2
     assert (unknown.status_code, unknown.json()["code"]) == (502, "source_unavailable")
     assert "PMAXTP atlas (1996-2025)" in unknown.json()["detail"]
 

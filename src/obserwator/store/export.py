@@ -61,6 +61,7 @@ from obserwator.store.reader import (
     _month_parts,
     _open,
     _series_datasets,
+    _series_index,
     _series_paths,
     _StationRecords,
     _variables,
@@ -1207,8 +1208,8 @@ def export_series(
     ObserwatorStoreDependencyError
         If ``pyarrow>=15`` is not installed.
     ObserwatorDataError
-        If the station series (within ``start``/``end``) is empty or the
-        series data is invalid.
+        If the series data is invalid; code ``no_data`` when the station has no
+        record within ``start``/``end``.
     OSError
         If the target cannot be written; the target stays untouched.
     """
@@ -1277,7 +1278,7 @@ def _series_export(
     published: str
     if monthly is None:
         (series,) = paths
-        index = read_series_index(series)
+        index = _series_index(series, station)
         descriptor, key, published = (
             get_dataset(index.dataset),
             index.dataset,
@@ -1321,7 +1322,9 @@ def _series_export(
                 "export.series_station_empty_chosen_range",
                 station=station,
                 dataset=key,
-            )
+            ),
+            code="no_data",
+            details={"reason": "no_values", "station": station},
         )
     _check_cancel(cancel)
     # The lines the versions exported hold: PIG-PIB's W names their years and days.
@@ -1416,7 +1419,7 @@ def _export_joined(
     ObserwatorDataError
         If no series holds a record of the station.
     """
-    indexes = [read_series_index(path) for path in series]
+    indexes = [_series_index(path, station) for path in series]
     descriptors = [get_dataset(index.dataset) for index in indexes]
     first = descriptors[0]
     units: dict[str, str] = {}
@@ -1443,7 +1446,9 @@ def _export_joined(
                 "export.series_station_empty_chosen_range",
                 station=station,
                 dataset=first.key,
-            )
+            ),
+            code="no_data",
+            details={"reason": "no_values", "station": station},
         )
     missing = Measurement(None, "missing")
     records: list[NormalizedRecord] = []
@@ -1652,7 +1657,7 @@ def _export_half_years(
     ObserwatorDataError
         If the series holds no record of the station.
     """
-    descriptor = get_dataset(read_series_index(series).dataset)
+    descriptor = get_dataset(_series_index(series, station).dataset)
     days = {
         record.date: record.measurements
         for record in read_series(series, station=station)
@@ -1663,7 +1668,9 @@ def _export_half_years(
                 "export.series_station_empty_chosen_range",
                 station=station,
                 dataset=descriptor.key,
-            )
+            ),
+            code="no_data",
+            details={"reason": "no_values", "station": station},
         )
     header, rows = _half_year_table(days, descriptor.variables)
     return _station_csv(header, rows, descriptor, station=station, output=output)

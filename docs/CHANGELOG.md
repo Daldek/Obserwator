@@ -47,6 +47,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
   | `wind_speed_ms` | `wind_speed_m_per_s` |
   | `air_temp_c`, `water_temp_c`, `temperature_c` | `air_temp_degc`, `water_temp_degc`, `temperature_degc` |
   | keys `xx.cmems.*` | `eu.cmems.*` |
+- **The web GUI: `obserwator gui serve`, `obserwator.gui` with its private API and the extra
+  `gui`** ([ADR-013](DECISIONS.md#adr-013-web-gui-obserwator-gui-serve)). The site of the
+  ecosystem moves to Latarnik, its front, which reads `obserwator server`; a computer with
+  Obserwator alone has the commands, the library, the REST API and the MCP server. 4.0.0
+  does not come before 2027-11-01. `gui serve` works as before and says so on standard error
+  and in its help; every answer of the GUI carries `Deprecation` and `Sunset`.
 
 ### Added
 
@@ -194,9 +200,30 @@ Everything below works in 3.x as before and goes in 4.0.0.
     `xx.cmems.*`.
   - The schemas in `schemas/` and the OpenAPI document name both, the old name
     `deprecated`; a document needs one of the two.
+- `parse_daily_csv`, `parse_monthly_csv`, `parse_semi_annual_csv` and `parse_zip_file` take
+  `on_notice`: it gets the number of rows they left out (`rows_left_out`) and of values that
+  are no number, such as `12,5`, given as None (`values_not_read`).
 
 ### Changed
 
+- **`obserwator server` asks a provider once for all its clients in every mode (Nogat
+  AGI-6.8),** not only behind a front or with `api_public`. `current *` and
+  `current read` are asked again after 10 minutes and, while the provider fails, served for
+  an hour at most with the notice `current_data_kept`; one station asked by its code, or
+  one kind of warnings, is kept for 10 minutes, `stations find` with `source=live` and a
+  point of `pmaxtp fetch` for a day. `Cache-Control` gives the time left (it was
+  `max-age=0`). `store sync --check` asks on every request, as before, and so do the
+  commands, the library and `obserwator mcp`. The collections `latest-*` are served for an
+  hour at most too, on every server.
+- The ETag of current data and PMAXTP is made from the time the provider was asked.
+- **The paths of the OpenAPI document are those below the API's base (Nogat AGI-6.2):**
+  `/stations/find`, no longer `/api/v1/stations/find`, and `servers` is that base,
+  `../v1` at `/api/v1/openapi.json` and `api/v1` at `/openapi.json`. No address of the
+  server changes, nor an `operationId`, a parameter, an answer or the `rest.path` of the
+  catalog. A client generated from the document is to be generated again; a program that
+  reads its `paths` as they are written puts the base before them. `GET /api/v1`,
+  `/health` and `/llms.txt`, which lie outside the base, answer as before and are named
+  in the description, no longer among the operations.
 - **Typer 0.15.4 is the oldest that works** (extra `cli`); older ones fail with the Click of
   today.
 - **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
@@ -219,6 +246,17 @@ Everything below works in 3.x as before and goes in 4.0.0.
   stays the current one; nothing is built again for the name. The next `stations build`
   writes a new version of the catalog of each provider but ČHMÚ, for the new field of the
   gauge zero.
+- The code between two releases carries the development version `3.14.0.dev0` (Nogat REL-1.1); it
+  called itself 3.13.1, a release it is not.
+
+### Removed
+
+- **The regulamin of a public GUI and the draft for other operators.** `terms.html` of a GUI
+  with `[nogat.operator]` links to the regulamin on the service's site, `terms.html` of the
+  `obserwator` address of `[nogat.gui]`, and the start warns that it only links. **Before the
+  upgrade:** whoever serves this GUI at that very address names a regulamin of his own in
+  `[obserwator.instance] terms`, which is shown as before; without it the page would link to
+  itself. `GET /api/v1/server` names `terms` only with such a file.
 
 ### Fixed
 
@@ -242,6 +280,16 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - **`analyses list` of a station with an analysis that a newer Obserwator stored** gives the
   others, in the CLI, REST, MCP and the GUI; one unknown name refused the whole station, as
   on a read-only replica updated after its source.
+- A directory of plain files (`--output-dir`) given as the raw root is told apart from a
+  store: the error of `series build` has a hint. `datasets download` says that `series
+  build` reads only what `--root` stores, and `pmaxtp fetch` what `ks`, `sg` and `rb` are.
+- `current read` of one station without a current value says so: the warning `no_current_values` in
+  `notices`, on standard error and through `on_notice` of `read_current`. The answer was empty
+  without a word. It stays a success (exit code 0) without rows.
+- The Polish note of the left-out winters on the card „Śnieg” names the right month: a winter is
+  left out for a month that has too few measurements. It said so of a month that counts.
+- The GUI's hint and guide give the classes of the seasonality index SI as Meteorolog computes
+  them: a bound belongs to the class above it (0.20 is no longer "very equable").
 - [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
   file; the former example's station has none, so its answer was empty. The guide quotes the note
   of the left-out winters as the page shows it.
@@ -268,6 +316,47 @@ Everything below works in 3.x as before and goes in 4.0.0.
 - The descriptions of the times in `current hydro` and `current meteo` say that they are UTC.
 - **A build that runs longer than 24 hours keeps its files.** Another write took them for
   abandoned ones and removed them, even while the build still wrote.
+- **`series hec` tells when IMGW-PIB's daily stage is no daily mean.** Before 2009-11-01 it is
+  mostly the reading of 06:00 UTC, while the HEC type says PER-AVER; the new notice is
+  `level_not_daily_mean`. The values are as before.
+- A file of IMGW-PIB whose header row names the known columns in another order is refused (daily
+  precipitation, half-year extremes): the columns are read by their position.
+- **An analysis on request always gets an answer a page can go on with.** The limit of 30 s
+  held for the programs alone: the wait for one of the two places, for the programs' first
+  answer and for the series came on top, up to a minute and more, past what a front waits.
+  A request to a server now waits 45 s at most, then is `rate_limited` with `Retry-After`
+  and `details.reason` `analysis_running`; the computation goes on, and the next request has
+  its result.
+- **An analysis on request reads only its station's part of its provider's series, once.** It
+  read the indexes of every provider's series and checked the entries of every station in them,
+  up to four times in one request.
+- **`series export` of a range without a record is `no_data`** (exit code 14, `404`), as
+  `series hec` of the same is; it was `data_error` (`500`).
+- **`current read` names a kind it refuses in words** („wody podziemne”), and the provider by
+  its name; `details.allowed` still has the kinds as the option takes them.
+- **Three files that Syke publishes damaged no longer make every `store sync` of its water
+  temperature end `partial`** (exit code 10,
+  [ADR-059](DECISIONS.md#adr-059-values-a-provider-published-that-are-known-to-be-wrong) D8).
+  They stay `failed` items of the report, with the notice `known_damaged_file` (`info`), are
+  asked for each time and are stored once Syke repairs them. A new damaged file, or a server
+  that does not answer, still makes a run `partial`.
+- The command that installs a missing extra (`store`, `mcp`, …) is right in a development version too: it
+  names the commit that is installed, or `uv sync --all-extras` in a checkout; it named the
+  tag of a release that did not exist.
+
+## [3.13.1] - 2026-12-25
+
+A patch for everyone who starts with ČHMÚ's data on a new computer. Who has a raw root
+already, and who takes no data of ČHMÚ, need not upgrade: no stored file and no result
+changes.
+
+### Fixed
+
+- **`store sync` of ČHMÚ's station files works with a raw root that does not exist yet**
+  (`cz.chmu.hydro_daily`, `hydro_hourly`, `meteo_daily`, the groundwater datasets; the
+  command line, Python and MCP). The check and the run ended with `store_unavailable`, and
+  the hint named the same command again; only `obserwator store init` helped. The root is
+  made with the first file now, as for the other datasets.
 
 ## [3.13.0] - 2026-12-25
 

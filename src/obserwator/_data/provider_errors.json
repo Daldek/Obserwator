@@ -1320,5 +1320,22 @@
       "evidence": "Syke's own interpolation (flag *) in a straight line from 144 cm on 1963-11-22 to 10693 cm on 1981-01-02, between two height systems: 1 to 2 cm a day for 6251 days.",
       "found": "2026-12-24"
     }
+  ],
+  "files": [
+    {
+      "slot": "archive:fi.syke.temperature_daily:0410200/1664/2014.json.gz",
+      "evidence": "A row of the year's answer (LampoPintavesi, Paikka_Id 1664) has no day (Aika) of 2014; the same answer every week since 2026-12-12.",
+      "found": "2026-12-12"
+    },
+    {
+      "slot": "archive:fi.syke.temperature_daily:1406000/1674/2014.json.gz",
+      "evidence": "A row of the year's answer (LampoPintavesi, Paikka_Id 1674) has no day (Aika) of 2014; the same answer every week since 2026-12-12.",
+      "found": "2026-12-12"
+    },
+    {
+      "slot": "archive:fi.syke.temperature_daily:1499001/3094/2014.json.gz",
+      "evidence": "A row of the year's answer (LampoPintavesi, Paikka_Id 3094) has no day (Aika) of 2014; the same answer every week since 2026-12-12.",
+      "found": "2026-12-12"
+    }
   ]
 }

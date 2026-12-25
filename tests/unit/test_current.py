@@ -32,6 +32,7 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.fetch import fetch_hydro_current, fetch_meteo_current
+from obserwator.messages import localize
 from obserwator.providers.pl import gdanskiewody
 from tests.unit.test_paced import FakeClock
 from tests.unit.test_station_sources import hydro_answer, meteo_answer
@@ -245,11 +246,16 @@ def test_imgw_a_station_the_api_does_not_know_has_no_rows_an_outage_is_an_error(
         503, json={"message": "Service Unavailable"}
     )
 
-    unknown = read_current(provider="IMGW", kind="hydro", station="149190399")
+    notices = []
+    unknown = read_current(
+        provider="IMGW", kind="hydro", station="149190399", on_notice=notices.append
+    )
     with pytest.raises(ObserwatorError) as outage:
         read_current(provider="IMGW", kind="meteo")
 
     assert unknown.rows == ()
+    assert [(n.level, n.code) for n in notices] == [("warning", "no_current_values")]
+    assert "149190399" in notices[0].message
     assert outage.value.code == "source_unavailable"
     assert outage.value.details["status"] == 503
     # Both answers are kept, whatever their status (ADR-030 D7).
@@ -638,3 +644,13 @@ def test_every_value_of_the_current_answers_keeps_its_own_time(server):
             if name.endswith("_date") and value
         }
         assert given and kept == given
+
+
+def test_a_refused_kind_is_named_in_words():
+    with pytest.raises(ObserwatorValidationError) as error:
+        read_current(provider="CHMU", kind="groundwater")
+
+    assert localize(error.value.detail, "pl") == (
+        "ČHMÚ nie ma danych bieżących tego rodzaju: wody podziemne"
+    )
+    assert error.value.details["allowed"] == ["hydro", "meteo"]

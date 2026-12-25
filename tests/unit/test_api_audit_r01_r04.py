@@ -67,7 +67,7 @@ def test_the_versioned_document_reads_right_behind_a_prefix(client):
 
     assert not server["url"].startswith(("/", "http"))
     where = urljoin("https://example.org/obserwator/api/v1/openapi.json", server["url"])
-    assert where == "https://example.org/obserwator/"
+    assert where == "https://example.org/obserwator/api/v1"
 
 
 @pytest.mark.parametrize(

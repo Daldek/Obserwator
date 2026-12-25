@@ -38,6 +38,7 @@ from obserwator import fetch as _fetch
 from obserwator import stations as _stations
 from obserwator import store as _store
 from obserwator._examples import EXAMPLES
+from obserwator._provider_errors import damaged_files
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
@@ -4153,11 +4154,14 @@ def _status(result: object) -> Status:
         return _outcome(result.cancelled, failures, len(states) - failures)
     if isinstance(result, SyncReport):
         items = [item.status for item in result.items]
-        return _outcome(
-            result.cancelled,
-            sum(s in ("failed", "stale_plan") for s in items),
-            sum(s in _DONE for s in items),
-        )
+        done = sum(s in _DONE for s in items)
+        failures = sum(s in ("failed", "stale_plan") for s in items)
+        if done:  # a run that did its work does not fail for a file known as damaged
+            failures -= sum(
+                item.slot in damaged_files() and item.error_code == "data_error"
+                for item in result.items
+            )
+        return _outcome(result.cancelled, failures, done)
     if isinstance(result, DownloadReport):
         # A ČHMÚ candidate the source does not publish is a successful item.
         statuses = [item.status for item in result.items]
@@ -4788,7 +4792,7 @@ def _envelope(
 
     A list command's items are paged by the ``limit`` and ``cursor`` of ``options``
     (all of them without ``limit``) and the envelope's ``page`` counts them; the lines
-    are those of the result (of the page) and its options (ADR-012). A public REST
+    are those of the result (of the page) and its options (ADR-012). The REST
     server makes the envelope of an answer of its own cache so (`obserwator.api.public`).
 
     Parameters
@@ -6060,6 +6064,8 @@ def _errors(spec: DataCommand, writes: Writes) -> list[str]:
         codes |= {"io_error", "forbidden", "cancelled"}
     if spec.function in ("build_analyses", "compute_analysis", "make_handoff"):
         codes |= {"source_unavailable", "cancelled"}
+    if spec.function == "export_series":
+        codes.add("no_data")
     if spec.function == "export_hec":
         codes |= {"no_data", "unsupported"}
     if any(option.type == "path" for option in spec.options):

@@ -50,7 +50,7 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
@@ -72,6 +72,7 @@ from obserwator._programs import (
     open_program,
     present_options,
 )
+from obserwator._provider_errors import LEVEL_CHANGE, LEVEL_DATASET
 from obserwator._version import __version__
 from obserwator.attribution import (
     Attribution,
@@ -143,10 +144,10 @@ from obserwator.store.reader import (
     ANALYSES_SCHEMA,
     _open,
     _relative,
+    _series_index,
     current_version,
     read_catalog,
     read_meta,
-    read_series_index,
 )
 from obserwator.store.root_lock import reading
 from obserwator.store.series import _hydro_year
@@ -700,28 +701,31 @@ class _Catalog:
     properties: Mapping[str, Mapping[str, Any]]
 
 
-def _current_series(root: Path, keys: Iterable[str]) -> dict[str, _Series]:
+def _current_series(
+    root: Path, keys: Iterable[str], station: str | None = None
+) -> dict[str, _Series]:
+    """The current series of datasets; with ``station`` their indexes hold it alone."""
     found: dict[str, _Series] = {}
     for key in dict.fromkeys(keys):
         if held_by_month(get_dataset(key)):
             months = ended_months(root, key)
             if months:
-                found[key] = _Series(key, months, _month_stations(months))
+                found[key] = _Series(key, months, _month_stations(months, station))
             continue
         entry = current_version(root, slot=f"series:{key}")
         if entry is None or entry.version is None or entry.meta is None:
             continue
-        index = read_series_index(entry.version)
+        index = _series_index(entry.version, station)
         stations = {
             code: HeldStation(
-                station.sha256,
+                held.sha256,
                 frozenset(
                     name.split("@", 1)[0]  # half-years without their period
-                    for name, coverage in station.variables.items()
+                    for name, coverage in held.variables.items()
                     if coverage.with_value > 0
                 ),
             )
-            for code, station in index.stations.items()
+            for code, held in index.stations.items()
         }
         version = MonthVersion(
             "",
@@ -734,12 +738,20 @@ def _current_series(root: Path, keys: Iterable[str]) -> dict[str, _Series]:
     return found
 
 
-def _month_stations(months: Iterable[MonthVersion]) -> dict[str, HeldStation]:
-    """What the months hold of each station: the digest of its files, every variable."""
+def _month_stations(
+    months: Iterable[MonthVersion], station: str | None = None
+) -> dict[str, HeldStation]:
+    """
+    What the months hold of each station: the digest of its files, every variable.
+
+    With ``station`` of it alone.
+    """
     files: dict[str, list[list[str]]] = {}
     variables: dict[str, set[str]] = {}
     for item in months:
         for code, held in item.stations.items():
+            if station is not None and code != station:
+                continue
             files.setdefault(code, []).append([item.month, held.sha256])
             variables.setdefault(code, set()).update(held.variables)
     return {
@@ -1319,10 +1331,6 @@ def _picked(
     return values
 
 
-# IMGW-PIB's daily water level is the mean of the day from this day on; before it is
-# mostly the reading of 06:00 UTC (measured 2026-12-24 against the telemetry, ADR-059).
-_LEVEL_DATASET: Final = "pl.imgw.hydro_daily"
-_LEVEL_CHANGE: Final = date(2009, 11, 1)
 _OF_TIME: Final = frozenset({"series trend", "series homogeneity"})
 
 
@@ -1389,15 +1397,15 @@ def _own_notices(
     if (
         definition.command in _OF_TIME
         and "H" in definition.id.split(".")
-        and _LEVEL_DATASET in datasets
+        and LEVEL_DATASET in datasets
     ):
         years = [year for year in options.get("years") or () if isinstance(year, int)]
-        if years and min(years) < _hydro_year(_LEVEL_CHANGE) <= max(years):
+        if years and min(years) < _hydro_year(LEVEL_CHANGE) <= max(years):
             add(
                 "warning",
                 "level_definition_changed",
-                message("analyses.level_definition_changed", day=_LEVEL_CHANGE),
-                {"date": _LEVEL_CHANGE.isoformat()},
+                message("analyses.level_definition_changed", day=LEVEL_CHANGE),
+                {"date": LEVEL_CHANGE.isoformat()},
             )
     variables = {name for item in planned.variant.inputs for name in item.variables}
     for key in datasets:
@@ -4095,8 +4103,8 @@ def compute_analysis(
         bounds; never a file or a column. As text, pairs ``name=value``
         separated by ``;``, the items of a list by commas.
     timeout : float, optional
-        Seconds for the whole computation (30 by default); a process is
-        killed past it.
+        Seconds for the series files and the programs (30 by default); a process is
+        killed past it. Finding the station's series and the programs comes before.
     cancel : Cancel or None, optional
         Polled while a program runs; ``True`` kills it.
 
@@ -4145,7 +4153,10 @@ def compute_analysis(
     seconds = _timeout(timeout)
     path = _data_root(root)
     chain = _chain(definition)
-    series = _current_series(path, (key for item in chain for key in item.datasets()))
+    keys = (key for item in chain for key in item.datasets())
+    series = _current_series(
+        path, (key for key in keys if get_dataset(key).provider == provider.id), code
+    )
     catalog = (
         _current_catalog(path, provider)
         if any(pick.analysis is None for item in chain for pick in item.picks)

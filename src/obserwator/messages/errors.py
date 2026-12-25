@@ -177,6 +177,14 @@ MESSAGES = {
         "Uruchom obserwator store init --kind data --root {path}: sprawdzi układ i "
         "zapisze znacznik",
     ),
+    "hint_no_raw_root": Text(
+        "Give a raw root: obserwator store sync and datasets download fill it with "
+        "--root. Plain files of --output-dir are no store, and no series is built from "
+        "them",
+        "Podaj katalog surowy: wypełniają go obserwator store sync i datasets download "
+        "z --root. Zwykłe pliki z --output-dir nie są magazynem i nie zbuduje się z "
+        "nich szeregu",
+    ),
     "hint_missing_raw_root": Text(
         "Fill the raw root with obserwator store sync --root {path} (obserwator store "
         "init --root {path} creates it empty), or give the --root (--raw-root of a "

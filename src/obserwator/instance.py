@@ -578,10 +578,10 @@ def read_logo(path: Path) -> Logo:
 @dataclass(frozen=True)
 class Terms:
     """
-    The operator's regulamin in Markdown, served in place of regulamin 1.0 (ADR-025 D9).
+    The operator's regulamin in Markdown (ADR-025 D9).
 
-    The GUI builds it with the subset of Nogat's ``scripts/terms.py`` and fills it as
-    the kit's page (``obserwator.gui._terms``); a field it cannot fill refuses the start.
+    The GUI makes ``terms.html`` of it (``obserwator.gui._terms``); a field it cannot fill
+    refuses the start.
 
     Attributes
     ----------

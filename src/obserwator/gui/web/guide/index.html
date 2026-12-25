@@ -688,13 +688,13 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
         <caption>Klasy wskaźnika sezonowości SI (Walsh i Lawler 1981)</caption>
         <thead><tr><th scope="col">SI</th><th scope="col">Klasa</th></tr></thead>
         <tbody>
-          <tr><th scope="row">do 0,20</th><td>bardzo równomierny</td></tr>
-          <tr><th scope="row">powyżej 0,20 do 0,40</th><td>równomierny z porą wilgotniejszą</td></tr>
-          <tr><th scope="row">powyżej 0,40 do 0,60</th><td>raczej sezonowy z krótką porą suchszą</td></tr>
-          <tr><th scope="row">powyżej 0,60 do 0,80</th><td>sezonowy</td></tr>
-          <tr><th scope="row">powyżej 0,80 do 1,00</th><td>wyraźnie sezonowy z długą porą suchszą</td></tr>
-          <tr><th scope="row">powyżej 1,00 do 1,20</th><td>większość opadu w trzech miesiącach lub krócej</td></tr>
-          <tr><th scope="row">powyżej 1,20</th><td>skrajny, prawie cały opad w jednym lub dwóch miesiącach</td></tr>
+          <tr><th scope="row">poniżej 0,20</th><td>bardzo równomierny</td></tr>
+          <tr><th scope="row">od 0,20 do poniżej 0,40</th><td>równomierny z porą wilgotniejszą</td></tr>
+          <tr><th scope="row">od 0,40 do poniżej 0,60</th><td>raczej sezonowy z krótką porą suchszą</td></tr>
+          <tr><th scope="row">od 0,60 do poniżej 0,80</th><td>sezonowy</td></tr>
+          <tr><th scope="row">od 0,80 do poniżej 1,00</th><td>wyraźnie sezonowy z długą porą suchszą</td></tr>
+          <tr><th scope="row">od 1,00 do poniżej 1,20</th><td>większość opadu w trzech miesiącach lub krócej</td></tr>
+          <tr><th scope="row">1,20 i więcej</th><td>skrajny, prawie cały opad w jednym lub dwóch miesiącach</td></tr>
         </tbody>
       </table>
     </div>
@@ -977,7 +977,7 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
   </ul>
 
   <h3 id="command-line">Wiersz poleceń</h3>
-  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.13.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
+  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.13.1"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --output obserwator_series_pl.imgw.hydro_daily_149190310.csv</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format json --output obserwator_series_pl.imgw.hydro_daily_149190310.json</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format parquet --output obserwator_series_pl.imgw.hydro_daily_149190310.parquet</code></pre>
@@ -1156,7 +1156,7 @@ ORDER BY year;</code></pre>
 
   <h3 id="public-service">Serwis publiczny</h3>
   <p>Gdy Obserwator działa jako serwis publiczny, dostępny dla każdego bez logowania, u dołu lewego panelu („Stacje”, w widoku PMAXTP formularz) jest mały odnośnik „Regulamin”. Ten sam odnośnik kończy menu „Aplikacje”, a okno powitalne pierwszej wizyty linkuje „Regulamin serwisu”. Każdy z nich otwiera regulamin w nowej karcie.</p>
-  <p>Regulamin (strona <code>terms.html</code> obok strony startowej) mówi, kto prowadzi serwis, na jakich warunkach pokazuje dane i co dzieje się z danymi osobowymi. Regulamin z pakietu Obserwatora w § 3 zaczyna się od oświadczenia, że serwis jest niekomercyjny i bezpłatny; serwis prowadzony przez operatora (<a href="#operator-service">rozdział 02</a>) ma zamiast niego regulamin operatora. Obserwator uruchomiony na własnym komputerze albo dla zespołu za logowaniem nie ma regulaminu ani tych odnośników.</p>
+  <p>Regulamin (strona <code>terms.html</code> obok strony startowej) mówi, kto prowadzi serwis, na jakich warunkach pokazuje dane i co dzieje się z danymi osobowymi. Strona pokazuje regulamin operatora (<a href="#operator-service">rozdział 02</a>), a gdy operator go nie podał, odsyła do regulaminu na stronie serwisu. Obserwator uruchomiony na własnym komputerze albo dla zespołu za logowaniem nie ma regulaminu ani tych odnośników.</p>
 
   <h3 id="privacy">Prywatność</h3>
   <ul>

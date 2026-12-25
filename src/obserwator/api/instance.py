@@ -340,7 +340,7 @@ class Scope:
             items served.
         run : callable, optional
             Runs the command as `run_command` does (its signature): `run_command`, or a
-            public server's answer from its own cache (`obserwator.api.public`).
+            server's answer from its own cache (`obserwator.api.public`).
 
         Returns
         -------
