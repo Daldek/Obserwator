@@ -383,5 +383,46 @@ def test_the_hours_of_a_station_are_not_held_all_at_once(raw, tmp_path, monkeypa
     page = run_command("series read", options={**given, "limit": 1})
 
     assert lines == page.page.total + 1
-    assert made[0] == 2 * page.page.total >= 48
+    assert made[0] == page.page.total + 1 >= 25
     assert most[0] <= 3
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [(None, None), (date(1992, 7, 2), None), (None, date(2026, 10, 1))],
+)
+def test_a_page_reads_the_files_of_its_own_months(
+    raw, tmp_path, monkeypatch, start, end
+):
+    for archive in (S1991, M2026):
+        store(raw, archive)
+    data = tmp_path / "data"
+    built(raw, data, date(1992, 7, 1), date(1992, 7, 31))
+    built(raw, data, date(2026, 10, 1), date(2026, 10, 31))
+    given = {"root": data, "dataset": SERIES, "station": OKECIE}
+    given |= {k: v for k, v in (("start", start), ("end", end)) if v is not None}
+    whole = tuple(read_series(**given))
+    files, records = [], reader._version_records
+    monkeypatch.setattr(
+        reader,
+        "_version_records",
+        lambda path, *args, **options: (
+            files.append(path.parent.parent.name) or records(path, *args, **options)
+        ),
+    )
+
+    pages, cursor = [], {}
+    while cursor is not None:
+        page = run_command("series read", options={**given, "limit": 7, **cursor})
+        assert page.page.total == len(whole) > 14
+        pages.append((page.result, files[:]))
+        files.clear()
+        following = page.page.next_cursor
+        cursor = None if following is None else {"cursor": following}
+
+    assert sum((found for found, _ in pages), ()) == whole
+    cut = {"1992-07"} if start else {"2026-10"} if end else set()
+    for found, read in pages:
+        own = {f"{record.date:%Y-%m}" for record in found}
+        assert set(read) == own | cut
+        assert len(read) == len(set(read))

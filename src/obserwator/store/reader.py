@@ -17,7 +17,7 @@ from collections.abc import (
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
-from itertools import chain
+from itertools import chain, islice
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
 
@@ -3525,6 +3525,80 @@ def read_series(
     )
 
 
+def series_page(
+    version: PathArg | None = None,
+    /,
+    *,
+    first: int,
+    limit: int | None,
+    root: RootArg | None = None,
+    dataset: str | None = None,
+    station: str,
+    variables: Iterable[str] | None = None,
+    start: date | None = None,
+    end: date | None = None,
+) -> tuple[tuple[NormalizedRecord, ...], int]:
+    """
+    The records ``[first, first + limit)`` of `read_series` and how many it has in all.
+
+    Of an hourly series the records of a month are counted from its index: only the
+    files of the months of the page are read and checked, and those of a month that
+    ``start`` or ``end`` cuts, so a page of a record of sixty years takes one month.
+    The arguments and the errors are those of `read_series`.
+    """
+    last = None if limit is None else first + limit
+    chosen: list[NormalizedRecord] = []
+    total = 0
+    monthly, paths = _series_paths(
+        version, root=root, dataset=dataset, start=start, end=end
+    )
+    if monthly is None:
+        records = read_series(
+            version,
+            root=root,
+            dataset=dataset,
+            station=station,
+            variables=variables,
+            start=start,
+            end=end,
+        )
+        for total, record in enumerate(records, start=1):
+            if total > first and (last is None or total <= last):
+                chosen.append(record)
+        return tuple(chosen), total
+    assert root is not None  # the months of a dataset are those of a root
+    holding = _months_holding(
+        paths, root=root, descriptor=monthly, station=station, start=start, end=end
+    )
+    names = _variables(variables, monthly)
+    for path, index in holding:
+        begins, ends = _month_span(str(index.month))
+        whole = (start is None or start <= begins) and (end is None or end >= ends)
+        part = None
+        if not whole:
+            part = _version_records(
+                path, index, monthly, station=station, names=names, start=start, end=end
+            )
+        count = index.stations[station].rows if part is None else len(part)
+        low, high = max(first - total, 0), count
+        if last is not None:
+            high = min(last - total, count)
+        if low < high:
+            if part is None:
+                part = _version_records(
+                    path,
+                    index,
+                    monthly,
+                    station=station,
+                    names=names,
+                    start=None,
+                    end=None,
+                )
+            chosen += islice(part, low, high)
+        total += count
+    return tuple(chosen), total
+
+
 def _station_absent(station: str, dataset: str) -> ObserwatorValidationError:
     return ObserwatorValidationError(
         message("reader.station_not_series", station=station, dataset=dataset),
@@ -3591,22 +3665,12 @@ def _month_parts(
     The records of a station in each month of a sub-daily series it is in.
 
     ``paths`` are the months within ``start``–``end`` (`_series_paths`), each
-    validated for the station (`_series_index`) with its file before anything is
-    returned. The station must be in one of the series' months: when none of
-    ``paths`` holds it, the months outside the range are asked, and a station held
-    only there has no records in the range.
+    validated for the station (`_months_holding`) with its file before anything is
+    returned.
     """
-    indexes = [(path, _series_index(path, station)) for path in paths]
-    holding = [(path, index) for path, index in indexes if station in index.stations]
-    if not holding and (
-        (start is None and end is None)
-        or not any(
-            station in _series_index(entry.version, station).stations
-            for entry in series_months(root, dataset=descriptor.key)
-            if entry.version is not None and entry.version not in paths
-        )
-    ):
-        raise _station_absent(station, descriptor.key)
+    holding = _months_holding(
+        paths, root=root, descriptor=descriptor, station=station, start=start, end=end
+    )
     names = _variables(variables, descriptor)
     return [
         (
@@ -3623,6 +3687,36 @@ def _month_parts(
         )
         for path, index in holding
     ]
+
+
+def _months_holding(
+    paths: tuple[Path, ...],
+    *,
+    root: RootArg,
+    descriptor: DatasetDescriptor,
+    station: str,
+    start: date | None,
+    end: date | None,
+) -> list[tuple[Path, SeriesIndex]]:
+    """
+    The months of ``paths`` that hold a station, each with its index (`_series_index`).
+
+    The station must be in one of the series' months: when none of ``paths`` holds it,
+    the months outside the range are asked, and a station held only there has no records
+    in the range.
+    """
+    indexes = [(path, _series_index(path, station)) for path in paths]
+    holding = [(path, index) for path, index in indexes if station in index.stations]
+    if not holding and (
+        (start is None and end is None)
+        or not any(
+            station in _series_index(entry.version, station).stations
+            for entry in series_months(root, dataset=descriptor.key)
+            if entry.version is not None and entry.version not in paths
+        )
+    ):
+        raise _station_absent(station, descriptor.key)
+    return holding
 
 
 def _version_records(
