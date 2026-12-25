@@ -882,6 +882,20 @@ def test_a_build_that_loses_a_few_good_results_is_published(
 # Withheld results
 # --------------------------------------------------------------------------
 
+
+def test_an_analysis_a_newer_version_stored_hides_no_other(built, monkeypatch):
+    before = [item.analysis for item in list_analyses(root=built, station=RABA)]
+    new = "regime.Q"
+    older = tuple(d for d in analysis_definitions() if d.id != new)
+    monkeypatch.setattr(registry, "_DEFINITIONS", older)
+    monkeypatch.setattr(registry, "_BY_ID", {d.id: d for d in older})
+
+    listed = [item.analysis for item in list_analyses(root=built, station=RABA)]
+
+    assert new in before
+    assert listed == [name for name in before if name != new]
+
+
 ZONES = "water_level_zones.H"
 
 
