@@ -13,7 +13,8 @@ import pytest
 
 from obserwator import read_series_index
 from obserwator._cache_files import cache_directory
-from obserwator.gui import _kept_root
+from obserwator.exceptions import ObserwatorError
+from obserwator.gui import _kept_root, _root
 from obserwator.gui._root import DataRoot
 from obserwator.instance import parse_instance
 from obserwator.store import snapshot
@@ -195,6 +196,127 @@ def test_a_damaged_or_foreign_file_is_as_good_as_none(root, start, reads, conten
     reads.clear()
     assert start(root)[1] == first
     assert reads.indexes == []
+
+
+def test_a_reading_that_was_stopped_goes_on_and_is_no_start_by_itself(
+    root, start, reads, monkeypatch
+):
+    whole = start(root)[1]
+    read = sorted(reads.indexes)
+    kept_file().unlink()
+    reads.clear()
+    stopped_at = f"series:{CHMU}:2026-11"
+    summary = _kept_root.series_summary
+
+    def stopped(version):
+        if version.slot == stopped_at:
+            raise KeyboardInterrupt
+        return summary(version)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_kept_root, "series_summary", stopped)
+        with pytest.raises(KeyboardInterrupt):
+            start(root)
+    assert kept_file().suffix == ".partial"
+    before = list(reads.indexes)
+    reads.clear()
+
+    _, again, jobs = start(root)
+
+    assert (again, jobs) == (whole, [])
+    assert reads.slots == []
+    assert stopped_at in reads.indexes
+    assert sorted(before + reads.indexes) == read
+    assert kept_file().name.endswith(".json.gz")
+
+
+def test_a_long_reading_is_kept_while_it_lasts(root, start, monkeypatch):
+    monkeypatch.setattr(_kept_root, "PARTIAL_AFTER_S", 0)
+    kept = []
+    keep = _kept_root.keep
+
+    def noted(path, *args):
+        kept.append(path.suffix)
+        return keep(path, *args)
+
+    monkeypatch.setattr(_kept_root, "keep", noted)
+
+    start(root)
+
+    assert kept[0] == ".partial"
+    assert kept[-1] == ".gz"
+    assert kept_file().name.endswith(".json.gz")
+
+
+def test_a_server_of_one_dataset_more_reads_only_that_one(
+    root, start, reads, monkeypatch
+):
+    whole = start(root)[1]
+    kept_file().unlink()
+    served = _root.series_datasets
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            _root,
+            "series_datasets",
+            lambda *args: tuple(key for key in served(*args) if key != DAILY),
+        )
+        start(root)
+    reads.clear()
+
+    _, found, jobs = start(root)
+
+    assert (found, jobs) == (whole, [])
+    assert (reads.slots, reads.indexes) == ([f"series:{DAILY}"], [f"series:{DAILY}"])
+
+
+def test_a_copy_of_a_root_takes_nothing_from_the_file_of_the_other(
+    root, start, reads, tmp_path
+):
+    start(root)
+    read = (sorted(reads.slots), sorted(reads.indexes))
+    other = tmp_path / "other"
+    shutil.copytree(root, other)
+    reads.clear()
+
+    start(other)
+
+    assert sorted(reads.slots) == read[0]
+
+
+def test_a_root_is_prepared_for_the_first_start(root, start, reads):
+    data = DataRoot(root)
+    before = data.prepared()
+    assert (before.ready, before.to_read) == (False, before.versions)
+    assert (reads.slots, reads.indexes) == ([], [])
+    assert not before.file.parent.exists()
+
+    after = data.prepare()
+
+    assert (after.ready, after.versions, after.to_read) == (True, before.versions, 0)
+    reads.clear()
+    jobs: list[Any] = []
+    found = DataRoot(root, background=jobs.append).snapshot()
+    assert found.error is None
+    assert len(jobs) == 1
+    assert (reads.slots, reads.indexes) == ([], [])
+    plant_month(root, CHMU, date(2026, 12, 1), {"H": [(7.0, "operational")] * 24})
+    late = data.prepared()
+    assert (late.ready, late.to_read) == (True, 1)
+
+
+def test_a_root_is_not_read_for_a_cache_that_cannot_keep_it(
+    root, reads, tmp_path, monkeypatch
+):
+    blocked = tmp_path / "blocked"
+    blocked.write_text("a file where the directory should be")
+    for place in (blocked, root / "cache"):
+        monkeypatch.setenv("OBSERWATOR_CACHE_DIR", str(place))
+        data = DataRoot(root)
+        for call in (data.prepared, data.prepare):
+            with pytest.raises(ObserwatorError) as failed:
+                call()
+            assert failed.value.details["reason"] == "root_not_kept"
+    assert (reads.slots, reads.indexes) == ([], [])
 
 
 def test_a_root_that_is_gone_is_told_as_such_in_spite_of_the_file(root, start):
