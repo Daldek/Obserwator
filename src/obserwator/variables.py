@@ -127,6 +127,7 @@ _IMGW_HYDRO_SEMIANNUAL = "pl.imgw.hydro_semiannual"
 _IMGW_CLIMATE = "pl.imgw.meteo_climate_daily"
 _IMGW_PRECIP = "pl.imgw.meteo_precip_daily"
 _IMGW_SYNOP = "pl.imgw.meteo_synop_daily"
+_IMGW_SYNOP_TERMS = "pl.imgw.meteo_synop_terms"
 _IMGW_HYDRO_CURRENT = "pl.imgw.hydro_current"
 _IMGW_METEO_CURRENT = "pl.imgw.meteo_current"
 _IMGW_OPERATIONAL = "pl.imgw.hydro_operational"
@@ -419,7 +420,10 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.air_temperature"),
         standard_name=_AIR_TEMPERATURE,
         providers={
-            "IMGW": (("temperatura_powietrza", _IMGW_METEO_CURRENT),),
+            "IMGW": (
+                ("TEMP", _IMGW_SYNOP_TERMS),
+                ("temperatura_powietrza", _IMGW_METEO_CURRENT),
+            ),
             "CHMU": (("T", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("temp", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HOURS),),
@@ -518,6 +522,15 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.precipitation_night"),
         standard_name=_PRECIPITATION,
         providers={"IMGW": (("WONO", _IMGW_SYNOP),)},
+    ),
+    _variable(
+        "P_6h",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_6h"),
+        standard_name=_PRECIPITATION,
+        providers={"IMGW": (("WO6G", _IMGW_SYNOP_TERMS),)},
     ),
     _variable(
         "snow_cover",
@@ -630,6 +643,7 @@ _REGISTRY: tuple[Variable, ...] = (
         providers={
             "IMGW": (
                 ("FWS", _IMGW_SYNOP),
+                ("FWR", _IMGW_SYNOP_TERMS),
                 ("wiatr_srednia_predkosc", _IMGW_METEO_CURRENT),
             ),
             "CHMU": (("F", _CHMU_METEO_CURRENT),),
@@ -646,11 +660,22 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.wind_direction"),
         standard_name="wind_from_direction",
         providers={
-            "IMGW": (("wiatr_kierunek", _IMGW_METEO_CURRENT),),
+            "IMGW": (
+                ("KRWR", _IMGW_SYNOP_TERMS),
+                ("wiatr_kierunek", _IMGW_METEO_CURRENT),
+            ),
             "CHMU": (("D", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
             "SMHI": (("3", _SMHI_HOURS),),
         },
+    ),
+    _variable(
+        "wind_variable",
+        "0/1",
+        None,
+        _METEO,
+        message("variables.wind_variable"),
+        providers={"IMGW": (("KRWR=999", _IMGW_SYNOP_TERMS),)},
     ),
     # ADR-048 D4: SMHI's and FMI's gusts; FMI's code comes with its adapter.
     _variable(
@@ -660,7 +685,10 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.wind_gust"),
         standard_name="wind_speed_of_gust",
-        providers={"SMHI": (("21", _SMHI_HOURS),)},
+        providers={
+            "IMGW": (("PORW", _IMGW_SYNOP_TERMS),),
+            "SMHI": (("21", _SMHI_HOURS),),
+        },
     ),
     _variable(
         "vapour_pressure",
@@ -681,6 +709,7 @@ _REGISTRY: tuple[Variable, ...] = (
         providers={
             "IMGW": (
                 ("WLGS", _IMGW_SYNOP),
+                ("WLGW", _IMGW_SYNOP_TERMS),
                 ("wilgotnosc_wzgledna", _IMGW_METEO_CURRENT),
             ),
             "CHMU": (("H", _CHMU_METEO_CURRENT),),
@@ -697,7 +726,10 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.dew_point"),
         standard_name="dew_point_temperature",
-        providers={"SMHI": (("39", _SMHI_HOURS),)},
+        providers={
+            "IMGW": (("TPTR", _IMGW_SYNOP_TERMS),),
+            "SMHI": (("39", _SMHI_HOURS),),
+        },
     ),
     _variable(
         "pressure_station",
@@ -707,7 +739,7 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.pressure_station"),
         standard_name="surface_air_pressure",
         providers={
-            "IMGW": (("PPPS", _IMGW_SYNOP),),
+            "IMGW": (("PPPS", (_IMGW_SYNOP, _IMGW_SYNOP_TERMS)),),
             "CHMU": (("P", _CHMU_METEO_CURRENT),),
         },
     ),

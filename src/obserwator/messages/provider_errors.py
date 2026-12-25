@@ -83,6 +83,16 @@ MESSAGES = {
         "ujemna grubość śniegu albo większa od największej zmierzonej (1182 cm, "
         "Ibuki 1927)",
     ),
+    "bound_wind": Text(
+        "a negative wind speed, or a gust stronger than any measured (113.2 m/s, "
+        "Barrow Island 1996)",
+        "ujemna prędkość wiatru albo poryw silniejszy od każdego zmierzonego "
+        "(113,2 m/s, Barrow Island 1996)",
+    ),
+    "bound_wind_direction": Text(
+        "no direction: outside 0 to 360 degrees",
+        "nie jest to kierunek: poza zakresem od 0 do 360 stopni",
+    ),
     "bound_air_temperature": Text(
         "an air temperature outside the extremes ever measured (-89.2 and 56.7 °C)",
         "temperatura powietrza spoza zmierzonych kiedykolwiek ekstremów (-89,2 i "

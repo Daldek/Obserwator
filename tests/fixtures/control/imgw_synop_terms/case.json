@@ -1,0 +1,170 @@
+{
+  "spec": "imgw_synop_terms",
+  "function": "obserwator._parsing.meteo.synop_term_points",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/terminowe/synop/1991_1995/1991_1995_375_s.zip",
+    "retrieved": "2026-12-23",
+    "sha256": "846ba32960b7289fb13a0e46a08de40f53dbcd6cf86e8a66309523d773aeb5b7",
+    "piece": "Warszawa-Okęcie (352200375): 1992-07-01 12:00 (a variable wind), 1993-04-05 06:00 and 09:00 (a calm) and 1993-04-23 15:00 (a gust)",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "filename": "1991_1995_375_s.zip",
+    "data": {
+      "zip": {
+        "s_t_375_1991_1995.csv": "s_t_375_1991_1995.csv"
+      }
+    },
+    "number": "375"
+  },
+  "expected": {
+    "352200375 wind_speed 1992-07-01T12:00:00Z": [
+      3.0,
+      "value"
+    ],
+    "352200375 wind_direction 1992-07-01T12:00:00Z": [
+      null,
+      "missing"
+    ],
+    "352200375 wind_variable 1992-07-01T12:00:00Z": [
+      1.0,
+      "value"
+    ],
+    "352200375 wind_gust 1992-07-01T12:00:00Z": [
+      null,
+      "missing"
+    ],
+    "352200375 Tair 1992-07-01T12:00:00Z": [
+      29.2,
+      "value"
+    ],
+    "352200375 humidity 1992-07-01T12:00:00Z": [
+      27.0,
+      "value"
+    ],
+    "352200375 dew_point 1992-07-01T12:00:00Z": [
+      8.3,
+      "value"
+    ],
+    "352200375 pressure_station 1992-07-01T12:00:00Z": [
+      1000.6,
+      "value"
+    ],
+    "352200375 P_6h 1992-07-01T12:00:00Z": [
+      0.0,
+      "no_phenomenon"
+    ],
+    "352200375 wind_speed 1993-04-05T06:00:00Z": [
+      2.0,
+      "value"
+    ],
+    "352200375 wind_direction 1993-04-05T06:00:00Z": [
+      80.0,
+      "value"
+    ],
+    "352200375 wind_variable 1993-04-05T06:00:00Z": [
+      0.0,
+      "value"
+    ],
+    "352200375 wind_gust 1993-04-05T06:00:00Z": [
+      null,
+      "missing"
+    ],
+    "352200375 Tair 1993-04-05T06:00:00Z": [
+      6.4,
+      "value"
+    ],
+    "352200375 humidity 1993-04-05T06:00:00Z": [
+      97.0,
+      "value"
+    ],
+    "352200375 dew_point 1993-04-05T06:00:00Z": [
+      6.0,
+      "value"
+    ],
+    "352200375 pressure_station 1993-04-05T06:00:00Z": [
+      1000.1,
+      "value"
+    ],
+    "352200375 P_6h 1993-04-05T06:00:00Z": [
+      0.0,
+      "value"
+    ],
+    "352200375 wind_speed 1993-04-05T09:00:00Z": [
+      0.0,
+      "value"
+    ],
+    "352200375 wind_direction 1993-04-05T09:00:00Z": [
+      0.0,
+      "no_phenomenon"
+    ],
+    "352200375 wind_variable 1993-04-05T09:00:00Z": [
+      0.0,
+      "value"
+    ],
+    "352200375 wind_gust 1993-04-05T09:00:00Z": [
+      null,
+      "missing"
+    ],
+    "352200375 Tair 1993-04-05T09:00:00Z": [
+      7.1,
+      "value"
+    ],
+    "352200375 humidity 1993-04-05T09:00:00Z": [
+      95.0,
+      "value"
+    ],
+    "352200375 dew_point 1993-04-05T09:00:00Z": [
+      6.3,
+      "value"
+    ],
+    "352200375 pressure_station 1993-04-05T09:00:00Z": [
+      1001.0,
+      "value"
+    ],
+    "352200375 P_6h 1993-04-05T09:00:00Z": [
+      null,
+      "missing"
+    ],
+    "352200375 wind_speed 1993-04-23T15:00:00Z": [
+      6.0,
+      "value"
+    ],
+    "352200375 wind_direction 1993-04-23T15:00:00Z": [
+      320.0,
+      "value"
+    ],
+    "352200375 wind_variable 1993-04-23T15:00:00Z": [
+      0.0,
+      "value"
+    ],
+    "352200375 wind_gust 1993-04-23T15:00:00Z": [
+      14.0,
+      "value"
+    ],
+    "352200375 Tair 1993-04-23T15:00:00Z": [
+      21.3,
+      "value"
+    ],
+    "352200375 humidity 1993-04-23T15:00:00Z": [
+      44.0,
+      "value"
+    ],
+    "352200375 dew_point 1993-04-23T15:00:00Z": [
+      8.5,
+      "value"
+    ],
+    "352200375 pressure_station 1993-04-23T15:00:00Z": [
+      1000.3,
+      "value"
+    ],
+    "352200375 P_6h 1993-04-23T15:00:00Z": [
+      null,
+      "missing"
+    ]
+  }
+}

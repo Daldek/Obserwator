@@ -62,7 +62,7 @@ A dataset key reads `<country>.<provider>.<dataset>`; a slug (`imgw_hydro_daily`
 
 |Provider|Keys|
 |---|---|
-|`IMGW`|`pl.imgw.{hydro_daily,hydro_monthly,hydro_semiannual,meteo_climate_daily,meteo_precip_daily,meteo_synop_daily,pmaxtp,hydro_telemetry,hydro_subdaily}`|
+|`IMGW`|`pl.imgw.{hydro_daily,hydro_monthly,hydro_semiannual,meteo_climate_daily,meteo_precip_daily,meteo_synop_daily,pmaxtp,hydro_telemetry,hydro_subdaily,meteo_synop_terms,meteo_subdaily}`|
 |`CHMU`|`cz.chmu.{hydro_daily,meteo_daily,groundwater_daily,groundwater_weekly,groundwater_recent,groundwater_characteristic,hydro_hourly,hydro_subdaily}`|
 |`GDANSKIEWODY`|`pl.gdanskiewody.{measurements,hydro_hourly,meteo_hourly,hydro_daily,meteo_daily}`|
 |`PIG`|`pl.pig.{groundwater_readings,groundwater_chemistry,groundwater_watchlist,groundwater_subdaily,groundwater_logger_subdaily}`|
@@ -76,7 +76,7 @@ Station sources (`*_stations`, `*_now`, `*.station_list`, `pl.imgw.*_details`, `
 
 Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_recent,meteo_current}`, unverified, one version a UTC day): `store sync` alone (`start`/`end`: closed UTC days).
 
-Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
+Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
 - `stations`: WIGOS (required for `cz.chmu.*` in `datasets files|download` and for `cz.chmu.meteo_daily`; else optional in `store sync`, none = every station of the listing), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>`, `CMEMS-<platform>` or `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), the last four optional in `store sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `eu.cmems.{monthly,latest}`, in `store sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`, `eu.cmems.history`, `se.smhi.*`; not before the `first_year` of `datasets list`. `months` only for `pl.*` and `eu.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default: the newest), without other selectors.
 

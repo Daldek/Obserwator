@@ -71,6 +71,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) | When a day begins, both years and the origin of a CSV | 2026-12-25 | Accepted |
 | [ADR-071](#adr-071-one-way-to-ask-a-provider) | One way to ask a provider | 2026-12-25 | Accepted |
 | [ADR-072](#adr-072-the-operator-deletes-superseded-versions) | The operator deletes superseded versions | 2026-12-25 | Accepted; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 |
+| [ADR-073](#adr-073-the-synoptic-terms-as-an-hourly-series) | The synoptic terms as an hourly series | 2026-12-25 | Accepted; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 |
 
 ---
 
@@ -2592,3 +2593,32 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Builds of another host or with another `state_dir`, and any on Windows, are seen by what they write into `.incoming` alone. A superseded raw version that a stored series names in its sidecar can go; the series stays readable, and its next build uses the current file. A list of pins is as old as its file: make it right before. Archiwista shows a pinned version that is gone as missing.
 
 **Tests.** `tests/unit/test_store_prune.py`.
+
+## ADR-073: The synoptic terms as an hourly series
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-085, AGI-4.1, CMP-1.8, DAT-3; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 and D2
+
+**Context.** IMGW-PIB publishes what its synoptic stations observe at each term, every hour or every third hour, since 1966 (`dane_meteorologiczne/terminowe/synop`, format `s_t_format.txt`). Obserwator could only download the files: no command read them. The wind of a Polish station was therefore a daily mean speed, of which no wind rose can be made, and its precipitation a daily sum. The form of an hourly series is settled by ADR-031. Read were nine files: the periods 1966–1970, 1981–1985 and 1991–1995, the years 2005, 2015, 2023 and 2024 of three stations, and the country's October 2026.
+
+**Decisions.**
+
+- **D1 The files enter the raw root.** `pl.imgw.meteo_synop_terms` is a dataset of the store: `store sync` finds a station's files and the running year's monthly files of the whole country in the folder index, as those of the daily synoptic data (ADR-022 D2). `datasets download` writes them as before.
+- **D2 The series is `pl.imgw.meteo_subdaily`,** `time_unit` `hour`, tier `verified`, one version per calendar month (ADR-031 D2) and built by the same code. The name leaves room for the terms of the climate stations as a second input.
+- **D3 Nine variables:** `wind_speed`, `wind_direction`, `wind_variable`, `wind_gust`, `Tair`, `dew_point`, `humidity`, `pressure_station` and `P_6h`, under the names and units they have elsewhere. A value stands at its term, in UTC. `P_6h` is the sum of the six hours that end there, at 00:00, 06:00, 12:00 and 18:00: it has a name of its own, because it is neither the sum of the hour nor of the day.
+- **D4 A calm has no direction.** The files write the direction 0 only where the speed is 0; north is 360. The series keeps the 0 with the flag `no_phenomenon`.
+- **D5 A variable wind is no missing direction.** The files write 999. The direction has no value and `wind_variable` is 1, so a reader can count such hours apart: 5 % of the hours of Warszawa-Okęcie in 1991–1995. A new flag would be refused by the readers of `obserwator-series/1`.
+- **D6 Gusts.** Status 9 says that there was none: 0 with `no_phenomenon`. The files before that status was used write 0 without a status at any speed of the wind, also at stations that never report a gust. That 0 is read as no value.
+- **D7 Bounds of this series alone:** the wind up to 113.2 m/s, the strongest gust measured, the direction from 0 to 360, the precipitation as for a day. Śnieżka's direction 630 of 1966-07-28 is a `provider_error`. Given to every dataset, these bounds would build stored series again.
+- **D8 Gaps.** A station of eight terms a day has no value at the hours between them, and `P_6h` at 20 hours of 24. In `series.json` an hour of the day without one value in the month is no gap of the variable. The rows of the Parquet file are every hour, as in every hourly series.
+- **D9 A station's own file replaces its rows in the monthly file of the whole country,** which the raw root keeps from the year they were published in (ADR-022 D4).
+- **D10 One month is read at a time.** The rows of a month are cut out of the five years of a station's file before they are parsed.
+
+**Left out.** The pressure at sea level: at mountain stations the column holds the height of a pressure surface, as in the daily file, and the hourly series does not read the list of such errors yet. Cloud cover: its 9 is a sky that cannot be seen, not nine oktas. The codes of clouds and weather. The terms of the climate stations. An hourly series is still no input of `analyses build` (ADR-031 D6).
+
+**Alternatives rejected.** Direction 0 at a calm as a plain value: whoever averages directions takes it for north. No value at a calm: the hour would count as a gap, though it was observed. The variable wind in `attributes`: an hourly series has none. A series of the wind alone: the other quantities lie in the same rows, and Hydrograf waits for precipitation finer than a day. Precipitation as `P`: the daily sum and the hourly one have that name.
+
+**Consequences.** One dataset more in the data root and one more in the raw root; the variables `P_6h` and `wind_variable` are new. The files are about 1 MB for five hourly years of a station and 1.5 MB for a month of the country. A month of the country's 59 stations takes about 1.5 MB in the data root. The hourly series of the other providers do not change.
+
+**Tests.** `tests/unit/test_synop_terms.py`, `tests/fixtures/control/imgw_synop_terms/`.

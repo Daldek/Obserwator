@@ -6134,6 +6134,10 @@
               "value": "pl.imgw.hydro_subdaily"
             },
             {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
+            },
+            {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
               "value": "cz.chmu.hydro_daily"
             },
@@ -6453,6 +6457,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -7709,6 +7717,10 @@
               "value": "pl.imgw.hydro_subdaily"
             },
             {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
+            },
+            {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
               "value": "cz.chmu.hydro_daily"
             },
@@ -7983,6 +7995,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -8392,6 +8408,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -10066,6 +10086,7 @@
               "pl.imgw.meteo_precip_daily",
               "pl.imgw.meteo_synop_daily",
               "pl.imgw.hydro_telemetry",
+              "pl.imgw.meteo_synop_terms",
               "cz.chmu.hydro_daily",
               "cz.chmu.meteo_daily",
               "cz.chmu.groundwater_daily",

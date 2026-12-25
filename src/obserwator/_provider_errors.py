@@ -96,6 +96,20 @@ _BOUNDS: Final[Mapping[str, Bound]] = {
     "Tmin": _AIR,
     "Tmean": _AIR,
 }
+# The strongest gust measured (Barrow Island, 10 April 1996; the same WMO archive) and
+# the circle: bounds of the synoptic terms alone, for a bound more in another dataset
+# builds its series again (`errors_digest`).
+_WIND: Final = Bound(0.0, 113.2, message("provider_errors.bound_wind"))
+_DATASET_BOUNDS: Final[Mapping[str, Mapping[str, Bound]]] = {
+    "pl.imgw.meteo_subdaily": {
+        "wind_speed": _WIND,
+        "wind_gust": _WIND,
+        "wind_direction": Bound(
+            0.0, 360.0, message("provider_errors.bound_wind_direction")
+        ),
+        "P_6h": _RAIN,
+    }
+}
 _WATER: Final[Mapping[str, Bound]] = {
     "hydro": _RIVER,
     "sea": _SEA,
@@ -169,7 +183,7 @@ def provider_errors(dataset: str, /) -> tuple[ProviderError, ...]:
 def bounds(dataset: str, /) -> Mapping[str, Bound]:
     """The limits of a dataset's variables that have some, by variable."""
     descriptor = get_dataset(dataset)
-    found = {}
+    found = dict(_DATASET_BOUNDS.get(dataset, {}))
     for variable in descriptor.variables:
         if variable in _WATER_TEMPERATURES:
             bound = _WATER.get(descriptor.kind or "")

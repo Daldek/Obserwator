@@ -114,6 +114,10 @@ MESSAGES: dict[str, Text] = {
         "Hourly hydrological data (IMGW-PIB)", "Dane hydrologiczne godzinowe (IMGW-PIB)"
     ),
     "words.dataset.pl_imgw_hydro_subdaily.short": Text("Hourly", "Godzinowe"),
+    "words.dataset.pl_imgw_meteo_subdaily.title": Text(
+        "Hourly synoptic data (IMGW-PIB)", "Dane synoptyczne godzinowe (IMGW-PIB)"
+    ),
+    "words.dataset.pl_imgw_meteo_subdaily.short": Text("Hourly", "Godzinowe"),
     "words.dataset.cz_chmu_hydro_daily.title": Text(
         "Daily hydrological data (ČHMÚ)", "Dane hydrologiczne dobowe (ČHMÚ)"
     ),
@@ -361,6 +365,12 @@ MESSAGES: dict[str, Text] = {
     "words.variable.actinometry": Text("actinometry", "aktynometria"),
     "words.variable.cloud_cover": Text("cloud cover", "zachmurzenie"),
     "words.variable.wind_speed": Text("wind speed", "prędkość wiatru"),
+    "words.variable.wind_direction": Text("wind direction", "kierunek wiatru"),
+    "words.variable.wind_variable": Text("variable wind (0/1)", "wiatr zmienny (0/1)"),
+    "words.variable.wind_gust": Text("wind gust", "poryw wiatru"),
+    "words.variable.tair": Text("air temperature", "temperatura powietrza"),
+    "words.variable.dew_point": Text("dew point", "punkt rosy"),
+    "words.variable.p_6h": Text("precipitation of 6 hours", "opad z 6 godzin"),
     "words.variable.vapour_pressure": Text(
         "water vapour pressure", "ciśnienie pary wodnej"
     ),

@@ -27,6 +27,10 @@ MESSAGES = {
         "A repeated day of the station",
         "Powtórzony dzień stacji",
     ),
+    "repeated_hour_station": Text(
+        "An hour of the station given twice with other values",
+        "Godzina stacji podana dwa razy z różnymi wartościami",
+    ),
     "invalid_record_row": Text(
         "Invalid record in {filename}, row {number}: {exc}",
         "Błędny rekord w {filename}, wiersz {number}: {exc}",

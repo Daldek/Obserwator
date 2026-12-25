@@ -86,6 +86,14 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **The hourly series of IMGW-PIB's synoptic stations, `pl.imgw.meteo_subdaily`
+  ([ADR-073](DECISIONS.md#adr-073-the-synoptic-terms-as-an-hourly-series)),** since 1966:
+  wind speed, direction and gust, air temperature, dew point, humidity, pressure at the
+  station and the precipitation of 6 hours (`P_6h`). `wind_variable` is 1 where the wind had
+  no one direction; a calm has the flag `no_phenomenon` in its direction. Its files,
+  `pl.imgw.meteo_synop_terms`, are no longer download-only: `store sync` keeps them, then
+  `series build --dataset pl.imgw.meteo_subdaily --start … --end …` builds one version per
+  month. `meteorolog wind rose` reads its export.
 - **`obserwator store prune` deletes superseded versions of the slots you name**
   (`--slot`, `--version-path`;
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).

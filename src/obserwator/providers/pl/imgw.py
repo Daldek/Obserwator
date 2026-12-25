@@ -29,7 +29,11 @@ from obserwator._client import Client
 from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._parsing import CARRY_DATASETS
 from obserwator._parsing.hydro import normalize_hydro_archive
-from obserwator._parsing.meteo import normalize_meteo_archive, normalize_synop_archive
+from obserwator._parsing.meteo import (
+    normalize_meteo_archive,
+    normalize_synop_archive,
+    synop_term_points,
+)
 from obserwator._parsing.stations import parse_stations_csv
 from obserwator.datasets import (
     _PARAMS,
@@ -242,6 +246,7 @@ _HYDRO_PARSED = frozenset(
 )
 _METEO_PARSED = frozenset({"pl.imgw.meteo_climate_daily", "pl.imgw.meteo_precip_daily"})
 _SYNOP_PARSED = "pl.imgw.meteo_synop_daily"
+_SYNOP_TERMS = "pl.imgw.meteo_synop_terms"
 _HYDRO_INTERVALS: Mapping[
     str, Literal["dobowe", "miesieczne", "polroczne_i_roczne"]
 ] = MappingProxyType(
@@ -1906,6 +1911,25 @@ class ImgwAdapter(ProviderAdapter):
             raise ObserwatorValidationError(
                 message("parsing.no_parser_archive", dataset=archive.dataset)
             )
+
+    def hourly_points(
+        self,
+        archive: ArchiveFile,
+        data: bytes,
+        /,
+        *,
+        context: SeriesContext | None = None,
+    ) -> Iterator[tuple[str, str, list[tuple[object, object]]]]:
+        """The synoptic terms of an archive, those of the month built alone (ADR-073)."""
+        if archive.dataset != _SYNOP_TERMS:
+            yield from super().hourly_points(archive, data, context=context)
+            return
+        yield from synop_term_points(
+            archive.server_path,
+            data,
+            number=self.archive_station(archive),
+            month=context.month if context is not None else None,
+        )
 
 
 ADAPTER = ImgwAdapter()

@@ -301,6 +301,12 @@ MESSAGES = {
         "Meteorological data at observation times from synoptic stations",
         "Dane meteorologiczne terminowe ze stacji synoptycznych",
     ),
+    "title_meteo_subdaily": Text(
+        "Hourly series of the synoptic stations: wind, air temperature, humidity, "
+        "pressure and 6-hour precipitation",
+        "Serie godzinowe stacji synoptycznych: wiatr, temperatura powietrza, "
+        "wilgotność, ciśnienie i opad 6-godzinny",
+    ),
     "title_warnings_hydro_archive": Text(
         "Archive of hydrological warnings (monthly files)",
         "Archiwum ostrzeżeń hydrologicznych (pliki miesięczne)",
@@ -559,6 +565,53 @@ MESSAGES = {
     ),
     "note_imgw_wind_speed": Text(
         "Mean daily wind speed (FWS)", "Średnia dobowa prędkość wiatru (FWS)"
+    ),
+    # The synoptic terms (s_t_format.txt), with the field names of the files.
+    "note_imgw_term_wind_speed": Text(
+        "Wind speed at the observation time (FWR), given in whole m/s",
+        "Prędkość wiatru w terminie obserwacji (FWR), podawana w pełnych m/s",
+    ),
+    "note_imgw_term_wind_direction": Text(
+        "Direction the wind blows from at the observation time (KRWR), 360 north; in "
+        "steps of 10 degrees in the earlier files. No phenomenon (0): a calm. No "
+        "value: also a variable wind (999), which wind_variable tells",
+        "Kierunek, z którego wieje wiatr w terminie obserwacji (KRWR), 360 to północ; "
+        "we wcześniejszych plikach co 10 stopni. Brak zjawiska (0): cisza. Brak "
+        "wartości: także wiatr zmienny (999), który wskazuje wind_variable",
+    ),
+    "note_imgw_term_wind_variable": Text(
+        "1 where KRWR is 999, a variable wind; 0 where it gives a direction or a calm",
+        "1, gdy KRWR to 999, wiatr zmienny; 0, gdy podaje kierunek albo ciszę",
+    ),
+    "note_imgw_term_wind_gust": Text(
+        "Wind gust (PORW); no phenomenon (0): no gust at the observation time. The "
+        "files of the earlier years write 0 at any wind speed where no gust was "
+        "noted: no value here",
+        "Poryw wiatru (PORW); brak zjawiska (0): bez porywu w terminie obserwacji. "
+        "Pliki z wcześniejszych lat zapisują 0 przy każdej prędkości wiatru, gdy "
+        "porywu nie odnotowano: tu brak wartości",
+    ),
+    "note_imgw_term_tair": Text(
+        "Air temperature at the observation time (TEMP)",
+        "Temperatura powietrza w terminie obserwacji (TEMP)",
+    ),
+    "note_imgw_term_dew_point": Text(
+        "Dew point at the observation time (TPTR)",
+        "Temperatura punktu rosy w terminie obserwacji (TPTR)",
+    ),
+    "note_imgw_term_humidity": Text(
+        "Relative humidity at the observation time (WLGW)",
+        "Wilgotność względna w terminie obserwacji (WLGW)",
+    ),
+    "note_imgw_term_pressure": Text(
+        "Pressure at the station level at the observation time (PPPS)",
+        "Ciśnienie na poziomie stacji w terminie obserwacji (PPPS)",
+    ),
+    "note_imgw_term_p_6h": Text(
+        "Precipitation sum of the 6 hours up to 00:00, 06:00, 12:00 and 18:00 UTC "
+        "(WO6G): the time is the end of the sum, not its start",
+        "Suma opadu z 6 godzin do 00:00, 06:00, 12:00 i 18:00 UTC (WO6G): czas to "
+        "koniec sumy, a nie jej początek",
     ),
     "note_imgw_vapour_pressure": Text(
         "Mean daily water vapour pressure (CPW)",

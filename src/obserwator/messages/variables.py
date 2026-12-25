@@ -113,6 +113,10 @@ MESSAGES = {
         "Precipitation sum of the night",
         "Suma opadu pory nocnej",
     ),
+    "precipitation_6h": Text(
+        "Precipitation sum of the 6 hours up to the time of the value",
+        "Suma opadu z 6 godzin poprzedzających czas wartości",
+    ),
     "snow_cover": Text("Depth of the snow cover", "Wysokość pokrywy śnieżnej"),
     "fresh_snow": Text(
         "Depth of the freshly fallen snow", "Wysokość świeżo spadłego śniegu"
@@ -173,6 +177,12 @@ MESSAGES = {
         "Wind direction: where the wind blows from, in degrees clockwise from north",
         "Kierunek wiatru: skąd wieje wiatr, w stopniach od północy zgodnie z ruchem "
         "wskazówek zegara",
+    ),
+    "wind_variable": Text(
+        "Whether the wind had no one direction: 1 if the station reported it as "
+        "variable, else 0",
+        "Czy wiatr nie miał jednego kierunku: 1, gdy stacja podała wiatr zmienny, "
+        "inaczej 0",
     ),
     "wind_gust": Text(
         "Wind gust: the highest speed of the wind's short gusts in the period of the "
