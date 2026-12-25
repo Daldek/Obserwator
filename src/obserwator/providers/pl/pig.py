@@ -537,15 +537,18 @@ class PigAdapter(ProviderAdapter):
         page. A point's value is ``VALUE`` of its row of the newest stored time, its
         time that stored time floored to the hour; a point whose last loaded row is an
         older hour is asked once more by its newest time. A row without a value gives
-        none.
+        none. A row stored for a time after now (PIG-PIB has published 2033 and 2136)
+        is not asked for, as the hourly series leaves it out (`auto_hours`).
         """
         wanted = {code for code, name in _CURRENT_CODES.items() if name in variables}
         if not wanted:
             return []
         url = _auto_url(_AUTO_ROWS)
-        since = _fetch._clock().now().astimezone(UTC) - timedelta(days=_CURRENT_DAYS)
+        now = _fetch._clock().now().astimezone(UTC)
+        since = now - timedelta(days=_CURRENT_DAYS)
         where = (
-            f"TIME >= TIMESTAMP '{since:%Y-%m-%d %H:%M:%S}' AND PSH_MONITORING_ID > 0"
+            f"TIME >= TIMESTAMP '{since:%Y-%m-%d %H:%M:%S}' AND "
+            f"TIME <= TIMESTAMP '{now:%Y-%m-%d %H:%M:%S}' AND PSH_MONITORING_ID > 0"
         )
         if station is not None:
             where += f" AND PSH_MONITORING_ID = {int(station)}"

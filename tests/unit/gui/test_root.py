@@ -204,7 +204,7 @@ def test_a_re_read_that_fails_is_tried_again_a_minute_later(
         snapshot, "current_version", lambda *a, **k: (_ for _ in ()).throw(OSError("x"))
     )
     # As if a version had come: without one nothing is read
-    monkeypatch.setattr(_root, "version_trace", lambda path: ((str(path), 0, 0),))
+    monkeypatch.setattr(_root, "version_trace", lambda path, **_: ((str(path), 0, 0),))
 
     with pytest.raises(OSError):
         held.run()

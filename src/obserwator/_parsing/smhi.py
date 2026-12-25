@@ -59,6 +59,7 @@ __all__ = [
     "FACTORS",
     "HOSTS",
     "PROVIDER",
+    "UNITS",
     "Api",
     "Head",
     "Layout",
@@ -99,6 +100,23 @@ The factor from a parameter's published unit to its variable's (ADR-048 D4).
 Snow depth (metobs 8) is published in metres and is ``snow_cover`` in cm; sunshine
 (metobs 10) in seconds an hour and is ``sunshine`` in hours. Every other parameter is
 in its variable's unit (factor 1, left out).
+"""
+UNITS: Mapping[tuple[Api, str], str] = MappingProxyType(
+    {
+        ("metobs", "2"): "celsius",
+        ("metobs", "5"): "millimeter",
+        ("metobs", "8"): "meter",
+        ("metobs", "19"): "celsius",
+        ("metobs", "20"): "celsius",
+        ("hydroobs", "1"): "m³/s",
+        ("hydroobs", "3"): "cm",
+        ("hydroobs", "4"): "°C",
+    }
+)
+"""
+The unit SMHI's files name for each daily parameter a series reads (`Head.unit`).
+
+`FACTORS` holds for these units alone, so a file in another one is refused.
 """
 _LETTERS: Mapping[Api, str] = MappingProxyType({"metobs": "M", "hydroobs": "H"})
 _APIS: Mapping[str, Api] = MappingProxyType({"M": "metobs", "H": "hydroobs"})
