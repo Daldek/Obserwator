@@ -467,6 +467,18 @@ class HydroCurrentData(BaseModel):
             return None
         return level_at - flow_at > self.FLOW_STALE_AFTER
 
+    @computed_field(description="Flow [m³/s]")  # type: ignore[prop-decorator]
+    @property
+    def flow_m3_per_s(self) -> float | None:
+        """The present name of `flow_m3s`, which goes in 4.0.0 (ADR-069)."""
+        return self.flow_m3s
+
+    @computed_field(description="Water temperature [°C]")  # type: ignore[prop-decorator]
+    @property
+    def water_temp_degc(self) -> float | None:
+        """The present name of `water_temp_c`, which goes in 4.0.0 (ADR-069)."""
+        return self.water_temp_c
+
     @classmethod
     def from_api_response(cls, data: dict[str, Any]) -> HydroCurrentData:
         """
@@ -552,6 +564,18 @@ class MeteoCurrentData(BaseModel):
         default=None, description="Date of the precipitation measurement"
     )
 
+    @computed_field(description="Air temperature [°C]")  # type: ignore[prop-decorator]
+    @property
+    def air_temp_degc(self) -> float | None:
+        """The present name of `air_temp_c`, which goes in 4.0.0 (ADR-069)."""
+        return self.air_temp_c
+
+    @computed_field(description="Mean wind speed [m/s]")  # type: ignore[prop-decorator]
+    @property
+    def wind_speed_m_per_s(self) -> float | None:
+        """The present name of `wind_speed_ms`, which goes in 4.0.0 (ADR-069)."""
+        return self.wind_speed_ms
+
     @classmethod
     def from_api_response(cls, data: dict[str, Any]) -> MeteoCurrentData:
         """
@@ -617,6 +641,18 @@ class SynopData(BaseModel):
     )
     visibility_m: int | None = Field(default=None, description="Visibility [m]")
     cloud_cover: int | None = Field(default=None, description="Cloud cover [oktas]")
+
+    @computed_field(description="Air temperature [°C]")  # type: ignore[prop-decorator]
+    @property
+    def temperature_degc(self) -> float | None:
+        """The present name of `temperature_c`, which goes in 4.0.0 (ADR-069)."""
+        return self.temperature_c
+
+    @computed_field(description="Wind speed [m/s]")  # type: ignore[prop-decorator]
+    @property
+    def wind_speed_m_per_s(self) -> float | None:
+        """The present name of `wind_speed_ms`, which goes in 4.0.0 (ADR-069)."""
+        return self.wind_speed_ms
 
     @classmethod
     def from_api_response(cls, data: dict[str, Any]) -> SynopData:

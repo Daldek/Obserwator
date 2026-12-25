@@ -562,7 +562,7 @@ class Profiles:
     Attributes
     ----------
     dataset : str
-        The dataset (``xx.cmems.mooring_profiles``, ``xx.cmems.adcp_profiles``).
+        The dataset (``eu.cmems.mooring_profiles``, ``eu.cmems.adcp_profiles``).
     version : Version
         One made of the current version of each of its months (`_months_version`).
     stations : Mapping of str to Mapping of str to ProfileCoverage

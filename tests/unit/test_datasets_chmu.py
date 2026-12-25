@@ -138,22 +138,22 @@ def test_providers_follow_the_registry_table():
     assert (cmems.id, cmems.short_name, cmems.country, cmems.key_prefix) == (
         "CMEMS",
         "Copernicus Marine",
-        "XX",
-        "xx.cmems",
+        "EU",
+        "eu.cmems",
     )
     assert cmems.base_url == "https://s3.waw3-1.cloudferro.com/mdl-native-08/native/"
     assert cmems.credential is None and not cmems.adapter.served_by_default
     assert cmems.license.id == "Copernicus-Marine-Service"
     assert cmems.station_code_pattern == "^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$"
     assert cmems.datasets == (
-        "xx.cmems.platforms",
-        "xx.cmems.latest",
-        "xx.cmems.monthly",
-        "xx.cmems.history",
-        "xx.cmems.tide_gauge_hourly",
-        "xx.cmems.mooring_hourly",
-        "xx.cmems.mooring_profiles",
-        "xx.cmems.adcp_profiles",
+        "eu.cmems.platforms",
+        "eu.cmems.latest",
+        "eu.cmems.monthly",
+        "eu.cmems.history",
+        "eu.cmems.tide_gauge_hourly",
+        "eu.cmems.mooring_hourly",
+        "eu.cmems.mooring_profiles",
+        "eu.cmems.adcp_profiles",
     )
 
 
@@ -184,7 +184,7 @@ def test_license_notice_is_the_attribution_then_the_notice_in_the_language_asked
 def test_provider_lookup_by_id_or_key_prefix():
     assert get_provider("cz.chmu") is get_provider("CHMU")
     assert get_provider("pl.imgw") is get_provider("IMGW")
-    assert get_provider("xx.cmems") is get_provider("CMEMS")
+    assert get_provider("eu.cmems") is get_provider("CMEMS")
     for unknown in ("ČHMÚ", "chmu", "sk.shmu", None):
         with pytest.raises(ObserwatorValidationError) as error:
             get_provider(unknown)

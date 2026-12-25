@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from obserwator._borders import CZECHIA, POLAND
+from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._parsing.files import (
     FileStation,
     parse_series_export,
@@ -80,6 +81,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -114,6 +116,9 @@ def _feature(
         "established_year": station.established_year if station else None,
         "gauge_zero_m": station.gauge_zero_m if station else None,
         "gauge_zero_datum": station.gauge_zero_datum if station else None,
+        "gauge_zero_vertical_crs": gauge_zero_vertical_crs(station.gauge_zero_datum)
+        if station
+        else None,
         "river_km": station.river_km if station else None,
         "catchment_area_km2": station.catchment_area_km2 if station else None,
         "elevation_m": station.elevation_m if station else None,

@@ -22,8 +22,8 @@ METER = "CMEMS-DrogdenCU"
 """GEOMETOC's current meter at Drogden (type ``MO``): profiles of 2026-11-02."""
 NO_DATA = "CMEMS-Flaksvatn"
 """A river-flow station of the list (type ``RF``) without any series or profiles."""
-TIDE_GAUGE = "xx.cmems.tide_gauge_hourly"
-MOORINGS = "xx.cmems.mooring_profiles"
+TIDE_GAUGE = "eu.cmems.tide_gauge_hourly"
+MOORINGS = "eu.cmems.mooring_profiles"
 SEA_INSTANCE = """[obserwator.instance]
 [obserwator.instance.providers]
 CMEMS = "visible"
@@ -42,7 +42,7 @@ def add_sea(root: Path, work: Path) -> None:
     work : Path
         An empty directory for the raw root and the moved record.
     """
-    from obserwator.providers.xx.cmems import ADAPTER
+    from obserwator.providers.eu.cmems import ADAPTER
     from obserwator.store import build_catalog, build_series, init_store
     from tests.unit.test_parsing_cmems import DROGDEN as GAUGE_FILE
     from tests.unit.test_parsing_cmems import (

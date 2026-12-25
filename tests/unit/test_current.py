@@ -161,6 +161,7 @@ def test_imgw_hydro_gives_the_values_current_hydro_reads_of_the_same_answer(serv
     assert jsonable(reading)["rows"][3] == {
         "provider": "IMGW",
         "station": "151160060",
+        "station_code": "151160060",
         "variable": "Q",
         "value": 81.2,
         "unit": "m3/s",

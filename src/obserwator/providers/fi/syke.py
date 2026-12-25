@@ -57,6 +57,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 import httpx
 
 from obserwator import fetch as _fetch
+from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._parsing.syke import (
     ACTIVE,
     API,
@@ -181,6 +182,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -998,6 +1000,7 @@ def _feature(
         "established_year": min(firsts).year if firsts else None,
         "gauge_zero_m": systems[datum] / 100 if datum is not None else None,
         "gauge_zero_datum": datum,
+        "gauge_zero_vertical_crs": gauge_zero_vertical_crs(datum),
         "river_km": None,
         "catchment_area_km2": area,
         "elevation_m": None,

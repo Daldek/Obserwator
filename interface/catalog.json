@@ -710,6 +710,7 @@
             },
             "schema": "obserwator-analysis/1",
             "station": "149190310",
+            "station_code": "149190310",
             "status": "ok",
             "stored": false
           }
@@ -1906,6 +1907,7 @@
               },
               "schema": "obserwator-analysis-summary/1",
               "station": "149190310",
+              "station_code": "149190310",
               "status": "ok"
             }
           ]
@@ -2035,6 +2037,7 @@
               "version": "1.0.0"
             },
             "station": "149190310",
+            "station_code": "149190310",
             "status": "ok"
           }
         }
@@ -2944,7 +2947,8 @@
             "area_km2": 498.847,
             "held": true,
             "schema": "obserwator-catchment/1",
-            "station": "149180100"
+            "station": "149180100",
+            "station_code": "149180100"
           }
         }
       ],
@@ -3702,6 +3706,7 @@
             {
               "air_temp_c": 8.4,
               "air_temp_date": "2026-10-25 08:00:00",
+              "air_temp_degc": 8.4,
               "schema": "obserwator-meteo-current/1",
               "station_code": "250180590",
               "station_name": "Warszawa-Bielany"
@@ -3867,6 +3872,7 @@
                 "flag": "value",
                 "provider": "IMGW",
                 "station": "149190310",
+                "station_code": "149190310",
                 "tier": "operational",
                 "time": "2026-10-25T08:00:00Z",
                 "unit": "cm",
@@ -3887,6 +3893,7 @@
                 "flag": "value",
                 "provider": "CHMU",
                 "station": "0-20000-0-11406",
+                "station_code": "0-20000-0-11406",
                 "tier": "operational",
                 "time": "2026-12-06T09:50:00Z",
                 "unit": "degC",
@@ -3898,6 +3905,7 @@
                 "period": "PT10M",
                 "provider": "CHMU",
                 "station": "0-20000-0-11406",
+                "station_code": "0-20000-0-11406",
                 "tier": "operational",
                 "time": "2026-12-06T09:50:00Z",
                 "unit": "mm",
@@ -4064,7 +4072,8 @@
               "schema": "obserwator-synop/1",
               "station_code": "12375",
               "station_name": "Warszawa",
-              "temperature_c": 8.1
+              "temperature_c": 8.1,
+              "temperature_degc": 8.1
             }
           ]
         }
@@ -4443,15 +4452,15 @@
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's files of a day, the last 30 days (latest/): operational data, unverified",
-              "value": "xx.cmems.latest"
+              "value": "eu.cmems.latest"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's files of a month, from 2020 (monthly/): operational data, unverified",
-              "value": "xx.cmems.monthly"
+              "value": "eu.cmems.monthly"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's whole record in one file (history/), kept once for its record before 2020: operational data, unverified",
-              "value": "xx.cmems.history"
+              "value": "eu.cmems.history"
             },
             {
               "meaning": "SMHI — controlled archive of an hourly meteorological parameter",
@@ -4821,15 +4830,15 @@
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's files of a day, the last 30 days (latest/): operational data, unverified",
-              "value": "xx.cmems.latest"
+              "value": "eu.cmems.latest"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's files of a month, from 2020 (monthly/): operational data, unverified",
-              "value": "xx.cmems.monthly"
+              "value": "eu.cmems.monthly"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's whole record in one file (history/), kept once for its record before 2020: operational data, unverified",
-              "value": "xx.cmems.history"
+              "value": "eu.cmems.history"
             },
             {
               "meaning": "SMHI — controlled archive of an hourly meteorological parameter",
@@ -5847,12 +5856,12 @@
       ],
       "examples": [
         {
-          "call": "obserwator profiles read --root /data/obserwator --dataset xx.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity --start 2026-11-01 --end 2026-11-01 --json",
+          "call": "obserwator profiles read --root /data/obserwator --dataset eu.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity --start 2026-11-01 --end 2026-11-01 --json",
           "result": {
             "attribution": [
               "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
             ],
-            "dataset": "xx.cmems.mooring_profiles",
+            "dataset": "eu.cmems.mooring_profiles",
             "months": [
               "2026-11"
             ],
@@ -5868,6 +5877,7 @@
             ],
             "schema": "obserwator-profile/1",
             "station": "CMEMS-DrogdenCU",
+            "station_code": "CMEMS-DrogdenCU",
             "terms_notice": [],
             "variables": {
               "salinity": "PSU"
@@ -5900,15 +5910,15 @@
           "type": "string"
         },
         {
-          "description": "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+          "description": "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
           "enum": [
             {
               "meaning": "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, salinity, currents at two or more depths): operational data, unverified",
-              "value": "xx.cmems.mooring_profiles"
+              "value": "eu.cmems.mooring_profiles"
             },
             {
               "meaning": "Copernicus Marine — hourly current profiles of the ADCPs: operational data, unverified",
-              "value": "xx.cmems.adcp_profiles"
+              "value": "eu.cmems.adcp_profiles"
             }
           ],
           "flags": [
@@ -6161,11 +6171,11 @@
             },
             {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -6185,11 +6195,11 @@
             },
             {
               "meaning": "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, salinity, currents at two or more depths): operational data, unverified",
-              "value": "xx.cmems.mooring_profiles"
+              "value": "eu.cmems.mooring_profiles"
             },
             {
               "meaning": "Copernicus Marine — hourly current profiles of the ADCPs: operational data, unverified",
-              "value": "xx.cmems.adcp_profiles"
+              "value": "eu.cmems.adcp_profiles"
             }
           ],
           "flags": [
@@ -6477,11 +6487,11 @@
             },
             {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -7731,11 +7741,11 @@
             },
             {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -8007,11 +8017,11 @@
             },
             {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -8163,6 +8173,7 @@
             },
             "schema": "obserwator-subdaily/1",
             "station": "0-203-1-900001",
+            "station_code": "0-203-1-900001",
             "units": {
               "H": "cm",
               "Q": "m3/s",
@@ -8415,11 +8426,11 @@
             },
             {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -10038,9 +10049,9 @@
               "pl.pig.groundwater_chemistry",
               "pl.pig.groundwater_watchlist",
               "pl.camels.release",
-              "xx.cmems.latest",
-              "xx.cmems.monthly",
-              "xx.cmems.history",
+              "eu.cmems.latest",
+              "eu.cmems.monthly",
+              "eu.cmems.history",
               "se.smhi.meteo_hourly_archive",
               "se.smhi.meteo_daily_archive",
               "se.smhi.meteo_recent",
@@ -10064,7 +10075,7 @@
               "cz.chmu.groundwater_now",
               "pl.gdanskiewody.station_list",
               "pl.pig.groundwater_stations",
-              "xx.cmems.platforms",
+              "eu.cmems.platforms",
               "se.smhi.meteo_stations",
               "se.smhi.hydro_stations",
               "fi.syke.sites",

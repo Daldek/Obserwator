@@ -828,6 +828,7 @@ def _series_head(
     return {
         "dataset": descriptor.key,
         "provider": descriptor.provider,
+        "station_code": station,
         "station": station,
         "series_version": version,
         **({} if versions is None else {"series_versions": list(versions)}),

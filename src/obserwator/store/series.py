@@ -764,7 +764,10 @@ def _reusable(
     bounds (`errors_digest`, ADR-059); a month of an hourly series, whose inputs are
     read anyway, records them only when it leaves a value out (``refused``, ADR-060).
     """
-    dataset = str(version.meta.get("dataset"))
+    # The current key of a version written before a rename, which is built again for its
+    # inputs or its method, never for its key (Nogat DAT-1.2).
+    stored = str(version.meta.get("dataset"))
+    dataset = resolve_dataset_key(stored) or stored
     return (
         version.manifest == manifest
         and version.lines == lines

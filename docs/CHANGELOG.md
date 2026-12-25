@@ -16,6 +16,20 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 Everything below works in 3.x as before and goes in 4.0.0.
 
+- **The old field names of the documents
+  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-10).**
+  Each stands beside its new name with the same value:
+
+  | Old name | Use |
+  |---|---|
+  | `station` | `station_code` |
+  | `gauge_zero_datum` | `gauge_zero_vertical_crs`, the system's key: `EPSG:9651` |
+  | `hydrolog_version`, `hydrolog` | `computed_with` |
+  | `flow_m3s` | `flow_m3_per_s` |
+  | `wind_speed_ms` | `wind_speed_m_per_s` |
+  | `air_temp_c`, `water_temp_c`, `temperature_c` | `air_temp_degc`, `water_temp_degc`, `temperature_degc` |
+  | keys `xx.cmems.*` | `eu.cmems.*` |
+
 - **Old names of commands, options and flags
   ([ADR-067](DECISIONS.md#adr-067-one-convention-of-names-old-ones-until-400), Nogat AGI §3).**
   Each works in Python, the CLI, REST and MCP and answers with the notice `deprecated`, in
@@ -66,6 +80,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **The new field names of Nogat's data model in every document, beside the old ones**
+  (the table under Deprecated;
+  [ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones)). In Python
+  they are properties of the same objects. `computed_with` of a result gives its tool,
+  version, command, `computation_version` and `formula_versions`. The CSV of
+  `analyses export` has the column `station_code` first.
 - **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
   family of a provider's files: which hours a day has and in which zone, the codes of gaps
   and flags, the sums, means and factors, and which source wins. Each has a control case, a
@@ -73,7 +93,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   (`tests/fixtures/control/`). No stored value changes.
 - **The field names of Nogat's data model are read beside the old ones
   ([ADR-068](DECISIONS.md#adr-068-the-new-names-of-fields-are-read-the-old-ones-written), Nogat DAT-1.1).**
-  Obserwator still writes and answers with the old names.
   - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
     (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
     `exceedances_percent`) are read as before. **No stored analysis is computed again.**
@@ -225,6 +244,13 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
+  `xx.cmems.*` and `XX`
+  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-2.2).**
+  The old keys are still taken wherever a key is given. A stored version keeps its key and
+  stays the current one; nothing is built again for the name. The next `stations build`
+  writes a new version of the catalog of each provider but ČHMÚ, for the new field of the
+  gauge zero.
 - **An error names an option as the catalog does:** `details.option` is `version_path`,
   `pace_min`, `user_locations_file`, where it was `version`, `pace_minutes`,
   `user_locations`.

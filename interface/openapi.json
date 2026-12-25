@@ -588,7 +588,38 @@
         "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse or when no provider got a\n    new version and one failed.\nhydrolog_version : str or None\n    Deprecated, removed in 4.0.0: read ``programs``. The version of the\n    Hydrolog that computed the results, None when no analysis needed it.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built, or which program was not there and what to do.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).\nprograms : tuple of ProgramState, optional\n    The programs the analyses of the stations need.",
         "properties": {
           "computed_with": {
-            "description": "The tool that computed, its version and its command's"
+            "description": "The tool that computed, its version and its command's (DAT-7.3)",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "computation_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "formula_versions": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "files": {
             "default": [],
@@ -697,6 +728,20 @@
                 ]
               }
             ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "computed_with"
+                ]
+              },
+              {
+                "required": [
+                  "hydrolog"
+                ]
+              }
+            ]
           }
         ],
         "description": "One analysis of a station with the program's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and the document of ``program``: ``envelope``\n(its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``\none. ``inputs`` names the series files the program read, without the\ndirectory of the computer that computed. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are the program's.",
@@ -731,6 +776,40 @@
             "format": "date-time",
             "title": "Computed At",
             "type": "string"
+          },
+          "computed_with": {
+            "description": "The tool that computed, its version and its command's (DAT-7.3)",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "computation_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "formula_versions": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "derived": {
             "anyOf": [
@@ -789,6 +868,8 @@
             "additionalProperties": {
               "type": "string"
             },
+            "deprecated": true,
+            "description": "The old name of `computed_with`",
             "title": "Hydrolog",
             "type": "object"
           },
@@ -878,7 +959,6 @@
           "command",
           "options",
           "inputs",
-          "hydrolog",
           "formula_versions",
           "computed_at",
           "stored",
@@ -942,6 +1022,20 @@
                 ]
               }
             ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "computed_with"
+                ]
+              },
+              {
+                "required": [
+                  "hydrolog"
+                ]
+              }
+            ]
           }
         ],
         "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
@@ -977,6 +1071,40 @@
             "title": "Computed At",
             "type": "string"
           },
+          "computed_with": {
+            "description": "The tool that computed, its version and its command's (DAT-7.3)",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "computation_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "formula_versions": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "derived": {
             "anyOf": [
               {
@@ -1010,6 +1138,8 @@
             "additionalProperties": {
               "type": "string"
             },
+            "deprecated": true,
+            "description": "The old name of `computed_with`",
             "title": "Hydrolog",
             "type": "object"
           },
@@ -1107,7 +1237,6 @@
           "command",
           "options",
           "inputs",
-          "hydrolog",
           "formula_versions",
           "computed_at",
           "stored",
@@ -4148,7 +4277,8 @@
               }
             ],
             "description": "Flow [m³/s]",
-            "title": "Flow M3S"
+            "readOnly": true,
+            "title": "Flow M3 Per S"
           },
           "flow_m3s": {
             "anyOf": [
@@ -4341,13 +4471,16 @@
               }
             ],
             "description": "Water temperature [°C]",
-            "title": "Water Temp C"
+            "readOnly": true,
+            "title": "Water Temp Degc"
           }
         },
         "required": [
           "station_code",
           "station_name",
-          "flow_stale"
+          "flow_stale",
+          "flow_m3_per_s",
+          "water_temp_degc"
         ],
         "title": "HydroCurrentData",
         "type": "object"
@@ -4865,7 +4998,8 @@
               }
             ],
             "description": "Air temperature [°C]",
-            "title": "Air Temp C"
+            "readOnly": true,
+            "title": "Air Temp Degc"
           },
           "humidity_date": {
             "anyOf": [
@@ -4971,7 +5105,8 @@
               }
             ],
             "description": "Mean wind speed [m/s]",
-            "title": "Wind Speed Ms"
+            "readOnly": true,
+            "title": "Wind Speed M Per S"
           },
           "wind_speed_ms": {
             "anyOf": [
@@ -4989,7 +5124,9 @@
         },
         "required": [
           "station_code",
-          "station_name"
+          "station_name",
+          "air_temp_degc",
+          "wind_speed_m_per_s"
         ],
         "title": "MeteoCurrentData",
         "type": "object"
@@ -7022,14 +7159,14 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
               "fi.fmi.meteo_daily",
-              "xx.cmems.mooring_profiles",
-              "xx.cmems.adcp_profiles"
+              "eu.cmems.mooring_profiles",
+              "eu.cmems.adcp_profiles"
             ],
             "title": "Dataset"
           },
@@ -8831,7 +8968,7 @@
         "type": "object"
       },
       "StoreEntry": {
-        "description": "Entry of an offline store scan: a version or a detected problem.\n\nAttributes\n----------\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\", \"observation\", \"problem\"}\n    Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and\n    ``observation`` entries, a data root ``series``, ``catalog``,\n    ``analyses``, ``catchments`` and ``profiles`` entries; both have\n    ``problem`` entries.\nslot : str or None\n    Slot, e.g.\n    ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,\n    ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,\n    ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,\n    ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``\n    (ADR-037) or ``profiles:xx.cmems.mooring_profiles:2026-11`` (ADR-047); for an\n    observation, the\n    archive slot it belongs to; for a problem, the slot of the version\n    or observation it concerns, or None when it concerns neither (e.g.\n    an unknown directory, a symbolic link or a stale staging directory).\nversion : Path or None\n    Path of the version's main file or of the observation file; for a\n    problem, the path of the faulty element.\nmeta : Meta or None\n    Parsed sidecar of a valid version, None for observations, problems\n    and skipped versions.\nproblem_code : str or None\n    Machine-readable problem code, e.g. ``\"missing_sidecar\"``, or None.\nproblem : str or None\n    Human-readable problem description, or None.\nobservation : Observation or None, optional\n    Parsed observation of an ``\"observation\"`` entry, None otherwise.\nprovider : str or None, optional\n    ``ProviderDescriptor.id`` of the slot's dataset; None for a problem\n    without a slot.\nskipped : bool, optional\n    True for a version the caller named in ``iter_store(skip_versions=...)``:\n    ``kind``, ``slot``, ``version`` and ``provider`` come from its place\n    in the store, ``meta`` is None because its sidecar was not read, and\n    nothing was checked about it. False for every other entry.",
+        "description": "Entry of an offline store scan: a version or a detected problem.\n\nAttributes\n----------\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\", \"observation\", \"problem\"}\n    Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and\n    ``observation`` entries, a data root ``series``, ``catalog``,\n    ``analyses``, ``catchments`` and ``profiles`` entries; both have\n    ``problem`` entries.\nslot : str or None\n    Slot, e.g.\n    ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,\n    ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,\n    ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,\n    ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``\n    (ADR-037) or ``profiles:eu.cmems.mooring_profiles:2026-11`` (ADR-047); for an\n    observation, the\n    archive slot it belongs to; for a problem, the slot of the version\n    or observation it concerns, or None when it concerns neither (e.g.\n    an unknown directory, a symbolic link or a stale staging directory).\nversion : Path or None\n    Path of the version's main file or of the observation file; for a\n    problem, the path of the faulty element.\nmeta : Meta or None\n    Parsed sidecar of a valid version, None for observations, problems\n    and skipped versions.\nproblem_code : str or None\n    Machine-readable problem code, e.g. ``\"missing_sidecar\"``, or None.\nproblem : str or None\n    Human-readable problem description, or None.\nobservation : Observation or None, optional\n    Parsed observation of an ``\"observation\"`` entry, None otherwise.\nprovider : str or None, optional\n    ``ProviderDescriptor.id`` of the slot's dataset; None for a problem\n    without a slot.\nskipped : bool, optional\n    True for a version the caller named in ``iter_store(skip_versions=...)``:\n    ``kind``, ``slot``, ``version`` and ``provider`` come from its place\n    in the store, ``meta`` is None because its sidecar was not read, and\n    nothing was checked about it. False for every other entry.",
         "properties": {
           "kind": {
             "enum": [
@@ -9543,9 +9680,9 @@
                 "pl.pig.groundwater_chemistry",
                 "pl.pig.groundwater_watchlist",
                 "pl.camels.release",
-                "xx.cmems.latest",
-                "xx.cmems.monthly",
-                "xx.cmems.history",
+                "eu.cmems.latest",
+                "eu.cmems.monthly",
+                "eu.cmems.history",
                 "se.smhi.meteo_hourly_archive",
                 "se.smhi.meteo_daily_archive",
                 "se.smhi.meteo_recent",
@@ -9569,7 +9706,7 @@
                 "cz.chmu.groundwater_now",
                 "pl.gdanskiewody.station_list",
                 "pl.pig.groundwater_stations",
-                "xx.cmems.platforms",
+                "eu.cmems.platforms",
                 "se.smhi.meteo_stations",
                 "se.smhi.hydro_stations",
                 "fi.syke.sites",
@@ -10044,7 +10181,8 @@
               }
             ],
             "description": "Air temperature [°C]",
-            "title": "Temperature C"
+            "readOnly": true,
+            "title": "Temperature Degc"
           },
           "visibility_m": {
             "anyOf": [
@@ -10080,7 +10218,8 @@
               }
             ],
             "description": "Wind speed [m/s]",
-            "title": "Wind Speed Ms"
+            "readOnly": true,
+            "title": "Wind Speed M Per S"
           },
           "wind_speed_ms": {
             "anyOf": [
@@ -10098,7 +10237,9 @@
         },
         "required": [
           "station_code",
-          "station_name"
+          "station_name",
+          "temperature_degc",
+          "wind_speed_m_per_s"
         ],
         "title": "SynopData",
         "type": "object"
@@ -15823,9 +15964,9 @@
                 "pl.pig.groundwater_chemistry",
                 "pl.pig.groundwater_watchlist",
                 "pl.camels.release",
-                "xx.cmems.latest",
-                "xx.cmems.monthly",
-                "xx.cmems.history",
+                "eu.cmems.latest",
+                "eu.cmems.monthly",
+                "eu.cmems.history",
                 "se.smhi.meteo_hourly_archive",
                 "se.smhi.meteo_daily_archive",
                 "se.smhi.meteo_recent",
@@ -18371,10 +18512,10 @@
             "name": "dataset",
             "required": true,
             "schema": {
-              "description": "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+              "description": "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
               "enum": [
-                "xx.cmems.mooring_profiles",
-                "xx.cmems.adcp_profiles"
+                "eu.cmems.mooring_profiles",
+                "eu.cmems.adcp_profiles"
               ]
             }
           },
@@ -18964,8 +19105,8 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -20178,8 +20319,8 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -20524,8 +20665,8 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -21155,8 +21296,8 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -22912,9 +23053,9 @@
                   "pl.pig.groundwater_chemistry",
                   "pl.pig.groundwater_watchlist",
                   "pl.camels.release",
-                  "xx.cmems.latest",
-                  "xx.cmems.monthly",
-                  "xx.cmems.history",
+                  "eu.cmems.latest",
+                  "eu.cmems.monthly",
+                  "eu.cmems.history",
                   "se.smhi.meteo_hourly_archive",
                   "se.smhi.meteo_daily_archive",
                   "se.smhi.meteo_recent",
@@ -22938,7 +23079,7 @@
                   "cz.chmu.groundwater_now",
                   "pl.gdanskiewody.station_list",
                   "pl.pig.groundwater_stations",
-                  "xx.cmems.platforms",
+                  "eu.cmems.platforms",
                   "se.smhi.meteo_stations",
                   "se.smhi.hydro_stations",
                   "fi.syke.sites",

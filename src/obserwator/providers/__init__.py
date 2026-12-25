@@ -12,7 +12,7 @@ attribution origins of its data, its station catalog and the hook of its capture
 The modules are named by country and the provider's acronym (ECO-082, ADR-028):
 ``pl.imgw`` (IMGW-PIB), ``cz.chmu`` (ČHMÚ), ``pl.gdanskiewody`` (Gdańskie Wody,
 ADR-034), ``pl.pig`` (PIG-PIB, ADR-035), ``pl.camels`` (CAMELS-PL, ADR-036),
-``xx.cmems`` (Copernicus Marine, ADR-047), ``se.smhi`` (SMHI, ADR-048), ``fi.syke``
+``eu.cmems`` (Copernicus Marine, ADR-047), ``se.smhi`` (SMHI, ADR-048), ``fi.syke``
 (Syke, ADR-048) and ``fi.fmi`` (FMI, ADR-048). Adding a provider is one module here,
 one entry in `_ADAPTERS`, its registry entries, its attribution lines and its
 messages. A provider fed by files (ADR-033) needs none of them: the one
@@ -34,6 +34,7 @@ from obserwator.providers.base import (
     SourceAction,
 )
 from obserwator.providers.cz.chmu import ADAPTER as _CHMU
+from obserwator.providers.eu.cmems import ADAPTER as _CMEMS
 from obserwator.providers.fi.fmi import ADAPTER as _FMI
 from obserwator.providers.fi.syke import ADAPTER as _SYKE
 from obserwator.providers.files import adapters as _file_adapters
@@ -42,7 +43,6 @@ from obserwator.providers.pl.gdanskiewody import ADAPTER as _GDANSKIEWODY
 from obserwator.providers.pl.imgw import ADAPTER as _IMGW
 from obserwator.providers.pl.pig import ADAPTER as _PIG
 from obserwator.providers.se.smhi import ADAPTER as _SMHI
-from obserwator.providers.xx.cmems import ADAPTER as _CMEMS
 
 __all__ = [
     "Answer",

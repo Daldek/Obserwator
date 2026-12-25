@@ -1837,8 +1837,8 @@ MESSAGES = {
         "Odczyt profili platformy (obserwator-profile/1)",
     ),
     "profiles_dataset_help": Text(
-        "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
-        "Zbiór profili (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+        "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
+        "Zbiór profili (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
     ),
     "profiles_read_station_help": Text(
         "Station code of the platform, e.g. CMEMS-DrogdenCU",

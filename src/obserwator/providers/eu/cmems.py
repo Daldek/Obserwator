@@ -8,12 +8,12 @@ three collections (`obserwator._parsing.cmems`). Obserwator takes the fixed plat
 (tide gauges, moorings, ADCPs, river-flow stations), each a station of the kind ``sea``
 with the code ``CMEMS-<platform_code>``:
 
-- ``xx.cmems.platforms``: the platform list, the catalog's source (a station source);
-- ``xx.cmems.monthly``: ``monthly/<type>/<YYYYMM>/``, a platform's month, from 2020;
-- ``xx.cmems.history``: ``history/<type>/``, a platform's whole record in one file,
+- ``eu.cmems.platforms``: the platform list, the catalog's source (a station source);
+- ``eu.cmems.monthly``: ``monthly/<type>/<YYYYMM>/``, a platform's month, from 2020;
+- ``eu.cmems.history``: ``history/<type>/``, a platform's whole record in one file,
   kept once for its record before 2020: the product rewrites it every month, and a
   stored version stays current whatever the server's signal (`kept_once`);
-- ``xx.cmems.latest``: ``latest/<YYYYMMDD>/``, a platform's day, the last 30 days, the
+- ``eu.cmems.latest``: ``latest/<YYYYMMDD>/``, a platform's day, the last 30 days, the
   source of ``current read``.
 
 ``store sync`` name the files of each collection by S3's listing of its
@@ -92,13 +92,13 @@ if TYPE_CHECKING:
 
 __all__ = ["ADAPTER", "CmemsAdapter"]
 
-PLATFORMS = "xx.cmems.platforms"
+PLATFORMS = "eu.cmems.platforms"
 """The platform list ``index_platform.txt`` (a station source, ADR-015)."""
-LATEST = "xx.cmems.latest"
+LATEST = "eu.cmems.latest"
 """A platform's day, ``latest/<YYYYMMDD>/`` (the last 30 days)."""
-MONTHLY = "xx.cmems.monthly"
+MONTHLY = "eu.cmems.monthly"
 """A platform's month, ``monthly/<type>/<YYYYMM>/`` (from 2020)."""
-HISTORY = "xx.cmems.history"
+HISTORY = "eu.cmems.history"
 """A platform's whole record, ``history/<type>/`` (kept once, for before 2020)."""
 _LIST_FILE = "index_platform.txt"
 _SUFFIX = ".nc"
@@ -113,10 +113,10 @@ _FIRST_DAY = date(1860, 1, 1)
 _PAGE = 1000
 _TYPES: Mapping[str, str] = MappingProxyType(
     {
-        "xx.cmems.tide_gauge_hourly": "TG",
-        "xx.cmems.mooring_hourly": "MO",
-        "xx.cmems.mooring_profiles": "MO",
-        "xx.cmems.adcp_profiles": "AD",
+        "eu.cmems.tide_gauge_hourly": "TG",
+        "eu.cmems.mooring_hourly": "MO",
+        "eu.cmems.mooring_profiles": "MO",
+        "eu.cmems.adcp_profiles": "AD",
     }
 )
 """The type of platform whose files each series or profile dataset reads."""
@@ -135,6 +135,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -945,6 +946,7 @@ def _feature(
         "established_year": None,
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
+        "gauge_zero_vertical_crs": None,
         "river_km": None,
         "catchment_area_km2": None,
         "elevation_m": None,

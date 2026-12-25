@@ -1,8 +1,8 @@
 """
 Profiles: hourly values at the depths of a platform, one version per month (ADR-047).
 
-A dataset of the time unit ``profile`` (Copernicus Marine's ``xx.cmems.mooring_profiles``
-and ``xx.cmems.adcp_profiles``) holds what its platforms measure at two or more depths
+A dataset of the time unit ``profile`` (Copernicus Marine's ``eu.cmems.mooring_profiles``
+and ``eu.cmems.adcp_profiles``) holds what its platforms measure at two or more depths
 (temperature, salinity, currents): never a series of ``obserwator-series/1``, whose
 readers meet nothing new (Nogat ECO-085). It is built, as a sub-daily series is
 (`obserwator.store.subdaily`), from the input versions of the raw root holding hours of
@@ -121,7 +121,7 @@ _Rows = list[tuple[datetime, float, float | None, int | None]]
 _METHODS: Final[Mapping[str, int]] = {
     # 2 (3.8.1): one record per hour and depth of levels repeating a depth (W26TS's
     # record repeats its levels in 2011, HuvudskarOst's month 2026-10).
-    "xx.cmems.mooring_profiles": 2,
+    "eu.cmems.mooring_profiles": 2,
 }
 
 
@@ -179,6 +179,7 @@ class ProfileReading:
     """
 
     SCHEMA: ClassVar[str] = PROFILE_SCHEMA
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code",)
 
     dataset: str
     station: str
@@ -187,6 +188,11 @@ class ProfileReading:
     rows: tuple[ProfileRow, ...]
     attribution: tuple[str, ...] = ()
     terms_notice: tuple[str, ...] = ()
+
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
 
 
 @dataclass
@@ -757,8 +763,8 @@ def read_profile(
     root : str or os.PathLike
         The data root (ADR-017).
     dataset : str
-        A dataset of the time unit ``profile`` (``xx.cmems.mooring_profiles``,
-        ``xx.cmems.adcp_profiles``).
+        A dataset of the time unit ``profile`` (``eu.cmems.mooring_profiles``,
+        ``eu.cmems.adcp_profiles``).
     station : str
         The station's code (``CMEMS-DrogdenCU``).
     variables : str, sequence of str or None, optional

@@ -404,6 +404,7 @@ def subdaily_document(
         lines |= served_lines(snapshot, chart.dataset, labels=stored["versions"])
     return {
         "schema": SUBDAILY_SCHEMA,
+        "station_code": chart.code,
         "station": chart.code,
         "provider": chart.provider,
         "dataset": chart.dataset,
@@ -618,6 +619,7 @@ def _handoff(
             "series": {
                 "source": feature.provider.lower(),
                 "provider": feature.provider,
+                "station_code": feature.station_code,
                 "station": feature.station_code,
                 **origin,
             }

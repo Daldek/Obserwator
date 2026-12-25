@@ -1250,7 +1250,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "series handoff": {"root": root, "station": RABA},
         "profiles read": {
             "root": root,
-            "dataset": "xx.cmems.mooring_profiles",
+            "dataset": "eu.cmems.mooring_profiles",
             "station": "CMEMS-DrogdenCU",
         },
         "analyses build": {

@@ -148,7 +148,7 @@ _G2DC = "pl.camels.forcing_g2dc_daily"
 _SIMULATIONS = "pl.camels.simulations_daily"
 # Copernicus Marine's three collections of the fixed platforms' files (ADR-047): every
 # one names its parameters by the In Situ TAC's codes.
-_CMEMS = ("xx.cmems.latest", "xx.cmems.monthly", "xx.cmems.history")
+_CMEMS = ("eu.cmems.latest", "eu.cmems.monthly", "eu.cmems.history")
 # SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
 # values, and of a daily one in its last four months (the hourly ones' last months wait
 # for the hourly series, decided 2026-12-08); hydroobs: a parameter's

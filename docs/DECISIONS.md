@@ -2496,3 +2496,22 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Alternatives rejected.** Both names in every answer now: a consumer would have to read both before it is told which one stays. The new names written into stored results: a stored version is known by its bytes.
 
 **Tests.** `tests/unit/test_field_names_read.py`, `tests/unit/test_public_schemas.py`.
+
+## ADR-069: The new names written beside the old ones
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-1.1, DAT-1.2, DAT-2.1, DAT-2.2, DAT-4.1, DAT-5.2, DAT-7.3; goes on from [ADR-068](#adr-068-the-new-names-of-fields-are-read-the-old-ones-written) and changes its D4, and [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D15 and [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D1 on the key's first part
+
+**Context.** Every reader of Obserwator's documents takes both names of a field, so the writers can write the new one (DAT-1.1). The old name stays until 4.0.0. The stored series, profiles and analyses take nights to build: a name must not make one of them stale.
+
+**Decisions.**
+
+- **D1 A document has the new name and the old one with equal values.** `station_code` beside `station`, `gauge_zero_vertical_crs` beside `gauge_zero_datum`, `computed_with` beside `hydrolog_version` and `hydrolog`, and the five fields of the current data with their unit's suffix (`flow_m3_per_s`, `wind_speed_m_per_s`, `air_temp_degc`, `water_temp_degc`, `temperature_degc`). In Python the new name is a property of the same object. The page's private addresses under `/api` stay as they are; they go with the page.
+- **D2 Two values differ in form.** `gauge_zero_vertical_crs` is the key of the height system (`EPSG:9651`), `gauge_zero_datum` the provider's word for it (`EVRF2007`); a word without a key stays. `computed_with` is an object: `tool`, `version`, `command`, `computation_version`, `formula_versions`. Of a whole record or build it names Hydrolog and its version alone, as `hydrolog_version` does.
+- **D3 Copernicus Marine's datasets are `eu.cmems.*`, its country `EU`.** `xx.cmems.*` is an alias, taken as an option, in a slot and in a stored sidecar. The directories hang on the slug (`cmems_…`), so no path changes. A version stored under the old key stays the current one: its key is resolved before its method and its list of known errors are compared, and its files are read under the new key. A month built from now on has the new key.
+- **D4 Nothing is built again for a name.** A record of analyses has the new names from the next time one of the station's analyses is computed. A catalog of stations is the exception: its content has a field more, so the next `stations build` of each provider but ČHMÚ writes one new version of that one file. No fingerprint of an analysis reads the field.
+
+**Alternatives rejected.** The new names only in a new version of each schema: every consumer would change on one day. `gauge_zero_datum` changed to the key: a published field would change its value.
+
+**Tests.** `tests/unit/test_field_names_written.py`, `tests/unit/test_field_names_read.py`.

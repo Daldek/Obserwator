@@ -211,7 +211,7 @@ def test_a_series_file_may_have_both_years():
 def test_a_catalog_of_the_new_key_and_names_is_the_slot_of_the_old_key(
     fixture_root, tmp_path
 ):
-    """A version a later release writes: `eu.cmems.*`, country EU, the system by its key."""
+    """A version of today: `eu.cmems.*`, country EU, the system by its key."""
     root = init_store(tmp_path / "store", kind="data").root
     old = current_version(fixture_root, slot="catalog:pl.imgw.stations").version
     label = old.parent.name.partition("_")[0]
@@ -244,19 +244,20 @@ def test_a_catalog_of_the_new_key_and_names_is_the_slot_of_the_old_key(
     (station,) = read_catalog(root=root, provider="eu.cmems")
 
     assert found == {version / old.name}
-    assert read_meta(version / old.name).dataset_key == "xx.cmems.stations"
+    assert read_meta(version / old.name).dataset_key == "eu.cmems.stations"
     assert station.properties["gauge_zero_datum"] == "PL-EVRF2007-NH"
-    assert station.properties["location_source"] == "xx.cmems.platforms"
+    assert station.properties["location_source"] == "eu.cmems.platforms"
 
 
 def test_a_key_of_the_sea_is_taken_with_its_area_or_as_before():
     old = "xx.cmems.tide_gauge_hourly"
     new = "eu.cmems.tide_gauge_hourly"
 
-    assert get_dataset(new) is get_dataset(old)
-    assert resolve_dataset_key(new) == old
-    assert get_provider("eu.cmems") is get_provider("CMEMS")
-    assert validate_command("series build", options={"dataset": new})["dataset"] == old
+    assert get_dataset(old) is get_dataset(new)
+    assert get_dataset(old).key == new
+    assert resolve_dataset_key(old) == new
+    assert get_provider("xx.cmems") is get_provider("CMEMS")
+    assert validate_command("series build", options={"dataset": old})["dataset"] == new
 
 
 # --------------------------------------------------------------------------

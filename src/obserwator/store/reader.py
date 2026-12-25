@@ -14,7 +14,7 @@ from itertools import chain
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
 
-from obserwator._field_names import gauge_zero_datum
+from obserwator._field_names import gauge_zero_names
 from obserwator._parsing import normalize_archive
 from obserwator.datasets import (
     _CATALOG_DATASETS,
@@ -479,8 +479,8 @@ def _parse_meta(payload: object) -> Meta:
     provider = _text(payload, "provider")
     provider = PROVIDER_ID_ALIASES.get(provider, provider)
     origin = _registry_origin(dataset)
-    if dataset.startswith("eu.cmems.") and country == "EU" and origin is not None:
-        country = origin[0]  # of the renamed key (DAT-2.2)
+    if dataset in RENAMED_KEYS and country == "XX" and origin is not None:
+        country = origin[0]  # of the current key (DAT-2.2)
     if origin is not None and (country, provider) != origin:
         raise _Invalid(
             "invalid_meta",
@@ -916,7 +916,7 @@ def _entry(
                 )
         if kind == "profiles":
             if (
-                meta.dataset != slot.split(":")[1]
+                meta.dataset_key != slot.split(":")[1]
                 or meta.extra.get("derived") != "profiles"
             ):
                 raise _Invalid(
@@ -1932,7 +1932,7 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         ``catchments:pl.imgw.catchments`` (CAMELS-PL's catchments of IMGW-PIB's
         gauges, ADR-037) or, of a profile dataset, ``profiles:<key>:<YYYY-MM>``
         (one slot per calendar month, ADR-047; e.g.
-        ``profiles:xx.cmems.mooring_profiles:2026-11``). A key of
+        ``profiles:eu.cmems.mooring_profiles:2026-11``). A key of
         ``datasets.RENAMED_KEYS`` names the same slot. Station
         selectors of series slots (``series:<key>:<station_code>``) are
         rejected, so is the bare ``series:<key>`` of a sub-daily series or
@@ -2546,7 +2546,7 @@ def _catalog_features(path: Path) -> tuple[StationFeature, ...]:
             if isinstance(source, str) and source in RENAMED_KEYS:
                 properties["location_source"] = RENAMED_KEYS[source]
             result.append(
-                StationFeature(code, point, gauge_zero_datum(properties), provider)
+                StationFeature(code, point, gauge_zero_names(properties), provider)
             )
     except (KeyError, TypeError, ValueError) as exc:
         raise ObserwatorDataError(
@@ -3082,6 +3082,9 @@ def _series_index(version: PathArg, station: str | None = None) -> SeriesIndex:
             raise ValueError(
                 message("reader.dataset_does_not_build_series", dataset=dataset)
             )
+        # A version written before the dataset was renamed goes on under the current key,
+        # as the months beside it (Nogat DAT-1.2).
+        dataset = descriptor.key
         year_type = document["year_type"]
         if year_type not in ("hydrological", "calendar"):
             raise ValueError(message("reader.unknown_year_type", year_type=year_type))
@@ -3538,7 +3541,8 @@ def _version_records(
         metadata = table.schema.metadata or {}
         if (
             metadata.get(b"obserwator_schema") != SERIES_SCHEMA.encode()
-            or metadata.get(b"dataset") != index.dataset.encode()
+            or resolve_dataset_key(metadata.get(b"dataset", b"").decode())
+            != index.dataset
         ):
             raise ValueError(message("reader.parquet_metadata_do_not_match"))
         if hourly and getattr(table.schema.field("time").type, "tz", None) is None:

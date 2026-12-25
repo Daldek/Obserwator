@@ -68,8 +68,8 @@ _COUNTRIES: Mapping[str, str] = {
     "CZ": "agent_guide.country_czechia",
     "SE": "agent_guide.country_sweden",
     "FI": "agent_guide.country_finland",
-    # A source of no single country (ADR-043's ``xx``: Copernicus Marine, ADR-047).
-    "XX": "agent_guide.country_none",
+    # A source of no single country (``eu``: Copernicus Marine, ADR-047, ADR-069).
+    "EU": "agent_guide.country_none",
 }
 # Titles of the command classes by effect of a run.
 _EFFECTS: Mapping[str, str] = {

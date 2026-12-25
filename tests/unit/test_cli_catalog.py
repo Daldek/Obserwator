@@ -767,7 +767,7 @@ def test_cli_without_json_prints_the_main_fields_of_a_document(
         ["PIG", "PL"],
         ["CAMELS", "PL"],
         # ADR-047: Copernicus Marine, no country of its own.
-        ["CMEMS", "XX"],
+        ["CMEMS", "EU"],
         ["SMHI", "SE"],
         ["SYKE", "FI"],
         ["FMI", "FI"],

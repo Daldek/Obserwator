@@ -36,6 +36,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, ClassVar, Literal, NoReturn, get_args
 
+from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._file_names import ascii_text, hec_file_name
 from obserwator._install import install_command
 from obserwator._version import __version__
@@ -227,6 +228,7 @@ class HecExport:
     """
 
     SCHEMA: ClassVar[str] = HEC_SCHEMA
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code", "gauge_zero_vertical_crs")
 
     dataset: str
     station: str
@@ -254,6 +256,16 @@ class HecExport:
     table: str | None = None
     output: Path | None = None
     files: tuple[FileResult, ...] = ()
+
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
+
+    @property
+    def gauge_zero_vertical_crs(self) -> str | None:
+        """The key of the height system `gauge_zero_datum` names (Nogat DAT-5.2)."""
+        return gauge_zero_vertical_crs(self.gauge_zero_datum)
 
 
 @dataclass(frozen=True)

@@ -75,6 +75,7 @@ from obserwator.datasets import (
     parse_years,
     provider_files,
     providers,
+    resolve_dataset_key,
 )
 from obserwator.exceptions import (
     ERROR_CODES,
@@ -3915,7 +3916,7 @@ def command_for_version(
             relative, meta, key, f"{server_dir}/{server_path}"
         )
     elif kind == "series":
-        if meta.request.get("dataset", key) != key:
+        if resolve_dataset_key(str(meta.request.get("dataset", key))) != key:
             _mismatch(relative, "request.dataset", meta.request["dataset"], key)
         month = slot.split(":", 2)[2] if slot.count(":") == 2 else None
         if month is not None:

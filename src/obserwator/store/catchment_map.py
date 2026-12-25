@@ -208,6 +208,7 @@ def catchment_document(
     index = served.index
     head = {
         "schema": SCHEMA,
+        "station_code": code,
         "station": code,
         "release": dict(index.release),
         "version": dict(version),

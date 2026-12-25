@@ -218,14 +218,14 @@ _CAMELS_KEYS = [
 # Copernicus Marine's platform list, its three collections and the series and profiles
 # built from them (ADR-047).
 _CMEMS_KEYS = [
-    "xx.cmems.platforms",
-    "xx.cmems.latest",
-    "xx.cmems.monthly",
-    "xx.cmems.history",
-    "xx.cmems.tide_gauge_hourly",
-    "xx.cmems.mooring_hourly",
-    "xx.cmems.mooring_profiles",
-    "xx.cmems.adcp_profiles",
+    "eu.cmems.platforms",
+    "eu.cmems.latest",
+    "eu.cmems.monthly",
+    "eu.cmems.history",
+    "eu.cmems.tide_gauge_hourly",
+    "eu.cmems.mooring_hourly",
+    "eu.cmems.mooring_profiles",
+    "eu.cmems.adcp_profiles",
 ]
 # SMHI's metobs and hydroobs station lists, station × parameter files and daily series
 # (ADR-048).
@@ -460,13 +460,13 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "pl.pig.groundwater_subdaily": ("operational", "hour", "country"),
         "pl.pig.groundwater_logger": ("operational", "hour", "country_day"),
         "pl.pig.groundwater_logger_subdaily": ("operational", "hour", "country"),
-        "xx.cmems.latest": ("operational", "hour", "station_month"),
-        "xx.cmems.monthly": ("operational", "hour", "station_month"),
-        "xx.cmems.history": ("operational", "hour", "station"),
-        "xx.cmems.tide_gauge_hourly": ("operational", "hour", "station_month"),
-        "xx.cmems.mooring_hourly": ("operational", "hour", "station_month"),
-        "xx.cmems.mooring_profiles": ("operational", "profile", "station_month"),
-        "xx.cmems.adcp_profiles": ("operational", "profile", "station_month"),
+        "eu.cmems.latest": ("operational", "hour", "station_month"),
+        "eu.cmems.monthly": ("operational", "hour", "station_month"),
+        "eu.cmems.history": ("operational", "hour", "station"),
+        "eu.cmems.tide_gauge_hourly": ("operational", "hour", "station_month"),
+        "eu.cmems.mooring_hourly": ("operational", "hour", "station_month"),
+        "eu.cmems.mooring_profiles": ("operational", "profile", "station_month"),
+        "eu.cmems.adcp_profiles": ("operational", "profile", "station_month"),
         "se.smhi.meteo_recent": ("operational", "day", "station_element"),
         "se.smhi.meteo_daily": ("operational", "day", "station_element"),
         "se.smhi.hydro_daily_archive": ("operational", "day", "station_element"),
