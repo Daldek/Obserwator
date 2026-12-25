@@ -78,10 +78,18 @@ PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
 """The origins of each provider's data (``obserwator.attribution``), a provider fed by
 files among them (ADR-033), dropped when the deployment does not serve it (ADR-025,
 `served_providers`); PMAXTP's follows ``pmaxtp``, the borders' stay."""
-STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
+STRIP_ORIGINS: tuple[Origin, ...] = ("cmems", "camels_cz", "era5_land")
 """The origins whose lines the kit's strip shows though it does not know them itself
-(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
-in ``screen_lines`` while the deployment serves it."""
+(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), CAMELS-CZ's
+LC and LCP and ERA5-Land's EL (ADR-073), declared in ``screen_lines`` while the
+deployment serves them."""
+
+_SHORT: Mapping[str, Mapping[str, str]] = {
+    str(message("legal.camels_cz_attribution")): {
+        "short": str(message("legal.camels_cz_screen_attribution"))
+    }
+}
+"""The short form of a line of `STRIP_ORIGINS` where it has one."""
 
 
 def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
@@ -312,7 +320,7 @@ def shown_lines(
             ),
             *(dict(line) for line in strip),
             *(
-                {"text": line}
+                {"text": line, **_SHORT.get(line, {})}
                 for origin in STRIP_ORIGINS
                 if origin in listed
                 for line in attribution(origin).attribution

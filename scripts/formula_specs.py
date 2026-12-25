@@ -196,6 +196,25 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         ),
         source=_imgw("s_d_format.txt", "dane_meteorologiczne/dobowe/synop"),
     ),
+    TierBSpec(
+        name="imgw_synop_terms",
+        function="obserwator._parsing.meteo.synop_term_points",
+        definition="Values at the observation times of IMGW-PIB's synoptic stations "
+        "(s_t)",
+        convention=_convention(
+            day="the hours of the file are UTC; a value is the observation at its hour, "
+            "the precipitation the sum of the 6 hours that end there",
+            gaps="status 8 and an empty value are no value; status 9 is no phenomenon "
+            "and gives 0 for the wind and the precipitation, no value for the rest; "
+            "the direction 999 is a variable wind: no direction, wind_variable 1; the "
+            "direction 0 at the speed 0 is a calm, no phenomenon; a gust of 0 without "
+            "a status is no value",
+            sums="none",
+            order="a station's own file over its rows in a monthly file of the whole "
+            "country",
+        ),
+        source=_imgw("s_t_format.txt", "dane_meteorologiczne/terminowe/synop"),
+    ),
     # --- ČHMÚ ---------------------------------------------------------------------
     TierBSpec(
         name="chmu_hydro_daily",
@@ -357,7 +376,7 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             url="https://epsg.org/guidance-notes.html",
         ),
     ),
-    # --- Gdańskie Wody, PIG-PIB, CAMELS-PL ------------------------------------------
+    # --- Gdańskie Wody, PIG-PIB, the CAMELS family ----------------------------------
     TierBSpec(
         name="gdanskiewody_daily",
         function="obserwator._parsing.gdanskiewody.parse_gdanskiewody_month",
@@ -455,6 +474,23 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             citation="CAMELS-PL, data description",
             locator="time series",
             url="https://doi.org/10.5281/zenodo.23275336",
+        ),
+    ),
+    TierBSpec(
+        name="camels_cz_daily",
+        function="obserwator._parsing.camels_cz.parse_camels_cz_series",
+        definition="Daily forcings of CAMELS-CZ",
+        convention=_convention(
+            day="the date of the row; the release's NetCDF files name the time zone "
+            "Europe/Paris, and nothing says when the day of ČHMÚ's data begins",
+            gaps="an empty cell is no value",
+            sums="none; the units of the release",
+            order="none",
+        ),
+        source=Source(
+            citation="CAMELS-CZ, Zenodo record 17769325",
+            locator="timeseries",
+            url="https://doi.org/10.5281/zenodo.17769325",
         ),
     ),
     # --- rules of the builds ---------------------------------------------------------

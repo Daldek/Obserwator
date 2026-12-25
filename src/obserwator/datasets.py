@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 from urllib.parse import quote
 
 from obserwator._camels import RECORDS_PATH, ZENODO
+from obserwator._camels_cz import CHMU_COLUMNS, ERA5_LAND_COLUMNS
 from obserwator._environment import PREFIX, config_file
 from obserwator._intervals import Interval, daily_intervals
 from obserwator._provider_files import (
@@ -908,6 +909,50 @@ def _camels_series(
     )
 
 
+# ČHMÚ's CAMELS-CZ (ADR-073): the ZIP of its Zenodo record, kept whole in the raw root,
+# and two daily series of the catchments of ČHMÚ's gauges built from it; its catalog holds
+# the attributes. The record says CC BY 4.0, the licence file in the ZIP CC BY-NC 4.0:
+# the stricter one governs.
+_CAMELS_CZ = "CAMELSCHMU"
+_CAMELS_CZ_RELEASE = "cz.camelschmu.release"
+_CAMELS_CZ_LICENSE = License(
+    "CC-BY-NC-4.0",
+    message("legal.camels_cz_attribution"),
+    "https://creativecommons.org/licenses/by-nc/4.0/",
+)
+
+
+def _camels_cz_series(
+    name: str,
+    title: Message,
+    variables: Mapping[str, tuple[str, Message]],
+) -> DatasetDescriptor:
+    """
+    A daily series of CAMELS-CZ, built from the release's ZIP (ADR-073).
+
+    Both read the one file of a gauge (`obserwator._parsing.camels_cz.SERIES`).
+    """
+    return DatasetDescriptor(
+        key=f"cz.camelschmu.{name}",
+        slug=f"camelschmu_{name}",
+        kind="hydro",
+        title=title,
+        server_dir=None,
+        parser="parse_camels_cz_series",
+        variables={variable: unit for variable, (unit, _) in variables.items()},
+        time_unit="day",
+        year_type="hydrological",
+        first_year=1978,
+        update_signal="none",
+        license=_CAMELS_CZ_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CAMELS_CZ,
+        variable_notes={variable: note for variable, (_, note) in variables.items()},
+        inputs=(_CAMELS_CZ_RELEASE,),
+    )
+
+
 def _gdanskiewody_series(
     kind: Kind,
     time_unit: Literal["hour", "day"],
@@ -1005,6 +1050,9 @@ _CMEMS_LEVELLED = {
     "current_east": "m/s",
     "current_north": "m/s",
 }
+# The wind above the sea, of every type of platform; the height it is measured at beside
+# it (ADR-075).
+_CMEMS_WIND = {"wind_speed": "m/s", "wind_direction": "deg", "wind_height": "m"}
 _CMEMS_CURRENTS = {
     name: unit for name, unit in _CMEMS_LEVELLED.items() if name.startswith("current")
 }
@@ -1027,7 +1075,12 @@ def _cmems_collection(
         title=title,
         server_dir=f"{_CMEMS_DIR}/{name}",
         parser=None,
-        variables={**_CMEMS_SEA_LEVEL, **_CMEMS_LEVELLED, **_CMEMS_WAVES},
+        variables={
+            **_CMEMS_SEA_LEVEL,
+            **_CMEMS_LEVELLED,
+            **_CMEMS_WAVES,
+            **({} if name == "latest" else _CMEMS_WIND),
+        },
         time_unit="hour",
         year_type="calendar" if name != "history" else "none",
         first_year=_CMEMS_FIRST_YEAR if name != "history" else None,
@@ -1059,6 +1112,8 @@ def _cmems_built(
             if variable == "sea_level"
             else "datasets.note_cmems_profile"
             if time_unit == "profile"
+            else "datasets.note_cmems_wind_height"
+            if variable == "wind_height"
             else "datasets.note_cmems_hourly"
         )
         for variable in variables
@@ -2054,8 +2109,49 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         update_signal="http",
         license=_LICENSE,
         legacy_alias="meteo/terminowe/synop",
-        in_store=False,
+        in_store=True,
         archive_scope="station_year",
+    ),
+    # The hourly series of the synoptic stations (ADR-074), one version per calendar
+    # month like the other hourly ones (ADR-031); no files of its own. A station of
+    # fewer terms has values at those hours alone.
+    DatasetDescriptor(
+        key="pl.imgw.meteo_subdaily",
+        slug="imgw_meteo_subdaily",
+        kind="meteo",
+        title=message("datasets.title_meteo_subdaily"),
+        server_dir=None,
+        parser=None,
+        variables={
+            "wind_speed": "m/s",
+            "wind_direction": "deg",
+            "wind_variable": "0/1",
+            "wind_gust": "m/s",
+            "Tair": "degC",
+            "dew_point": "degC",
+            "humidity": "%",
+            "pressure_station": "hPa",
+            "P_6h": "mm",
+        },
+        time_unit="hour",
+        year_type="calendar",
+        first_year=1966,
+        update_signal="none",
+        license=_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        variable_notes={
+            "wind_speed": message("datasets.note_imgw_term_wind_speed"),
+            "wind_direction": message("datasets.note_imgw_term_wind_direction"),
+            "wind_variable": message("datasets.note_imgw_term_wind_variable"),
+            "wind_gust": message("datasets.note_imgw_term_wind_gust"),
+            "Tair": message("datasets.note_imgw_term_tair"),
+            "dew_point": message("datasets.note_imgw_term_dew_point"),
+            "humidity": message("datasets.note_imgw_term_humidity"),
+            "pressure_station": message("datasets.note_imgw_term_pressure"),
+            "P_6h": message("datasets.note_imgw_term_p_6h"),
+        },
+        inputs=("pl.imgw.meteo_synop_terms",),
     ),
     # The monthly archives of the warnings, outside the measurement data (ADR-023).
     DatasetDescriptor(
@@ -2760,6 +2856,44 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         _CAMELS_SIMULATIONS,
         _CAMELS_EOBS_LICENSE,
     ),
+    # ČHMÚ's CAMELS-CZ (ADR-073): the ZIP of its record and the two daily series built
+    # from it; the attributes are its catalog.
+    DatasetDescriptor(
+        key=_CAMELS_CZ_RELEASE,
+        slug="camelschmu_release",
+        kind="hydro",
+        title=message("datasets.title_camels_cz_release"),
+        server_dir=RECORDS_PATH,
+        parser=None,
+        variables={},
+        time_unit="release",
+        year_type="none",
+        first_year=None,
+        update_signal="http",
+        license=_CAMELS_CZ_LICENSE,
+        legacy_alias=None,
+        in_store=True,
+        provider=_CAMELS_CZ,
+    ),
+    _camels_cz_series(
+        "forcing_era5land_daily",
+        message("datasets.title_camels_cz_forcing_era5land_daily"),
+        {
+            variable: (
+                unit,
+                message("datasets.note_camels_cz_era5_land", column=column),
+            )
+            for variable, unit, column in ERA5_LAND_COLUMNS
+        },
+    ),
+    _camels_cz_series(
+        "forcing_chmu_daily",
+        message("datasets.title_camels_cz_forcing_chmu_daily"),
+        {
+            variable: (unit, message("datasets.note_camels_cz_chmu", column=column))
+            for variable, unit, column in CHMU_COLUMNS
+        },
+    ),
     # Copernicus Marine (ADR-047): the platform list (the catalog's source), the three
     # collections of the fixed platforms' files, and per type of platform its hourly
     # series (single-level values) and its profiles (values at two or more levels).
@@ -2794,6 +2928,12 @@ _DATASETS: tuple[DatasetDescriptor, ...] = (
         "hour",
         {**_CMEMS_SEA_LEVEL, **_CMEMS_LEVELLED, **_CMEMS_WAVES},
         message("datasets.title_cmems_mooring_hourly"),
+    ),
+    _cmems_built(
+        "wind_hourly",
+        "hour",
+        _CMEMS_WIND,
+        message("datasets.title_cmems_wind_hourly"),
     ),
     _cmems_built(
         "mooring_profiles",
@@ -3072,7 +3212,7 @@ def _daily_variables() -> dict[str, dict[str, str]]:
     """
     The variables of the daily series of each kind of station, with their units.
 
-    CAMELS-PL's series (ADR-036) are left out: their catchment means and simulations
+    The series of the CAMELS family (ADR-036, ADR-073) are left out: their catchment means and simulations
     describe a gauge's catchment, never what a station of the kind measures.
     """
     found: dict[str, dict[str, str]] = {}
@@ -3081,7 +3221,7 @@ def _daily_variables() -> dict[str, dict[str, str]]:
             descriptor.time_unit == "day"
             and descriptor.kind is not None
             and descriptor.parser is not None
-            and descriptor.provider != _CAMELS
+            and descriptor.provider not in (_CAMELS, _CAMELS_CZ)
         ):
             for name, unit in descriptor.variables.items():
                 found.setdefault(descriptor.kind, {}).setdefault(name, unit)
@@ -3287,6 +3427,20 @@ _PROVIDERS: tuple[ProviderDescriptor, ...] = (
         station_code_pattern=r"^[0-9]{9}$",
         datasets=tuple(item.key for item in _DATASETS if item.provider == _CAMELS),
     ),
+    # ČHMÚ's CAMELS-CZ (ADR-073): Zenodo's record, without a key; its gauges are ČHMÚ's.
+    ProviderDescriptor(
+        id=_CAMELS_CZ,
+        short_name=message("legal.camels_cz_short_name"),
+        name=message("legal.camels_cz_name"),
+        country="CZ",
+        key_prefix="cz.camelschmu",
+        base_url=ZENODO,
+        license=_CAMELS_CZ_LICENSE,
+        processed_attribution=message("legal.camels_cz_processed_attribution"),
+        notice=message("datasets.provider_notice_camels_cz"),
+        station_code_pattern=rf"^{_WIGOS_CODE}$",
+        datasets=tuple(item.key for item in _DATASETS if item.provider == _CAMELS_CZ),
+    ),
     # Copernicus Marine (ADR-047): the Baltic Sea's in situ observations, public S3
     # without a key, the Copernicus Marine Service licence; a sea of several countries,
     # hence ``eu`` (Nogat DAT-2.2, ADR-069).
@@ -3358,14 +3512,16 @@ _PROVIDER_BY_NAME = {
 }
 _PROVIDER_BY_NAME["xx.cmems"] = _PROVIDER_BY_NAME["eu.cmems"]
 # The last part of a provider's catalog key and of its directory where it is not
-# ``stations``: CAMELS-PL's catalog holds the attributes of its gauges, which are
-# IMGW-PIB's stations (ADR-036).
-_CATALOG_NAMES: Mapping[str, str] = MappingProxyType({_CAMELS: "attributes"})
+# ``stations``: the catalog of a dataset of the CAMELS family holds the attributes of its
+# gauges, which are a national service's stations (ADR-036, ADR-073).
+_CATALOG_NAMES: Mapping[str, str] = MappingProxyType(
+    {_CAMELS: "attributes", _CAMELS_CZ: "attributes"}
+)
 
 
 def catalog_name(provider: str, /) -> str:
     """
-    The name of a provider's catalog: ``stations``, CAMELS-PL's ``attributes`` (ADR-036).
+    The name of a provider's catalog: ``stations``, a CAMELS dataset's ``attributes``.
 
     Parameters
     ----------

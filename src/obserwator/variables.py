@@ -120,6 +120,7 @@ _METEO: tuple[Kind, ...] = ("meteo",)
 _GROUNDWATER: tuple[Kind, ...] = ("groundwater",)
 _WATER: tuple[Kind, ...] = ("hydro", "groundwater")
 _SEA: tuple[Kind, ...] = ("sea",)
+_AIR: tuple[Kind, ...] = ("meteo", "sea")
 # The datasets whose files or answers name a variable by a provider's own code.
 _IMGW_HYDRO_DAILY = "pl.imgw.hydro_daily"
 _IMGW_HYDRO_MONTHLY = "pl.imgw.hydro_monthly"
@@ -127,6 +128,7 @@ _IMGW_HYDRO_SEMIANNUAL = "pl.imgw.hydro_semiannual"
 _IMGW_CLIMATE = "pl.imgw.meteo_climate_daily"
 _IMGW_PRECIP = "pl.imgw.meteo_precip_daily"
 _IMGW_SYNOP = "pl.imgw.meteo_synop_daily"
+_IMGW_SYNOP_TERMS = "pl.imgw.meteo_synop_terms"
 _IMGW_HYDRO_CURRENT = "pl.imgw.hydro_current"
 _IMGW_METEO_CURRENT = "pl.imgw.meteo_current"
 _IMGW_OPERATIONAL = "pl.imgw.hydro_operational"
@@ -149,6 +151,8 @@ _SIMULATIONS = "pl.camels.simulations_daily"
 # Copernicus Marine's three collections of the fixed platforms' files (ADR-047): every
 # one names its parameters by the In Situ TAC's codes.
 _CMEMS = ("eu.cmems.latest", "eu.cmems.monthly", "eu.cmems.history")
+# The two of them the series of the wind reads (ADR-075).
+_CMEMS_SERIES = ("eu.cmems.monthly", "eu.cmems.history")
 # SMHI's metobs (ADR-048 D4): a parameter's number, in its archive of hourly or daily
 # values, and of a daily one in its last four months (the hourly ones' last months wait
 # for the hourly series, decided 2026-12-08); hydroobs: a parameter's
@@ -167,6 +171,9 @@ _SYKE_TEMPERATURE = "fi.syke.temperature_daily"
 # FMI (ADR-048 D4): a parameter's name in a station's year of daily values.
 _FMI_DAILY = "fi.fmi.daily_archive"
 _FORCINGS = (_EOBS, _G2DC)
+# ČHMÚ's CAMELS-CZ (ADR-073): both daily series read one file of a gauge.
+_ERA5_LAND = "cz.camelschmu.forcing_era5land_daily"
+_CAMELS_CZ_CHMU = "cz.camelschmu.forcing_chmu_daily"
 _SYNOP_DAILY = (_IMGW_CLIMATE, _IMGW_SYNOP)
 _PRECIP_DAILY = (_IMGW_CLIMATE, _IMGW_PRECIP, _IMGW_SYNOP)
 # CF standard names (CF standard name table, version 95).
@@ -255,6 +262,30 @@ def _synop(
     """A variable of IMGW-PIB's daily synoptic data alone, by its code."""
     return _variable(
         id_, unit, ucum, _METEO, definition, providers={"IMGW": ((code, _IMGW_SYNOP),)}
+    )
+
+
+def _of_the_day(
+    id_: str, unit: str, quantity: str, standard_name: str, column: str
+) -> tuple[Variable, ...]:
+    """The mean, the least and the greatest hour of a day of a quantity of ERA5-Land."""
+    return tuple(
+        _variable(
+            f"{id_}{suffix}",
+            unit,
+            unit if unit != "degC" else "Cel",
+            _METEO,
+            message("variables.of_the_day", quantity=quantity, statistic=statistic),
+            standard_name=standard_name,
+            providers={
+                "CAMELSCHMU": ((f"{column}_{name}_ERA5_LAND", _ERA5_LAND),),
+            },
+        )
+        for suffix, name, statistic in (
+            ("", "mean", message("variables.day_mean")),
+            ("_min", "min", message("variables.day_least")),
+            ("_max", "max", message("variables.day_greatest")),
+        )
     )
 
 
@@ -419,7 +450,10 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.air_temperature"),
         standard_name=_AIR_TEMPERATURE,
         providers={
-            "IMGW": (("temperatura_powietrza", _IMGW_METEO_CURRENT),),
+            "IMGW": (
+                ("TEMP", _IMGW_SYNOP_TERMS),
+                ("temperatura_powietrza", _IMGW_METEO_CURRENT),
+            ),
             "CHMU": (("T", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("temp", _GDANSKIEWODY),),
             "SMHI": (("1", _SMHI_HOURS),),
@@ -436,6 +470,10 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("TMAX", _SYNOP_DAILY),),
             "CHMU": (("TMA", _CHMU_METEO_DAILY),),
             "CAMELS": (("maximum_temperature_mean", _FORCINGS),),
+            "CAMELSCHMU": (
+                ("temperature_2m_max_ERA5_LAND", _ERA5_LAND),
+                ("temperature_2m_max_CHMI", _CAMELS_CZ_CHMU),
+            ),
             "SMHI": (("20", _SMHI_DAYS),),
             "FMI": (("tmax", _FMI_DAILY),),
         },
@@ -451,6 +489,10 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("TMIN", _SYNOP_DAILY),),
             "CHMU": (("TMI", _CHMU_METEO_DAILY),),
             "CAMELS": (("minimum_temperature_mean", _FORCINGS),),
+            "CAMELSCHMU": (
+                ("temperature_2m_min_ERA5_LAND", _ERA5_LAND),
+                ("temperature_2m_min_CHMI", _CAMELS_CZ_CHMU),
+            ),
             "SMHI": (("19", _SMHI_DAYS),),
             "FMI": (("tmin", _FMI_DAILY),),
         },
@@ -466,6 +508,10 @@ _REGISTRY: tuple[Variable, ...] = (
             "IMGW": (("STD", _SYNOP_DAILY),),
             "CHMU": (("T", _CHMU_METEO_DAILY),),
             "CAMELS": (("temperature_mean", _EOBS),),
+            "CAMELSCHMU": (
+                ("temperature_2m_mean_ERA5_LAND", _ERA5_LAND),
+                ("temperature_2m_mean_CHMI", _CAMELS_CZ_CHMU),
+            ),
             "SMHI": (("2", _SMHI_DAYS),),
             "FMI": (("tday", _FMI_DAILY),),
         },
@@ -497,6 +543,10 @@ _REGISTRY: tuple[Variable, ...] = (
             ),
             "GDANSKIEWODY": (("rain", _GDANSKIEWODY),),
             "CAMELS": (("precipitation_mean", _FORCINGS),),
+            "CAMELSCHMU": (
+                ("total_precipitation_sum_ERA5_LAND", _ERA5_LAND),
+                ("total_precipitation_sum_CHMI", _CAMELS_CZ_CHMU),
+            ),
             "SMHI": (("5", _SMHI_DAYS), ("7", _SMHI_HOURS)),
             "FMI": (("rrday", _FMI_DAILY),),
         },
@@ -518,6 +568,15 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.precipitation_night"),
         standard_name=_PRECIPITATION,
         providers={"IMGW": (("WONO", _IMGW_SYNOP),)},
+    ),
+    _variable(
+        "P_6h",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.precipitation_6h"),
+        standard_name=_PRECIPITATION,
+        providers={"IMGW": (("WO6G", _IMGW_SYNOP_TERMS),)},
     ),
     _variable(
         "snow_cover",
@@ -624,17 +683,19 @@ _REGISTRY: tuple[Variable, ...] = (
         "wind_speed",
         "m/s",
         "m/s",
-        _METEO,
+        _AIR,
         message("variables.wind_speed"),
         standard_name="wind_speed",
         providers={
             "IMGW": (
                 ("FWS", _IMGW_SYNOP),
+                ("FWR", _IMGW_SYNOP_TERMS),
                 ("wiatr_srednia_predkosc", _IMGW_METEO_CURRENT),
             ),
             "CHMU": (("F", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("windlevel", _GDANSKIEWODY),),
             "CAMELS": (("wind_speed_mean", _FORCINGS),),
+            "CMEMS": (("WSPD", _CMEMS_SERIES),),
             "SMHI": (("4", _SMHI_HOURS),),
         },
     ),
@@ -642,15 +703,37 @@ _REGISTRY: tuple[Variable, ...] = (
         "wind_direction",
         "deg",
         "deg",
-        _METEO,
+        _AIR,
         message("variables.wind_direction"),
         standard_name="wind_from_direction",
         providers={
-            "IMGW": (("wiatr_kierunek", _IMGW_METEO_CURRENT),),
+            "IMGW": (
+                ("KRWR", _IMGW_SYNOP_TERMS),
+                ("wiatr_kierunek", _IMGW_METEO_CURRENT),
+            ),
             "CHMU": (("D", _CHMU_METEO_CURRENT),),
             "GDANSKIEWODY": (("winddir", _GDANSKIEWODY),),
+            "CMEMS": (("WDIR", _CMEMS_SERIES),),
             "SMHI": (("3", _SMHI_HOURS),),
         },
+    ),
+    _variable(
+        "wind_variable",
+        "0/1",
+        None,
+        _METEO,
+        message("variables.wind_variable"),
+        providers={"IMGW": (("KRWR=999", _IMGW_SYNOP_TERMS),)},
+    ),
+    # The depth ``DEPH`` of the level of ``WSPD``, turned upwards (ADR-075).
+    _variable(
+        "wind_height",
+        "m",
+        "m",
+        _SEA,
+        message("variables.wind_height"),
+        standard_name="height",
+        providers={"CMEMS": (("DEPH[WSPD]", _CMEMS_SERIES),)},
     ),
     # ADR-048 D4: SMHI's and FMI's gusts; FMI's code comes with its adapter.
     _variable(
@@ -660,7 +743,10 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.wind_gust"),
         standard_name="wind_speed_of_gust",
-        providers={"SMHI": (("21", _SMHI_HOURS),)},
+        providers={
+            "IMGW": (("PORW", _IMGW_SYNOP_TERMS),),
+            "SMHI": (("21", _SMHI_HOURS),),
+        },
     ),
     _variable(
         "vapour_pressure",
@@ -681,6 +767,7 @@ _REGISTRY: tuple[Variable, ...] = (
         providers={
             "IMGW": (
                 ("WLGS", _IMGW_SYNOP),
+                ("WLGW", _IMGW_SYNOP_TERMS),
                 ("wilgotnosc_wzgledna", _IMGW_METEO_CURRENT),
             ),
             "CHMU": (("H", _CHMU_METEO_CURRENT),),
@@ -697,7 +784,11 @@ _REGISTRY: tuple[Variable, ...] = (
         _METEO,
         message("variables.dew_point"),
         standard_name="dew_point_temperature",
-        providers={"SMHI": (("39", _SMHI_HOURS),)},
+        providers={
+            "IMGW": (("TPTR", _IMGW_SYNOP_TERMS),),
+            "CAMELSCHMU": (("dewpoint_temperature_2m_mean_ERA5_LAND", _ERA5_LAND),),
+            "SMHI": (("39", _SMHI_HOURS),),
+        },
     ),
     _variable(
         "pressure_station",
@@ -707,7 +798,7 @@ _REGISTRY: tuple[Variable, ...] = (
         message("variables.pressure_station"),
         standard_name="surface_air_pressure",
         providers={
-            "IMGW": (("PPPS", _IMGW_SYNOP),),
+            "IMGW": (("PPPS", (_IMGW_SYNOP, _IMGW_SYNOP_TERMS)),),
             "CHMU": (("P", _CHMU_METEO_CURRENT),),
         },
     ),
@@ -861,7 +952,87 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         _METEO,
         message("variables.pet_penman"),
-        providers={"CAMELS": (("pet_penman", _SIMULATIONS),)},
+        providers={
+            "CAMELS": (("pet_penman", _SIMULATIONS),),
+            "CAMELSCHMU": (
+                (
+                    "potential_evaporation_sum_FAO_PENMAN_MONTEITH_ERA5_LAND",
+                    _ERA5_LAND,
+                ),
+                ("potential_evaporation_sum_FAO_PENMAN_MONTEITH_CHMI", _CAMELS_CZ_CHMU),
+            ),
+        },
+    ),
+    # --- a catchment's hours of ERA5-Land by day (CAMELS-CZ, ADR-073) --------------------
+    _variable(
+        "PET_era5_land",
+        "mm",
+        "mm",
+        _METEO,
+        message("variables.pet_era5_land"),
+        providers={
+            "CAMELSCHMU": (("potential_evaporation_sum_ERA5_LAND", _ERA5_LAND),)
+        },
+    ),
+    *_of_the_day(
+        "SWE",
+        "mm",
+        message("variables.snow_water"),
+        "lwe_thickness_of_surface_snow_amount",
+        "snow_depth_water_equivalent",
+    ),
+    *_of_the_day(
+        "net_shortwave",
+        "W/m2",
+        message("variables.net_shortwave"),
+        "surface_net_downward_shortwave_flux",
+        "surface_net_solar_radiation",
+    ),
+    *_of_the_day(
+        "net_longwave",
+        "W/m2",
+        message("variables.net_longwave"),
+        "surface_net_downward_longwave_flux",
+        "surface_net_thermal_radiation",
+    ),
+    *_of_the_day(
+        "surface_pressure",
+        "kPa",
+        message("variables.surface_pressure"),
+        "surface_air_pressure",
+        "surface_pressure",
+    ),
+    *_of_the_day(
+        "dew_point",
+        "degC",
+        message("variables.dew_point_2m"),
+        "dew_point_temperature",
+        "dewpoint_temperature_2m",
+    )[1:],
+    *_of_the_day(
+        "wind_east",
+        "m/s",
+        message("variables.wind_east"),
+        "eastward_wind",
+        "u_component_of_wind_10m",
+    ),
+    *_of_the_day(
+        "wind_north",
+        "m/s",
+        message("variables.wind_north"),
+        "northward_wind",
+        "v_component_of_wind_10m",
+    ),
+    *(
+        variable
+        for layer, depth in enumerate(("0–7", "7–28", "28–100", "100–289"), start=1)
+        for variable in _of_the_day(
+            f"soil_water_{layer}",
+            "m3/m3",
+            message("variables.soil_water", depth=depth),
+            "volume_fraction_of_condensed_water_in_soil",
+            f"volumetric_soil_water_layer_{layer}",
+        )
     ),
     # Copernicus Marine's sea (ADR-047): the In Situ TAC's parameters of the fixed
     # platforms Obserwator reads, their units as the files give them (practical

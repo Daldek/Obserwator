@@ -1095,6 +1095,24 @@ _CAMELS_ATTRIBUTES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         (("NSE_lstm_ensemble_median", "0.90"), ("NSE_hbv_ensemble_median", "")),
     ),
 )
+# What 2.2.0 added: attributes of the climatic and the hydrologic file, and two files.
+_CAMELS_2_2_COLUMNS: Mapping[str, tuple[tuple[str, str], ...]] = {
+    "CAMELS_PL_climatic_attributes.csv": (("pet_mean", "2.08"), ("aridity", "0.98")),
+    "CAMELS_PL_hydrologic_attributes.csv": (
+        ("stream_elas", "1.96"),
+        ("water_balance_flag", "0"),
+    ),
+}
+_CAMELS_2_2_FILES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
+    (
+        "CAMELS_PL_geologic_attributes.csv",
+        (("geo_dom_class", "consolidated_rock"), ("geo_log10_permeability", "-14.539")),
+    ),
+    (
+        "CAMELS_PL_human_influence_attributes.csv",
+        (("dam_count", "6"), ("dam_main_use", "Water supply")),
+    ),
+)
 _CAMELS_TOPOGRAPHY = (
     "gauge_name",
     "water_body_name",
@@ -1228,7 +1246,7 @@ def build_camels_archive(
     Write a small synthetic ZIP of a CAMELS-PL release, with its real layout.
 
     The members have the paths of the release below its root folder
-    (``CAMELS_PL_2.1/``): the nine attribute files (``gauge_id`` first; the GLO-30
+    (``CAMELS_PL_2.1/``): its attribute files (``gauge_id`` first; the GLO-30
     topography with each gauge's name, river, location and area; BDOT10k's with the
     first gauge only) and one file per gauge of each of the three series folders with
     the release's exact header, one row a day. The bytes are the same on every call
@@ -1262,7 +1280,13 @@ def build_camels_archive(
     real = _camels.release(version)
     if real is None:
         raise ValueError(f"No supported CAMELS-PL release {version!r}")
-    root = "CAMELS_PL_" + ".".join(version.split(".")[:2])
+    root = Path(real.file).stem
+    tables = _CAMELS_ATTRIBUTES
+    if version == "2.2.0":
+        tables = (
+            *((n, (*c, *_CAMELS_2_2_COLUMNS.get(n, ()))) for n, c in tables),
+            *_CAMELS_2_2_FILES,
+        )
     stamp = (2026, 10, 11, 0, 0, 0)
     target = Path(path)
 
@@ -1275,7 +1299,7 @@ def build_camels_archive(
     entries: list[tuple[ZipInfo, bytes]] = []
     header: tuple[str, ...]
     rows: list[tuple[str, ...]]
-    for name, columns in _CAMELS_ATTRIBUTES:
+    for name, columns in tables:
         chosen = gauges[:1] if "BDOT10K" in name else gauges
         if not columns:
             header = ("gauge_id", *_CAMELS_TOPOGRAPHY)

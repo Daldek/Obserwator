@@ -72,6 +72,19 @@ MESSAGES: dict[str, Text] = {
         "Mierzony na dwóch lub więcej głębokościach parametr jest profilem, "
         "wymienionym w „Informacjach o stacji”.",
     ),
+    "words.dataset.eu_cmems_wind_hourly.title": Text(
+        "Hourly wind of the platforms (Copernicus Marine)",
+        "Godzinowy wiatr platform (Copernicus Marine)",
+    ),
+    "words.dataset.eu_cmems_wind_hourly.short": Text("Wind", "Wiatr"),
+    "words.dataset.eu_cmems_wind_hourly.note": Text(
+        "The wind at the platform's own height, given beside it in metres above the "
+        "sea, not at 10 metres. Each value is the record nearest the full hour (within "
+        "30 minutes), only with the QC flag 1 or 2.",
+        "Wiatr na wysokości własnej platformy, podanej obok w metrach nad morzem, a nie "
+        "na 10 metrach. Każda wartość to zapis najbliższy pełnej godziny (do 30 minut), "
+        "tylko z flagą QC 1 albo 2.",
+    ),
     "words.dataset.eu_cmems_mooring_profiles.title": Text(
         "Hourly profiles of the moorings and buoys (Copernicus Marine)",
         "Godzinowe profile stacji kotwiczonych i boi (Copernicus Marine)",
@@ -114,6 +127,10 @@ MESSAGES: dict[str, Text] = {
         "Hourly hydrological data (IMGW-PIB)", "Dane hydrologiczne godzinowe (IMGW-PIB)"
     ),
     "words.dataset.pl_imgw_hydro_subdaily.short": Text("Hourly", "Godzinowe"),
+    "words.dataset.pl_imgw_meteo_subdaily.title": Text(
+        "Hourly synoptic data (IMGW-PIB)", "Dane synoptyczne godzinowe (IMGW-PIB)"
+    ),
+    "words.dataset.pl_imgw_meteo_subdaily.short": Text("Hourly", "Godzinowe"),
     "words.dataset.cz_chmu_hydro_daily.title": Text(
         "Daily hydrological data (ČHMÚ)", "Dane hydrologiczne dobowe (ČHMÚ)"
     ),
@@ -263,6 +280,43 @@ MESSAGES: dict[str, Text] = {
         "opublikowano) oraz ewapotranspiracja potencjalna według Hargreavesa i "
         "Penmana-Monteitha. Zmierzony przepływ podają dane dobowe IMGW-PIB.",
     ),
+    # CAMELS-CZ's catchment series of ČHMÚ's gauges (ADR-073)
+    "words.dataset.cz_camelschmu_forcing_era5land_daily.title": Text(
+        "Daily catchment meteorology from ERA5-Land (CAMELS-CZ)",
+        "Dobowa meteorologia zlewni z ERA5-Land (CAMELS-CZ)",
+    ),
+    "words.dataset.cz_camelschmu_forcing_era5land_daily.short": Text(
+        "ERA5-Land meteorology", "Meteorologia ERA5-Land"
+    ),
+    "words.dataset.cz_camelschmu_forcing_era5land_daily.note": Text(
+        "CAMELS-CZ's daily means of ERA5-Land over the gauge's catchment, as "
+        "published: precipitation, temperatures, dew point, wind, pressure, radiation, "
+        "snow, soil water and potential evapotranspiration; min and max are the least "
+        "and the greatest hour of the day. Values of a reanalysis, not measurements at "
+        "the gauge; for non-commercial use.",
+        "Dobowe średnie ERA5-Land dla zlewni wodowskazu z CAMELS-CZ, jak je "
+        "opublikowano: opad, temperatury, punkt rosy, wiatr, ciśnienie, "
+        "promieniowanie, śnieg, woda w glebie i ewapotranspiracja potencjalna; min i "
+        "max to najmniejsza i największa godzina doby. Wartości reanalizy, nie pomiary "
+        "na wodowskazie; do użytku niekomercyjnego.",
+    ),
+    "words.dataset.cz_camelschmu_forcing_chmu_daily.title": Text(
+        "Daily catchment meteorology from ČHMÚ (CAMELS-CZ)",
+        "Dobowa meteorologia zlewni z ČHMÚ (CAMELS-CZ)",
+    ),
+    "words.dataset.cz_camelschmu_forcing_chmu_daily.short": Text(
+        "Catchment meteorology", "Meteorologia zlewni"
+    ),
+    "words.dataset.cz_camelschmu_forcing_chmu_daily.note": Text(
+        "CAMELS-CZ's daily means of ČHMÚ's precipitation and temperature over the "
+        "gauge's catchment, as published, with potential evapotranspiration by "
+        "Penman-Monteith. Means over the catchment, not measurements at the gauge; for "
+        "non-commercial use.",
+        "Dobowe średnie opadu i temperatury ČHMÚ dla zlewni wodowskazu z CAMELS-CZ, "
+        "jak je opublikowano, z ewapotranspiracją potencjalną według "
+        "Penmana-Monteitha. Średnie ze zlewni, nie pomiary na wodowskazie; do użytku "
+        "niekomercyjnego.",
+    ),
     "words.variable.h": Text("water level", "stan wody"),
     "words.variable.q": Text("discharge", "przepływ"),
     "words.variable.t": Text("water temperature", "temperatura wody"),
@@ -306,6 +360,37 @@ MESSAGES: dict[str, Text] = {
     "words.variable.pet_penman": Text(
         "potential evapotranspiration (Penman-Monteith)",
         "ewapotranspiracja potencjalna (Penman-Monteith)",
+    ),
+    # CAMELS-CZ's ERA5-Land (ADR-073); `_min` and `_max` are the hour's of the day
+    "words.variable.pet_era5_land": Text(
+        "potential evaporation (ERA5-Land)", "parowanie potencjalne (ERA5-Land)"
+    ),
+    "words.variable.swe": Text("water in the snow cover", "woda w pokrywie śnieżnej"),
+    "words.variable.net_shortwave": Text(
+        "net solar radiation", "bilans promieniowania słonecznego"
+    ),
+    "words.variable.net_longwave": Text(
+        "net thermal radiation", "bilans promieniowania cieplnego"
+    ),
+    "words.variable.surface_pressure": Text(
+        "pressure at the surface", "ciśnienie przy powierzchni terenu"
+    ),
+    "words.variable.dew_point": Text(
+        "dew point temperature", "temperatura punktu rosy"
+    ),
+    "words.variable.wind_east": Text("eastward wind", "składowa wschodnia wiatru"),
+    "words.variable.wind_north": Text("northward wind", "składowa północna wiatru"),
+    "words.variable.soil_water_1": Text(
+        "soil water at 0–7 cm", "woda w glebie na 0–7 cm"
+    ),
+    "words.variable.soil_water_2": Text(
+        "soil water at 7–28 cm", "woda w glebie na 7–28 cm"
+    ),
+    "words.variable.soil_water_3": Text(
+        "soil water at 28–100 cm", "woda w glebie na 28–100 cm"
+    ),
+    "words.variable.soil_water_4": Text(
+        "soil water at 100–289 cm", "woda w glebie na 100–289 cm"
     ),
     "words.variable.tmax": Text("maximum temperature", "temperatura maksymalna"),
     "words.variable.tmin": Text("minimum temperature", "temperatura minimalna"),
@@ -361,6 +446,14 @@ MESSAGES: dict[str, Text] = {
     "words.variable.actinometry": Text("actinometry", "aktynometria"),
     "words.variable.cloud_cover": Text("cloud cover", "zachmurzenie"),
     "words.variable.wind_speed": Text("wind speed", "prędkość wiatru"),
+    "words.variable.wind_direction": Text("wind direction", "kierunek wiatru"),
+    "words.variable.wind_variable": Text("variable wind (0/1)", "wiatr zmienny (0/1)"),
+    "words.variable.wind_height": Text(
+        "height of the wind measurement", "wysokość pomiaru wiatru"
+    ),
+    "words.variable.wind_gust": Text("wind gust", "poryw wiatru"),
+    "words.variable.tair": Text("air temperature", "temperatura powietrza"),
+    "words.variable.p_6h": Text("precipitation of 6 hours", "opad z 6 godzin"),
     "words.variable.vapour_pressure": Text(
         "water vapour pressure", "ciśnienie pary wodnej"
     ),

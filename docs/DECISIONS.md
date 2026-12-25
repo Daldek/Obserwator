@@ -71,6 +71,9 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) | When a day begins, both years and the origin of a CSV | 2026-12-25 | Accepted |
 | [ADR-071](#adr-071-one-way-to-ask-a-provider) | One way to ask a provider | 2026-12-25 | Accepted |
 | [ADR-072](#adr-072-the-operator-deletes-superseded-versions) | The operator deletes superseded versions | 2026-12-25 | Accepted; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 |
+| [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) | The CAMELS family and ČHMÚ's CAMELS-CZ | 2026-12-25 | Accepted; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) |
+| [ADR-074](#adr-074-the-synoptic-terms-as-an-hourly-series) | The synoptic terms as an hourly series | 2026-12-25 | Accepted; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 |
+| [ADR-075](#adr-075-the-wind-of-the-seas-platforms) | The wind of the sea's platforms | 2026-12-25 | Accepted; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5 |
 
 ---
 
@@ -1690,6 +1693,8 @@ Additive under ECO-085; each new value is one Archiwista is to accept: the provi
 
 **2026-12-07 — C10: `served_providers` ([ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) erratum of the same day).** `gui/_root.shown_providers` is gone with `ProviderAdapter.drawn`: where C10 names it, read `gui/_root.served_providers`, which keeps a joined provider only while its host is served, as before.
 
+**2026-12-25 — C3: release 2.2.0 (record 24725254, 2026-12-01, 1,550,532,098 B) is supported and the default.** Its licence is as before: CC BY 4.0 by its record, without the series derived from E-OBS, and IMGW-PIB's terms for its discharge, water levels and boundaries. By the central directories, the 2,607 series files, the boundaries and seven attribute files have the bytes of 2.1.0. The climatic file has three attributes more (`t_mean`, `pet_mean`, `aridity`, from E-OBS), the hydrologic file five (`stream_elas` and the water-balance flags), and two files are new: `geologic` (GLHYMPS 2.0) and `human_influence` (Global Dam Watch 1.0, HydroATLAS), all three under CC BY. So the attribute files are a release's, not the dataset's (`Release.attribute_files`). The citation of its data description names the same authors, year and title. Its SHA-256 is unknown, as 2.0.0's. A root that holds 2.1.0 keeps it; after the next `store sync` the series are built from 2.2.0 with the same values and its citation.
+
 ---
 
 ## ADR-037: CAMELS-PL's catchments of IMGW-PIB's gauges, read from Kartograf's store
@@ -2596,3 +2601,80 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Builds of another host or with another `state_dir`, and any on Windows, are seen by what they write into `.incoming` alone. A superseded raw version that a stored series names in its sidecar can go; the series stays readable, and its next build uses the current file. A list of pins is as old as its file: make it right before. Archiwista shows a pinned version that is gone as missing.
 
 **Tests.** `tests/unit/test_store_prune.py`.
+
+---
+
+## ADR-073: The CAMELS family and ČHMÚ's CAMELS-CZ
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-086, ECO-088, ECO-100, DEV §20; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments), builds on [ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) (a provider off by default)
+
+**Context.** ČHMÚ publishes on Zenodo (record 17769325, 2025-11-30) daily catchment series and attributes of 250 of its gauges in the form of the Caravan data set: 39 columns of ERA5-Land, five of ČHMÚ's own precipitation, temperature and Penman–Monteith evapotranspiration, the discharge over the catchment's area, climate indices and HydroATLAS. It is the same kind of source as CAMELS-PL: one ZIP per release, whose gauges are a national service's stations. The record's metadata say CC BY 4.0, the licence file inside the ZIP CC BY-NC 4.0.
+
+**Decisions.**
+
+- **D1 One adapter for the family.** `obserwator.providers._camels.CamelsFamilyAdapter` holds what CAMELS-PL's adapter did over a release's ZIP: the pinned releases, the check before any write, the HEAD and the concept record, the series read in place, the catalog that joins another provider's stations. A dataset gives a `CamelsData` (releases, member patterns, headers), its series and its lines. CAMELS-PL behaves as before.
+- **D2 The provider `CAMELSCHMU`** (keys `cz.camelschmu.*`), named by the publisher, since another CAMELS-CZ is announced by a university. Its catalog joins ČHMÚ's stations (`joins = "CHMU"`).
+- **D3 A release is named by its record,** `17769325`: the publisher labels no version. 17338511 (no files) and 17593968 (a `.tgz`) are refused. A record above the supported one is told, never taken. Every dataset of the family lies below `api/records`, so the name of a stored ZIP (`CamelsData.file`) says whose it is.
+- **D4 A gauge's station is read from the shapefile's attribute table,** not from the gauge's name: nine of the 249 names do not hold their station number. All 248 numbers are in ČHMÚ's station metadata. Two gauges have Žatec's number; the one whose name holds it is the station's, the other (a catchment a tenth smaller, a point 7.7 km off, a file with five columns more) is left out, and so is the gauge with attributes alone. Each is named among the problems of `stations build`, with every gauge that ČHMÚ's current catalog lacks or places more than 1 km away.
+- **D5 Two series:** `forcing_era5land_daily` (39 variables: the mean and the least and greatest hour of a day) and `forcing_chmu_daily` (5), units and values as published. When a day begins stays unknown in `intervals`: the release's NetCDF files name the zone Europe/Paris and nothing more.
+- **D6 No series of the discharge.** For nine gauges, 112,239 days, `streamflow` times the area equals `cz.chmu.hydro_daily` on every day within the rounding to 0.01 mm, and no day is in CAMELS-CZ alone.
+- **D7 CC BY-NC 4.0 governs,** the stricter of the two, until the authors say otherwise. The provider is off in the servers by default (`served_by_default`): neither its datasets, nor its attributes on ČHMÚ's stations, nor its lines are served until `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The command line and the library read it.
+- **D8 Lines.** LC, the citation the record asks for with the DOI of the record read, and LCP on every product; EL, the Copernicus credit of ERA5-Land, on its series, the attributes (the climate indices are its means of 1981–2020) and the ZIP; ČHMÚ's C and CP on its forcing, the attributes and the ZIP. LC names one record, so nothing fills it.
+
+**Alternatives rejected.** A second adapter copied from CAMELS-PL's. A switch of its own beside `e_obs`: the state of a provider is one already, off by default, and covers every route. The code from the gauge's name: wrong for nine. The boundaries of the release's shapefile: geometry comes from Kartograf ([ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which has no product of it yet, so ČHMÚ's stations have no catchment. The record's two other ZIPs: `CAMELS-CZ-Hourly.zip` was not asked for, and `Caravan-Extension-CZ.zip` (913 MB) repeats ERA5-Land and the attributes with the same values; its days are more (read for one gauge: 1950-01-02 to 2025-07-29), which nobody has asked for yet.
+
+**Consequences.** Additive under ECO-085: the provider, its three datasets and catalog, 33 variables, the origins `camels_cz`, `camels_cz_chmu` and `era5_land`. LC, LCP and EL are rows of Nogat DEV §20 (ECO-136), at the end of its order; the regulamin's template has no block of them yet. A release that ČHMÚ confirms as CC BY 4.0 needs another LC and another default.
+
+**Tests.** `tests/unit/test_camels_cz.py`, `tests/unit/gui/test_camels_cz.py`, `tests/e2e/test_camels_cz.py`, on rows cut from the real release.
+
+## ADR-074: The synoptic terms as an hourly series
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-085, AGI-4.1, CMP-1.8, DAT-3; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 and D2
+
+**Context.** IMGW-PIB publishes what its synoptic stations observe at each term, every hour or every third hour, since 1966 (`dane_meteorologiczne/terminowe/synop`, format `s_t_format.txt`). Obserwator could only download the files: no command read them. The wind of a Polish station was therefore a daily mean speed, of which no wind rose can be made, and its precipitation a daily sum. The form of an hourly series is settled by ADR-031. Read were nine files: the periods 1966–1970, 1981–1985 and 1991–1995, the years 2005, 2015, 2023 and 2024 of three stations, and the country's October 2026.
+
+**Decisions.**
+
+- **D1 The files enter the raw root.** `pl.imgw.meteo_synop_terms` is a dataset of the store: `store sync` finds a station's files and the running year's monthly files of the whole country in the folder index, as those of the daily synoptic data (ADR-022 D2). `datasets download` writes them as before.
+- **D2 The series is `pl.imgw.meteo_subdaily`,** `time_unit` `hour`, tier `verified`, one version per calendar month (ADR-031 D2) and built by the same code. The name leaves room for the terms of the climate stations as a second input.
+- **D3 Nine variables:** `wind_speed`, `wind_direction`, `wind_variable`, `wind_gust`, `Tair`, `dew_point`, `humidity`, `pressure_station` and `P_6h`, under the names and units they have elsewhere. A value stands at its term, in UTC. `P_6h` is the sum of the six hours that end there, at 00:00, 06:00, 12:00 and 18:00: it has a name of its own, because it is neither the sum of the hour nor of the day.
+- **D4 A calm has no direction.** The files write the direction 0 only where the speed is 0; north is 360. The series keeps the 0 with the flag `no_phenomenon`.
+- **D5 A variable wind is no missing direction.** The files write 999. The direction has no value and `wind_variable` is 1, so a reader can count such hours apart: 5 % of the hours of Warszawa-Okęcie in 1991–1995. A new flag would be refused by the readers of `obserwator-series/1`.
+- **D6 Gusts.** Status 9 says that there was none: 0 with `no_phenomenon`. The files before that status was used write 0 without a status at any speed of the wind, also at stations that never report a gust. That 0 is read as no value.
+- **D7 Bounds of this series alone:** the wind up to 113.2 m/s, the strongest gust measured, the direction from 0 to 360, the precipitation as for a day. Śnieżka's direction 630 of 1966-07-28 is a `provider_error`. Given to every dataset, these bounds would build stored series again.
+- **D8 Gaps.** A station of eight terms a day has no value at the hours between them, and `P_6h` at 20 hours of 24. In `series.json` an hour of the day without one value in the month is no gap of the variable. The rows of the Parquet file are every hour, as in every hourly series.
+- **D9 A station's own file replaces its rows in the monthly file of the whole country,** which the raw root keeps from the year they were published in (ADR-022 D4).
+- **D10 One month is read at a time.** The rows of a month are cut out of the five years of a station's file before they are parsed.
+
+**Left out.** The pressure at sea level: at mountain stations the column holds the height of a pressure surface, as in the daily file, and the hourly series does not read the list of such errors yet. Cloud cover: its 9 is a sky that cannot be seen, not nine oktas. The codes of clouds and weather. The terms of the climate stations. An hourly series is still no input of `analyses build` (ADR-031 D6).
+
+**Alternatives rejected.** Direction 0 at a calm as a plain value: whoever averages directions takes it for north. No value at a calm: the hour would count as a gap, though it was observed. The variable wind in `attributes`: an hourly series has none. A series of the wind alone: the other quantities lie in the same rows, and Hydrograf waits for precipitation finer than a day. Precipitation as `P`: the daily sum and the hourly one have that name.
+
+**Consequences.** One dataset more in the data root and one more in the raw root; the variables `P_6h` and `wind_variable` are new. The files are about 1 MB for five hourly years of a station and 1.5 MB for a month of the country. A month of the country's 59 stations takes about 1.5 MB in the data root. The hourly series of the other providers do not change.
+
+**Tests.** `tests/unit/test_synop_terms.py`, `tests/fixtures/control/imgw_synop_terms/`.
+
+## ADR-075: The wind of the sea's platforms
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-085, AGI-4.1; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5
+
+**Context.** A model of the sea needs the wind over the water at the places where it is measured, with the height of the measurement. 57 of Copernicus Marine's fixed platforms in the Baltic list the wind speed `WSPD` and the direction `WDIR` (45 moorings and masts, 9 tide gauges, 3 ADCPs), in files the store already holds. ADR-047 left them unread. The 15 files of November 2026 that name them were read: six have values, all of moorings; the nine tide gauges' columns are empty. The wind lies at a level of its own above the sea, `DEPH` -5 to -10 m; one file gives it the depth 0.
+
+**Decisions.**
+
+- **D1 One series for the wind of every type of platform:** `eu.cmems.wind_hourly`, from the months and the records, as the other hourly series (one version a month, the record nearest each full hour, a value with the QC flag 1 or 2). It reads the files of all four types.
+- **D2 Three variables:** `wind_speed`, `wind_direction` (where the wind blows from) and `wind_height`, the metres above the sea at which the hour's wind was measured. The height stands beside each value, because a platform may change its instruments. No value is brought to 10 m: that takes a profile of the wind, which is the reader's choice.
+- **D3 No height is said where the file does not give one:** a depth of 0 is the surface of the sea, where nobody measures wind.
+- **D4 The gust (`GSPD`) is not read;** 13 platforms list it and nothing needs it yet.
+
+**Alternatives rejected.** The wind as more variables of `tide_gauge_hourly` and `mooring_hourly`: a stored month would lack the columns that a later one has, or every month would be built again. The height in the catalog of stations: one number per platform, without the time it holds for.
+
+**Consequences.** One dataset more; a first `series build` of it reads every file of the platforms once. Catalogs, profiles, `current read` and the stored series do not change.
+
+**Tests.** `tests/unit/test_series_wind.py`.

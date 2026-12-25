@@ -20,6 +20,9 @@ camels_pl     CAMELS-PL (CC BY 4.0, ADR-036): L, the citation of the release its
               and the terms line RD of IMGW-PIB, whose gauges, discharge, water levels
               and catchment boundaries every value of it is tied to (Nogat DEV-20.12,
               ECO-088, ECO-100)
+camels_cz     ČHMÚ's CAMELS-CZ (CC BY-NC 4.0, ADR-073): LC, its citation, and LCP
+camels_cz_chmu  what CAMELS-CZ took from ČHMÚ (its forcing, the boundaries): C and CP
+era5_land     what CAMELS-CZ derived from ERA5-Land (CC BY 4.0): EL
 e_obs         what CAMELS-PL derived from E-OBS: E and the terms line RE
 g2dc_pl       what CAMELS-PL derived from G2DC-PL+ (CC0 1.0): D
 pig           PIG-PIB's groundwater monitoring of cbdgmapa.pgi.gov.pl (CC BY 4.0 by
@@ -69,7 +72,7 @@ holds it as CP, once.
 
 A provider fed by files (ADR-033) declares its own origin, named by its acronym, with
 the line of its provider file and its optional processed line (`declare_origin`): its
-lines follow every line of the standard (S … Z), in the order the deployment declares
+lines follow every line of the standard (S … EL), in the order the deployment declares
 them, its text before its processed line (DEV-20.4 and Nogat's table of provider lines).
 
 A provider of the class ``other`` (ADR-034 D10; Gdańskie Wody and
@@ -144,7 +147,10 @@ ORIGINS: tuple[Origin, ...] = (
     "pmaxtp",
     "chmu",
     "camels_pl",
+    "camels_cz",
+    "camels_cz_chmu",
     "e_obs",
+    "era5_land",
     "g2dc_pl",
     "pig",
     "cmems",
@@ -208,6 +214,10 @@ _L = str(
 # L of standards 1.2 to 1.5 (Obserwator 3.4, Kartograf 0.9), read as the full L (ECO-100).
 _L_OLD = CAMELS_ATTRIBUTION_1_5.format(version="<version>", year="<year>", doi="<doi>")
 _LP = str(message("legal.camels_processed_attribution"))
+# ČHMÚ's CAMELS-CZ (ADR-073): LC names the one record read, so nothing fills it; EL.
+_LC = str(message("legal.camels_cz_attribution"))
+_LCP = str(message("legal.camels_cz_processed_attribution"))
+_EL = str(message("legal.era5_land_attribution"))
 _E = str(message("legal.eobs_attribution"))
 _D = str(message("legal.g2dc_attribution"))
 _RE = str(message("legal.eobs_terms"))
@@ -259,7 +269,11 @@ _LINES: dict[Origin, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] =
     # its values are of IMGW-PIB's gauges and catchments, data IMGW-PIB published and
     # CAMELS-PL processed (DEV-20.12, ECO-088).
     "camels_pl": ((_S, _P, _L), (_LP,), (_RD,)),
+    "camels_cz": ((_LC,), (_LCP,), ()),
+    # CP on a verbatim copy too: CAMELS-CZ processed ČHMÚ's data before it published them.
+    "camels_cz_chmu": ((_C, _CP), (), ()),
     "e_obs": ((_E,), (), (_RE,)),
+    "era5_land": ((_EL,), (), ()),
     "g2dc_pl": ((_D,), (), ()),
     # W with its placeholders: `attribution` fills them per product (ADR-035). The
     # notice of the class "other" follows the lines, verbatim or processed.
@@ -385,7 +399,7 @@ def _attribution_order() -> tuple[str, ...]:
     """
     The attribution lines in the order of DEV-20.4.
 
-    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, Y, YP, F, FP, G, Z.
+    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, Y, YP, F, FP, G, Z, LC, LCP, EL.
 
     PIG-PIB's notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
     the geodata), SMHI's H and HP follow CM (order 10, ECO-109), Syke's Y and YP follow
@@ -428,6 +442,9 @@ def _attribution_order() -> tuple[str, ...]:
                 _FP,
                 borders["gugik"],
                 borders["cuzk"],
+                _LC,
+                _LCP,
+                _EL,
                 *after,
             )
         )
@@ -868,8 +885,8 @@ def attribution(
         without them W keeps the placeholders of the table, which a filled W of a
         merged product replaces.
     release : str or None, optional
-        CAMELS-PL's L: the release the product's data come from (`release_line`);
-        without it L keeps the placeholders of the table, which a filled L of a merged
+        CAMELS-PL's L: the release the product's data come from (`release_line`),
+        ignored for data without an L (CAMELS-CZ's); without it L keeps the placeholders of the table, which a filled L of a merged
         product replaces.
 
     Returns
@@ -893,14 +910,15 @@ def attribution(
     if (period is None) != (date is None):
         raise ValueError("PIG-PIB's W needs both its period and its date")
     pig = _W if period is None or date is None else _filled_w(period, date)
-    camels = _L if release is None else release_line(release)
     lines: list[str] = []
     terms: list[str] = []
     for origin in origins:
         source, extra, notice = _lines(origin)
         lines += source + extra if processed else source
         terms += notice
-    filling = {_W: pig, _L: camels}
+    filling = {_W: pig}
+    if release is not None and _L in lines:
+        filling[_L] = release_line(release)
     return Attribution(
         _ordered(_attribution_order(), (filling.get(line, line) for line in lines)),
         _ordered(_TERMS_ORDER, terms),
