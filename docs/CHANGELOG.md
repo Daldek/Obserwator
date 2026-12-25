@@ -4,7 +4,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
-## [Unreleased]
+## [3.14.0] - 2026-12-26
 
 ### Deprecated
 
@@ -107,7 +107,10 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `user_locations`.
 - **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
 - **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
-  the old ones or those of the same convention; no stored result is computed again.
+  the old ones or those of the same convention; by these names no stored result is computed again.
+  **Statystyk 0.5 and Meteorolog 0.4 raise the version of every computation**, so with them the
+  next `analyses build` computes most stored results again; with Statystyk 0.4.x and
+  Meteorolog 0.3.x as the installed programs it does not.
 - The code between two releases carries the development version `3.14.0.dev0` (Nogat REL-1.1); it
   called itself 3.13.1, a release it is not.
 
