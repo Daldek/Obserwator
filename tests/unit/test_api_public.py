@@ -353,6 +353,7 @@ def test_public_current_read_is_narrowed_from_one_whole_reading(
     one = public.get(f"{path}&station={ZAPADLA}")
     temperature = public.get(f"{path}&station={ZAPADLA}&variables=T")
     flows = public.get(f"{path}&variables=Q,H")
+    without = public.get(f"{path}&station={ZAPADLA}&variables=Q")
     live[0] = 599.5
     late = public.get(path)
     whole_read = asked(upstream)
@@ -378,6 +379,9 @@ def test_public_current_read_is_narrowed_from_one_whole_reading(
     assert rows(temperature) == rows(whole)[3:]
     # The variables asked, in the registry's order whatever the order asked.
     assert rows(flows) == rows(whole)[:3]
+    assert rows(without) == []
+    assert [n["code"] for n in without.json()["notices"]] == ["no_current_values"]
+    assert "no_current_values" not in one.text
     assert whole.json()["attribution"] == asked_live.json()["attribution"]
     assert any("ČHMÚ" in line for line in whole.json()["attribution"])
     assert whole.headers["cache-control"] == "public, max-age=600"
