@@ -4005,7 +4005,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the flow measurement",
+            "description": "Date of the flow measurement (UTC)",
             "title": "Flow Date"
           },
           "flow_m3s": {
@@ -4054,7 +4054,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the ice phenomenon observation",
+            "description": "Date of the ice phenomenon observation (UTC)",
             "title": "Ice Phenomenon Date"
           },
           "latitude": {
@@ -4102,7 +4102,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the overgrowth observation",
+            "description": "Date of the overgrowth observation (UTC)",
             "title": "Overgrowth Date"
           },
           "province": {
@@ -4160,7 +4160,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the water level measurement",
+            "description": "Date of the water level measurement (UTC)",
             "title": "Water Level Date"
           },
           "water_temp_c": {
@@ -4184,7 +4184,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the water temperature measurement",
+            "description": "Date of the water temperature measurement (UTC)",
             "title": "Water Temp Date"
           }
         },
@@ -4695,7 +4695,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the air temperature measurement",
+            "description": "Date of the air temperature measurement (UTC)",
             "title": "Air Temp Date"
           },
           "humidity_date": {
@@ -4707,7 +4707,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the humidity measurement",
+            "description": "Date of the humidity measurement (UTC)",
             "title": "Humidity Date"
           },
           "humidity_percent": {
@@ -4755,7 +4755,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the precipitation measurement",
+            "description": "Date of the precipitation measurement (UTC)",
             "title": "Precipitation 10Min Date"
           },
           "precipitation_10min_mm": {
@@ -4789,7 +4789,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the wind speed measurement",
+            "description": "Date of the wind speed measurement (UTC)",
             "title": "Wind Speed Date"
           },
           "wind_speed_ms": {
@@ -9769,7 +9769,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the measurement",
+            "description": "Date of the measurement (UTC)",
             "title": "Measurement Date"
           },
           "measurement_hour": {
@@ -9781,7 +9781,7 @@
                 "type": "null"
               }
             ],
-            "description": "Hour of the measurement",
+            "description": "Hour of the measurement (UTC)",
             "title": "Measurement Hour"
           },
           "precipitation_mm": {
