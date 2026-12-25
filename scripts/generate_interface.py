@@ -188,8 +188,8 @@ def _value(value: object) -> str:
 
 
 def stored_calls() -> Mapping[str, Any]:
-    """Return the command line of each analysis definition and variant."""
-    from obserwator._programs import TOOLS
+    """Return the command line of each analysis definition and variant, as sent."""
+    from obserwator._programs import _RENAMED, TOOLS, _today
     from obserwator.store.analysis_registry import analysis_definitions
 
     commands = []
@@ -199,6 +199,9 @@ def stored_calls() -> Mapping[str, Any]:
             options: dict[str, object] = {**definition.options, **variant.options}
             options.update({item.option: "<file>" for item in variant.inputs})
             options.update(dict.fromkeys(picked, "<picked>"))
+            # A program of today knows every present name
+            known = _RENAMED.get(definition.command, {}).keys()
+            options = _today(definition.command, options, known)
             words = [definition.program, *definition.command.split()]
             for name, value in options.items():
                 words += ["--" + name.replace("_", "-"), _value(value)]
