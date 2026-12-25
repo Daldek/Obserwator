@@ -509,6 +509,7 @@ class StorePlan:
         """
         Read the known fields of an ``obserwator-plan/1`` document.
 
+        The envelope that ``--check --json`` prints around the plan is read too.
         Unknown additional fields are ignored, and fields added after 3.0.0
         (``station_code``, ``signal``, ``remote_listed_at``,
         ``local_observation``, ``requests``) take their defaults when absent.
@@ -578,6 +579,8 @@ class StorePlan:
 
         try:
             payload = json.loads(Path(path).read_text(encoding="utf-8"))
+            if payload["schema"] == "obserwator-result/1" and payload["check"]:
+                payload = payload["result"]  # the output of --check --json (AGI-3.17)
             if payload["schema"] != "obserwator-plan/1":
                 raise ValueError(message("types.unsupported_version_plan"))
             items = tuple(
@@ -914,7 +917,7 @@ class ImportReport:
 
     The station file and each station's series file of the provider file are kept in
     the raw root as they came (ADR-030 D3), then the provider's series and its catalog are
-    built into the data root, as ``series build`` and ``store catalog`` build them.
+    built into the data root, as ``series build`` and ``stations build`` build them.
 
     Attributes
     ----------
@@ -1423,7 +1426,7 @@ class CommandOption:
     default : object, optional
         Default value published in the schema, or None.
     aliases : tuple of str, optional
-        Short CLI aliases, e.g. ``("-y",)``.
+        Short CLI aliases: ``("-o",)`` of ``output_dir``.
     items : {"str", "int", "float", "year", "choice"} or None, optional
         Item type of a ``"list"`` option, or None; ``"float"`` items keep
         their order and repeats (the four numbers of a ``bbox``).
@@ -1437,7 +1440,7 @@ class CommandOption:
     writes : {"none", "add", "replace"}, optional
         Effect of giving the option: ``"add"`` writes only new files
         (``output_dir``, ``output`` of an export), ``"replace"`` may overwrite
-        an existing file (``force``, ``plan`` of ``store check``); ``"none"``
+        an existing file (``force``, ``plan`` of ``store sync --check``); ``"none"``
         writes nothing.
     path_role : {"input", "output", "root"} or None, optional
         Role of a ``"path"`` option (AGI-2.3): ``"input"`` a file or directory
@@ -1447,6 +1450,14 @@ class CommandOption:
     store_only : bool, optional
         Whether the option acts on versions and is valid only with a store
         (DEV-19.17): with ``output_dir`` it is a ``validation_error``.
+    unit : str or None, optional
+        The unit of the value, a text of Nogat's units table (``deg``, ``min``), or
+        None.
+    old_names : tuple of str, optional
+        Names the option had, accepted with the notice ``deprecated`` until the next
+        major version (Nogat AGI-3.20).
+    old_flags : tuple of str, optional
+        CLI flags it had beside those of ``old_names``, accepted likewise: ``("-y",)``.
     """
 
     name: str
@@ -1465,6 +1476,9 @@ class CommandOption:
     writes: Writes = "none"
     path_role: Literal["input", "output", "root"] | None = None
     store_only: bool = False
+    unit: str | None = None
+    old_names: tuple[str, ...] = ()
+    old_flags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -10,16 +10,27 @@ English (AGI-9.2).
 from obserwator.messages import Text
 
 MESSAGES = {
-    # Help elements of Typer and Click.
+    # The help (obserwator.cli._help).
     "help_required_panel": Text("Required options", "Opcje wymagane"),
     "help_optional_panel": Text("Options", "Opcje"),
     "help_commands_panel": Text("Commands", "Komendy"),
-    "help_arguments_panel": Text("Arguments", "Argumenty"),
     "help_help_option": Text("Show this message and exit.", "Pokaż pomoc i zakończ."),
+    "help_old_names": Text(
+        "Deprecated until {release}: {names}", "Dawne nazwy, do {release}: {names}"
+    ),
     "help_usage": Text("Usage: ", "Użycie: "),
-    "help_envvar": Text("[env var: {{}}]", "[zmienna środowiskowa: {{}}]"),
-    "help_default": Text("[default: {{}}]", "[domyślnie: {{}}]"),
-    "help_required": Text("[required]", "[wymagane]"),
+    "help_default": Text("default: {value}", "domyślnie: {value}"),
+    "help_unit": Text("unit: {unit}", "jednostka: {unit}"),
+    "help_general_panel": Text("Options of every command", "Opcje każdej komendy"),
+    "help_examples": Text("Examples", "Przykłady"),
+    "help_verbose": Text(
+        "Write the diagnostic records to stderr too (the log level debug)",
+        "Wypisz na stderr także zapisy diagnostyczne (poziom logów debug)",
+    ),
+    "help_quiet": Text(
+        "Leave out the progress; of the log write the errors only",
+        "Pomiń postęp, a z logów wypisz tylko błędy",
+    ),
     "help_options_metavar": Text("[OPTIONS]", "[OPCJE]"),
     "help_commands_metavar": Text("COMMAND [ARGS]...", "KOMENDA [ARGUMENTY]..."),
     "help_aborted": Text("Aborted.", "Przerwano."),
@@ -40,9 +51,9 @@ MESSAGES = {
         "zamiast podsumowania dla człowieka",
     ),
     "help_lang": Text(
-        "Language of the summary for a person and of the stderr lines: pl or en "
+        "Language of the help, of the summary for a person and of the stderr lines "
         "(default: OBSERWATOR_LANG)",
-        "Język podsumowania dla człowieka i linii stderr: pl albo en (domyślnie: "
+        "Język pomocy, podsumowania dla człowieka i linii stderr (domyślnie: "
         "OBSERWATOR_LANG)",
     ),
     "metavar_text": Text("TEXT", "TEKST"),
@@ -83,6 +94,26 @@ MESSAGES = {
         "Błąd: {title}: {message} Wskazówka: {hint}",
     ),
     # Errors of the command line.
+    "repeated_option": Text(
+        "deprecated: the option {flag} is given more than once and the last value "
+        "counts; an error from {release}",
+        "deprecated: opcja {flag} podana więcej niż raz, liczy się ostatnia wartość; "
+        "od {release} to błąd",
+    ),
+    "stream_without_envelope": Text(
+        "deprecated: with --json this command prints its data lines; from {release} it "
+        "prints the envelope and needs --output for the data",
+        "deprecated: z --json ta komenda wypisuje linie danych; od {release} wypisze "
+        "kopertę, a dane tylko do pliku --output",
+    ),
+    "invalid_variable": Text(
+        "Invalid value {value!r} of the setting {variable}; allowed: {allowed}",
+        "Nieprawidłowa wartość {value!r} ustawienia {variable}; dozwolone: {allowed}",
+    ),
+    "hint_variable": Text(
+        "Set {variable} to one of: {allowed}",
+        "Ustaw {variable} na jedną z wartości: {allowed}",
+    ),
     "unknown_option": Text(
         "Unknown option {option} of the command {path}",
         "Nieznana opcja {option} komendy {path}",
@@ -123,16 +154,6 @@ MESSAGES = {
         "Did you mean {similar}? {path} --help lists the options",
         "Czy chodziło o {similar}? Opcje wypisuje {path} --help",
     ),
-    "hint_language": Text(
-        "Set {variable} to one of: {allowed}",
-        "Ustaw {variable} na jedną z wartości: {allowed}",
-    ),
-    "invalid_language_variable": Text(
-        "Invalid value {value!r} of the environment variable {variable}; allowed: "
-        "{allowed}",
-        "Nieprawidłowa wartość {value!r} zmiennej środowiskowej {variable}; "
-        "dozwolone: {allowed}",
-    ),
     "stopped_at_once": Text(
         "The operation was stopped at once (Ctrl+C again)",
         "Operację przerwano natychmiast (ponowne Ctrl+C)",
@@ -158,11 +179,13 @@ MESSAGES = {
     ),
     # Help of the commands outside the catalog.
     "app_help": Text(
-        "Tool for downloading the public data of IMGW-PIB and ČHMÚ. With --json the "
+        "Obserwator downloads, keeps and reads public hydrological and meteorological "
+        "data: IMGW-PIB, ČHMÚ and other providers. With --json the "
         "result of a catalog command is the JSON envelope obserwator-result/1 on the "
         "standard output, without it a summary for a person; an error is JSON on the "
         "last line of the standard error.",
-        "Narzędzie do pobierania danych publicznych IMGW-PIB i ČHMÚ. Z --json wynik "
+        "Obserwator pobiera, przechowuje i odczytuje publiczne dane hydrologiczne i "
+        "meteorologiczne: IMGW-PIB, ČHMÚ i innych dostawców. Z --json wynik "
         "komendy katalogu to koperta JSON obserwator-result/1 na standardowym wyjściu, "
         "bez niej podsumowanie dla człowieka; błąd to JSON w ostatniej linii "
         "standardowego wyjścia błędów.",
@@ -186,6 +209,42 @@ MESSAGES = {
         "Reload the server when the code changes (development mode)",
         "Przeładuj serwer po zmianie kodu (tryb deweloperski)",
     ),
+    "server_prepare_help": Text(
+        "Start no server: read the data root and keep that reading in cache_dir, so that "
+        "the next start of the server answers in seconds. For the first start of a new "
+        "version, with the settings of the service; a call that was stopped goes on "
+        "where it was",
+        "Nie uruchamiaj serwera: odczytaj katalog danych i zachowaj ten odczyt w "
+        "cache_dir, żeby następny start serwera odpowiadał po kilku sekundach. Przed "
+        "pierwszym startem nowej wersji, z ustawieniami usługi; przerwane wywołanie "
+        "zaczyna od miejsca, w którym stanęło",
+    ),
+    "server_check_help": Text(
+        "With --prepare: only say what would be read; no data file is read and nothing "
+        "is written",
+        "Z --prepare: tylko powiedz, co zostałoby odczytane; nie czyta plików danych i "
+        "niczego nie zapisuje",
+    ),
+    "server_check_alone": Text(
+        "The option --check of obserwator server needs --prepare",
+        "Opcja --check komendy obserwator server wymaga --prepare",
+    ),
+    "server_preparing": Text(
+        "Reading the data root: {files} files read",
+        "Odczyt katalogu danych: przeczytano plików: {files}",
+    ),
+    "server_ready": Text(
+        "The next start of the server answers in seconds, from {file}",
+        "Następny start serwera odpowie po kilku sekundach, z {file}",
+    ),
+    "server_not_ready": Text(
+        "The next start of the server first reads the data root: there is no {file}",
+        "Następny start serwera najpierw odczyta katalog danych: nie ma pliku {file}",
+    ),
+    "server_to_read": Text(
+        "Current versions in the data root: {versions}; still to read: {read}",
+        "Bieżące wersje w katalogu danych: {versions}; do odczytania: {read}",
+    ),
     "mcp_help": Text(
         "Run the MCP server for AI agents on the standard input and output.\n\n"
         "The tools of the server are the catalog commands. Without --allow-writes "
@@ -207,10 +266,6 @@ MESSAGES = {
         "Administracja kluczy API (wycofywane: nic nie sprawdza tych kluczy; znika "
         "w v4.0.0)",
     ),
-    "admin_group_help": Text(
-        "Administration (API keys; deprecated, removed in v4.0.0)",
-        "Administracja (klucze API; wycofywane, znika w v4.0.0)",
-    ),
     "admin_deprecated": Text(
         "Deprecated: the API keys of obserwator admin (api_keys.json) are checked by "
         "nothing, and the command and the file are removed in v4.0.0. REST writes use "
@@ -230,12 +285,7 @@ MESSAGES = {
     "admin_column_active": Text("Active", "Aktywny"),
     "admin_yes": Text("Yes", "Tak"),
     "admin_no": Text("No", "Nie"),
-    "admin_create_help": Text(
-        'Create a new API key.\n\nExample:\n    obserwator admin create --name "User1" '
-        "--limit 100",
-        'Utwórz nowy klucz API.\n\nPrzykład:\n    obserwator admin create --name "User1" '
-        "--limit 100",
-    ),
+    "admin_create_help": Text("Create a new API key.", "Utwórz nowy klucz API."),
     "admin_name_help": Text("Name of the key", "Nazwa klucza"),
     "admin_limit_help": Text("Request limit per hour", "Limit zapytań na godzinę"),
     "admin_key_created": Text("API key created!", "Klucz API utworzony!"),
@@ -246,10 +296,7 @@ MESSAGES = {
         "Save this key – it cannot be read again!",
         "Zapisz ten klucz – nie będzie można go odczytać ponownie!",
     ),
-    "admin_revoke_help": Text(
-        "Revoke an API key.\n\nExample:\n    obserwator admin revoke abc123",
-        "Unieważnij klucz API.\n\nPrzykład:\n    obserwator admin revoke abc123",
-    ),
+    "admin_revoke_help": Text("Revoke an API key.", "Unieważnij klucz API."),
     "admin_metavar_id": Text("ID", "IDENTYFIKATOR"),
     "admin_revoke_id_help": Text(
         "ID of the key to revoke (the beginning is enough)",
@@ -261,24 +308,28 @@ MESSAGES = {
     "admin_key_not_found": Text(
         "Key not found: {key_id}", "Nie znaleziono klucza: {key_id}"
     ),
-    "admin_delete_help": Text(
-        "Delete an API key.\n\nExample:\n    obserwator admin delete abc123 --force",
-        "Usuń klucz API.\n\nPrzykład:\n    obserwator admin delete abc123 --force",
-    ),
+    "admin_delete_help": Text("Delete an API key.", "Usuń klucz API."),
     "admin_delete_id_help": Text(
         "ID of the key to delete (the beginning is enough)",
         "Identyfikator klucza do usunięcia (wystarczy początek)",
     ),
     "admin_force_help": Text("Delete without confirmation", "Usuń bez potwierdzenia"),
+    "admin_needs_yes": Text(
+        "Deleting a key without a terminal needs --yes",
+        "Usunięcie klucza bez terminala wymaga --yes",
+    ),
+    "admin_hint_yes": Text(
+        "Add --yes to delete without a question", "Dodaj --yes, aby usunąć bez pytania"
+    ),
+    "admin_hint_keys": Text(
+        "obserwator admin keys lists the keys", "Klucze wypisuje obserwator admin keys"
+    ),
     "admin_confirm_delete": Text("Delete the key {name}?", "Usunąć klucz {name}?"),
     "admin_key_deleted": Text(
         "The key {name} was deleted", "Klucz {name} został usunięty"
     ),
     "admin_stats_help": Text(
-        "Usage statistics of the API keys.\n\nExample:\n    obserwator admin stats\n"
-        "    obserwator admin stats abc123",
-        "Statystyki użycia kluczy API.\n\nPrzykład:\n    obserwator admin stats\n"
-        "    obserwator admin stats abc123",
+        "Usage statistics of the API keys.", "Statystyki użycia kluczy API."
     ),
     "admin_stats_id_help": Text(
         "ID of the key (optional)", "Identyfikator klucza (opcjonalnie)"
@@ -297,10 +348,6 @@ MESSAGES = {
         "or missing) and the data and raw roots with their sizes.",
         "Pokaż każde ustawienie z wartością i źródłem, dane uwierzytelniające "
         "(ustawione albo brak) oraz katalog danych i katalog surowy z rozmiarami.",
-    ),
-    "config_json_help": Text(
-        "Print one obserwator-config/1 JSON document (no prose)",
-        "Wypisz jeden dokument JSON obserwator-config/1 (bez opisów)",
     ),
     "config_default": Text("default", "domyślnie"),
     "config_file_error": Text("error", "błąd"),
@@ -360,13 +407,25 @@ MESSAGES = {
         "niego narzędzie zapisujące tylko planuje",
     ),
     "gui_help": Text(
-        "Obserwator's web GUI: stations on a map, their data and analyses, PMAXTP.",
-        "Web GUI Obserwatora: stacje na mapie, ich dane i analizy, PMAXTP.",
+        "Obserwator's web GUI: stations on a map, their data and analyses, PMAXTP "
+        "(deprecated: removed in v4.0.0).",
+        "Web GUI Obserwatora: stacje na mapie, ich dane i analizy, PMAXTP "
+        "(wycofywane: znika w v4.0.0).",
+    ),
+    "gui_deprecated": Text(
+        "Deprecated: the web GUI is removed in v4.0.0, not before {first_day}. The site "
+        "of the ecosystem moves to Latarnik, its front, which reads obserwator server; the "
+        "commands, the library, the REST API and the MCP server stay.",
+        "Wycofywane: web GUI znika w v4.0.0, nie wcześniej niż {first_day}. Strona "
+        "ekosystemu przechodzi do Latarnika, jego frontu, który czyta obserwator server; komendy, "
+        "biblioteka, REST API i serwer MCP zostają.",
     ),
     "gui_serve_help": Text(
+        "Deprecated, removed in v4.0.0: the site moves to Latarnik. "
         "Serve the web GUI until Ctrl+C or SIGTERM; it reads the data root and never "
         "writes it. Without sign-in: beyond this computer only as a public GUI "
         "([nogat.operator]) or behind an authenticating proxy.",
+        "Wycofywane, znika w v4.0.0: strona przechodzi do Latarnika. "
         "Udostępnij web GUI do Ctrl+C albo SIGTERM; czyta katalog danych i nigdy go "
         "nie zapisuje. Bez logowania: poza tym komputerem tylko jako publiczne GUI "
         "([nogat.operator]) albo za uwierzytelniającym serwerem pośredniczącym.",
@@ -385,8 +444,8 @@ MESSAGES = {
         "Katalog danych Obserwatora, tylko do odczytu (domyślnie: OBSERWATOR_ROOT, "
         "[obserwator] root z nogat.toml, inaczej <data_dir>/obserwator)",
     ),
-    "gui_no_browser_help": Text(
-        "Do not open the page in the browser",
-        "Nie otwieraj strony w przeglądarce",
+    "gui_browser_help": Text(
+        "Open the page in the browser, or do not",
+        "Otwórz stronę w przeglądarce albo nie",
     ),
 }

@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 import obserwator
 from obserwator import agent_guide
 from obserwator.api.main import app, cors_options, run_server
+from obserwator.commands import _OLD_COMMANDS
 from obserwator.config import settings
 from tests.contract.nogat import validate
 from tests.contract.support import SERVER_FLAGS, STOP_SIGNAL
@@ -84,19 +85,42 @@ def test_api_main_info_names_the_api_and_links_the_catalog_schema(client):
     assert openapi["info"]["version"] == obserwator.__version__
 
 
-def test_api_main_openapi_is_served_at_both_paths_relative_to_the_root(client):
-    root = client.get("/openapi.json")
-    versioned = client.get("/api/v1/openapi.json")
-    assert (root.status_code, versioned.status_code) == (200, 200)
-    one, two = root.json(), versioned.json()
-    # The same document; each relative servers URL names the server's root from its path.
-    assert {**one, "servers": None} == {**two, "servers": None}
-    base = "http://testserver/prefix"
-    urls = [
-        urljoin(f"{base}{path}", doc["servers"][0]["url"])
-        for path, doc in (("/openapi.json", one), ("/api/v1/openapi.json", two))
+@pytest.mark.parametrize("prefix", ["", "/prefix"])
+@pytest.mark.parametrize("path", ["/openapi.json", "/api/v1/openapi.json"])
+def test_api_main_every_documented_path_is_a_served_route_below_the_base(
+    client, prefix, path
+):
+    document = client.get(path).json()
+    [server] = document["servers"]
+    base = urljoin(f"http://testserver{prefix}{path}", server["url"])
+
+    assert base == f"http://testserver{prefix}/api/v1"
+    documented = [
+        (method.upper(), f"{base}{key}".removeprefix(f"http://testserver{prefix}"))
+        for key, item in document["paths"].items()
+        for method in item
     ]
-    assert urls == [f"{base}/", f"{base}/"]
+    served = [
+        (route["method"], route["path"])
+        for route in client.get("/api/v1").json()["routes"]
+    ]
+    old = [
+        (
+            "POST" if command.writes != "none" else "GET",
+            f"/api/v1/{name.replace(' ', '/')}",
+        )
+        for name, (command, _) in _OLD_COMMANDS.items()
+    ]
+    # Each route once: the catalog's, those of its old names and the server's own document.
+    assert sorted(documented) == sorted([*served, *old, ("GET", "/api/v1/server")])
+
+
+def test_api_main_openapi_is_one_document_at_both_paths(client):
+    one, two = (
+        client.get(path).json() for path in ("/openapi.json", "/api/v1/openapi.json")
+    )
+    assert {**one, "servers": None} == {**two, "servers": None}
+    assert client.head("/openapi.json").status_code == 200
 
 
 @pytest.mark.parametrize(

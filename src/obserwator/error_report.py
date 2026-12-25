@@ -12,7 +12,7 @@ none), the ``details``, the ``exit_code`` of the registry and the catalog
 The hint is the one given by the raise site (``ObserwatorError(hint=...)``),
 else the catalog text of ``details.reason``, else that of the code: an invalid
 value with ``details.allowed`` names the option and its values, ``not_found``
-names ``store scan``, ``source_unavailable`` says to retry.
+names ``store list``, ``source_unavailable`` says to retry.
 """
 
 from __future__ import annotations
@@ -55,6 +55,13 @@ _REASON_HINTS = {
     "day_not_closed": "errors.hint_day_not_closed",
     "harvest_reach": "errors.hint_harvest_reach",
     "not_capture": "errors.hint_not_capture",
+}
+
+# Hint of a ``details.reason`` that names the flag of ``details.option``.
+_FLAG_HINTS: dict[object, str] = {
+    "missing_option": "errors.hint_missing_option",
+    "wrong_type": "errors.hint_wrong_type",
+    "path_missing": "errors.hint_path_missing",
 }
 
 # Hint of a code without a hint of its reason.
@@ -143,6 +150,23 @@ def _derived(code: ErrorCode, details: Mapping[str, object]) -> str | None:
             "errors.hint_exclusive_options",
             flags=", ".join(option_flag(str(name)) for name in options),
         )
+    if reason == "invalid_config":
+        return message("errors.hint_invalid_config")
+    if reason == "out_of_range" and isinstance(option, str):
+        low, high = details.get("minimum"), details.get("maximum")
+        if low is not None or high is not None:
+            return message(
+                "errors.hint_range"
+                if None not in (low, high)
+                else "errors.hint_minimum"
+                if high is None
+                else "errors.hint_maximum",
+                flag=option_flag(option),
+                low=low,
+                high=high,
+            )
+    if reason in _FLAG_HINTS and isinstance(option, str):
+        return message(_FLAG_HINTS[reason], flag=option_flag(option))
     if reason == "store_only_option" and isinstance(option, str):
         return message("errors.hint_store_only_option", flag=option_flag(option))
     allowed = details.get("allowed")

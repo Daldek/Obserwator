@@ -1,75 +1,86 @@
 """
-What a server whose answers go out to anybody asks its providers: only its own cache.
+The server's own cache of the commands that ask a provider, and the public modes' bounds.
 
-Such a server serves a front (`obserwator.api.front`, ADR-062), or has the deprecated
-public mode ``OBSERWATOR_API_PUBLIC=true`` (``[obserwator] api_public``, read on every
-request; ADR-044), which 4.0.0 removes:
+`LiveCache` answers every ``GET`` command that asks a provider by itself (``network``),
+in every mode of the server, never by one request to a provider per request of a client
+(Nogat AGI-6.8). It is Tuga's `ProviderCache`; `KEPT_S` declares how long each form of an
+answer is kept, counted from the request to the provider:
+
+- ``current *`` and ``current read``: a snapshot of the whole answer of their source,
+  asked again after `CURRENT_TTL_S`, an older one served while its refresh runs and, with
+  the notice `KEPT_NOTICE`, while the provider fails, for an hour at most. It is narrowed
+  to the request's options as the provider would narrow it. The OGC API's ``latest-*``
+  collections read the same snapshots (`obserwator.api.ogcapi`);
+- one station of them, or one kind of warnings, asked for by name: the provider's own
+  answer, 10 minutes;
+- ``stations find`` with ``source=live``: a day;
+- ``pmaxtp fetch``: a day, before the raw root and the answers kept on disk
+  (`obserwator._pmaxtp_kept`, ADR-058).
+
+``store sync --check`` compares a store with its provider now, so nothing of it is kept.
+
+A server whose answers go out to anybody serves a front (`obserwator.api.front`,
+ADR-062), or has the deprecated public mode ``OBSERWATOR_API_PUBLIC=true``
+(``[obserwator] api_public``, read on every request; ADR-044), which 4.0.0 removes. There:
 
 - `PublicMode`, an ASGI middleware, the public mode's alone, since the front's layer has
-  its own limit and refusals: each client address is limited as the GUI's
-  (`obserwator.gui._traffic.RateLimit`; ``request_limit`` requests in
-  ``request_window`` seconds, Nogat DEV-15.9), over the limit ``429`` ``rate_limited``
-  with ``Retry-After``; uvicorn takes the address from ``X-Forwarded-For`` only from the
-  local proxy, and it stays in memory for the window only, in no log (DEV-15.10).
-  ``/health`` and the three static files of the API page (`obserwator.api.api_docs`)
-  are not counted. Every ``POST``, ``?check=true`` included, and ``/mcp`` are ``403``
-  ``forbidden`` (``details.reason`` ``public_read_only``) before their body is read.
-- `refuse`: ``stations find`` with ``source=live`` (its default) and ``store check``,
-  which ask a provider on every request, are ``403`` ``forbidden`` (``public_live``);
-  so is ``current read`` of a pair read per station only (`LiveCache.answer`).
-- `LiveCache`: every other command that asks a provider (``network``) answers only from
-  the server's own cache, the GUI's code (`obserwator.gui._live`), never by one request
-  to a provider per request of a client: ``current *`` and ``current read`` from a
-  snapshot of the whole answer of their source (`Snapshots`, asked again after
-  `CURRENT_TTL_S`, an expired one served while its refresh runs and, with the notice
-  `KEPT_NOTICE`, while the provider fails, at most `CURRENT_KEPT_S` after it was asked
-  for), narrowed to the request's options as the provider would narrow it;
-  ``pmaxtp fetch`` from a day's cache per method and
-  point at the four decimals of IMGW-PIB's address (`PointCache`), whose answer names
-  that point, then from the raw root and the answers kept on disk
-  (`obserwator._pmaxtp_kept`, ADR-058). The OGC API's ``latest-*`` collections read the same snapshots in either
-  mode (`obserwator.api.ogcapi`).
-
-On any other server nothing of this applies: a network command asks its provider per
-request, as before.
+  its own limit and refusals: ``request_limit`` requests of one client address in
+  ``request_window`` seconds, over it ``429`` ``rate_limited`` with ``Retry-After``;
+  uvicorn takes the address from ``X-Forwarded-For`` only from the local proxy, and it
+  stays in memory for the window only, in no log (DEV-15.10). ``/health`` and the three
+  static files of the API page (`obserwator.api.api_docs`) are not counted. Every
+  ``POST``, ``?check=true`` included, and ``/mcp`` are ``403`` ``forbidden``
+  (``details.reason`` ``public_read_only``) before their body is read.
+- `refuse`: ``stations find`` with ``source=live`` (its default) and ``store sync --check``
+  are ``403`` ``forbidden`` (``public_live``); so is ``current read`` of a pair read per
+  station only (`LiveCache.answer`).
+- these parts are narrowed from the snapshot too, and ``pmaxtp fetch``
+  answers of the point at the four decimals of IMGW-PIB's address, its new points bounded
+  per client and for all.
 """
 
 from __future__ import annotations
 
-import threading
+import asyncio
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
+from anyio import from_thread
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
+from tuga import Provided, ProviderCache, RateLimiter
 
 from obserwator import _pmaxtp_kept
+from obserwator._jsonable import iso_utc
 from obserwator.api import _current
 from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.errors import problem_response
 from obserwator.api.front import front_keys, serves_public
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
+from obserwator.current import no_values
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
-    PmaxtpMethod,
-    PointCache,
-    Snapshots,
-    _in_thread,
+    CURRENT_RETRY_S,
+    CURRENT_TTL_S,
+    PMAXTP_BUSY_S,
+    PMAXTP_RETRY_S,
+    PMAXTP_TTL_S,
+    PMAXTP_WAITING,
 )
-from obserwator.gui._traffic import RateLimit
+from obserwator.gui._traffic import client_key
 from obserwator.messages import message
+from obserwator.models import PMaXTPResult
 from obserwator.store.live_tail import upstream_record
 from obserwator.store.types import CommandResult, Notice
 
 if TYPE_CHECKING:
-    from obserwator.models import PMaXTPResult
     from obserwator.nogat_logging import ServerLog
 
-__all__ = ["Fresh", "LiveCache", "PublicMode", "log_upstream", "refuse"]
+__all__ = ["KEPT_S", "LiveCache", "PublicMode", "log_upstream", "refuse"]
 
 PUBLIC_PATHS_REFUSED = ("/mcp",)
 """Paths the public mode refuses whatever the method: the MCP server over HTTP."""
@@ -91,7 +102,7 @@ class PublicMode:
     `settings.api_public` is read on every request; without it every request passes, and
     so it does on a server with clients' keys, which `obserwator.api.front.Front` limits.
     The limit is ``request_limit`` requests of one address in ``request_window``
-    seconds (`RateLimit`, the GUI's), every request counted.
+    seconds (`tuga.RateLimiter`), every request counted.
 
     Parameters
     ----------
@@ -101,17 +112,15 @@ class PublicMode:
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self._lock = threading.Lock()
-        self._rate: RateLimit | None = None
+        self._rate: RateLimiter | None = None
 
-    def _limit(self) -> RateLimit:
+    def _limit(self) -> RateLimiter:
         """The limit of the settings in force: a new window when they change."""
         wanted = (settings.request_limit, settings.request_window)
-        with self._lock:
-            rate = self._rate
-            if rate is None or (rate.limit, rate.window) != wanted:
-                rate = self._rate = RateLimit(limit=wanted[0], window=wanted[1])
-            return rate
+        rate = self._rate
+        if rate is None or (rate.limit, rate.window) != wanted:
+            rate = self._rate = RateLimiter(*wanted)
+        return rate
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Serve one request: over the limit ``429``, a POST or ``/mcp`` ``403``."""
@@ -129,9 +138,9 @@ class PublicMode:
             await self.app(scope, receive, send)
             return
         client = scope.get("client")
-        wait = self._limit().admit(str(client[0]) if client else "")
+        wait = self._limit().wait(client_key(str(client[0])) if client else "")
         request = Request(scope)
-        if wait is not None:
+        if wait:
             refused = problem_response(
                 request,
                 "rate_limited",
@@ -161,7 +170,7 @@ def refuse(command: str, options: Mapping[str, object]) -> None:
     """
     On a server for the public, refuse a command that asks a provider on every request.
 
-    ``stations find`` without ``source=store`` and ``store check`` are ``forbidden``
+    ``stations find`` without ``source=store`` and ``store sync --check`` are ``forbidden``
     (``details.reason`` ``public_live``) before the server's root is looked up.
 
     Parameters
@@ -245,26 +254,6 @@ def _records(envelope: CommandResult[object]) -> int | None:
     return len(rows) if isinstance(rows, tuple) else None
 
 
-@dataclass(frozen=True)
-class Fresh:
-    """
-    What a cached answer was made from (its ETag) and how long it is still served.
-
-    Attributes
-    ----------
-    serials : tuple of int
-        The serials of the snapshots or kept answers it was made from.
-    max_age : int
-        Their remaining life [s]: 0 for an expired snapshot served while it refreshes.
-    fetched_at : str or None
-        When the answer was fetched (UTC, ISO 8601 with ``Z``).
-    """
-
-    serials: tuple[int, ...]
-    max_age: int
-    fetched_at: str | None = None
-
-
 Narrow = Callable[[Mapping[str, object], Any], object]
 
 
@@ -274,6 +263,8 @@ class _Live:
 
     source: Callable[[Mapping[str, object]], tuple[str, dict[str, object]]]
     narrow: Narrow
+    asks: str = "station"
+    """The option by which a provider gives a part of its answer when asked for it."""
 
 
 def _whole(
@@ -346,7 +337,7 @@ _LIVE: Mapping[str, _Live] = {
     "current hydro": _Live(_whole("current hydro"), _stations),
     "current meteo": _Live(_whole("current meteo"), _stations),
     "current synop": _Live(_whole("current synop"), _synop),
-    "current warnings": _Live(_whole("current warnings"), _warnings),
+    "current warnings": _Live(_whole("current warnings"), _warnings, "kind"),
     "current hydro-states": _Live(_states, _every),
     _current.COMMAND: _Live(_reading_source, _rows),
 }
@@ -355,6 +346,22 @@ PMAXTP = "pmaxtp fetch"
 """The command answered from the day's cache of points."""
 KEPT_NOTICE = "current_data_kept"
 """The notice of a snapshot served although the last request to its provider failed."""
+KEPT_S: Final[Mapping[str, float]] = {
+    "whole": 3600.0,
+    "station": CURRENT_TTL_S,
+    "stations": 86400.0,
+    PMAXTP: PMAXTP_TTL_S,
+}
+"""How long each form of a provider's answer is kept [s]: the longest an outage is bridged."""
+_FORMS = {PMAXTP: PMAXTP, "stations find": "stations"}
+"""The form of a command kept by its options; that of the others is ``station``."""
+_PAGING = ("limit", "cursor")
+
+
+def _is_new(envelope: CommandResult[object]) -> bool:
+    """Whether an answer is the provider's, not an old one given in its place."""
+    result = envelope.result
+    return not (isinstance(result, PMaXTPResult) and _pmaxtp_kept.stands_in(result))
 
 
 class LiveCache:
@@ -367,13 +374,12 @@ class LiveCache:
         Monotonic time in seconds.
     log : ServerLog or None, optional
         Where each request to a provider is logged (`log_upstream`).
-    start : callable, optional
-        Runs a snapshot's refresh in the background: a daemon thread by default.
     run : callable, optional
-        Runs a command for its whole answer (`run_command`'s signature).
+        Runs a command (`run_command`'s signature).
     limits : tuple of int, optional
-        The new points of PMAXTP of one client and of all, and their window in seconds
-        (``pmaxtp_limit``, ``pmaxtp_total_limit``, ``request_window``; `PointCache`).
+        On a server for the public, the new points of PMAXTP of one client and of all,
+        and their window in seconds (``pmaxtp_limit``, ``pmaxtp_total_limit``,
+        ``request_window``).
     """
 
     def __init__(
@@ -381,134 +387,202 @@ class LiveCache:
         *,
         clock: Callable[[], float] = time.monotonic,
         log: ServerLog | None = None,
-        start: Callable[[Callable[[], None]], None] = _in_thread,
         run: Callable[..., CommandResult[object]] = run_command,
         limits: tuple[int, int, int] = (30, 120, 60),
     ) -> None:
-        self.snapshots: Snapshots[CommandResult[object]] = Snapshots(
-            clock=clock,
-            log=log,
-            start=start,
-            record=log_upstream,
-            count=_records,
-            public=serves_public,
-        )
         limit, total, window = limits
-        self.points: PointCache[CommandResult[object]] = PointCache(
-            limit=limit,
-            total=total,
-            window=window,
-            clock=clock,
-            log=log,
-            record=log_upstream,
-            source=PMAXTP,
-            stands_in=lambda envelope: _pmaxtp_kept.stands_in(
-                cast("PMaXTPResult", envelope.result)
-            ),
+        self._cache = ProviderCache[CommandResult[object]](
+            KEPT_S, is_ok=_is_new, clock=clock
         )
+        self._log = log
         self._run = run
+        self._failing: set[str] = set()  # snapshots whose last request failed
+        self._clients = RateLimiter(limit, window, clock)
+        self._total = RateLimiter(total, window, clock)
+        self._waiting = 0
+        self._turn = asyncio.Lock()
 
     @staticmethod
-    def serves(command: str) -> bool:
-        """Whether a command is answered from this cache on a server for the public."""
+    def serves(command: str, options: Mapping[str, object]) -> bool:
+        """Whether a request asks a provider that this cache stands before."""
+        if command == "stations find":
+            return options.get("source") != "store"
         return command == PMAXTP or command in _LIVE
 
     def answer(
-        self, command: str, options: Mapping[str, object], *, client: str = ""
-    ) -> tuple[CommandResult[object], Fresh]:
+        self,
+        command: str,
+        options: Mapping[str, object],
+        *,
+        client: str = "",
+        keep: object = None,
+    ) -> Provided[CommandResult[object]]:
         """
         The whole answer a request is narrowed from, from the cache.
+
+        Called in a worker thread of the server's event loop, as every route.
 
         Parameters
         ----------
         command : str
-            ``current *``, ``current read`` or ``pmaxtp fetch``.
+            A command `serves` names.
         options : Mapping of str to object
             The request's normalized options (`validate_command`).
         client : str, optional
             Who asks (`obserwator.api.front.client_of`), whose new points of PMAXTP are
             counted.
+        keep : object, optional
+            `run_command`'s: the stations the instance serves.
 
         Returns
         -------
-        tuple of (CommandResult, Fresh)
-            The envelope of the whole answer (of ``pmaxtp fetch``: of the point at four
-            decimals) and what it was made from.
+        tuga.Provided
+            The envelope of the whole answer, when its provider was asked and how long
+            it is still served.
 
         Raises
         ------
         ObserwatorError
-            ``forbidden`` (``public_live``) for ``current read`` of a pair read per
-            station only; ``rate_limited`` for a new point of PMAXTP past the bounds;
-            the provider's error when its source never answered or, for the public, not
-            for `CURRENT_KEPT_S`.
+            The provider's error when it does not answer and nothing is kept. On a server
+            for the public also ``forbidden`` (``public_live``) for ``current read`` of a
+            pair read per station only and ``rate_limited`` for a new point of PMAXTP
+            past the bounds.
         """
-        if command == PMAXTP:
-            return self._point(options, client)
+        return from_thread.run(self._answer, command, options, client, keep)
+
+    async def _answer(
+        self, command: str, options: Mapping[str, object], client: str, keep: object
+    ) -> Provided[CommandResult[object]]:
+        public = serves_public()
+        by_station = False
         if command == _current.COMMAND:
             provider, kind = str(options.get("provider")), str(options.get("kind"))
-            if _current.by_station(provider, kind):
+            by_station = _current.by_station(provider, kind)
+            if by_station and public:
                 raise ObserwatorError(
                     message("api.public_by_station", provider=provider, kind=kind),
                     code="forbidden",
                     details={"reason": "public_live", "option": "kind"},
                 )
-        source, whole = _LIVE[command].source(options)
-        self.snapshots.add(source, partial(self._run, command, options=whole))
-        snapshot = self.snapshots.get(source)
-        if snapshot.items is None:
-            raise snapshot.error or ObserwatorError(
-                message("api.no_snapshot", source=source), code="source_unavailable"
-            )
-        fresh = Fresh(
-            (snapshot.serial,),
-            int(self.snapshots.remaining(snapshot)),
-            snapshot.fetched_at,
+        live = _LIVE.get(command)
+        if (
+            live is not None
+            and not by_station
+            and (public or options.get(live.asks) is None)
+        ):
+            return await self._snapshot(command, options)
+        if command == PMAXTP and public:
+            return await self._point(options, client)
+        given = {name: value for name, value in options.items() if name not in _PAGING}
+        return await self._cache.get(
+            _FORMS.get(command, "station"),
+            command,
+            given,
+            partial(self._ask, command, given, command, keep),
         )
-        if snapshot.error is None:
-            return snapshot.items, fresh
+
+    async def _ask(
+        self,
+        command: str,
+        options: Mapping[str, object],
+        source: str,
+        keep: object = None,
+    ) -> CommandResult[object]:
+        """One request to a provider, in a thread of its own; logged as ``source``."""
+        began = time.perf_counter()
+        try:
+            envelope = await asyncio.to_thread(
+                self._run, command, options=options, keep=keep
+            )
+        except Exception as error:
+            log_upstream(self._log, source, time.perf_counter() - began, error=error)
+            raise
+        seconds = time.perf_counter() - began
+        if _is_new(envelope):
+            log_upstream(self._log, source, seconds, records=_records(envelope))
+        else:
+            failure = ObserwatorError(
+                message("gui.errors.pmaxtp_stood_in"), code="source_unavailable"
+            )
+            log_upstream(self._log, source, seconds, error=failure)
+        return envelope
+
+    async def _snapshot(
+        self, command: str, options: Mapping[str, object]
+    ) -> Provided[CommandResult[object]]:
+        """The whole answer of a source, with `KEPT_NOTICE` while its provider fails."""
+        source, whole = _LIVE[command].source(options)
+
+        async def run() -> CommandResult[object]:
+            try:
+                envelope = await self._ask(command, whole, source)
+            except Exception:
+                self._failing.add(source)
+                raise
+            self._failing.discard(source)
+            return envelope
+
+        given = await self._cache.snapshot(
+            "whole", command, whole, run, refresh=CURRENT_TTL_S, retry=CURRENT_RETRY_S
+        )
+        if source not in self._failing:
+            return given
         kept = Notice(
             "warning",
             KEPT_NOTICE,
-            message("api.current_data_kept", fetched_at=snapshot.fetched_at),
+            message("api.current_data_kept", fetched_at=iso_utc(given.fetched_at)),
         )
-        return replace(snapshot.items, notices=(*snapshot.items.notices, kept)), fresh
+        envelope = given.value
+        return replace(
+            given, value=replace(envelope, notices=(*envelope.notices, kept))
+        )
 
-    def _point(
+    async def _point(
         self, options: Mapping[str, object], client: str
-    ) -> tuple[CommandResult[object], Fresh]:
-        """PMAXTP of the point at the four decimals of IMGW-PIB's address, a day."""
-        latitude = float(cast(float, options["latitude"]))
-        longitude = float(cast(float, options["longitude"]))
-        point: dict[str, object] = {
-            "latitude": round(latitude, 4),
-            "longitude": round(longitude, 4),
+    ) -> Provided[CommandResult[object]]:
+        """
+        PMAXTP of the point at the four decimals of IMGW-PIB's address, for the public.
+
+        One live request runs at a time and only a point that needs one is counted. The
+        second cache under the first keeps a point that failed from being asked again for
+        `PMAXTP_RETRY_S`, while no refusal of a client is kept.
+        """
+        point = {
+            **options,
+            "latitude": round(float(cast(float, options["latitude"])), 4),
+            "longitude": round(float(cast(float, options["longitude"])), 4),
         }
-        if "method" in options:
-            point["method"] = options["method"]
-        method: PmaxtpMethod = "AMP" if options.get("method") == "AMP" else "POT"
 
-        def near() -> CommandResult[object] | None:
-            notices: list[Notice] = []
-            found = _pmaxtp_kept.near(
-                round(latitude, 4),
-                round(longitude, 4),
-                method,
-                on_notice=notices.append,
-            )
-            if found is None:
-                return None
-            return _envelope(PMAXTP, point, found, tuple(notices))
+        async def run() -> CommandResult[object]:
+            found = await asyncio.to_thread(_near, point)
+            if found is not None:
+                return found
+            if self._waiting >= PMAXTP_WAITING:
+                raise _limited("pmaxtp_busy", PMAXTP_BUSY_S)
+            self._waiting += 1
+            try:
+                async with self._turn:
+                    # The request waited for may have brought this answer.
+                    found = await asyncio.to_thread(_near, point)
+                    if found is not None:
+                        return found
+                    wait = self._clients.wait(client_key(client))
+                    wait = wait or self._total.wait("")
+                    if wait:
+                        raise _limited("pmaxtp_limit", wait)
+                    asked = await self._cache.snapshot(
+                        PMAXTP,
+                        PMAXTP,
+                        point,
+                        partial(self._ask, PMAXTP, point, PMAXTP),
+                        refresh=PMAXTP_TTL_S,
+                        retry=PMAXTP_RETRY_S,
+                    )
+                    return asked.value
+            finally:
+                self._waiting -= 1
 
-        key = (method, f"{latitude:.4f}", f"{longitude:.4f}")
-        kept = self.points.get(
-            key,
-            partial(self._run, PMAXTP, options=point),
-            client=client,
-            near=near,
-        )
-        fresh = Fresh((kept.serial,), int(self.points.remaining(kept)), kept.fetched_at)
-        return kept.value, fresh
+        return await self._cache.get(PMAXTP, PMAXTP, point, run)
 
     @staticmethod
     def narrowed(
@@ -535,9 +609,37 @@ class LiveCache:
         options : Mapping of str to object
             The request's normalized options.
         keep : object, optional
-            Ignored: no cached command filters stations by a ``keep``.
+            Ignored: `answer` was given it.
         """
-        if command == PMAXTP:
-            return whole
-        result = _LIVE[command].narrow(options, whole.result)
-        return _envelope(command, options, result, whole.notices)
+        live = _LIVE.get(command)
+        result: Any = whole.result
+        notices = whole.notices
+        if live is not None:
+            result = live.narrow(options, result)
+            station = options.get("station")
+            if command == _current.COMMAND and station is not None and not result.rows:
+                note = no_values(result.provider, str(station))
+                # A station asked of its provider by its code has it already.
+                if all(item.code != note.code for item in notices):
+                    notices = (*notices, note)
+        return _envelope(command, options, result, notices)
+
+
+def _near(point: Mapping[str, object]) -> CommandResult[object] | None:
+    """PMAXTP of a point without a request, from the store or the kept answers."""
+    notices: list[Notice] = []
+    found = _pmaxtp_kept.near(
+        cast(float, point["latitude"]),
+        cast(float, point["longitude"]),
+        "AMP" if point.get("method") == "AMP" else "POT",
+        on_notice=notices.append,
+    )
+    return None if found is None else _envelope(PMAXTP, point, found, tuple(notices))
+
+
+def _limited(reason: str, wait: int) -> ObserwatorError:
+    return ObserwatorError(
+        message("gui.errors.pmaxtp_limit", seconds=wait),
+        code="rate_limited",
+        details={"reason": reason, "retry_after": wait},
+    )

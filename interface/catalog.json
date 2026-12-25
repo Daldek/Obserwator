@@ -100,8 +100,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -111,8 +110,7 @@
         {
           "description": "Compute only these stations (comma-separated codes); the others are carried forward as they are",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -736,8 +734,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -747,8 +744,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -1253,11 +1249,14 @@
       "operation_id": "obserwator_analyses_export",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -1265,8 +1264,7 @@
         {
           "description": "Data root: base of a relative version or the root whose current analyses are read",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -1276,8 +1274,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -1818,8 +1815,7 @@
             }
           ],
           "flags": [
-            "--format",
-            "-f"
+            "--format"
           ],
           "name": "format",
           "required": false,
@@ -1930,11 +1926,14 @@
       "operation_id": "obserwator_analyses_list",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -1942,8 +1941,7 @@
         {
           "description": "Data root: base of a relative version or the root whose current analyses are read",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -1953,8 +1951,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -2057,11 +2054,14 @@
       "operation_id": "obserwator_analyses_read",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Analyses version: version directory, analyses.json or sidecar; absolute or relative to root (default: the current version of the station's provider)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -2069,8 +2069,7 @@
         {
           "description": "Data root: base of a relative version or the root whose current analyses are read",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -2080,8 +2079,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -2594,8 +2592,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -2690,11 +2687,14 @@
       "operation_id": "obserwator_catchments_export",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Catchments version: version directory, catchments.json or sidecar; absolute or relative to root (default: the current version)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -2702,8 +2702,7 @@
         {
           "description": "Data root: base of a relative version or the root whose current catchments are read",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -2713,8 +2712,7 @@
         {
           "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^[0-9]{9}$",
@@ -2735,8 +2733,7 @@
             }
           ],
           "flags": [
-            "--format",
-            "-f"
+            "--format"
           ],
           "name": "format",
           "required": false,
@@ -2847,11 +2844,14 @@
       "operation_id": "obserwator_catchments_list",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Catchments version: version directory, catchments.json or sidecar; absolute or relative to root (default: the current version)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -2859,8 +2859,7 @@
         {
           "description": "Data root: base of a relative version or the root whose current catchments are read",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -2870,8 +2869,7 @@
         {
           "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -2965,8 +2963,7 @@
         {
           "description": "Data root: base of a relative version or the root whose current catchments are read",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -2976,8 +2973,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -3004,7 +3000,7 @@
     },
     {
       "check": "commands guide",
-      "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.",
+      "description": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered in Polish or English from the command catalog and the registries.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -3037,15 +3033,21 @@
           }
         }
       ],
+      "exclusive": [
+        [
+          "output",
+          "inject"
+        ]
+      ],
       "function": "agent_guide",
       "group": "commands",
       "i18n": {
         "pl": {
-          "description": "Wygeneruj AGENTS.md albo llms.txt dla agentów AI. Powstaje po polsku albo angielsku z katalogu komend i rejestrów.",
+          "description": "Wygeneruj AGENTS.md, llms.txt albo blok do innego AGENTS.md. Powstaje po polsku albo angielsku z katalogu komend i rejestrów.",
           "rules": [
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
           ],
-          "summary": "Wygeneruj AGENTS.md albo llms.txt dla agentów AI."
+          "summary": "Wygeneruj AGENTS.md, llms.txt albo blok do innego AGENTS.md."
         }
       },
       "name": "commands guide",
@@ -3053,7 +3055,7 @@
       "options": [
         {
           "default": "agents",
-          "description": "Guide format: agents (AGENTS.md) or llms (llms.txt)",
+          "description": "Kind of guide",
           "enum": [
             {
               "meaning": "AGENTS.md: the guide for coding agents",
@@ -3062,11 +3064,14 @@
             {
               "meaning": "llms.txt: the index for language models",
               "value": "llms"
+            },
+            {
+              "meaning": "the block for the AGENTS.md of a repository that uses Obserwator",
+              "value": "agents-md-block"
             }
           ],
           "flags": [
-            "--format",
-            "-f"
+            "--format"
           ],
           "name": "format",
           "required": false,
@@ -3098,10 +3103,23 @@
             "--output"
           ],
           "name": "output",
+          "one_of": "output_or_inject",
           "path_role": "output",
           "required": false,
           "type": "string",
           "writes": "add"
+        },
+        {
+          "description": "AGENTS.md of another repository: Obserwator's block in it is replaced, or added when missing (with format agents-md-block)",
+          "flags": [
+            "--inject"
+          ],
+          "name": "inject",
+          "one_of": "output_or_inject",
+          "path_role": "output",
+          "required": false,
+          "type": "string",
+          "writes": "replace"
         },
         {
           "default": false,
@@ -3124,6 +3142,7 @@
         "key": false,
         "local_options": [
           "output",
+          "inject",
           "force"
         ],
         "method": "GET",
@@ -3138,7 +3157,7 @@
       "rules": [
         "output is one file: an existing file needs force and a file in a store is a conflict"
       ],
-      "summary": "Generate AGENTS.md or llms.txt for AI agents."
+      "summary": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md."
     },
     {
       "check": null,
@@ -3298,6 +3317,10 @@
               "value": "stations export"
             },
             {
+              "meaning": "Build and store the station catalog of one provider.",
+              "value": "stations build"
+            },
+            {
               "meaning": "Read the current values of a provider's stations.",
               "value": "current read"
             },
@@ -3334,10 +3357,6 @@
               "value": "pmaxtp url"
             },
             {
-              "meaning": "Check the PMAXTP cell in the raw root.",
-              "value": "pmaxtp check"
-            },
-            {
               "meaning": "Download the PMAXTP cell of a point.",
               "value": "pmaxtp sync"
             },
@@ -3354,24 +3373,16 @@
               "value": "store info"
             },
             {
-              "meaning": "List the versions and problems of a raw or data root.",
-              "value": "store scan"
+              "meaning": "List what a raw or data root holds.",
+              "value": "store list"
             },
             {
               "meaning": "List the current versions of a raw or data root.",
               "value": "store versions"
             },
             {
-              "meaning": "Check the freshness of the dataset archives.",
-              "value": "store check"
-            },
-            {
               "meaning": "Download new or missing archives into the raw root.",
               "value": "store sync"
-            },
-            {
-              "meaning": "Build the station catalog stations.geojson of one provider.",
-              "value": "store catalog"
             },
             {
               "meaning": "Import the files of a provider fed by files.",
@@ -3466,7 +3477,7 @@
               "value": "commands schema"
             },
             {
-              "meaning": "Generate AGENTS.md or llms.txt for AI agents.",
+              "meaning": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md.",
               "value": "commands guide"
             }
           ],
@@ -3560,8 +3571,7 @@
         {
           "description": "Station code (9 digits); none = all stations",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^[0-9]{9}$",
@@ -3650,7 +3660,8 @@
           "default": false,
           "description": "Main stations only",
           "flags": [
-            "--main-only"
+            "--main-only",
+            "--no-main-only"
           ],
           "name": "main_only",
           "required": false,
@@ -3737,8 +3748,7 @@
         {
           "description": "Station code (9 digits); none = all stations",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^[0-9]{9}$",
@@ -4002,8 +4012,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": true,
@@ -4012,8 +4021,7 @@
         {
           "description": "One station's code, of the provider's station_code_pattern (datasets providers); none = all its stations",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -4100,8 +4108,7 @@
         {
           "description": "Synoptic station code (5 digits); none = all stations",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^[0-9]{5}$",
@@ -4209,8 +4216,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -4253,7 +4259,7 @@
     },
     {
       "check": "datasets download",
-      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions.",
+      "description": "Download the source files of a dataset. Plain files (--output-dir) are named like the provider's server paths, an existing one needs --force; --root stores versions, the only files series build reads.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -4329,11 +4335,11 @@
       "group": "datasets",
       "i18n": {
         "pl": {
-          "description": "Pobierz pliki źródłowe zbioru. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje.",
+          "description": "Pobierz pliki źródłowe zbioru. Zwykłe pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący plik wymaga --force; --root zapisuje wersje i tylko je czyta series build.",
           "rules": [
             "roczniki nie wcześniejsze niż pierwszy rocznik zbioru (first_year)",
             "years wymagane poza cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic, których pliki obejmują całą historię stacji (tam years niedozwolone)",
-            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store check i store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
+            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
             "months wyłącznie dla zbiorów pl.imgw.*",
             "params wyłącznie dla pl.imgw.hydro_semiannual",
             "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
@@ -4509,8 +4515,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": true,
@@ -4519,8 +4524,7 @@
         {
           "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic (not allowed there)",
           "flags": [
-            "--years",
-            "-y"
+            "--years"
           ],
           "items": {
             "anyOf": [
@@ -4544,8 +4548,7 @@
         {
           "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
           "flags": [
-            "--months",
-            "-m"
+            "--months"
           ],
           "items": {
             "maximum": 12,
@@ -4591,8 +4594,7 @@
         {
           "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -4629,8 +4631,7 @@
         {
           "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "one_of": "output_dir_or_root",
@@ -4659,7 +4660,7 @@
       "rules": [
         "years not earlier than the first year of the dataset (first_year)",
         "years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)",
-        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
+        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
         "months only for pl.imgw.* datasets",
         "params only for pl.imgw.hydro_semiannual",
         "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
@@ -4716,7 +4717,7 @@
           "rules": [
             "roczniki nie wcześniejsze niż pierwszy rocznik zbioru (first_year)",
             "years wymagane poza cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic, których pliki obejmują całą historię stacji (tam years niedozwolone)",
-            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store check i store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
+            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
             "months wyłącznie dla zbiorów pl.imgw.*",
             "params wyłącznie dla pl.imgw.hydro_semiannual",
             "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
@@ -4892,8 +4893,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": true,
@@ -4902,8 +4902,7 @@
         {
           "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic (not allowed there)",
           "flags": [
-            "--years",
-            "-y"
+            "--years"
           ],
           "items": {
             "anyOf": [
@@ -4927,8 +4926,7 @@
         {
           "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
           "flags": [
-            "--months",
-            "-m"
+            "--months"
           ],
           "items": {
             "maximum": 12,
@@ -4974,8 +4972,7 @@
         {
           "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -5031,7 +5028,7 @@
       "rules": [
         "years not earlier than the first year of the dataset (first_year)",
         "years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)",
-        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
+        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
         "months only for pl.imgw.* datasets",
         "params only for pl.imgw.hydro_semiannual",
         "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
@@ -5118,8 +5115,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -5338,155 +5334,8 @@
       "summary": "Read the area of the operator's instance."
     },
     {
-      "check": null,
-      "description": "Check the PMAXTP cell in the raw root. Nothing is downloaded.",
-      "effects": {
-        "destructive": false,
-        "idempotent": true,
-        "network": false,
-        "read_only": true,
-        "writes": "none"
-      },
-      "errors": [
-        "validation_error",
-        "not_found",
-        "missing_dependency",
-        "data_error",
-        "store_unavailable",
-        "forbidden",
-        "internal_error"
-      ],
-      "examples": [
-        {
-          "call": "obserwator pmaxtp check --root /data/obserwator-raw --latitude 52.23 --longitude 21.01 --json",
-          "result": {
-            "actions": [
-              {
-                "command": "pmaxtp sync",
-                "status": "unverifiable"
-              }
-            ],
-            "root": "/data/obserwator-raw",
-            "schema": "obserwator-plan/1"
-          }
-        }
-      ],
-      "function": "check_pmaxtp",
-      "group": "pmaxtp",
-      "i18n": {
-        "pl": {
-          "description": "Sprawdź komórkę PMAXTP w katalogu surowym. Bez pobierania.",
-          "rules": [],
-          "summary": "Sprawdź komórkę PMAXTP w katalogu surowym."
-        }
-      },
-      "name": "pmaxtp check",
-      "operation_id": "obserwator_pmaxtp_check",
-      "options": [
-        {
-          "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
-          "flags": [
-            "--root",
-            "-r"
-          ],
-          "name": "root",
-          "path_role": "root",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "WGS84 latitude of the point (49.0–55.0)",
-          "flags": [
-            "--latitude",
-            "--lat"
-          ],
-          "max": 55.0,
-          "min": 49.0,
-          "name": "latitude",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "description": "WGS84 longitude of the point (14.0–24.5)",
-          "flags": [
-            "--longitude",
-            "--lon"
-          ],
-          "max": 24.5,
-          "min": 14.0,
-          "name": "longitude",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "default": "POT",
-          "description": "PMAXTP method: POT or AMP",
-          "enum": [
-            {
-              "meaning": "Peaks over threshold",
-              "value": "POT"
-            },
-            {
-              "meaning": "Annual maximum precipitation",
-              "value": "AMP"
-            }
-          ],
-          "flags": [
-            "--method"
-          ],
-          "name": "method",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "X index of the PMAXTP grid cell (together with --ind-y)",
-          "flags": [
-            "--ind-x"
-          ],
-          "min": 0,
-          "name": "ind_x",
-          "required": false,
-          "type": "integer"
-        },
-        {
-          "description": "Y index of the PMAXTP grid cell (together with --ind-x)",
-          "flags": [
-            "--ind-y"
-          ],
-          "min": 0,
-          "name": "ind_y",
-          "required": false,
-          "type": "integer"
-        }
-      ],
-      "requires": {
-        "ind_x": [
-          "ind_y"
-        ],
-        "ind_y": [
-          "ind_x"
-        ]
-      },
-      "rest": {
-        "key": false,
-        "local_options": [],
-        "method": "GET",
-        "path": "/api/v1/pmaxtp/check",
-        "server_options": [
-          "root"
-        ]
-      },
-      "result": {
-        "cardinality": "single",
-        "schema": "obserwator-result/1"
-      },
-      "result_type": "StorePlan",
-      "rules": [],
-      "summary": "Check the PMAXTP cell in the raw root."
-    },
-    {
       "check": "pmaxtp fetch",
-      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB.",
+      "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] by duration [min] and probability of exceedance [%], data.sg their upper confidence bounds and data.rb their estimation errors.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -5522,7 +5371,7 @@
       "group": "pmaxtp",
       "i18n": {
         "pl": {
-          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
+          "description": "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, fetched_at); pmaxtp sync zawsze pyta IMGW-PIB. data.ks zawiera wysokości (kwantyle) [mm] według czasu trwania [min] i prawdopodobieństwa przewyższenia [%], data.sg ich górne granice ufności, a data.rb błędy ich oszacowania.",
           "rules": [],
           "summary": "Pobierz opady maksymalne PMAXTP dla punktu."
         }
@@ -5533,26 +5382,26 @@
         {
           "description": "WGS84 latitude of the point (49.0–55.0)",
           "flags": [
-            "--latitude",
-            "--lat"
+            "--latitude"
           ],
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
           "required": true,
-          "type": "number"
+          "type": "number",
+          "unit": "deg"
         },
         {
           "description": "WGS84 longitude of the point (14.0–24.5)",
           "flags": [
-            "--longitude",
-            "--lon"
+            "--longitude"
           ],
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
           "required": true,
-          "type": "number"
+          "type": "number",
+          "unit": "deg"
         },
         {
           "default": "POT",
@@ -5635,8 +5484,7 @@
         {
           "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -5684,11 +5532,14 @@
           "type": "string"
         },
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Cell version: version directory or cell.json; absolute or relative to root (default: the current one)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -5779,8 +5630,7 @@
         {
           "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "one_of": "output_dir_or_root",
@@ -5815,26 +5665,26 @@
         {
           "description": "WGS84 latitude of the point (49.0–55.0)",
           "flags": [
-            "--latitude",
-            "--lat"
+            "--latitude"
           ],
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
           "required": true,
-          "type": "number"
+          "type": "number",
+          "unit": "deg"
         },
         {
           "description": "WGS84 longitude of the point (14.0–24.5)",
           "flags": [
-            "--longitude",
-            "--lon"
+            "--longitude"
           ],
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
           "required": true,
-          "type": "number"
+          "type": "number",
+          "unit": "deg"
         },
         {
           "default": "POT",
@@ -5943,26 +5793,26 @@
         {
           "description": "WGS84 latitude of the point (49.0–55.0)",
           "flags": [
-            "--latitude",
-            "--lat"
+            "--latitude"
           ],
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
           "required": true,
-          "type": "number"
+          "type": "number",
+          "unit": "deg"
         },
         {
           "description": "WGS84 longitude of the point (14.0–24.5)",
           "flags": [
-            "--longitude",
-            "--lon"
+            "--longitude"
           ],
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
           "required": true,
-          "type": "number"
+          "type": "number",
+          "unit": "deg"
         },
         {
           "default": "POT",
@@ -6066,8 +5916,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -6087,8 +5936,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": true,
@@ -6097,8 +5945,7 @@
         {
           "description": "Station code of the platform, e.g. CMEMS-DrogdenCU",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -6228,8 +6075,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -6371,8 +6217,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": true,
@@ -6381,8 +6226,7 @@
         {
           "description": "Build only these stations: comma-separated codes of the dataset's provider (default: every station); a subset",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -6397,8 +6241,7 @@
         {
           "description": "Build only these years: numbers or ranges, e.g. 2020-2025, hydrological years of the pl.imgw.hydro_* datasets, else calendar years (default: every year); a subset",
           "flags": [
-            "--years",
-            "-y"
+            "--years"
           ],
           "items": {
             "anyOf": [
@@ -6466,7 +6309,7 @@
     {
       "alternatives": [
         [
-          "version"
+          "version_path"
         ],
         [
           "dataset",
@@ -6491,6 +6334,7 @@
         "io_error",
         "cancelled",
         "forbidden",
+        "no_data",
         "internal_error"
       ],
       "examples": [
@@ -6543,11 +6387,14 @@
       "operation_id": "obserwator_series_export",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -6555,8 +6402,7 @@
         {
           "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -6680,8 +6526,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": false,
@@ -6690,8 +6535,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -6768,8 +6612,7 @@
             }
           ],
           "flags": [
-            "--format",
-            "-f"
+            "--format"
           ],
           "name": "format",
           "required": false,
@@ -6853,7 +6696,7 @@
       ],
       "examples": [
         {
-          "call": "obserwator series handoff --root /data/obserwator --station 149190310 --first-year 1991 --last-year 2020 --json",
+          "call": "obserwator series handoff --root /data/obserwator --station 149190310 --years 1991-2020 --json",
           "result": {
             "payload": {
               "schema": "hydrolog-series/1",
@@ -6884,7 +6727,7 @@
         "pl": {
           "description": "Przekaż przepływ albo stan stacji do Hydrologa. Dokument nogat-handoff/1 z szeregiem hydrolog-series/1: dni wybranych lat hydrologicznych albo maksima roczne użyte przez analizę, z jej wynikiem.",
           "rules": [
-            "first_year i last_year tylko z resolution daily; analysis i options tylko z annual, bez options służy wynik zapisany",
+            "years tylko z resolution daily; analysis i options tylko z annual, bez options służy wynik zapisany",
             "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
             "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
           ],
@@ -6897,8 +6740,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -6908,8 +6750,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -6957,26 +6798,18 @@
           "type": "string"
         },
         {
-          "description": "First hydrological year (daily; default: the first with a value)",
-          "flags": [
-            "--first-year"
+          "deprecated_names": [
+            "first_year",
+            "last_year"
           ],
-          "max": 2200,
-          "min": 1700,
-          "name": "first_year",
-          "required": false,
-          "type": "integer"
-        },
-        {
-          "description": "Last hydrological year (daily; default: the last with a value)",
+          "description": "Hydrological years, 1991-2020, 1991- or 2024 (daily; default: all with a value)",
           "flags": [
-            "--last-year"
+            "--years"
           ],
-          "max": 2200,
-          "min": 1700,
-          "name": "last_year",
+          "name": "years",
+          "pattern": "^((1[7-9][0-9]{2}|2[01][0-9]{2}|2200)(-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)?)?|-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200))$",
           "required": false,
-          "type": "integer"
+          "type": "string"
         },
         {
           "description": "Analysis whose annual maxima are handed over (annual; default: flood_frequency.Q for the flow, none for the level)",
@@ -7419,7 +7252,7 @@
       },
       "result_type": "dict",
       "rules": [
-        "first_year and last_year with resolution daily only; analysis and options with annual only, the stored result serves without options",
+        "years with resolution daily only; analysis and options with annual only, the stored result serves without options",
         "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
         "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
       ],
@@ -7428,7 +7261,7 @@
     {
       "alternatives": [
         [
-          "version"
+          "version_path"
         ],
         [
           "dataset",
@@ -7509,11 +7342,14 @@
       "operation_id": "obserwator_series_hec",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -7521,8 +7357,7 @@
         {
           "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -7558,8 +7393,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": false,
@@ -7568,8 +7402,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -7747,7 +7580,7 @@
     {
       "alternatives": [
         [
-          "version"
+          "version_path"
         ],
         [
           "dataset",
@@ -7808,11 +7641,14 @@
       "operation_id": "obserwator_series_read",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -7820,8 +7656,7 @@
         {
           "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -7945,8 +7780,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": false,
@@ -7955,8 +7789,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -8099,8 +7932,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -8224,8 +8056,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": true,
@@ -8234,8 +8065,7 @@
         {
           "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -8263,8 +8093,7 @@
         {
           "description": "Years: numbers or ranges (default: all years of the series)",
           "flags": [
-            "--years",
-            "-y"
+            "--years"
           ],
           "items": {
             "anyOf": [
@@ -8384,8 +8213,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -8395,8 +8223,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -8436,7 +8263,7 @@
     {
       "alternatives": [
         [
-          "version"
+          "version_path"
         ],
         [
           "dataset",
@@ -8498,11 +8325,14 @@
       "operation_id": "obserwator_series_summary",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Series version: version directory, series.json or sidecar; absolute or relative to root (instead of dataset)",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -8510,8 +8340,7 @@
         {
           "description": "Data root: base of a relative version or root of the current version of the dataset (with dataset)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -8635,8 +8464,7 @@
             }
           ],
           "flags": [
-            "--dataset",
-            "-d"
+            "--dataset"
           ],
           "name": "dataset",
           "required": false,
@@ -8645,8 +8473,7 @@
         {
           "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers; default: all)",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -8712,6 +8539,156 @@
       "summary": "Show the coverage of stations and variables of a series."
     },
     {
+      "check": "stations build",
+      "description": "Build and store the station catalog of one provider. Offline: it reads the station lists and metadata that store sync stored in the raw root and writes stations.geojson into the data root. What a root holds is listed by store list.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "add"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "missing_dependency",
+        "data_error",
+        "store_unavailable",
+        "io_error",
+        "cancelled",
+        "forbidden",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator stations build --root /data/obserwator --raw-root /data/obserwator-raw --json",
+          "result": {
+            "station_count": 1705,
+            "status": "new",
+            "version": "stations/versions/imgw_stations/2026-10-25_da58e6b7/stations.geojson",
+            "without_location": 37
+          }
+        }
+      ],
+      "function": "build_catalog",
+      "group": "stations",
+      "i18n": {
+        "pl": {
+          "description": "Zbuduj i zapisz katalog stacji jednego dostawcy. Offline: czyta listy i metadane stacji zapisane przez store sync w katalogu surowym i zapisuje stations.geojson w katalogu danych. Zawartość katalogu wypisuje store list.",
+          "rules": [
+            "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
+          ],
+          "summary": "Zbuduj i zapisz katalog stacji jednego dostawcy."
+        }
+      },
+      "name": "stations build",
+      "operation_id": "obserwator_stations_build",
+      "options": [
+        {
+          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
+          "flags": [
+            "--root"
+          ],
+          "name": "root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Raw root the build reads and never writes; default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
+          "flags": [
+            "--raw-root"
+          ],
+          "name": "raw_root",
+          "path_role": "root",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": "IMGW",
+          "description": "Catalog provider, an id of datasets providers (e.g. IMGW for IMGW-PIB, CHMU for ČHMÚ, PIG for PIG-PIB); one catalog version of one provider per call",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            },
+            {
+              "meaning": "Gdańskie Wody Sp. z o.o.",
+              "value": "GDANSKIEWODY"
+            },
+            {
+              "meaning": "Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy",
+              "value": "PIG"
+            },
+            {
+              "meaning": "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland",
+              "value": "CAMELS"
+            },
+            {
+              "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
+              "value": "CMEMS"
+            },
+            {
+              "meaning": "Sveriges meteorologiska och hydrologiska institut",
+              "value": "SMHI"
+            },
+            {
+              "meaning": "Suomen ympäristökeskus",
+              "value": "SYKE"
+            },
+            {
+              "meaning": "Ilmatieteen laitos",
+              "value": "FMI"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "deprecated_names": [
+            "user_locations"
+          ],
+          "description": "User's UTF-8 CSV file with the columns station_code,latitude,longitude[,source]",
+          "flags": [
+            "--user-locations-file"
+          ],
+          "name": "user_locations_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": true,
+        "local_options": [],
+        "method": "POST",
+        "path": "/api/v1/stations/build",
+        "server_options": [
+          "root",
+          "raw_root"
+        ]
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "CatalogReport",
+      "rules": [
+        "store only: no output_dir, the input or the result of the command is the store"
+      ],
+      "store_only": true,
+      "summary": "Build and store the station catalog of one provider."
+    },
+    {
       "check": "stations export",
       "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it.",
       "effects": {
@@ -8767,8 +8744,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -8843,8 +8819,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -8875,8 +8850,7 @@
             }
           ],
           "flags": [
-            "--format",
-            "-f"
+            "--format"
           ],
           "name": "format",
           "required": false,
@@ -9018,8 +8992,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -9028,8 +9001,7 @@
         {
           "description": "Fragment of the name or river, or a code prefix",
           "flags": [
-            "--query",
-            "-q"
+            "--query"
           ],
           "name": "query",
           "required": false,
@@ -9058,8 +9030,7 @@
         {
           "description": "Data root whose current catalogs are read (with source=store)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -9127,7 +9098,8 @@
           "min": -180.0,
           "name": "bbox",
           "required": false,
-          "type": "array"
+          "type": "array",
+          "unit": "deg"
         },
         {
           "description": "Page size",
@@ -9217,8 +9189,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -9228,8 +9199,7 @@
         {
           "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
           "flags": [
-            "--station",
-            "-s"
+            "--station"
           ],
           "name": "station",
           "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
@@ -9255,478 +9225,6 @@
       "summary": "Read the card of one station."
     },
     {
-      "check": "store catalog",
-      "description": "Build the station catalog stations.geojson of one provider. Offline: from the station lists and metadata that store sync stored in the raw root; the catalog goes into the data root.",
-      "effects": {
-        "destructive": false,
-        "idempotent": true,
-        "network": false,
-        "read_only": false,
-        "writes": "add"
-      },
-      "errors": [
-        "validation_error",
-        "not_found",
-        "conflict",
-        "missing_dependency",
-        "data_error",
-        "store_unavailable",
-        "io_error",
-        "cancelled",
-        "forbidden",
-        "internal_error"
-      ],
-      "examples": [
-        {
-          "call": "obserwator store catalog --root /data/obserwator --raw-root /data/obserwator-raw --json",
-          "result": {
-            "station_count": 1705,
-            "status": "new",
-            "version": "stations/versions/imgw_stations/2026-10-25_da58e6b7/stations.geojson",
-            "without_location": 37
-          }
-        }
-      ],
-      "function": "build_catalog",
-      "group": "store",
-      "i18n": {
-        "pl": {
-          "description": "Zbuduj katalog stacji stations.geojson jednego dostawcy. Offline: z list i metadanych stacji zapisanych przez store sync w katalogu surowym; katalog trafia do katalogu danych.",
-          "rules": [
-            "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
-          ],
-          "summary": "Zbuduj katalog stacji stations.geojson jednego dostawcy."
-        }
-      },
-      "name": "store catalog",
-      "operation_id": "obserwator_store_catalog",
-      "options": [
-        {
-          "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
-          "flags": [
-            "--root",
-            "-r"
-          ],
-          "name": "root",
-          "path_role": "root",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Raw root the build reads and never writes; default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
-          "flags": [
-            "--raw-root"
-          ],
-          "name": "raw_root",
-          "path_role": "root",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "default": "IMGW",
-          "description": "Catalog provider, an id of datasets providers (e.g. IMGW for IMGW-PIB, CHMU for ČHMÚ, PIG for PIG-PIB); one catalog version of one provider per call",
-          "enum": [
-            {
-              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
-              "value": "IMGW"
-            },
-            {
-              "meaning": "Český hydrometeorologický ústav",
-              "value": "CHMU"
-            },
-            {
-              "meaning": "Gdańskie Wody Sp. z o.o.",
-              "value": "GDANSKIEWODY"
-            },
-            {
-              "meaning": "Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy",
-              "value": "PIG"
-            },
-            {
-              "meaning": "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 catchments in Poland",
-              "value": "CAMELS"
-            },
-            {
-              "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
-              "value": "CMEMS"
-            },
-            {
-              "meaning": "Sveriges meteorologiska och hydrologiska institut",
-              "value": "SMHI"
-            },
-            {
-              "meaning": "Suomen ympäristökeskus",
-              "value": "SYKE"
-            },
-            {
-              "meaning": "Ilmatieteen laitos",
-              "value": "FMI"
-            }
-          ],
-          "flags": [
-            "--provider"
-          ],
-          "name": "provider",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "User's UTF-8 CSV file with the columns station_code,latitude,longitude[,source]",
-          "flags": [
-            "--user-locations"
-          ],
-          "name": "user_locations",
-          "path_role": "input",
-          "required": false,
-          "type": "string"
-        }
-      ],
-      "rest": {
-        "key": true,
-        "local_options": [],
-        "method": "POST",
-        "path": "/api/v1/store/catalog",
-        "server_options": [
-          "root",
-          "raw_root"
-        ]
-      },
-      "result": {
-        "cardinality": "single",
-        "schema": "obserwator-result/1"
-      },
-      "result_type": "CatalogReport",
-      "rules": [
-        "store only: no output_dir, the input or the result of the command is the store"
-      ],
-      "store_only": true,
-      "summary": "Build the station catalog stations.geojson of one provider."
-    },
-    {
-      "check": null,
-      "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.",
-      "effects": {
-        "destructive": true,
-        "idempotent": true,
-        "network": true,
-        "read_only": false,
-        "writes": "replace"
-      },
-      "errors": [
-        "validation_error",
-        "not_found",
-        "source_unavailable",
-        "missing_dependency",
-        "data_error",
-        "store_unavailable",
-        "io_error",
-        "cancelled",
-        "forbidden",
-        "internal_error"
-      ],
-      "examples": [
-        {
-          "call": "obserwator store check --root /data/obserwator-raw --datasets pl.imgw.hydro_daily --years 2023,2024 --json",
-          "result": {
-            "items": [
-              {
-                "dataset": "pl.imgw.hydro_daily",
-                "local_path": "archives/versions/dane_hydrologiczne/dobowe/2024/codz_2024/2026-10-19_b6a19f65/codz_2024.zip",
-                "server_path": "dane_hydrologiczne/dobowe/2024/codz_2024.zip",
-                "status": "unchanged"
-              }
-            ],
-            "root": "/data/obserwator-raw",
-            "schema": "obserwator-plan/1"
-          }
-        },
-        {
-          "call": "obserwator store check --root /data/obserwator-raw --datasets pl.imgw.hydro_daily --years 2023,2024 --plan /data/plan.json --json",
-          "result": {
-            "items": [
-              {
-                "dataset": "pl.imgw.hydro_daily",
-                "local_path": "archives/versions/dane_hydrologiczne/dobowe/2024/codz_2024/2026-10-19_b6a19f65/codz_2024.zip",
-                "server_path": "dane_hydrologiczne/dobowe/2024/codz_2024.zip",
-                "status": "unchanged"
-              }
-            ],
-            "root": "/data/obserwator-raw",
-            "schema": "obserwator-plan/1"
-          }
-        }
-      ],
-      "exclusive": [
-        [
-          "years",
-          "last_years"
-        ]
-      ],
-      "function": "check_store",
-      "group": "store",
-      "i18n": {
-        "pl": {
-          "description": "Sprawdź aktualność archiwów zbiorów. Bez pobierania danych. Źródła: listing i HEAD (IMGW-PIB), listing magazynu danych (telemetria IMGW-PIB), sam listing serwera (ČHMÚ); listy stacji przez HEAD, metadane stacji bez sygnału store sync pobiera zawsze; zapisy (*_current, *_operational, cz.chmu.hydro_recent) sprawdza offline względem bufora zapisów, a podane --start i --end wybierają zakończone doby UTC.",
-          "rules": [
-            "zbiory jednego rodzaju: archiwa krajowe pl.imgw.*, telemetria pl.imgw.hydro_telemetry, archiwa stacji synoptycznych pl.imgw.meteo_synop_daily albo pliki stacji cz.chmu.*",
-            "roczniki nie wcześniejsze niż pierwszy rocznik każdego zbioru",
-            "years wymagane dla zbiorów pl.imgw.*, opcjonalne dla plików ČHMÚ roku albo miesiąca: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly i _recent (brak = lata opublikowane w listingu stacji) i niedozwolone dla cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic",
-            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store check i store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
-            "months wyłącznie dla zbiorów pl.imgw.*",
-            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane",
-            "plan zapisywany wyłącznie poza magazynem, w istniejącym katalogu",
-            "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end",
-            "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z zapisami ani ze zbiorami innego dostawcy; years, last_years, months i stations wybierają zbiory"
-          ],
-          "summary": "Sprawdź aktualność archiwów zbiorów."
-        }
-      },
-      "name": "store check",
-      "operation_id": "obserwator_store_check",
-      "options": [
-        {
-          "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
-          "flags": [
-            "--root",
-            "-r"
-          ],
-          "name": "root",
-          "path_role": "root",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Comma-separated store datasets: key, slug or legacy alias (titles: datasets list); datasets of one kind: pl.imgw.* or cz.chmu.*; station sources (*_stations, *_now, pl.imgw.*_details) alone; captures (*_current, *_operational, cz.chmu.hydro_recent) alone",
-          "flags": [
-            "--datasets",
-            "-d"
-          ],
-          "items": {
-            "enum": [
-              "pl.imgw.hydro_daily",
-              "pl.imgw.hydro_monthly",
-              "pl.imgw.hydro_semiannual",
-              "pl.imgw.meteo_climate_daily",
-              "pl.imgw.meteo_precip_daily",
-              "pl.imgw.meteo_synop_daily",
-              "pl.imgw.hydro_telemetry",
-              "cz.chmu.hydro_daily",
-              "cz.chmu.meteo_daily",
-              "cz.chmu.groundwater_daily",
-              "cz.chmu.groundwater_weekly",
-              "cz.chmu.groundwater_recent",
-              "cz.chmu.groundwater_characteristic",
-              "cz.chmu.hydro_hourly",
-              "pl.gdanskiewody.measurements",
-              "pl.pig.groundwater_readings",
-              "pl.pig.groundwater_chemistry",
-              "pl.pig.groundwater_watchlist",
-              "pl.camels.release",
-              "xx.cmems.latest",
-              "xx.cmems.monthly",
-              "xx.cmems.history",
-              "se.smhi.meteo_hourly_archive",
-              "se.smhi.meteo_daily_archive",
-              "se.smhi.meteo_recent",
-              "se.smhi.hydro_daily_archive",
-              "se.smhi.hydro_quarter_archive",
-              "fi.syke.level_daily",
-              "fi.syke.discharge_daily",
-              "fi.syke.temperature_daily",
-              "fi.fmi.daily_archive",
-              "pl.imgw.hydro_stations",
-              "pl.imgw.meteo_stations",
-              "pl.imgw.hydro_now",
-              "pl.imgw.meteo_now",
-              "pl.imgw.hydro_details",
-              "pl.imgw.meteo_details",
-              "cz.chmu.hydro_stations",
-              "cz.chmu.meteo_stations",
-              "cz.chmu.hydro_now",
-              "cz.chmu.meteo_now",
-              "cz.chmu.groundwater_stations",
-              "cz.chmu.groundwater_now",
-              "pl.gdanskiewody.station_list",
-              "pl.pig.groundwater_stations",
-              "xx.cmems.platforms",
-              "se.smhi.meteo_stations",
-              "se.smhi.hydro_stations",
-              "fi.syke.sites",
-              "fi.fmi.meteo_stations",
-              "pl.imgw.hydro_current",
-              "pl.imgw.meteo_current",
-              "pl.imgw.meteo_synop_current",
-              "pl.imgw.warnings_hydro_current",
-              "pl.imgw.warnings_meteo_current",
-              "pl.imgw.hydro_states_current",
-              "pl.imgw.hydro_operational",
-              "pl.imgw.meteo_operational",
-              "pl.imgw.meteo_states_current",
-              "cz.chmu.hydro_recent",
-              "cz.chmu.hydro_current",
-              "cz.chmu.meteo_current",
-              "pl.pig.groundwater_operational",
-              "pl.pig.groundwater_logger"
-            ]
-          },
-          "name": "datasets",
-          "required": true,
-          "type": "array"
-        },
-        {
-          "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required for pl.imgw.*, optional for the ČHMÚ files of a year or month (cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly, _recent; none = the published years), not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
-          "flags": [
-            "--years",
-            "-y"
-          ],
-          "items": {
-            "anyOf": [
-              {
-                "maximum": 9999,
-                "minimum": 1,
-                "type": "integer"
-              },
-              {
-                "pattern": "^[0-9]{1,4}-[0-9]{1,4}$",
-                "type": "string"
-              }
-            ]
-          },
-          "max": 9999,
-          "min": 1,
-          "name": "years",
-          "one_of": "years_or_last_years",
-          "required": false,
-          "type": "array"
-        },
-        {
-          "description": "In place of --years: this calendar year (UTC) and the years before it, this many in all (2: this year and the last), so a scheduled call names no year that goes stale",
-          "flags": [
-            "--last-years"
-          ],
-          "max": 100,
-          "min": 1,
-          "name": "last_years",
-          "one_of": "years_or_last_years",
-          "required": false,
-          "type": "integer"
-        },
-        {
-          "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
-          "flags": [
-            "--months",
-            "-m"
-          ],
-          "items": {
-            "maximum": 12,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "max": 12,
-          "min": 1,
-          "name": "months",
-          "required": false,
-          "type": "array"
-        },
-        {
-          "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
-          "flags": [
-            "--stations",
-            "-s"
-          ],
-          "items": {
-            "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
-            "type": "string"
-          },
-          "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
-          "required": false,
-          "type": "array"
-        },
-        {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
-          "flags": [
-            "--release"
-          ],
-          "name": "release",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Capture datasets: the first closed UTC day of the spool checked (ISO YYYY-MM-DD; default none, every closed day)",
-          "flags": [
-            "--start"
-          ],
-          "format": "date",
-          "name": "start",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Capture datasets: the last closed UTC day of the spool checked (ISO YYYY-MM-DD; default none, every closed day)",
-          "flags": [
-            "--end"
-          ],
-          "format": "date",
-          "name": "end",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "File to write the obserwator-plan/1 plan to, outside the store",
-          "flags": [
-            "--plan"
-          ],
-          "name": "plan",
-          "path_role": "output",
-          "required": false,
-          "type": "string",
-          "writes": "replace"
-        },
-        {
-          "description": "Wait up to this many minutes (0 to 60) for the hosts of the sources to resolve before the first request, asking every 10 s; then run either way (a run started at boot before the network)",
-          "flags": [
-            "--dns-wait-minutes"
-          ],
-          "max": 60,
-          "min": 0,
-          "name": "dns_wait_minutes",
-          "required": false,
-          "type": "integer"
-        }
-      ],
-      "rest": {
-        "key": false,
-        "local_options": [
-          "plan",
-          "dns_wait_minutes"
-        ],
-        "method": "GET",
-        "path": "/api/v1/store/check",
-        "server_options": [
-          "root"
-        ]
-      },
-      "result": {
-        "cardinality": "single",
-        "schema": "obserwator-result/1"
-      },
-      "result_type": "StorePlan",
-      "rules": [
-        "datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*",
-        "years not earlier than the first year of each dataset",
-        "years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
-        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
-        "months only for pl.imgw.* datasets",
-        "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused",
-        "plan written only outside the store, in an existing directory",
-        "start and end only with capture datasets: closed UTC days, start not later than end",
-        "station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets"
-      ],
-      "summary": "Check the freshness of the dataset archives."
-    },
-    {
       "check": "store export",
       "description": "Export the records of one archive version as CSV or JSONL. Offline, SHA-256 verified.",
       "effects": {
@@ -9749,7 +9247,7 @@
       ],
       "examples": [
         {
-          "call": "obserwator store export --version /data/obserwator-raw/archives/versions/dane_hydrologiczne/dobowe/2024/codz_2024/2026-10-19_b6a19f65/codz_2024.zip --root /data/obserwator-raw --format jsonl --output /data/codz_2024.jsonl --json",
+          "call": "obserwator store export --version-path /data/obserwator-raw/archives/versions/dane_hydrologiczne/dobowe/2024/codz_2024/2026-10-19_b6a19f65/codz_2024.zip --root /data/obserwator-raw --format jsonl --output /data/codz_2024.jsonl --json",
           "result": {
             "files": [
               {
@@ -9776,11 +9274,14 @@
       "operation_id": "obserwator_store_export",
       "options": [
         {
+          "deprecated_names": [
+            "version"
+          ],
           "description": "Archive version: version directory, archive file or sidecar; absolute or relative to root",
           "flags": [
-            "--version"
+            "--version-path"
           ],
-          "name": "version",
+          "name": "version_path",
           "path_role": "input",
           "required": true,
           "type": "string"
@@ -9788,8 +9289,7 @@
         {
           "description": "Raw root: base of the version",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -9810,8 +9310,7 @@
             }
           ],
           "flags": [
-            "--format",
-            "-f"
+            "--format"
           ],
           "name": "format",
           "required": false,
@@ -9873,7 +9372,7 @@
           "provider_file"
         ],
         [
-          "staging"
+          "staging_dir"
         ]
       ],
       "check": "store import",
@@ -9956,8 +9455,7 @@
         {
           "description": "Data root (series, station catalogs, analyses); default: $OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -9985,11 +9483,14 @@
           "type": "string"
         },
         {
+          "deprecated_names": [
+            "staging"
+          ],
           "description": "Instead of provider_file: the directory of a provider's interim capture (PIG-PIB), runs <YYYY-MM-DDTHHMMSSZ>/ with manifest.jsonl; only the raw root is written",
           "flags": [
-            "--staging"
+            "--staging-dir"
           ],
-          "name": "staging",
+          "name": "staging_dir",
           "path_role": "input",
           "required": false,
           "type": "string"
@@ -9998,7 +9499,7 @@
       "rest": {
         "key": true,
         "local_options": [
-          "staging"
+          "staging_dir"
         ],
         "method": "POST",
         "path": "/api/v1/store/import",
@@ -10067,8 +9568,7 @@
         {
           "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -10079,7 +9579,8 @@
           "default": false,
           "description": "Also the versions a data root serves now, with their numbers of stations",
           "flags": [
-            "--contents"
+            "--contents",
+            "--no-contents"
           ],
           "name": "contents",
           "required": false,
@@ -10158,8 +9659,7 @@
         {
           "description": "Directory of the new root; default: the default root of --kind ($OBSERWATOR_RAW_ROOT or $OBSERWATOR_ROOT, else <data_dir>/obserwator-raw or <data_dir>/obserwator)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -10180,8 +9680,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -10202,7 +9701,7 @@
     },
     {
       "check": null,
-      "description": "List the versions and problems of a raw or data root. Offline, without writing.",
+      "description": "List what a raw or data root holds. Every stored version, with its problems. Offline, without writing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -10221,7 +9720,7 @@
       ],
       "examples": [
         {
-          "call": "obserwator store scan --root /data/obserwator --kind problem --json",
+          "call": "obserwator store list --root /data/obserwator --kind problem --json",
           "result": [
             {
               "kind": "problem",
@@ -10236,19 +9735,18 @@
       "group": "store",
       "i18n": {
         "pl": {
-          "description": "Wypisz wersje i problemy katalogu surowego lub danych. Offline, bez zapisu.",
+          "description": "Wypisz zawartość katalogu surowego lub danych. Każda zapisana wersja, z jej problemami. Offline, bez zapisu.",
           "rules": [],
-          "summary": "Wypisz wersje i problemy katalogu surowego lub danych."
+          "summary": "Wypisz zawartość katalogu surowego lub danych."
         }
       },
-      "name": "store scan",
-      "operation_id": "obserwator_store_scan",
+      "name": "store list",
+      "operation_id": "obserwator_store_list",
       "options": [
         {
           "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -10292,8 +9790,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -10370,7 +9867,7 @@
         "key": false,
         "local_options": [],
         "method": "GET",
-        "path": "/api/v1/store/scan",
+        "path": "/api/v1/store/list",
         "server_options": [
           "root"
         ]
@@ -10381,7 +9878,7 @@
       },
       "result_type": "StoreEntry",
       "rules": [],
-      "summary": "List the versions and problems of a raw or data root."
+      "summary": "List what a raw or data root holds."
     },
     {
       "alternatives": [
@@ -10393,7 +9890,7 @@
         ]
       ],
       "check": "store sync",
-      "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and store catalog build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-minutes or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).",
+      "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and stations build build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-min or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -10464,7 +9961,7 @@
         ],
         [
           "pace_until",
-          "pace_minutes"
+          "pace_min"
         ],
         [
           "years",
@@ -10475,16 +9972,16 @@
       "group": "store",
       "i18n": {
         "pl": {
-          "description": "Pobierz nowe lub brakujące archiwa do katalogu surowego. Według planu albo wyboru zbiorów i stacji zapisuje wyłącznie dane surowe (archiwa, listy i metadane stacji, zapisy: każdą zakończoną dobę UTC bufora zapisów, z --start i --end tylko z tego zakresu, zamkniętą w jedną wersję); series build i store catalog budują z nich. Listy stacji dostawcy mogą przyjść w tym samym wywołaniu co jego zbiory: najpierw listy. Z --pace-minutes albo --pace-until najpierw pobiera u źródła doby UTC od --start do --end zbioru pl.imgw.hydro_operational albo cz.chmu.hydro_recent (domyślnie od doby po ostatnim pełnym poborze zapisanym w katalogu surowym do ostatniej zakończonej doby), z odstępami w ciągu tylu minut albo do podanej godziny lokalnej, i zamyka też dobę dzisiejszą, zapisując pobór obok jego odpowiedzi. Zapisy zamyka naraz jeden przebieg: drugi czeka na blokadę do 10 minut, potem kończy się błędem conflict. Z --output-dir zapisuje wybrane archiwa jako zwykłe pliki (bez planu).",
+          "description": "Pobierz nowe lub brakujące archiwa do katalogu surowego. Według planu albo wyboru zbiorów i stacji zapisuje wyłącznie dane surowe (archiwa, listy i metadane stacji, zapisy: każdą zakończoną dobę UTC bufora zapisów, z --start i --end tylko z tego zakresu, zamkniętą w jedną wersję); series build i stations build budują z nich. Listy stacji dostawcy mogą przyjść w tym samym wywołaniu co jego zbiory: najpierw listy. Z --pace-min albo --pace-until najpierw pobiera u źródła doby UTC od --start do --end zbioru pl.imgw.hydro_operational albo cz.chmu.hydro_recent (domyślnie od doby po ostatnim pełnym poborze zapisanym w katalogu surowym do ostatniej zakończonej doby), z odstępami w ciągu tylu minut albo do podanej godziny lokalnej, i zamyka też dobę dzisiejszą, zapisując pobór obok jego odpowiedzi. Zapisy zamyka naraz jeden przebieg: drugi czeka na blokadę do 10 minut, potem kończy się błędem conflict. Z --output-dir zapisuje wybrane archiwa jako zwykłe pliki (bez planu).",
           "rules": [
-            "plan wyklucza datasets, years, last_years, months, stations, start, end, pace_until, pace_minutes i release",
-            "pace_minutes albo pace_until wyłącznie z jednym zbiorem spośród pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational i pl.pig.groundwater_logger, osobno; stations tam opcjonalne (brak = każda stacja z listy dostawcy, pobór, od którego zaczyna następny), years i months niedozwolone",
-            "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end; z pace_minutes albo pace_until start najwyżej 40 dni przed dniem dzisiejszym",
+            "plan wyklucza datasets, years, last_years, months, stations, start, end, pace_until, pace_min i release",
+            "pace_min albo pace_until wyłącznie z jednym zbiorem spośród pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational i pl.pig.groundwater_logger, osobno; stations tam opcjonalne (brak = każda stacja z listy dostawcy, pobór, od którego zaczyna następny), years i months niedozwolone",
+            "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end; z pace_min albo pace_until start najwyżej 40 dni przed dniem dzisiejszym",
             "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z zapisami ani ze zbiorami innego dostawcy; years, last_years, months i stations wybierają zbiory",
             "zbiory jednego rodzaju: archiwa krajowe pl.imgw.*, telemetria pl.imgw.hydro_telemetry, archiwa stacji synoptycznych pl.imgw.meteo_synop_daily albo pliki stacji cz.chmu.*",
             "roczniki nie wcześniejsze niż pierwszy rocznik każdego zbioru",
             "years wymagane dla zbiorów pl.imgw.*, opcjonalne dla plików ČHMÚ roku albo miesiąca: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly i _recent (brak = lata opublikowane w listingu stacji) i niedozwolone dla cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic",
-            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store check i store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
+            "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
             "months wyłącznie dla zbiorów pl.imgw.*",
             "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
           ],
@@ -10497,8 +9994,7 @@
         {
           "description": "Raw root (downloaded archives, station sources, PMAXTP cells); default: $OBSERWATOR_RAW_ROOT, then raw_root in nogat.toml (section obserwator), else <data_dir>/obserwator-raw",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "one_of": "output_dir_or_root",
@@ -10531,7 +10027,7 @@
           "writes": "replace"
         },
         {
-          "description": "obserwator-plan/1 plan file of the store check command (instead of datasets, years, months and stations)",
+          "description": "obserwator-plan/1 plan file, the output of --check --json (instead of datasets, years, months and stations)",
           "flags": [
             "--plan"
           ],
@@ -10544,8 +10040,7 @@
         {
           "description": "Comma-separated store datasets: key, slug or legacy alias (titles: datasets list); datasets of one kind: pl.imgw.* or cz.chmu.*; station sources (*_stations, *_now, pl.imgw.*_details) alone; captures (*_current, *_operational, cz.chmu.hydro_recent) alone",
           "flags": [
-            "--datasets",
-            "-d"
+            "--datasets"
           ],
           "items": {
             "enum": [
@@ -10622,8 +10117,7 @@
         {
           "description": "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required for pl.imgw.*, optional for the ČHMÚ files of a year or month (cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly, _recent; none = the published years), not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
           "flags": [
-            "--years",
-            "-y"
+            "--years"
           ],
           "items": {
             "anyOf": [
@@ -10660,8 +10154,7 @@
         {
           "description": "Comma-separated months 1–12 (default: all); pl.imgw.* datasets only",
           "flags": [
-            "--months",
-            "-m"
+            "--months"
           ],
           "items": {
             "maximum": 12,
@@ -10677,8 +10170,7 @@
         {
           "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
           "flags": [
-            "--stations",
-            "-s"
+            "--stations"
           ],
           "items": {
             "minLength": 1,
@@ -10700,7 +10192,7 @@
           "type": "string"
         },
         {
-          "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one)",
+          "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one)",
           "flags": [
             "--start"
           ],
@@ -10711,7 +10203,7 @@
           "type": "string"
         },
         {
-          "description": "Capture datasets: the last closed UTC day of the spool sealed and, with --pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD); without it every closed day is sealed and the harvest ends with the last closed day",
+          "description": "Capture datasets: the last closed UTC day of the spool sealed and, with --pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD); without it every closed day is sealed and the harvest ends with the last closed day",
           "flags": [
             "--end"
           ],
@@ -10727,35 +10219,43 @@
             "--pace-until"
           ],
           "name": "pace_until",
-          "one_of": "pace_until_or_pace_minutes",
+          "one_of": "pace_until_or_pace_min",
           "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
           "required": false,
           "store_only": true,
           "type": "string"
         },
         {
+          "deprecated_names": [
+            "pace_minutes"
+          ],
           "description": "Harvest first, as --pace-until, the requests spread evenly over this many minutes from the start (0 to 1440; the end may fall on the next day; 0 gives the provider's floor)",
           "flags": [
-            "--pace-minutes"
+            "--pace-min"
           ],
           "max": 1440,
           "min": 0,
-          "name": "pace_minutes",
-          "one_of": "pace_until_or_pace_minutes",
+          "name": "pace_min",
+          "one_of": "pace_until_or_pace_min",
           "required": false,
           "store_only": true,
-          "type": "integer"
+          "type": "integer",
+          "unit": "min"
         },
         {
+          "deprecated_names": [
+            "dns_wait_minutes"
+          ],
           "description": "Wait up to this many minutes (0 to 60) for the hosts of the sources to resolve before the first request, asking every 10 s; then run either way (a run started at boot before the network)",
           "flags": [
-            "--dns-wait-minutes"
+            "--dns-wait-min"
           ],
           "max": 60,
           "min": 0,
-          "name": "dns_wait_minutes",
+          "name": "dns_wait_min",
           "required": false,
-          "type": "integer"
+          "type": "integer",
+          "unit": "min"
         }
       ],
       "rest": {
@@ -10764,8 +10264,8 @@
           "output_dir",
           "force",
           "pace_until",
-          "pace_minutes",
-          "dns_wait_minutes"
+          "pace_min",
+          "dns_wait_min"
         ],
         "method": "POST",
         "path": "/api/v1/store/sync",
@@ -10779,14 +10279,14 @@
       },
       "result_type": "SyncReport",
       "rules": [
-        "plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_minutes and release",
-        "pace_minutes or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed",
-        "start and end only with capture datasets: closed UTC days, start not later than end; with pace_minutes or pace_until start at most 40 days before today",
+        "plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_min and release",
+        "pace_min or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed",
+        "start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today",
         "station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets",
         "datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*",
         "years not earlier than the first year of each dataset",
         "years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
-        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store check and store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
+        "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
         "months only for pl.imgw.* datasets",
         "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
       ],
@@ -10841,8 +10341,7 @@
         {
           "description": "Raw or data root, by its marker; default: the data root ($OBSERWATOR_ROOT, then root in nogat.toml (section obserwator), else <data_dir>/obserwator)",
           "flags": [
-            "--root",
-            "-r"
+            "--root"
           ],
           "name": "root",
           "path_role": "root",
@@ -10882,8 +10381,7 @@
             }
           ],
           "flags": [
-            "--kind",
-            "-k"
+            "--kind"
           ],
           "name": "kind",
           "required": false,
@@ -11056,5 +10554,5 @@
   "lang": "en",
   "schema": "obserwator-commands/1",
   "tool": "obserwator",
-  "version": "3.13.1"
+  "version": "3.14.0.dev0"
 }

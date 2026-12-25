@@ -208,10 +208,6 @@ MESSAGES = {
         "Serwer publiczny podaje dane bieżące tylko z migawki całej odpowiedzi, a dane "
         "bieżące {kind} dostawcy {provider} czyta się stacja po stacji",
     ),
-    "no_snapshot": Text(
-        "{source}: the data provider gives no answer now",
-        "{source}: dostawca danych nie daje teraz odpowiedzi",
-    ),
     "current_data_kept": Text(
         "The data provider does not answer now; these data were fetched at {fetched_at}",
         "Dostawca danych teraz nie odpowiada; te dane pobrano {fetched_at}",

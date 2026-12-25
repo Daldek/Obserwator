@@ -40,6 +40,10 @@ MESSAGES = {
         "TIME is not given in days since a date",
         "TIME nie jest podany w dniach od daty",
     ),
+    "other_unit": Text(
+        "the values are in {unit!r}, not in {expected!r}",
+        "wartości są w {unit!r}, a nie w {expected!r}",
+    ),
     "needs_extra": Text(
         "Reading Copernicus Marine's NetCDF files needs the package netCDF4",
         "Odczyt plików NetCDF Copernicus Marine wymaga pakietu netCDF4",
@@ -50,8 +54,8 @@ MESSAGES = {
     ),
     "files_from_listing": Text(
         "The files of {key} are named by the S3 listing of their directories: store "
-        "check and store sync of a raw root name and download them",
+        "sync of a raw root downloads them",
         "Pliki zbioru {key} wskazuje lista S3 ich katalogów: wskazują je i pobierają "
-        "store check i store sync surowego magazynu",
+        "store sync surowego magazynu",
     ),
 }

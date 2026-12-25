@@ -74,17 +74,15 @@ EFFECTS = {
     "current poll": ("add", True, {}),
     "pmaxtp fetch": ("none", True, {}),
     "pmaxtp url": ("none", False, {}),
-    "pmaxtp check": ("none", False, {}),
     "pmaxtp sync": ("add", True, {"output_dir": "add", "force": "replace"}),
     "pmaxtp read": ("none", False, {}),
     "store init": ("add", False, {}),
     "store info": ("none", False, {}),
-    "store scan": ("none", False, {}),
+    "store list": ("none", False, {}),
     "store versions": ("none", False, {}),
-    "store check": ("none", True, {"plan": "replace"}),
     "store sync": ("add", True, {"output_dir": "add", "force": "replace"}),
     # Offline: the catalog reads the station sources a store sync stored (ADR-015).
-    "store catalog": ("add", False, {}),
+    "stations build": ("add", False, {}),
     # Offline: the files of a provider fed by files, named by its provider file (ADR-033).
     "store import": ("add", False, {}),
     "store export": ("none", False, {"output": "add", "force": "replace"}),
@@ -114,7 +112,11 @@ EFFECTS = {
     "instance area": ("none", False, {}),
     "commands list": ("none", False, {}),
     "commands schema": ("none", False, {}),
-    "commands guide": ("none", False, {"output": "add", "force": "replace"}),
+    "commands guide": (
+        "none",
+        False,
+        {"output": "add", "inject": "replace", "force": "replace"},
+    ),
 }
 # Writing options of local commands (without a contract case); the plain ones are
 # held by tests/unit/test_plain_output.py.
@@ -132,6 +134,7 @@ LOCAL_WRITES = {
     ("analyses export", "force"),
     ("catchments export", "force"),
     ("commands guide", "force"),
+    ("commands guide", "inject"),
 }
 # Options a writing case adds to its contract case: only the HEC-DSS form of series hec
 # writes output, its table is the result (ADR-045).
@@ -259,6 +262,7 @@ def writing_cases() -> list[tuple[str, Case, str]]:
         if option.writes != "none"
         and option.type == "path"
         and option.name != "output_dir"
+        and (command, option.name) not in LOCAL_WRITES
     ]
 
 

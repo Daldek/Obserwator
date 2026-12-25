@@ -23,12 +23,12 @@ stored unit keeps its name, the guides theirs.
 
 Server rules: the root of a command comes only from the setting of its kind
 (ADR-017 D7): ``OBSERWATOR_ROOT`` for the data root (series, catalogs, analyses,
-also ``store info`` and ``store scan``), ``OBSERWATOR_RAW_ROOT`` for the raw root
-(archives, station sources, PMAXTP), which ``series build`` and ``store catalog``
+also ``store info`` and ``store list``), ``OBSERWATOR_RAW_ROOT`` for the raw root
+(archives, station sources, PMAXTP), which ``series build`` and ``stations build``
 also get as ``raw_root`` (503 ``store_unavailable`` when the setting is missing,
-relative or unsupported; ``store info`` and ``store scan`` answer diagnostically
-for an unsupported root); ``version`` is a path relative to the root under the
-``*/versions/`` directory of the command; ``user_locations`` is a file name from
+relative or unsupported; ``store info`` and ``store list`` answer diagnostically
+for an unsupported root); ``version_path`` is a path relative to the root under the
+``*/versions/`` directory of the command; ``user_locations_file`` is a file name from
 ``OBSERWATOR_USER_LOCATIONS_DIR``; ``kartograf_root`` of ``catchments build`` is the
 server's Kartograf store (``KARTOGRAF_ROOT``, ADR-037); the ``store sync`` plan is an
 ``obserwator-plan/1``
@@ -58,11 +58,11 @@ catalog.
 Every GET answer carries a strong ETag and the ``Cache-Control`` of its resource class
 (`obserwator.api.caching`, ADR-044): ``catalog`` and ``versioned`` a day,
 ``current_series`` an hour, ``current_data`` the remaining life of the server's cache
-(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. On a
-server for the public (`obserwator.api.front.serves_public`) ``stations find`` without
-``source=store`` and ``store check`` are ``forbidden`` before the root is looked up, and
-``current *``, ``current read`` and ``pmaxtp fetch`` answer from the server's own cache
-(`LiveCache`), narrowed to the request's options and paged as `run_command` pages.
+(0 when asked live); ``304`` on ``If-None-Match``; a POST answer is ``no-store``. The
+commands that ask a provider answer from the server's own cache (`LiveCache`), narrowed to
+the request's options and paged as `run_command` pages; ``store sync --check`` alone asks on each
+request. On a server for the public (`obserwator.api.front.serves_public`) that one and
+``stations find`` without ``source=store`` are ``forbidden`` before the root is looked up.
 
 A successful answer (an envelope ``ok`` or ``partial``, not a plan) of a provider whose
 adapter keeps records of use (Copernicus Marine's licence 2.6, ADR-047) is counted in
@@ -78,8 +78,8 @@ import shutil
 import tempfile
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import datetime
 from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal, NoReturn, TypedDict, cast
@@ -99,8 +99,10 @@ from pydantic import (
     WithJsonSchema,
     create_model,
 )
+from tuga import Provided
 
 import obserwator
+from obserwator._deprecation import FIRST_DAY
 from obserwator._file_names import (
     analyses_file_name,
     catchment_file_name,
@@ -119,16 +121,21 @@ from obserwator.api.caching import (
     series_pointers,
 )
 from obserwator.api.computing import COMMANDS, Computing, waiting_threads
-from obserwator.api.deprecation import SUNSET, DeprecatedRoute
+from obserwator.api.deprecation import DeprecatedRoute
 from obserwator.api.errors import PROBLEM_RESPONSES, accept_language, hide_server_paths
-from obserwator.api.front import client_of, serves_public
+from obserwator.api.front import client_of
 from obserwator.api.instance import Scope, scope_of, served_instance
-from obserwator.api.public import Fresh, LiveCache, refuse
+from obserwator.api.public import LiveCache, refuse
 from obserwator.commands import (
+    _NEXT_MAJOR,
+    _OLD_COMMANDS,
+    _PERIOD_NAMES,
+    _current_call,
     _input_schemas,
+    _old_input_schemas,
     _root_kind,
+    _spec,
     check_command,
-    data_commands,
     run_command,
     validate_command,
 )
@@ -179,7 +186,7 @@ _VERSION_DIRS = {
     "catchments": "catchments",
 }
 # Commands answering diagnostically also for an unsupported store root.
-_DIAGNOSTIC = ("store info", "store scan")
+_DIAGNOSTIC = ("store info", "store list")
 # The setting of the server's root of each kind (ADR-017 D7).
 _VARIABLES: Mapping[RootKind, str] = {
     "data": "OBSERWATOR_ROOT",
@@ -196,12 +203,17 @@ _MEDIA_TYPES = {
     "gpkg": "application/geopackage+sqlite3",
     "zip": "application/zip",
     "agents": "text/markdown; charset=utf-8",
+    "agents-md-block": "text/markdown; charset=utf-8",
     "llms": "text/markdown; charset=utf-8",
 }
 # The file of a binary form of series hec: a HEC-DSS file in a ZIP (ADR-045).
 _FORM_FORMATS = dict.fromkeys(_BINARY_FORMS_OF_HEC, "zip")
 # File names of the guide streams of commands guide.
-_GUIDE_FILES = {"agents": "AGENTS.md", "llms": "llms.txt"}
+_GUIDE_FILES = {
+    "agents": "AGENTS.md",
+    "llms": "llms.txt",
+    "agents-md-block": "AGENTS-block.md",
+}
 # An example of each stream's attachment name (Nogat DEV-19.21; see `_attachment`).
 _ATTACHMENT_EXAMPLES = {
     "series export": "obserwator_series_pl.imgw.hydro_daily_150160180.csv",
@@ -304,9 +316,16 @@ class _Envelope(BaseModel):
 
 @dataclass(frozen=True)
 class _Route:
-    """Catalog command served by one REST route."""
+    """
+    Catalog command served by one REST route.
+
+    ``name`` is the command as its path has it: an old name of ``spec`` until the
+    next major version (AGI-3.20), with ``deprecated`` set.
+    """
 
     spec: DataCommand
+    name: str
+    deprecated: bool
     group: str
     method: Literal["GET", "POST"]
     path: str
@@ -323,15 +342,19 @@ class _Route:
 
 
 def _routes() -> tuple[_Route, ...]:
-    specs = {spec.name: spec for spec in data_commands()}
     routes = []
     # The OpenAPI document is machine output: English (AGI-9.2).
-    for schema in cast(list[dict[str, Any]], _input_schemas("en")):
+    current = cast(list[dict[str, Any]], _input_schemas("en"))
+    for schema in (*current, *cast(list[dict[str, Any]], _old_input_schemas("en"))):
         meta = schema["x-obserwator"]
         if meta["rest"] is not None:
             routes.append(
                 _Route(
-                    specs[meta["command"]],
+                    _spec(meta["command"]),
+                    meta["command"],
+                    # Every POST route goes in the next major version (ADR-061).
+                    meta["command"] in _OLD_COMMANDS
+                    or meta["rest"]["method"] == "POST",
                     meta["group"],
                     meta["rest"]["method"],
                     meta["rest"]["path"],
@@ -350,11 +373,12 @@ def catalog_routes() -> list[dict[str, str]]:
     -------
     list of dict of str to str
         ``command``, ``method`` and ``path`` of every catalog command with a
-        REST route, in catalog order.
+        REST route, in catalog order; the routes of old names are left out.
     """
     return [
         {"command": route.spec.name, "method": route.method, "path": route.path}
         for route in _ROUTES
+        if route.name not in _OLD_COMMANDS
     ]
 
 
@@ -397,7 +421,11 @@ def _refuse(route: _Route, name: str) -> NoReturn:
 
 def _query_options(route: _Route, request: Request) -> dict[str, object]:
     """Options of a GET route: list options repeat, other options appear once."""
-    params = {option.name: option for option in route.params}
+    params = {
+        name: option
+        for option in route.params
+        for name in (option.name, *option.old_names)
+    }
     options: dict[str, object] = {}
     for name, value in request.query_params.multi_items():
         option = params.get(name)
@@ -478,7 +506,7 @@ def _configured(kind: RootKind, *, diagnostic: bool = False) -> Path:
     """
     The server's root of ``kind`` (ADR-017 D7); 503 when it is unusable.
 
-    A diagnostic command (``store info``, ``store scan``) also gets a root
+    A diagnostic command (``store info``, ``store list``) also gets a root
     that is no supported store.
     """
     variable, root = _VARIABLES[kind], _setting(kind)
@@ -534,14 +562,14 @@ def _confine_version(
     route: _Route, root: Path, value: object, scope: Scope | None
 ) -> None:
     """
-    ``version`` relative to the root under the command's ``*/versions/``.
+    ``version_path`` relative to the root under the command's ``*/versions/``.
 
     An instance refuses a version of a provider it does not serve, and every server a
     version of a private capture (ADR-030 D5), by the path alone, before the path is
     looked up (`Scope.version`, `obserwator.api.publication.refuse_version`).
     """
     text = value if isinstance(value, str) else ""
-    details = {"option": "version", "value": text}
+    details = {"option": "version_path", "value": text}
     parts = text.split("/")
     if (
         "\\" in text
@@ -584,7 +612,7 @@ def _confine_version(
 
 
 def _user_locations(value: object) -> Path:
-    """File named by ``user_locations`` in ``OBSERWATOR_USER_LOCATIONS_DIR``."""
+    """File named by ``user_locations_file`` in ``OBSERWATOR_USER_LOCATIONS_DIR``."""
     directory = settings.user_locations_dir
     if directory is None or not directory.is_absolute() or not directory.is_dir():
         raise _unavailable(
@@ -592,7 +620,7 @@ def _user_locations(value: object) -> Path:
             "user_locations_dir_invalid",
         )
     name = value if isinstance(value, str) else ""
-    details = {"option": "user_locations", "value": name}
+    details = {"option": "user_locations_file", "value": name}
     if name in ("", ".", "..") or "/" in name or "\\" in name or "\0" in name:
         raise ObserwatorValidationError(
             message("api.give_only_name_location_file", name=name),
@@ -715,19 +743,19 @@ def _attachment(route: _Route, options: Mapping[str, object]) -> str:
         return analyses_file_name(cast(str, options["station"]), None, format_)
     if route.spec.name == "catchments export":
         return catchment_file_name(cast(str | None, options.get("station")), format_)
-    version = cast(Path, options["version"])
+    version = cast(Path, options["version_path"])
     name = version.name.removesuffix(".meta.json")
     stem = version.parent.name if version.is_dir() else PurePosixPath(name).stem
     return f"{stem}.{format_}"
 
 
 def _series_dataset(options: Mapping[str, object]) -> str:
-    """The dataset of a series export: ``dataset``, else the slug of ``version``'s path."""
+    """The dataset of a series export: ``dataset``, else the slug of ``version_path``."""
     dataset = options.get("dataset")
     if dataset is not None:
         return cast(str, dataset)
     # series/versions/<slug>/<label>_<sha8>[/series.json[.meta.json]] below the root.
-    parts = Path(cast(str | Path, options["version"])).parts
+    parts = Path(cast(str | Path, options["version_path"])).parts
     at = max(
         index
         for index in range(len(parts) - 2)
@@ -816,20 +844,22 @@ def _respond(
 ) -> Response:
     # An instance refuses a route it does not serve before anything else (ADR-025).
     scope = scope_of(route.spec)
+    _, current, told = _current_call(route.name, options)
+    options = cast("dict[str, object]", current)
     # A server for the public asks no provider on a request (ADR-044, ADR-062).
     refuse(route.spec.name, options)
     root = _server_root(route, options)
     if root is not None:
         options["root"] = root
-        if "version" in options:
-            _confine_version(route, root, options["version"], scope)
+        if "version_path" in options:
+            _confine_version(route, root, options["version_path"], scope)
     raw_root = _server_raw_root(route)
     if raw_root is not None:
         options["raw_root"] = raw_root
-    if "user_locations" in options:
-        options["user_locations"] = _user_locations(options["user_locations"])
+    if "user_locations_file" in options:
+        options["user_locations_file"] = _user_locations(options["user_locations_file"])
     data: bytes | None = None
-    fresh: Fresh | None = None
+    fresh: Provided[CommandResult[object]] | None = None
     with ExitStack() as stack:
         document = options.pop(_PLAN, None)
         if document is not None:
@@ -858,15 +888,16 @@ def _respond(
             if kept.answers(route.spec.name, normalized):
                 # From the snapshot and within the bounds the server keeps (ADR-065).
                 run = partial(kept.run, client=client_of(request))
-            if serves_public() and LiveCache.serves(route.spec.name):
+            if LiveCache.serves(route.spec.name, normalized):
                 # From the server's own cache, never one provider request per request.
                 live: LiveCache = request.app.state.live
-                whole, fresh = live.answer(
+                fresh = live.answer(
                     route.spec.name,
                     normalized,
                     client=client_of(request),
+                    keep=None if scope is None else scope.instance.keeps,
                 )
-                run = partial(LiveCache.narrowed, whole)
+                run = partial(LiveCache.narrowed, fresh.value)
             envelope = (
                 run(route.spec.name, options=normalized)
                 if scope is None
@@ -874,6 +905,9 @@ def _respond(
             )
             if binary and envelope.status != "cancelled":
                 data = cast(Path, normalized["output"]).read_bytes()
+    if told:
+        notices = tuple(dict.fromkeys((*told, *envelope.notices)))
+        envelope = replace(envelope, notices=notices)
     if envelope.status == "cancelled":
         raise ObserwatorError(message("api.operation_was_interrupted_without_report"))
     if not check and envelope.status in ("ok", "partial"):
@@ -940,7 +974,7 @@ _VERSIONED = frozenset(
         "store export",
     }
 )
-"""Answers of a stored version: ``versioned`` with ``version``, else of the current one."""
+"""Answers of a stored version: ``versioned`` with ``version_path``, else of the current one."""
 
 
 def _analyses_slots() -> tuple[str, ...]:
@@ -955,7 +989,7 @@ def _analyses_slots() -> tuple[str, ...]:
 def _current_inputs(
     name: str, options: Mapping[str, object], root: Path | None
 ) -> tuple[object, ...]:
-    """The current versions an answer without ``version`` reads: part of its ETag."""
+    """The current versions an answer without ``version_path`` reads: part of its ETag."""
     if root is None:
         return ()
     group = name.split(" ", 1)[0]
@@ -973,14 +1007,14 @@ def _caching(
     route: _Route,
     options: Mapping[str, object],
     root: Path | None,
-    fresh: Fresh | None,
+    fresh: Provided[CommandResult[object]] | None,
 ) -> Caching:
     """
     The resource class of a GET answer and what its ETag is made from (ADR-044).
 
-    An answer of the server's cache is ``current_data`` with the snapshot's serials
-    and remaining life; one asked of a provider for this request (the server not
-    public) too, with ``max-age=0``. A stored version read by ``version`` is
+    An answer of the server's cache is ``current_data`` with the time its provider was
+    asked and its remaining life; one asked of a provider for this request
+    (``store sync --check``) too, with ``max-age=0``. A stored version read by ``version_path`` is
     ``versioned``, the current one ``current_series`` with the versions it reads;
     the registry's, the catalog's and the station catalogs' answers are ``catalog``
     with the versions of the catalogs (and of the series ``stations export`` names);
@@ -990,12 +1024,12 @@ def _caching(
     instance = served_instance()
     key = None if instance is None else instance.key
     if fresh is not None:
-        return Caching("current_data", (key, fresh.serials), fresh.max_age)
-    store_search = name == "stations find" and options.get("source") == "store"
+        return Caching("current_data", (key, fresh.fetched_at), int(fresh.remaining))
+    store_search = name == "stations find"
     if route.spec.network and not store_search:
         return Caching("current_data", (key,), 0)
     if name in _VERSIONED:
-        if options.get("version") is not None:
+        if options.get("version_path") is not None:
             return Caching("versioned", (key,))
         return Caching("current_series", (key, _current_inputs(name, options, root)))
     if name in _CATALOG_CLASS:
@@ -1101,13 +1135,13 @@ def _server_options(route: _Route) -> list[str]:
 def _option_schema(route: _Route, option: CommandOption) -> dict[str, Any]:
     """JSON Schema of an option as the REST route accepts it."""
     schema = dict(route.schema["properties"][option.name])
-    if option.name == "version":
+    if option.name == "version_path":
         kind = _VERSION_DIRS[route.group]
         schema["description"] = (
             f"{schema['description']}. REST: only a path relative to the server's "
             f"root ({_variable(route, 'root')}) under {kind}/versions/"
         )
-    elif option.name == "user_locations":
+    elif option.name == "user_locations_file":
         schema = {
             "type": "string",
             "minLength": 1,
@@ -1117,8 +1151,8 @@ def _option_schema(route: _Route, option: CommandOption) -> dict[str, Any]:
     elif option.name == _PLAN:
         schema = {
             "type": "object",
-            "description": "The obserwator-plan/1 plan (the result of the command store "
-            'check or of ?check=true) with root "." (instead of datasets, years, '
+            "description": "The obserwator-plan/1 plan (the result of ?check=true) "
+            'with root "." (instead of datasets, years, '
             "months and stations)",
         }
     elif option.name == "limit":
@@ -1128,6 +1162,20 @@ def _option_schema(route: _Route, option: CommandOption) -> dict[str, Any]:
             f"{schema['description']} (default and at most OBSERWATOR_API_MAX_LIMIT)"
         )
     return schema
+
+
+_KEPT_CURRENT = (
+    "again after 600 s; while it does not answer, the last answer is served for an hour "
+    "at most, with the notice current_data_kept."
+)
+_KEPT_TEXTS = {
+    "pmaxtp fetch": "a point's answer is kept for a day, then read from the raw root or "
+    "the answers kept by grid cell. A server for the public (one with clients' keys, or "
+    "OBSERWATOR_API_PUBLIC) rounds the point to four decimals.",
+    "series subdaily": "for the hours after the stored ones at most once in 600 s for a "
+    "station.",
+}
+"""How long the server keeps what a command asks a provider for (`LiveCache`)."""
 
 
 def _description(route: _Route) -> str:
@@ -1141,7 +1189,7 @@ def _description(route: _Route) -> str:
     if route.method == "POST":
         lines += [
             "",
-            f"Deprecated: 4.0.0, not before {SUNSET + timedelta(days=1):%Y-%m-%d}, "
+            f"Deprecated: 4.0.0, not before {FIRST_DAY}, "
             f"removes this route. Run `obserwator {route.spec.name}` or the Python "
             f"function `{route.spec.function}` on the computer that keeps the store.",
             "",
@@ -1157,24 +1205,25 @@ def _description(route: _Route) -> str:
             "",
             "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
             "asks no provider for a request: it refuses this command (403 forbidden)"
-            + (" unless source=store." if route.spec.name == "stations find" else "."),
+            + (
+                " unless source=store. Any other keeps the answer of source=live a day."
+                if route.spec.name == "stations find"
+                else "."
+            ),
         ]
     elif route.spec.network:
         lines += [
             "",
-            "A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) "
-            "answers it from its own cache: "
-            "current data from a snapshot of the whole answer at most 600 s old, "
-            "PMAXTP from a day's cache of the point at four decimals, the raw root or "
-            "the answers kept by grid cell "
-            "(Cache-Control max-age: the cache's remaining life).",
+            "The server asks the provider once for all its clients "
+            "(Cache-Control max-age: how long the answer still holds): "
+            + _KEPT_TEXTS.get(route.spec.name, _KEPT_CURRENT),
         ]
     return "\n".join(lines)
 
 
 def _pascal(route: _Route) -> str:
     """Name of the OpenAPI component models of a route, from the command name."""
-    words = route.spec.name.replace("-", " ").split()
+    words = route.name.replace("-", " ").split()
     return "".join(word.capitalize() for word in words)
 
 
@@ -1201,6 +1250,11 @@ def _body_model(route: _Route) -> type[BaseModel]:
     fields: dict[str, Any] = {
         option.name: _body_field(route, option) for option in route.params
     }
+    for option in route.params:
+        for old in option.old_names:
+            loose: Any = _LOOSE_TYPES[option.type]
+            documented = WithJsonSchema(_old_schema(route, option, old))
+            fields[old] = Annotated[loose | None, documented], None
     return create_model(
         f"{_pascal(route)}Body",
         __config__=ConfigDict(extra="forbid", json_schema_extra=extra or None),
@@ -1263,7 +1317,25 @@ def _parameters(route: _Route) -> list[dict[str, Any]]:
         if option.type == "list":
             parameter.update(style="form", explode=True)
         parameters.append(parameter)
+        parameters += [
+            {
+                **parameter,
+                "name": name,
+                "required": False,
+                "deprecated": True,
+                "schema": _old_schema(route, option, name),
+            }
+            for name in option.old_names
+        ]
     return parameters
+
+
+def _old_schema(route: _Route, option: CommandOption, name: str) -> dict[str, Any]:
+    """The schema of an option's old name, which says what to use instead."""
+    text = f"Deprecated: use {option.name}; {_NEXT_MAJOR} removes this name"
+    if name in _PERIOD_NAMES:  # an end of a period: a number, not the period
+        return {"type": "integer", "description": text}
+    return {**_option_schema(route, option), "description": text, "deprecated": True}
 
 
 def _add_route(route: _Route) -> None:
@@ -1335,7 +1407,7 @@ def _add_route(route: _Route) -> None:
         name=route.operation_id,
         operation_id=route.operation_id,
         tags=[route.group],
-        summary=route.spec.name,
+        summary=route.name,
         description=_description(route),
         response_model=None
         if route.spec.result == "stream"
@@ -1345,8 +1417,8 @@ def _add_route(route: _Route) -> None:
         else JSONResponse,
         responses=responses,
         openapi_extra=extra or None,
-        deprecated=route.method == "POST" or None,
-        route_class_override=DeprecatedRoute if route.method == "POST" else None,
+        deprecated=route.deprecated or None,
+        route_class_override=DeprecatedRoute if route.deprecated else None,
     )
 
 

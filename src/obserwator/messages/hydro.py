@@ -41,6 +41,14 @@ MESSAGES = {
         "Sprzeczne wartości {column} stacji {station_code} ({period} {hydro_year}) w "
         "{archive_name}/{member}",
     ),
+    "rows_left_out": Text(
+        "{filename}: rows that cannot be read were left out: {count}",
+        "{filename}: pominięto wiersze, których nie da się odczytać: {count}",
+    ),
+    "values_not_read": Text(
+        "{filename}: values that are no number were read as missing: {count}",
+        "{filename}: wartości, które nie są liczbą, odczytano jako brak: {count}",
+    ),
     "csv_content": Text(
         "the CSV content",
         "treści CSV",

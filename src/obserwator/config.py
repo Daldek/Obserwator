@@ -3,7 +3,8 @@ Settings of the servers and the CLI: environment, ``.env`` and ``nogat.toml`` (D
 
 A setting comes from the first of: the environment variable ``OBSERWATOR_<KEY>``, the
 same key in a ``.env`` file of the working directory, the shared variable
-``NOGAT_<KEY>`` (keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang``, ``basemaps``),
+``NOGAT_<KEY>`` (keys ``data_dir``, ``cache_dir``, ``state_dir``, ``lang``, ``log_level``,
+``basemaps``),
 the section ``[obserwator]`` of ``nogat.toml``, the section ``[nogat]`` of it (shared
 keys, those and ``basemap_mirrors``), the default; a command-line option goes before all
 of them. A variable set and empty is unset, but for ``basemaps`` and the deprecated
@@ -268,7 +269,7 @@ class Settings(BaseSettings):
     # refused (403 forbidden, ?check=true and
     # /mcp included), a command that asks a provider answers only from the server's own
     # cache (current data from a snapshot of at most 600 s, PMAXTP from a day's cache per
-    # point, the raw root or the answers kept by grid cell), stations find with source=live and store check are refused, every client
+    # point, the raw root or the answers kept by grid cell), stations find with source=live and store sync --check are refused, every client
     # address is limited to request_limit requests in request_window seconds (429
     # rate_limited, Nogat DEV-15.9) and the answers are Cache-Control: public.
     api_public: bool = False
@@ -279,6 +280,11 @@ class Settings(BaseSettings):
     # module's import. Machine output (JSON, the error line) is English whatever it is;
     # REST and MCP ignore it.
     lang: str = "pl"
+
+    # Level from which a command of the CLI writes the records of the loggers to stderr
+    # (OBSERWATOR_LOG_LEVEL, one of `LOG_LEVELS`, checked like ``lang``); --verbose and
+    # --quiet win over it. The logs of the servers have their fixed levels (ADR-019).
+    log_level: str = "warning"
 
     # MCP over Streamable HTTP in obserwator server: the
     # /mcp endpoint exists only with OBSERWATOR_MCP_ENABLED=true and the mcp extra;
@@ -405,6 +411,10 @@ class Settings(BaseSettings):
 
 # Global settings instance
 settings = Settings()
+
+
+LOG_LEVELS = ("debug", "info", "warning", "error")
+"""The values of the setting ``log_level`` (Nogat AGI-3.18)."""
 
 
 def human_language() -> Lang | None:
@@ -1335,7 +1345,9 @@ def environment_report() -> dict[str, object]:
         ``exists``, ``error``, ``ignored`` keys of ``[obserwator]`` that no setting
         uses and credentials found in the file), ``keys`` (every setting but
         the credentials: ``value``, ``source`` ``default``, ``env``, ``dotenv``
-        or ``file`` and ``name``, the variable or the table), ``credentials``
+        or ``file`` and ``name``, the variable or the table), ``settings`` (the same as
+        a list of ``key``, ``value``, ``source`` and ``name``, ``source`` ``env`` for a
+        variable of a ``.env`` file too; Nogat DEV-18.6), ``credentials``
         (each credential variable ``present`` or ``missing``, those of every
         provider key after the servers'; the value is never given),
         ``credential_sources`` (by the credential's name, ``OBSERWATOR_API_KEY`` the
@@ -1376,7 +1388,7 @@ def environment_report() -> dict[str, object]:
     current = Settings()
     file = environment.config_file()
     layers = _layers()
-    keys: dict[str, object] = {}
+    keys: dict[str, dict[str, object]] = {}
     credentials: dict[str, str] = {}
     for name in Settings.model_fields:
         value = getattr(current, name)
@@ -1385,6 +1397,14 @@ def environment_report() -> dict[str, object]:
             credentials[variable] = "present" if value is not None else "missing"
             continue
         keys[name] = {"value": _plain(value), **_origin(name, layers)}
+    listed = [
+        {
+            "key": name,
+            **entry,
+            "source": "env" if entry["source"] == "dotenv" else entry["source"],
+        }
+        for name, entry in keys.items()
+    ]
     clients = _fixed_place(FRONT_KEY)
     if current.front_key_file is not None:
         clients.append(_Place(_variable("front_key_file"), current.front_key_file))
@@ -1463,6 +1483,7 @@ def environment_report() -> dict[str, object]:
             "ignored": ignored,
         },
         "keys": keys,
+        "settings": listed,
         "credentials": credentials,
         "credential_sources": sources,
         "store": described("data"),

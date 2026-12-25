@@ -70,7 +70,7 @@
     },
     {
       "name": "CommandOption",
-      "signature": "class (name: str, type: Literal['str', 'int', 'float', 'bool', 'date', 'path', 'list', 'choice'], required: bool, flag: str, choices: tuple[str, ...], help: str, default: object = None, aliases: tuple[str, ...] = (), items: Literal['str', 'int', 'float', 'year', 'choice'] | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, rest: Literal['param', 'server', 'local'] = 'param', writes: Literal['none', 'add', 'replace'] = 'none', path_role: Literal['input', 'output', 'root'] | None = None, store_only: bool = False)"
+      "signature": "class (name: str, type: Literal['str', 'int', 'float', 'bool', 'date', 'path', 'list', 'choice'], required: bool, flag: str, choices: tuple[str, ...], help: str, default: object = None, aliases: tuple[str, ...] = (), items: Literal['str', 'int', 'float', 'year', 'choice'] | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, rest: Literal['param', 'server', 'local'] = 'param', writes: Literal['none', 'add', 'replace'] = 'none', path_role: Literal['input', 'output', 'root'] | None = None, store_only: bool = False, unit: str | None = None, old_names: tuple[str, ...] = (), old_flags: tuple[str, ...] = ())"
     },
     {
       "name": "CommandResult",
@@ -430,7 +430,7 @@
     },
     {
       "name": "agent_guide",
-      "signature": "(*, format: Literal['agents', 'llms'] = 'agents', lang: Literal['en', 'pl'] = 'en', output: str | os.PathLike[str] | None = None, force: bool = False) -> collections.abc.Iterator[str] | obserwator.output.OutputReport"
+      "signature": "(*, format: Literal['agents', 'llms', 'agents-md-block'] = 'agents', lang: Literal['en', 'pl'] = 'en', output: str | os.PathLike[str] | None = None, force: bool = False, inject: str | os.PathLike[str] | None = None) -> collections.abc.Iterator[str] | obserwator.output.OutputReport"
     },
     {
       "name": "analysis_definitions",
@@ -714,7 +714,7 @@
     },
     {
       "name": "parse_daily_csv",
-      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord]]"
+      "signature": "(content: str | bytes, encoding: str = 'cp1250', *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord]]"
     },
     {
       "name": "parse_gdanskiewody_month",
@@ -738,11 +738,11 @@
     },
     {
       "name": "parse_monthly_csv",
-      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroMonthlyRecord]]"
+      "signature": "(content: str | bytes, encoding: str = 'cp1250', *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroMonthlyRecord]]"
     },
     {
       "name": "parse_semi_annual_csv",
-      "signature": "(content: str | bytes, encoding: str = 'cp1250') -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroSemiAnnualRecord]]"
+      "signature": "(content: str | bytes, encoding: str = 'cp1250', *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroSemiAnnualRecord]]"
     },
     {
       "name": "parse_series_export",
@@ -754,7 +754,7 @@
     },
     {
       "name": "parse_zip_file",
-      "signature": "(zip_data: bytes, interval: str) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord | obserwator.models.HydroMonthlyRecord | obserwator.models.HydroSemiAnnualRecord]]"
+      "signature": "(zip_data: bytes, interval: str, *, on_notice: 'NoticeHook | None' = None) -> collections.abc.Iterator[tuple[obserwator.models.HydroArchiveStation, obserwator.models.HydroDailyRecord | obserwator.models.HydroMonthlyRecord | obserwator.models.HydroSemiAnnualRecord]]"
     },
     {
       "name": "poll_current",
@@ -786,7 +786,7 @@
     },
     {
       "name": "read_current",
-      "signature": "(*, provider: str, kind: str, station: str | None = None, variables: str | collections.abc.Sequence[str] | None = None, timeout: float = 30.0) -> obserwator.current.CurrentReading"
+      "signature": "(*, provider: 'str', kind: 'str', station: 'str | None' = None, variables: 'str | Sequence[str] | None' = None, timeout: 'float' = 30.0, on_notice: 'NoticeHook | None' = None) -> 'CurrentReading'"
     },
     {
       "name": "read_instance_area",

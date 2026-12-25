@@ -7,6 +7,18 @@ MESSAGES = {
         "Unknown command {command!r}; available: {available}",
         "Nieznana komenda {command!r}; dostępne: {available}",
     ),
+    "deprecated_command": Text(
+        "deprecated: the command {old} is now {new}; {release} removes the old name",
+        "deprecated: komenda {old} to teraz {new}; stara nazwa zniknie w {release}",
+    ),
+    "deprecated_option": Text(
+        "deprecated: the option {old} is now {new}; {release} removes the old name",
+        "deprecated: opcja {old} to teraz {new}; stara nazwa zniknie w {release}",
+    ),
+    "deprecated_flag": Text(
+        "deprecated: the flag {old} is now {new}; {release} removes the old one",
+        "deprecated: flaga {old} to teraz {new}; stara zniknie w {release}",
+    ),
     "option_must_boolean_true_false": Text(
         "The option {name} must be a boolean, true or false: {value!r}",
         "Opcja {name} musi mieć wartość logiczną true albo false: {value!r}",
@@ -69,9 +81,9 @@ MESSAGES = {
     ),
     "obserwator_plan_1_plan_excludes": Text(
         "An obserwator-plan/1 plan excludes the options datasets, years, last_years, "
-        "months, stations, start, end, pace_until, pace_minutes and release",
+        "months, stations, start, end, pace_until, pace_min and release",
         "Plan obserwator-plan/1 wyklucza opcje datasets, years, last_years, months, "
-        "stations, start, end, pace_until, pace_minutes i release",
+        "stations, start, end, pace_until, pace_min i release",
     ),
     "station_codes_outside_grammar_dataset": Text(
         "Station codes outside the {short_name} grammar of the dataset {key}: "
@@ -184,11 +196,13 @@ MESSAGES = {
         "Pobranie {url} do magazynu {root}: plik jest pobierany ponownie i zapisany "
         "jako nowa wersja albo zgłoszony jako bez zmian",
     ),
+    "old_beside_new": Text(
+        "{old} is the old name of {new}: give {new} only",
+        "{old} to dawna nazwa {new}: podaj tylko {new}",
+    ),
     "options_exclude_each_other": Text(
-        "The options {first} and {second} exclude each other: write plain files "
-        "(output_dir) or the store (root), not both",
-        "Opcje {first} i {second} wykluczają się: zapisz zwykłe pliki (output_dir) "
-        "albo magazyn (root), nie oba naraz",
+        "The options {first} and {second} exclude each other",
+        "Opcje {first} i {second} wykluczają się",
     ),
     "store_only_option": Text(
         "The option {name} acts on versions of a store: it is valid only with --root, "
@@ -462,10 +476,10 @@ MESSAGES = {
         "Strona do odczytu: page.next_cursor poprzedniej strony (nieprzezroczysty)",
     ),
     "commands_guide_description": Text(
-        "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or "
-        "English from the command catalog and the registries.",
-        "Wygeneruj AGENTS.md albo llms.txt dla agentów AI. Powstaje po polsku albo "
-        "angielsku z katalogu komend i rejestrów.",
+        "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered "
+        "in Polish or English from the command catalog and the registries.",
+        "Wygeneruj AGENTS.md, llms.txt albo blok do innego AGENTS.md. Powstaje po "
+        "polsku albo angielsku z katalogu komend i rejestrów.",
     ),
     "datasets_list_description": Text(
         "List the datasets of the registry. Each gives its key, provider, variables "
@@ -482,10 +496,11 @@ MESSAGES = {
     "datasets_download_description": Text(
         "Download the source files of a dataset. "
         "Plain files (--output-dir) are named like the provider's server paths, an "
-        "existing one needs --force; --root stores versions.",
+        "existing one needs --force; --root stores versions, the only files series "
+        "build reads.",
         "Pobierz pliki źródłowe zbioru. Zwykłe "
         "pliki (--output-dir) mają nazwy jak ścieżki serwera dostawcy, istniejący "
-        "plik wymaga --force; --root zapisuje wersje.",
+        "plik wymaga --force; --root zapisuje wersje i tylko je czyta series build.",
     ),
     "datasets_providers_description": Text(
         "List the data providers. Each gives its country, license, station code "
@@ -637,10 +652,14 @@ MESSAGES = {
     "pmaxtp_fetch_description": Text(
         "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw "
         "root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); "
-        "pmaxtp sync always asks IMGW-PIB.",
+        "pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] "
+        "by duration [min] and probability of exceedance [%], data.sg their upper "
+        "confidence bounds and data.rb their estimation errors.",
         "Pobierz opady maksymalne PMAXTP dla punktu. Pochodzą z katalogu surowego, "
         "inaczej z odpowiedzi zachowanej na 30 dni, inaczej z IMGW-PIB (source, "
-        "fetched_at); pmaxtp sync zawsze pyta IMGW-PIB.",
+        "fetched_at); pmaxtp sync zawsze pyta IMGW-PIB. data.ks zawiera wysokości "
+        "(kwantyle) [mm] według czasu trwania [min] i prawdopodobieństwa przewyższenia "
+        "[%], data.sg ich górne granice ufności, a data.rb błędy ich oszacowania.",
     ),
     "pmaxtp_url_description": Text(
         "Build the PMAXTP API URL of a point. Offline, without downloading.",
@@ -682,10 +701,11 @@ MESSAGES = {
         "podaje teraz; zbiór o kroku krótszym niż doba ma jedną wersję "
         "na miesiąc, zbiór archiwów jedną na plik. Offline, bez zapisu.",
     ),
-    "store_scan_description": Text(
-        "List the versions and problems of a raw or data root. Offline, without "
-        "writing.",
-        "Wypisz wersje i problemy katalogu surowego lub danych. Offline, bez zapisu.",
+    "store_list_description": Text(
+        "List what a raw or data root holds. Every stored version, with its problems. "
+        "Offline, without writing.",
+        "Wypisz zawartość katalogu surowego lub danych. Każda zapisana wersja, z jej "
+        "problemami. Offline, bez zapisu.",
     ),
     "store_check_description": Text(
         "Check the freshness of the dataset archives. Nothing is downloaded. "
@@ -729,8 +749,8 @@ MESSAGES = {
         "and stations, it writes raw data only (archives, station lists, station "
         "metadata, the captures: each closed UTC day of the capture spool, those "
         "from --start to --end when given, sealed into one version); series build "
-        "and store catalog build from them. A provider's station lists may come in "
-        "the same call as its datasets: the lists first. With --pace-minutes or "
+        "and stations build build from them. A provider's station lists may come in "
+        "the same call as its datasets: the lists first. With --pace-min or "
         "--pace-until it first harvests the UTC days from --start to --end of "
         "pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by "
         "default from the day after the last whole harvest the raw root records to "
@@ -743,8 +763,8 @@ MESSAGES = {
         "wyboru zbiorów i stacji zapisuje wyłącznie dane surowe (archiwa, listy i "
         "metadane stacji, zapisy: każdą zakończoną dobę UTC bufora zapisów, z "
         "--start i --end tylko z tego zakresu, zamkniętą w jedną wersję); series "
-        "build i store catalog budują z nich. Listy stacji dostawcy mogą przyjść w "
-        "tym samym wywołaniu co jego zbiory: najpierw listy. Z --pace-minutes albo "
+        "build i stations build budują z nich. Listy stacji dostawcy mogą przyjść w "
+        "tym samym wywołaniu co jego zbiory: najpierw listy. Z --pace-min albo "
         "--pace-until najpierw pobiera u źródła doby UTC od --start do --end zbioru "
         "pl.imgw.hydro_operational albo cz.chmu.hydro_recent (domyślnie od doby po "
         "ostatnim pełnym poborze zapisanym w katalogu surowym do ostatniej "
@@ -756,17 +776,17 @@ MESSAGES = {
     ),
     "store_sync_rule_1": Text(
         "plan excludes datasets, years, last_years, months, stations, start, end, "
-        "pace_until, pace_minutes and release",
+        "pace_until, pace_min and release",
         "plan wyklucza datasets, years, last_years, months, stations, start, end, "
-        "pace_until, pace_minutes i release",
+        "pace_until, pace_min i release",
     ),
     "store_sync_rule_2": Text(
-        "pace_minutes or pace_until only with one dataset of "
+        "pace_min or pace_until only with one dataset of "
         "pl.imgw.hydro_operational, cz.chmu.hydro_recent, "
         "pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; "
         "stations optional there (none = every station of the provider's list, the "
         "harvest the next one starts from), years and months not allowed",
-        "pace_minutes albo pace_until wyłącznie z jednym zbiorem spośród "
+        "pace_min albo pace_until wyłącznie z jednym zbiorem spośród "
         "pl.imgw.hydro_operational, cz.chmu.hydro_recent, "
         "pl.pig.groundwater_operational i pl.pig.groundwater_logger, osobno; "
         "stations tam opcjonalne (brak = każda stacja z listy dostawcy, pobór, od "
@@ -774,10 +794,10 @@ MESSAGES = {
     ),
     "store_sync_rule_days": Text(
         "start and end only with capture datasets: closed UTC days, start not later "
-        "than end; with pace_minutes or pace_until start at most 40 days before "
+        "than end; with pace_min or pace_until start at most 40 days before "
         "today",
         "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie "
-        "później niż end; z pace_minutes albo pace_until start najwyżej 40 dni przed "
+        "później niż end; z pace_min albo pace_until start najwyżej 40 dni przed "
         "dniem dzisiejszym",
     ),
     "store_rule_sources": Text(
@@ -790,22 +810,22 @@ MESSAGES = {
     ),
     "store_sync_start_help": Text(
         "Capture datasets: the first closed UTC day of the spool sealed and, with "
-        "--pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 "
+        "--pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 "
         "days back); without it every closed day is sealed and the harvest starts "
         "the day after the last whole harvest the raw root records (--end without "
         "one)",
         "Zbiory zapisów: pierwsza zakończona doba UTC zamykanego bufora, a z "
-        "--pace-minutes albo --pace-until poboru (ISO RRRR-MM-DD, najwyżej 40 dni "
+        "--pace-min albo --pace-until poboru (ISO RRRR-MM-DD, najwyżej 40 dni "
         "wstecz); bez niej zamykana jest każda zakończona doba, a pobór zaczyna się "
         "od doby po ostatnim pełnym poborze zapisanym w katalogu surowym (bez niego "
         "od --end)",
     ),
     "store_sync_end_help": Text(
         "Capture datasets: the last closed UTC day of the spool sealed and, with "
-        "--pace-minutes or --pace-until, of the harvest (ISO YYYY-MM-DD); without it "
+        "--pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD); without it "
         "every closed day is sealed and the harvest ends with the last closed day",
         "Zbiory zapisów: ostatnia zakończona doba UTC zamykanego bufora, a z "
-        "--pace-minutes albo --pace-until poboru (ISO RRRR-MM-DD); bez niej "
+        "--pace-min albo --pace-until poboru (ISO RRRR-MM-DD); bez niej "
         "zamykana jest każda zakończona doba, a pobór kończy się na ostatniej "
         "zakończonej dobie",
     ),
@@ -845,13 +865,13 @@ MESSAGES = {
         "przed pierwszym zapytaniem, pytając co 10 s; potem działaj tak czy inaczej "
         "(przebieg uruchomiony przy starcie przed siecią)",
     ),
-    "store_catalog_description": Text(
-        "Build the station catalog stations.geojson of one provider. Offline: from "
-        "the station lists and metadata that store sync stored in the raw root; the "
-        "catalog goes into the data root.",
-        "Zbuduj katalog stacji stations.geojson jednego dostawcy. Offline: z list i "
-        "metadanych stacji zapisanych przez store sync w katalogu surowym; katalog "
-        "trafia do katalogu danych.",
+    "stations_build_description": Text(
+        "Build and store the station catalog of one provider. Offline: it reads the "
+        "station lists and metadata that store sync stored in the raw root and writes "
+        "stations.geojson into the data root. What a root holds is listed by store list.",
+        "Zbuduj i zapisz katalog stacji jednego dostawcy. Offline: czyta listy i "
+        "metadane stacji zapisane przez store sync w katalogu surowym i zapisuje "
+        "stations.geojson w katalogu danych. Zawartość katalogu wypisuje store list.",
     ),
     "store_import_description": Text(
         "Import the files of a provider fed by files. Offline: each file its provider "
@@ -1001,13 +1021,11 @@ MESSAGES = {
     "handoff_resolution_help": Text(
         "Daily values or annual maxima", "Wartości dobowe albo maksima roczne"
     ),
-    "handoff_first_year_help": Text(
-        "First hydrological year (daily; default: the first with a value)",
-        "Pierwszy rok hydrologiczny (daily; domyślnie pierwszy z wartością)",
-    ),
-    "handoff_last_year_help": Text(
-        "Last hydrological year (daily; default: the last with a value)",
-        "Ostatni rok hydrologiczny (daily; domyślnie ostatni z wartością)",
+    "handoff_years_help": Text(
+        "Hydrological years, 1991-2020, 1991- or 2024 (daily; default: all with a "
+        "value)",
+        "Lata hydrologiczne, 1991-2020, 1991- albo 2024 (daily; domyślnie wszystkie z "
+        "wartością)",
     ),
     "handoff_analysis_help": Text(
         "Analysis whose annual maxima are handed over (annual; default: "
@@ -1016,9 +1034,9 @@ MESSAGES = {
         "flood_frequency.Q dla przepływu, dla stanu żadna)",
     ),
     "handoff_rule_resolution": Text(
-        "first_year and last_year with resolution daily only; analysis and options "
+        "years with resolution daily only; analysis and options "
         "with annual only, the stored result serves without options",
-        "first_year i last_year tylko z resolution daily; analysis i options tylko z "
+        "years tylko z resolution daily; analysis i options tylko z "
         "annual, bez options służy wynik zapisany",
     ),
     "handoff_option_resolution": Text(
@@ -1189,9 +1207,24 @@ MESSAGES = {
         "Opisz komendę albo cały katalog. W dokumencie obserwator-commands/1 każda "
         "komenda ma opcje, skutki, reguły, przykłady i błędy.",
     ),
-    "commands_guide_format_help": Text(
-        "Guide format: agents (AGENTS.md) or llms (llms.txt)",
-        "Format przewodnika: agents (AGENTS.md) albo llms (llms.txt)",
+    "commands_guide_format_help": Text("Kind of guide", "Rodzaj przewodnika"),
+    "commands_guide_inject_help": Text(
+        "AGENTS.md of another repository: Obserwator's block in it is replaced, or added "
+        "when missing (with format agents-md-block)",
+        "AGENTS.md innego repozytorium: blok Obserwatora jest w nim zastępowany albo "
+        "dopisywany (z formatem agents-md-block)",
+    ),
+    "inject_needs_block": Text(
+        "The option inject needs format agents-md-block",
+        "Opcja inject wymaga formatu agents-md-block",
+    ),
+    "path_missing": Text(
+        "The option {name} names a path that does not exist: {path}",
+        "Opcja {name} wskazuje ścieżkę, która nie istnieje: {path}",
+    ),
+    "meaning_format_block": Text(
+        "the block for the AGENTS.md of a repository that uses Obserwator",
+        "blok do AGENTS.md repozytorium, które używa Obserwatora",
     ),
     "datasets_list_family_help": Text(
         "Dataset family: hydro, meteo or groundwater; none = all",
@@ -1293,9 +1326,9 @@ MESSAGES = {
         "dostawcy; brak = wszyscy dostawcy (problemy bez slotu zawsze)",
     ),
     "store_sync_plan_help": Text(
-        "obserwator-plan/1 plan file of the store check command (instead of datasets, "
+        "obserwator-plan/1 plan file, the output of --check --json (instead of datasets, "
         "years, months and stations)",
-        "Plik planu obserwator-plan/1 z komendy store check (zamiast datasets, years, "
+        "Plik planu obserwator-plan/1, wynik --check --json (zamiast datasets, years, "
         "months i stations)",
     ),
     "store_catalog_provider_help": Text(
@@ -1573,13 +1606,13 @@ MESSAGES = {
     ),
     "stations_rule": Text(
         "stations required for cz.chmu.* datasets; for the per-station synop archives "
-        "of IMGW-PIB 9-digit codes, optional in store check and store sync (none = "
+        "of IMGW-PIB 9-digit codes, optional in store sync (none = "
         "every station of the folder index), datasets files and datasets download "
         "need them or months; not allowed for the other pl.imgw.* datasets; codes in "
         "the grammar of the dataset's provider",
         "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB "
         "publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store "
-        "check i store sync (brak = każda stacja z indeksu folderu), datasets files i "
+        "sync (brak = każda stacja z indeksu folderu), datasets files i "
         "datasets download wymagają ich albo months; niedozwolone dla innych zbiorów "
         "pl.imgw.*; kody według gramatyki dostawcy zbioru",
     ),
@@ -1746,12 +1779,12 @@ MESSAGES = {
     "version_command_user_locations": Text(
         "The command of the catalog version {version} cannot be rebuilt: it was built "
         "with the coordinates file {name!r}, whose path the sidecar does not record. "
-        "Pin it as local data, or run obserwator store catalog --provider {provider} "
-        "--user-locations <file> with that file",
+        "Pin it as local data, or run obserwator stations build --provider {provider} "
+        "--user-locations-file <file> with that file",
         "Nie można odtworzyć komendy wersji katalogu {version}: zbudowano ją z pliku "
         "współrzędnych {name!r}, którego ścieżki sidecar nie zapisuje. Przypnij ją "
-        "jako dane lokalne albo uruchom obserwator store catalog --provider {provider} "
-        "--user-locations <plik> z tym plikiem",
+        "jako dane lokalne albo uruchom obserwator stations build --provider {provider} "
+        "--user-locations-file <plik> z tym plikiem",
     ),
     "version_command_unselected": Text(
         "The command of {version} cannot be rebuilt: obserwator store sync --datasets "

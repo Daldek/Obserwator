@@ -26,9 +26,10 @@ import os
 import shlex
 import shutil
 import subprocess
+import tempfile
 import time
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, NoReturn
@@ -132,6 +133,84 @@ TOOLS: Mapping[str, Tool] = {
     )
 }
 """The tools by id, in the order an operator reads them."""
+
+_YEARS = {"years": ("first_year", "last_year")}
+_REFERENCE = {"reference_years": ("reference_first_year", "reference_last_year")}
+_RETURN_PERIODS = {"return_periods_years": ("return_periods",)}
+_RENAMED: Mapping[str, Mapping[str, tuple[str, ...]]] = {
+    "series frequency": {**_YEARS, **_RETURN_PERIODS},
+    "series threshold-events": _YEARS,
+    "series seasonality": _YEARS,
+    "series harmonics": _YEARS,
+    "series duration-curve": {
+        **_YEARS,
+        "exceedances_percent": ("exceedance_percents",),
+    },
+    "series trend": {"value_years": ("years",)},
+    # The name `years` of the values went to the period, one release after the other.
+    "series homogeneity": {"value_years": ("years",), **_YEARS},
+    **dict.fromkeys(
+        (
+            "stats characteristic",
+            "stats low-flow-sequences",
+            "stats regime",
+            "stats runoff-volume",
+            "stats baseflow",
+            "hydrometrics rating-curve",
+        ),
+        _YEARS,
+    ),
+    "stats low-flow": {**_YEARS, **_RETURN_PERIODS},
+    "climate precipitation": {**_YEARS, **_REFERENCE},
+    "climate spells": _YEARS,
+    "climate spi": {**_YEARS, **_REFERENCE},
+    "climate snow": _YEARS,
+    "climate hydrothermal": _YEARS,
+    "climate temperature": {
+        **_YEARS,
+        **_REFERENCE,
+        **{
+            f"{name}_degc": (f"{name}_c",)
+            for name in (
+                *("frost_tmin", "tropical_tmin", "hot_tmax", "ice_tmax", "summer_tmax"),
+                *("growing_base", "heating_base", "heating_limit"),
+            )
+        },
+    },
+}
+"""
+Options the tools renamed (Nogat AGI-3.20): the new name with the old, or the two ends.
+
+The registry keeps the old names, since the key of every stored result has them
+(`obserwator.store.analysis_registry.definition_digest`): a new one would compute them
+all again. `Program.batch` sends the name that the installed program knows.
+"""
+
+
+def _today(
+    command: str, options: Mapping[str, Any], known: Collection[str]
+) -> dict[str, Any]:
+    """The options of a call in the names ``known`` to the installed program."""
+    current = dict(options)
+    for new, old in _RENAMED.get(command, {}).items():
+        # A program with both ends of a period has another meaning for its one name.
+        if new not in known or (len(old) == 2 and old[0] in known):
+            continue
+        given = {name: current.pop(name) for name in old if name in current}
+        if not given:
+            continue
+        if len(old) == 1:
+            (current[new],) = given.values()
+            continue
+        first, last = (str(given.get(name, "")) for name in old)
+        current[new] = first if first == last else f"{first}-{last}"
+    return current
+
+
+def current_options(command: str, options: Mapping[str, Any]) -> dict[str, Any]:
+    """The options of a call as a program with every present name takes them."""
+    return _today(command, options, _RENAMED.get(command, {}))
+
 
 RESULTS = frozenset(f"{tool}-result/1" for tool in TOOLS)
 """The schemas of a tool's answer to a call that succeeded."""
@@ -309,6 +388,8 @@ class Program:
         The version it reported (``commands list``).
     commands : Mapping of str to int
         The ``computation_version`` of each command it has.
+    options : Mapping of str to frozenset of str
+        The option names of its commands in `_RENAMED`.
     replaceable : bool
         Whether a batch may report another version, that of a program replaced
         since, which is then asked again what it computes; else it is a failure.
@@ -319,6 +400,7 @@ class Program:
     version: str
     commands: Mapping[str, int]
     replaceable: bool = False
+    options: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     def batch(
         self,
@@ -371,7 +453,9 @@ class Program:
         output = directory / f"{name}.out.jsonl"
         with script.open("w", encoding="utf-8", newline="\n") as stream:
             for call in calls:
-                entry = {"command": call.command, "options": dict(call.options)}
+                known = self.options.get(call.command, ())
+                options = _today(call.command, call.options, known)
+                entry = {"command": call.command, "options": options}
                 stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
         args = [
             *self.words,
@@ -412,7 +496,11 @@ class Program:
         version = str(_envelope(tool, stdout_path.read_bytes())["version"])
         if version != self.version and self.replaceable:
             _known.cache_clear()
-            known_program(tool)
+            present = known_program(tool)
+            if present.options != self.options:  # it was sent names it may not know
+                return present.batch(
+                    directory, name, calls, deadline=deadline, cancel=cancel
+                )
         elif version != self.version:
             raise _failed(
                 tool,
@@ -551,7 +639,25 @@ def _asked(name: str, words: tuple[str, ...]) -> Program:
             },
             hint=_hint(tool),
         )
-    return Program(tool, words, version, commands)
+    return _described(Program(tool, words, version, commands))
+
+
+def _described(program: Program) -> Program:
+    """``program`` with the option names of its commands in `_RENAMED`, asked in one batch."""
+    commands = [name for name in program.tool.needs if name in _RENAMED]
+    calls = [Call("commands schema", {"command": name}) for name in commands]
+    with tempfile.TemporaryDirectory(prefix="obserwator-program-") as scratch:
+        _, lines = program.batch(
+            Path(scratch), "schema", calls, deadline=Deadline.after(_LIST_SECONDS)
+        )
+    options = {}
+    for name, line in zip(commands, lines, strict=True):
+        document = json.loads(line)
+        if document["schema"] not in RESULTS:
+            raise _unreadable(program.tool, _error_text(line))
+        (described,) = document["result"]["commands"]
+        options[name] = frozenset(option["name"] for option in described["options"])
+    return replace(program, options=options)
 
 
 def _listed(tool: Tool, words: tuple[str, ...], cursor: str | None) -> dict[str, Any]:

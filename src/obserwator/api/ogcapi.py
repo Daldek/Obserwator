@@ -66,15 +66,17 @@ from typing import Any, cast
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.datastructures import URL
+from tuga import Provided
 
 from obserwator import _version
+from obserwator._jsonable import iso_utc
 from obserwator.api import _current
 from obserwator.api.caching import Caching, cached, pointers
 from obserwator.api.computing import Computing
 from obserwator.api.errors import accept_language
 from obserwator.api.front import link_to
 from obserwator.api.instance import served_instance
-from obserwator.api.public import Fresh, LiveCache
+from obserwator.api.public import LiveCache
 from obserwator.attribution import Attribution
 from obserwator.config import settings
 from obserwator.current import CurrentReading, CurrentRow
@@ -386,8 +388,7 @@ def _latest(
     stations: _Layer,
     owner: ProviderDescriptor,
     kind: str,
-    whole: CommandResult[object],
-    fresh: Fresh,
+    fresh: Provided[CommandResult[object]],
     instance: Instance | None,
 ) -> _Layer:
     """The latest readings of a provider's stations of one kind, at their points."""
@@ -396,12 +397,12 @@ def _latest(
         owner.id,
         kind,
         stations.inputs,
-        fresh.serials,
+        fresh.fetched_at,
         _instance_key(instance),
     )
 
     def build() -> _Layer:
-        reading = cast(CurrentReading, whole.result)
+        reading = cast(CurrentReading, fresh.value.result)
         located = {
             feature["id"]: feature
             for feature in stations.features
@@ -436,7 +437,7 @@ def _latest(
                         None if row is None else row.period
                     )
             properties["tier"] = ";".join(dict.fromkeys(each.tier for each in found))
-            properties["fetched_at"] = fresh.fetched_at
+            properties["fetched_at"] = iso_utc(fresh.fetched_at)
             features.append(
                 {
                     "type": "Feature",
@@ -451,7 +452,7 @@ def _latest(
             {str(feature["id"]): place for place, feature in enumerate(features)},
             _bbox(features),
             lines,
-            (stations.inputs, fresh.serials),
+            (stations.inputs, fresh.fetched_at),
         )
 
     made = _layer(key, build)
@@ -777,18 +778,17 @@ def _features(request: Request, collection: _Collection) -> tuple[_Layer, Cachin
         # The years and datasets of a feature are those of the current series
         return layer, Caching("current_series", (key, layer.inputs))
     live: LiveCache = request.app.state.live
-    whole, fresh = live.answer(
+    fresh = live.answer(
         _current.COMMAND, {"provider": collection.owner.id, "kind": collection.kind}
     )
     layer = _latest(
         collection.stations,
         collection.owner,
         collection.kind,
-        whole,
         fresh,
         served_instance(),
     )
-    return layer, Caching("current_data", (key, layer.inputs), fresh.max_age)
+    return layer, Caching("current_data", (key, layer.inputs), int(fresh.remaining))
 
 
 @router.api_route("", methods=["GET", "HEAD"])

@@ -1,8 +1,9 @@
 """
 Guide for AI agents generated from the command catalog.
 
-`agent_guide` renders ``AGENTS.md`` (``format="agents"``) and ``llms.txt``
-(``format="llms"``), in English (the default) or Polish, from the hand-written
+`agent_guide` renders ``AGENTS.md`` (``format="agents"``), ``llms.txt``
+(``format="llms"``) and the block another repository keeps in its own ``AGENTS.md``
+(``format="agents-md-block"``, Nogat AGI-8.2), in English (the default) or Polish, from the hand-written
 templates in ``obserwator/_data/agents``. Every marker ``<!-- obserwator:<block> -->``
 of a template is replaced by a block generated from the command catalog
 (`command_schema`, `data_commands`), the registries (`providers`,
@@ -42,6 +43,7 @@ from obserwator.commands import (
     validate_command,
 )
 from obserwator.datasets import CAPTURE_SCOPE, datasets, providers
+from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import Lang, message
 from obserwator.output import OutputReport
 from obserwator.store.export import _deliver, _Lines, _target
@@ -49,7 +51,7 @@ from obserwator.store.types import PathArg
 
 __all__ = ["GuideFormat", "agent_guide"]
 
-GuideFormat = Literal["agents", "llms"]
+GuideFormat = Literal["agents", "llms", "agents-md-block"]
 # Modes of the MCP server.
 McpMode = Literal["read", "write", "http"]
 
@@ -61,6 +63,9 @@ _YEAR_RUN = re.compile(
     r"\[\d{4}(?:,\d{4}){2,}\]|(?<![\d.-])\d{4}(?:,\d{4}){2,}(?![\d.-])"
 )
 _DASH = "—"
+# The marks of the block in the AGENTS.md of another repository (AGI-8.2).
+_BLOCK_BEGIN = "<!-- BEGIN obserwator -->"
+_BLOCK_END = "<!-- END obserwator -->"
 # Messages (obserwator.messages.agent_guide) of the country names of the provider
 # registry.
 _COUNTRIES: Mapping[str, str] = {
@@ -177,7 +182,12 @@ _FLOWS: tuple[_Flow, ...] = (
                 "agent_guide.flow_precipitation_find_station",
             ),
             _Step(None, {}, "agent_guide.flow_precipitation_choose_dataset"),
-            _Step("store check", _PRECIP_STORE, "agent_guide.flow_precipitation_plan"),
+            _Step(
+                "store sync",
+                _PRECIP_STORE,
+                "agent_guide.flow_precipitation_plan",
+                check=True,
+            ),
             _Step("store sync", _PRECIP_STORE, "agent_guide.flow_after_consent"),
             _Step(
                 "series build", {"dataset": _PRECIP}, "agent_guide.flow_series_build"
@@ -202,7 +212,12 @@ _FLOWS: tuple[_Flow, ...] = (
                 {"provider": "CHMU", "kind": "hydro", "query": "spindleruv"},
                 "agent_guide.flow_czech_discharge_find_station",
             ),
-            _Step("store check", _CHMU_STORE, "agent_guide.flow_czech_discharge_plan"),
+            _Step(
+                "store sync",
+                _CHMU_STORE,
+                "agent_guide.flow_czech_discharge_plan",
+                check=True,
+            ),
             _Step(None, {}, "agent_guide.flow_czech_discharge_continue"),
         ),
     ),
@@ -433,7 +448,7 @@ def _listed(flags: Iterable[str]) -> str:
 
 
 def _raw_commands() -> str:
-    """The commands whose root is the raw root, by group: ``store check|sync``."""
+    """The commands whose root is the raw root, by group: ``store sync``."""
     groups: dict[str, list[str]] = {}
     for spec in data_commands():
         if any(option.name == "root" for option in spec.options) and (
@@ -634,6 +649,29 @@ def _template(format: GuideFormat, lang: Lang) -> str:
     return resource.read_text(encoding="utf-8")
 
 
+def _injected(path: Path, block: str) -> str:
+    """The text of ``path`` with ``block`` in the place of the one it has (AGI-8.2)."""
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except FileNotFoundError:
+        return block
+    except UnicodeDecodeError as exc:
+        raise ObserwatorDataError(
+            message("agent_guide.inject_not_text", path=path),
+            details={"option": "inject", "path": str(path)},
+        ) from exc
+    counts = text.count(_BLOCK_BEGIN), text.count(_BLOCK_END)
+    if counts == (0, 0):
+        return f"{text.rstrip()}\n\n{block}" if text.strip() else block
+    start, end = text.find(_BLOCK_BEGIN), text.find(_BLOCK_END)
+    if counts != (1, 1) or end < start:
+        raise ObserwatorDataError(
+            message("agent_guide.inject_broken_block", path=path),
+            details={"option": "inject", "path": str(path)},
+        )
+    return text[:start] + block.rstrip("\n") + text[end + len(_BLOCK_END) :]
+
+
 @overload
 def agent_guide(
     *,
@@ -654,12 +692,24 @@ def agent_guide(
 ) -> OutputReport: ...
 
 
+@overload
+def agent_guide(
+    *,
+    format: Literal["agents-md-block"],
+    lang: Lang = "en",
+    output: None = None,
+    force: bool = False,
+    inject: PathArg,
+) -> OutputReport: ...
+
+
 def agent_guide(
     *,
     format: GuideFormat = "agents",
     lang: Lang = "en",
     output: PathArg | None = None,
     force: bool = False,
+    inject: PathArg | None = None,
 ) -> Iterator[str] | OutputReport:
     """
     Generate the guide for AI agents from the command catalog and the registries.
@@ -668,15 +718,18 @@ def agent_guide(
     the interfaces, the envelope statuses and error codes, the providers and
     datasets, every command with its options and effects, the flags, typical
     flows and what not to do. ``format="llms"`` gives ``llms.txt`` (llms.txt
-    v2): a summary, the rules and links to the documentation. The text depends
+    v2): a summary, the rules and links to the documentation.
+    ``format="agents-md-block"`` gives the short block between ``<!-- BEGIN obserwator -->``
+    and ``<!-- END obserwator -->`` for the ``AGENTS.md`` of a repository that uses
+    Obserwator. The text depends
     only on the installed package (no dates, no local paths), so the
     repository files ``AGENTS.md`` and ``llms.txt`` equal
     ``agent_guide(format=..., lang="en")`` byte for byte.
 
     Parameters
     ----------
-    format : {"agents", "llms"}, optional
-        Guide to generate: ``AGENTS.md`` (default) or ``llms.txt``.
+    format : {"agents", "llms", "agents-md-block"}, optional
+        Guide to generate: ``AGENTS.md`` (default), ``llms.txt`` or the block.
     lang : {"en", "pl"}, optional
         Language of the guide and of the catalog texts in it (English by
         default); identifiers, codes and keys are the same in both.
@@ -688,6 +741,10 @@ def agent_guide(
     force : bool, optional
         Replace an existing ``output`` file; without it an existing file is a
         ``conflict``. Needs ``output``.
+    inject : str, os.PathLike or None, optional
+        The ``AGENTS.md`` of another repository, with ``format="agents-md-block"``: the
+        block in it is replaced, or added at the end when there is none; the rest stays.
+        A missing file is created. Excludes ``output``.
 
     Returns
     -------
@@ -709,12 +766,23 @@ def agent_guide(
     """
     options = validate_command(
         "commands guide",
-        options={"format": format, "lang": lang, "output": output, "force": force},
+        options={
+            "format": format,
+            "lang": lang,
+            "output": output,
+            "force": force,
+            "inject": inject,
+        },
     )
     guide = cast(GuideFormat, options["format"])
     language = cast(Lang, options["lang"])
-    target = _target(cast("Path | None", options.get("output")), force=force)
     lines = _render(_template(guide, language), _blocks(language))
+    consumer = cast("Path | None", options.get("inject"))
+    if consumer is not None:
+        target = _target(consumer, force=True)
+        lines = [_injected(consumer, "".join(lines))]
+    else:
+        target = _target(cast("Path | None", options.get("output")), force=force)
     if target is None:
         return iter(lines)
     written = _Lines((), lines, total=None, label="", on_progress=None, cancel=None)

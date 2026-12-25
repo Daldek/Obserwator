@@ -206,8 +206,7 @@ class RateLimit:
     """
     The rate limit of client addresses (Nogat DEV-15.9): a sliding window per address.
 
-    The GUI's (`TrafficState`) and the public REST server's (``api_public``,
-    `obserwator.api.public`). An address lives in memory only, for the window only.
+    The GUI's (`TrafficState`, `obserwator.gui._live.Pmaxtp`). An address lives in memory only, for the window only.
 
     Parameters
     ----------

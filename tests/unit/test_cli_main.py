@@ -30,11 +30,12 @@ def address_of(calls):
     return [(app, kw["host"], kw["port"], kw["reload"]) for app, kw in calls]
 
 
-def test_cli_main_version_prints_package_version():
-    result = RUNNER.invoke(cli_main.app, ["version"])
+@pytest.mark.parametrize("flag", ["--version", "-V"])
+def test_cli_main_version_prints_the_program_and_its_version(flag):
+    result = RUNNER.invoke(cli_main.app, [flag])
 
     assert result.exit_code == 0, result.output
-    assert f"Obserwator v{obserwator.__version__}" in result.output
+    assert result.output == f"obserwator {obserwator.__version__}\n"
 
 
 def test_cli_main_server_defaults_start_api_on_this_computer(uvicorn_calls):
@@ -108,7 +109,7 @@ def test_cli_main_server_without_the_extra_ends_with_missing_dependency(
 
 
 def test_cli_main_entry_point_runs_command_from_argv(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["obserwator", "version"])
+    monkeypatch.setattr(sys, "argv", ["obserwator", "--version"])
 
     with pytest.raises(SystemExit) as exc_info:
         cli_main.main()
@@ -130,4 +131,43 @@ def test_cli_main_entry_point_unknown_command_ends_with_the_json_error_line(
     assert captured.out == ""
     error = json.loads(captured.err.splitlines()[-1])
     assert error["code"] == "validation_error"
-    assert "version" in error["details"]["allowed"]
+    assert "version" not in error["details"]["allowed"]  # an old name
+    assert "server" in error["details"]["allowed"]
+
+
+def test_cli_main_server_prepares_its_root_and_starts_nothing(
+    uvicorn_calls, fixture_root, monkeypatch
+):
+    monkeypatch.setattr(settings, "root", fixture_root)
+
+    def call(*flags):
+        result = RUNNER.invoke(cli_main.app, ["server", "--prepare", "--json", *flags])
+        assert result.exit_code == 0, result.output
+        document = json.loads(result.stdout)
+        assert document["schema"] == "obserwator-result/1"
+        return document["check"], document["result"]
+
+    checked, before = call("--check")
+    assert (checked, before["ready"]) == (True, False)
+    assert before["to_read"] == before["versions"] > 0
+    checked, after = call()
+    assert (checked, after["ready"], after["to_read"]) == (False, True, 0)
+    assert call("--check")[1] == after
+    assert uvicorn_calls == []
+
+
+@pytest.mark.parametrize(
+    ("flags", "code", "reason"),
+    [(["--check"], 2, "missing_option"), (["--prepare"], 8, "not_configured")],
+)
+def test_cli_main_server_says_why_it_prepares_nothing(
+    uvicorn_calls, monkeypatch, flags, code, reason
+):
+    monkeypatch.setattr(settings, "root", None)
+
+    result = RUNNER.invoke(cli_main.app, ["server", *flags])
+
+    error = json.loads(result.stderr.splitlines()[-1])
+    assert (error["exit_code"], error["details"]["reason"]) == (code, reason)
+    assert result.exit_code == code
+    assert uvicorn_calls == []

@@ -64,7 +64,11 @@ async def test_obserwator_mcp_serves_the_english_tools_of_its_mode_over_stdio(
         expected = (await memory.list_tools()).tools
     command, *prefix = obserwator_executable()
     server = StdioServerParameters(
-        command=command, args=[*prefix, "mcp", *args], env=env, cwd=tmp_path
+        command=command,
+        args=[*prefix, "mcp", *args],
+        # The SDK hands on HOME alone, which leads to the user's own directories
+        env={k: v for k, v in os.environ.items() if "OBSERWATOR_" not in k} | env,
+        cwd=tmp_path,
     )
     options = {"kind": "hydro", "limit": 1}
 
@@ -204,11 +208,11 @@ def test_obserwator_mcp_sends_stray_output_of_a_command_to_stderr_never_to_the_c
     assert process.returncode == 0
 
 
-def test_obserwator_mcp_has_no_language_option():
-    result = RUNNER.invoke(cli_main.app, ["mcp", "--lang", "en"])
+def test_obserwator_mcp_refuses_a_language_that_is_none():
+    result = RUNNER.invoke(cli_main.app, ["mcp", "--lang", "de"])
 
     assert result.exit_code == 2
     assert result.stdout == ""
     error = json.loads(result.stderr.splitlines()[-1])
     assert error["code"] == "validation_error"
-    assert "--lang" in error["message"]
+    assert error["details"]["option"] == "lang"

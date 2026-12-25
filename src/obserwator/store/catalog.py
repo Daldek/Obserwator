@@ -572,7 +572,8 @@ def _read_locations(
     ``static`` names the provider's static file, None reads the user file. Both
     start with ``station_code,latitude,longitude``; only the user file reads the
     optional ``source`` column. Codes of ``provider`` are read, codes of another
-    provider are skipped silently and other codes are problems.
+    provider are skipped silently and other codes are problems. So is a row with more
+    cells than the header: ``52,23,21,01`` would be the point 52°, 23°.
     """
     user = static is None
     text = data.decode("utf-8-sig")
@@ -597,10 +598,11 @@ def _read_locations(
     known = re.compile(STATION_CODE_PATTERN)
     result: dict[str, tuple[str, str, str | None]] = {}
     problems: list[str] = []
-    for line, row in enumerate(reader, start=2):
+    for line, cells in enumerate(reader, start=2):
+        extra = any(cell.strip() for cell in cells.pop(None, None) or ())
         row = {
             (key or "").strip(): (value or "").strip()
-            for key, value in row.items()
+            for key, value in cells.items()
             if key
         }
         code = row["station_code"]
@@ -613,6 +615,11 @@ def _read_locations(
         if code in result:
             problems.append(
                 message("catalog.location_row_repeated_code", line=line, code=code)
+            )
+            continue
+        if extra:
+            problems.append(
+                message("catalog.location_row_too_long", line=line, code=code)
             )
             continue
         result[code] = (
@@ -957,7 +964,7 @@ def check_catalog(
     Compare the inputs of one provider's catalog with its current catalog, offline.
 
     Nothing is requested, downloaded or written (ADR-015): whether the station
-    sources are fresh is the business of ``store check``. Each station source
+    sources are fresh is the business of ``store sync --check``. Each station source
     the build reads from the raw root (the two station lists and the station
     metadata that ``store sync`` stores) is compared by the SHA-256 of its
     current version with the one recorded in the provider's current catalog
@@ -992,7 +999,7 @@ def check_catalog(
     Returns
     -------
     StorePlan
-        Plan without items and with ``store catalog`` actions: one per station
+        Plan without items and with ``stations build`` actions: one per station
         source (``current``, ``newer`` when its current version differs from
         the one the catalog was built from, ``missing`` when the store has no
         version of it, so the build would fail, or without a catalog), for
@@ -1026,7 +1033,7 @@ def check_catalog(
     """
     owner = get_provider(provider)
     user = _user_file(user_locations)
-    refused = root_conflict_plan("store catalog", root, kind="data")
+    refused = root_conflict_plan("stations build", root, kind="data")
     if refused is not None:
         return refused
     base = lenient_store(root, kind="data").root
@@ -1076,7 +1083,7 @@ def check_catalog(
                 source=source,
                 file=path.relative_to(raw).as_posix(),
             )
-        actions.append(PlanAction("store catalog", status, detail))
+        actions.append(PlanAction("stations build", status, detail))
         if on_progress is not None:
             on_progress(
                 Progress(
@@ -1092,7 +1099,7 @@ def check_catalog(
         status, detail = owner.adapter.optional_action(
             key, raw, recorded, catalog=catalog is not None, cancelled=cancelled
         )
-        actions.append(PlanAction("store catalog", status, detail))
+        actions.append(PlanAction("stations build", status, detail))
         if on_progress is not None:
             on_progress(
                 Progress(
@@ -1119,7 +1126,7 @@ def check_catalog(
         )
         actions.append(
             PlanAction(
-                "store catalog",
+                "stations build",
                 file_status,
                 message("catalog.location_file_detail", source=source, detail=found),
             )
@@ -1152,7 +1159,7 @@ def check_catalog(
             )
     actions.append(
         PlanAction(
-            "store catalog",
+            "stations build",
             series_status,
             message("catalog.series_indexes", series_detail=series_detail),
         )
@@ -1165,7 +1172,7 @@ def check_catalog(
         overall = "current"
     actions.append(
         PlanAction(
-            "store catalog",
+            "stations build",
             overall,
             message(
                 "catalog.station_catalog_version",

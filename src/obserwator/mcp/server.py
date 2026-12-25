@@ -95,6 +95,7 @@ def create_server(*, mode: Mode = "read", allow_dirs: Sequence[Path] = ()) -> Se
         data, raw = store_root(kind="data").root, store_root(kind="raw").root
     confined = tuple(Path(item).expanduser().resolve() for item in allow_dirs)
     tools = catalog_tools(mode=mode)
+    old_tools = catalog_tools(mode=mode, old=True)
     listing = types.ListToolsResult(tools=[tool.definition for tool in tools.values()])
 
     async def list_tools(
@@ -105,7 +106,7 @@ def create_server(*, mode: Mode = "read", allow_dirs: Sequence[Path] = ()) -> Se
     async def call(
         ctx: ServerRequestContext, params: types.CallToolRequestParams
     ) -> types.CallToolResult:
-        tool = tools.get(params.name)
+        tool = tools.get(params.name) or old_tools.get(params.name)
         if tool is None:
             raise MCPError(
                 types.INVALID_PARAMS, message("mcp.unknown_tool", name=params.name)

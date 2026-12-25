@@ -5,7 +5,7 @@ import re
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Final, Literal, overload
+from typing import TYPE_CHECKING, Any, Final, Literal, overload
 
 from obserwator._parsing.common import (
     EXTREMUM_MAP,
@@ -14,6 +14,7 @@ from obserwator._parsing.common import (
     MISSING_TEMP,
     MISSING_WATER_LEVEL,
     PERIOD_MAP,
+    _check_column_order,
     _decode_content,
     _detect_delimiter,
     _is_header_row,
@@ -34,6 +35,58 @@ from obserwator.models import (
     NormalizedRecord,
     Precision,
 )
+
+if TYPE_CHECKING:
+    from obserwator.store.types import NoticeHook
+
+# The column codes of the header row of the ``polr`` files (2024).
+_SEMI_ANNUAL_CODES = (
+    *("pskdszs", "psnzwp", "kdnrzk", "plrokh", "plwskp", "plrdzw", "plwskex", "plwlks"),
+    *("plrkklod", "plmcod", "pldzod", "plggod", "plmmod"),
+    *("plrkkldo", "plmcdo", "pldzdo", "plggdo", "plmmdo"),
+)
+
+
+@dataclass
+class _Left:
+    """What a reading that is not strict leaves out of one CSV."""
+
+    rows: int = 0
+    values: int = 0
+
+    def number(self, raw: str, missing_value: float) -> float | None:
+        """`_safe_float`, a text that is no number counted."""
+        value = _safe_float(raw, missing_value)
+        if value is None and raw.strip():
+            try:
+                float(raw)
+            except ValueError:
+                self.values += 1
+        return value
+
+    def tell(self, on_notice: "NoticeHook | None", filename: str | None) -> None:
+        """One notice for the rows and one for the values, where there are any."""
+        if on_notice is None or not (self.rows or self.values):
+            return
+        from obserwator.store.types import Notice
+
+        name = filename or message("hydro.csv_content")
+        if self.rows:
+            on_notice(
+                Notice(
+                    "warning",
+                    "rows_left_out",
+                    message("hydro.rows_left_out", count=self.rows, filename=name),
+                )
+            )
+        if self.values:
+            on_notice(
+                Notice(
+                    "warning",
+                    "values_not_read",
+                    message("hydro.values_not_read", count=self.values, filename=name),
+                )
+            )
 
 
 def _rows(content: str | bytes, encoding: str) -> Iterator[tuple[int, list[str]]]:
@@ -145,6 +198,7 @@ def _parse_semi_annual(
     *,
     filename: str | None,
     strict: bool,
+    left: _Left,
 ) -> Iterator[tuple[HydroArchiveStation, HydroSemiAnnualRecord]]:
     rows: list[tuple[int, list[str]]] = []
     leading = True
@@ -153,12 +207,18 @@ def _parse_semi_annual(
             continue
         header = leading and _is_header_row(row)
         leading = False
-        if len(row) >= 8 and _safe_int(row[3]) is not None:
+        if header:
+            _check_column_order(
+                row, _SEMI_ANNUAL_CODES, filename or message("hydro.csv_content")
+            )
+        elif len(row) >= 8 and _safe_int(row[3]) is not None:
             rows.append((number, row))
-        elif strict and not header:
+        elif strict:
             raise ObserwatorDataError(
                 message("hydro.invalid_record_row", filename=filename, number=number)
             )
+        else:
+            left.rows += 1
     layout = _semi_annual_layout(
         [row for _, row in rows], filename or message("hydro.csv_content")
     )
@@ -192,7 +252,7 @@ def _parse_semi_annual(
             if strict and row[7].strip():
                 float(row[7])
             value = (
-                None if row[7].strip() == "99999.999" else _safe_float(row[7], sentinel)
+                None if row[7].strip() == "99999.999" else left.number(row[7], sentinel)
             )
         except (IndexError, ValueError, KeyError) as exc:
             if strict:
@@ -204,6 +264,7 @@ def _parse_semi_annual(
                         exc=reason(exc),
                     )
                 ) from exc
+            left.rows += 1
             continue
         yield (
             station,
@@ -232,6 +293,7 @@ def _parse(
     strict: bool = ...,
     stations: Collection[str] | None = ...,
     skipped_months: set[date] | None = ...,
+    on_notice: "NoticeHook | None" = ...,
 ) -> Iterator[tuple[HydroArchiveStation, HydroDailyRecord]]: ...
 
 
@@ -245,6 +307,7 @@ def _parse(
     strict: bool = ...,
     stations: Collection[str] | None = ...,
     skipped_months: set[date] | None = ...,
+    on_notice: "NoticeHook | None" = ...,
 ) -> Iterator[tuple[HydroArchiveStation, HydroMonthlyRecord]]: ...
 
 
@@ -258,6 +321,7 @@ def _parse(
     strict: bool = ...,
     stations: Collection[str] | None = ...,
     skipped_months: set[date] | None = ...,
+    on_notice: "NoticeHook | None" = ...,
 ) -> Iterator[tuple[HydroArchiveStation, HydroSemiAnnualRecord]]: ...
 
 
@@ -271,6 +335,7 @@ def _parse(
     strict: bool = ...,
     stations: Collection[str] | None = ...,
     skipped_months: set[date] | None = ...,
+    on_notice: "NoticeHook | None" = ...,
 ) -> Iterator[
     tuple[
         HydroArchiveStation,
@@ -288,6 +353,7 @@ def _parse(
     strict: bool = False,
     stations: Collection[str] | None = None,
     skipped_months: set[date] | None = None,
+    on_notice: "NoticeHook | None" = None,
 ) -> Iterator[
     tuple[
         HydroArchiveStation,
@@ -299,18 +365,25 @@ def _parse(
 
     ``stations`` (daily and monthly files) skips the rows of other stations
     before their values are read; the first day of the calendar month of each
-    skipped row goes to ``skipped_months`` (`normalize_in_sequence`).
+    skipped row goes to ``skipped_months`` (`normalize_in_sequence`). Without
+    ``strict`` a row that cannot be read is left out and a value that is no number is
+    None; ``on_notice`` gets their numbers after the last row.
     """
+    left = _Left()
     if interval == "polroczne_i_roczne":
         yield from _parse_semi_annual(
-            content, encoding, filename=filename, strict=strict
+            content, encoding, filename=filename, strict=strict, left=left
         )
+        left.tell(on_notice, filename)
         return
+    leading = True
     # (hydrological year, month) texts whose calendar month is in skipped_months.
     seen: set[tuple[str, str]] = set()
     for number, row in _rows(content, encoding):
         if not any(field.strip() for field in row):
             continue
+        header = leading and _is_header_row(row)
+        leading = False
         if len(row) < 9 or _safe_int(row[3]) is None:
             if strict and row[0].strip().isdigit():
                 raise ObserwatorDataError(
@@ -318,7 +391,8 @@ def _parse(
                         "hydro.invalid_record_row", filename=filename, number=number
                     )
                 )
-            continue  # existing hydro API ignores header and malformed legacy rows
+            left.rows += not header
+            continue
         try:
             if stations is not None and _text(row[0]) not in stations:
                 # Another station: only the month of its record is read.
@@ -343,9 +417,9 @@ def _parse(
                 "hydro_year": year,
                 "hydro_month": month,
                 "calendar_month": calendar_month,
-                "water_level_cm": _safe_float(row[6], MISSING_WATER_LEVEL),
-                "flow_m3s": _safe_float(row[7], MISSING_FLOW),
-                "water_temp_c": _safe_float(row[8], MISSING_TEMP),
+                "water_level_cm": left.number(row[6], MISSING_WATER_LEVEL),
+                "flow_m3s": left.number(row[7], MISSING_FLOW),
+                "water_temp_c": left.number(row[8], MISSING_TEMP),
             }
             record: HydroDailyRecord | HydroMonthlyRecord
             if interval == "dobowe":
@@ -369,10 +443,15 @@ def _parse(
                         exc=reason(exc),
                     )
                 ) from exc
+            left.rows += 1
+    left.tell(on_notice, filename)
 
 
 def parse_daily_csv(
-    content: str | bytes, encoding: str = IMGW_ENCODING
+    content: str | bytes,
+    encoding: str = IMGW_ENCODING,
+    *,
+    on_notice: "NoticeHook | None" = None,
 ) -> Iterator[tuple[HydroArchiveStation, HydroDailyRecord]]:
     """
     Parse daily hydrological data CSV.
@@ -395,17 +474,24 @@ def parse_daily_csv(
         CSV content.
     encoding : str, optional
         Character encoding used when ``content`` is bytes (default CP1250).
+    on_notice : NoticeHook or None, optional
+        Called after the last row, only where something was left out: ``rows_left_out``
+        with the number of rows that cannot be read, ``values_not_read`` with that of
+        values that are no number (``12,5``) and are given as None.
 
     Yields
     ------
     tuple of (HydroArchiveStation, HydroDailyRecord)
         Station metadata paired with its daily record.
     """
-    yield from _parse(content, "dobowe", encoding)
+    yield from _parse(content, "dobowe", encoding, on_notice=on_notice)
 
 
 def parse_monthly_csv(
-    content: str | bytes, encoding: str = IMGW_ENCODING
+    content: str | bytes,
+    encoding: str = IMGW_ENCODING,
+    *,
+    on_notice: "NoticeHook | None" = None,
 ) -> Iterator[tuple[HydroArchiveStation, HydroMonthlyRecord]]:
     """
     Parse monthly hydrological data CSV.
@@ -428,17 +514,24 @@ def parse_monthly_csv(
         CSV content.
     encoding : str, optional
         Character encoding used when ``content`` is bytes (default CP1250).
+    on_notice : NoticeHook or None, optional
+        Called after the last row, only where something was left out: ``rows_left_out``
+        with the number of rows that cannot be read, ``values_not_read`` with that of
+        values that are no number (``12,5``) and are given as None.
 
     Yields
     ------
     tuple of (HydroArchiveStation, HydroMonthlyRecord)
         Station metadata paired with its monthly record.
     """
-    yield from _parse(content, "miesieczne", encoding)
+    yield from _parse(content, "miesieczne", encoding, on_notice=on_notice)
 
 
 def parse_semi_annual_csv(
-    content: str | bytes, encoding: str = IMGW_ENCODING
+    content: str | bytes,
+    encoding: str = IMGW_ENCODING,
+    *,
+    on_notice: "NoticeHook | None" = None,
 ) -> Iterator[tuple[HydroArchiveStation, HydroSemiAnnualRecord]]:
     """
     Parse semi-annual/annual hydrological data CSV.
@@ -468,6 +561,10 @@ def parse_semi_annual_csv(
         CSV content.
     encoding : str, optional
         Character encoding used when ``content`` is bytes (default CP1250).
+    on_notice : NoticeHook or None, optional
+        Called after the last row, only where something was left out: ``rows_left_out``
+        with the number of rows that cannot be read, ``values_not_read`` with that of
+        values that are no number (``12,5``) and are given as None.
 
     Yields
     ------
@@ -477,8 +574,9 @@ def parse_semi_annual_csv(
     Raises
     ------
     ObserwatorDataError
-        If the data rows differ in their number of columns or the number of
-        columns matches no known layout.
+        If the data rows differ in their number of columns, the number of
+        columns matches no known layout or the header row names the columns in
+        another order.
 
     Notes
     -----
@@ -510,11 +608,11 @@ def parse_semi_annual_csv(
     ``max()``/``min()``, but must deduplicate by ``(period, extremum)``
     before any ``sum``/``count``.
     """
-    yield from _parse(content, "polroczne_i_roczne", encoding)
+    yield from _parse(content, "polroczne_i_roczne", encoding, on_notice=on_notice)
 
 
 def parse_zip_file(
-    zip_data: bytes, interval: str
+    zip_data: bytes, interval: str, *, on_notice: "NoticeHook | None" = None
 ) -> Iterator[
     tuple[
         HydroArchiveStation,
@@ -531,6 +629,10 @@ def parse_zip_file(
     interval : str
         Data interval ('dobowe', 'miesieczne', 'polroczne' or
         'polroczne_i_roczne').
+    on_notice : NoticeHook or None, optional
+        Called after the last row of a CSV, only where something was left out: ``rows_left_out``
+        with the number of rows that cannot be read, ``values_not_read`` with that of
+        values that are no number (``12,5``) and are given as None.
 
     Yields
     ------
@@ -548,8 +650,8 @@ def parse_zip_file(
     if interval not in {"dobowe", "miesieczne", "polroczne", "polroczne_i_roczne"}:
         raise ValueError(f"Unknown interval: {interval}")
     interval = "polroczne_i_roczne" if interval == "polroczne" else interval
-    for _, content in archive_csv_members(zip_data):
-        yield from _parse(content, interval)
+    for member, content in archive_csv_members(zip_data):
+        yield from _parse(content, interval, filename=member, on_notice=on_notice)
 
 
 def _measurement(value: float | None) -> Measurement:

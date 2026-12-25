@@ -123,7 +123,7 @@ def test_read_archive_rejects_station_list_versions(root):
 
 def test_store_export_cli_rejects_a_station_list_version_with_guidance(root):
     version = store_file(root, HYDRO_LIST).parent
-    result = RUNNER.invoke(app, ["store", "export", "--version", str(version)])
+    result = RUNNER.invoke(app, ["store", "export", "--version-path", str(version)])
     assert result.stdout == ""
     error = json.loads(result.stderr.splitlines()[-1])
     assert error["code"] == "validation_error"

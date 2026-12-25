@@ -110,10 +110,10 @@ MESSAGES = {
     ),
     "needs_series": Text(
         "A CAMELS-PL release ({name}) holds three series and the attributes of its "
-        "gauges: series build builds each series, store catalog --provider CAMELS the "
+        "gauges: series build builds each series, stations build --provider CAMELS the "
         "attributes, and series export and stations export export them",
         "Wydanie CAMELS-PL ({name}) zawiera trzy serie i atrybuty swoich wodowskazów: "
-        "series build buduje każdą serię, store catalog --provider CAMELS atrybuty, a "
+        "series build buduje każdą serię, stations build --provider CAMELS atrybuty, a "
         "series export i stations export je eksportują",
     ),
     "no_release_held": Text(

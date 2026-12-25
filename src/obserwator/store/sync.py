@@ -23,6 +23,7 @@ from obserwator import captures as _captures
 from obserwator import fetch as _fetch
 from obserwator._client import ARCHIVE_MAX_BYTES, Client
 from obserwator._parsing.chmu import ListingEntry, parse_listing
+from obserwator._provider_errors import damaged_files
 from obserwator.captures import HARVEST_DAYS, _harvest, _harvested
 from obserwator.config import Settings
 from obserwator.datasets import (
@@ -901,7 +902,7 @@ def _pace(pace_until: str | None, pace_minutes: object) -> str | None:
     """
     if pace_until is not None and pace_minutes is not None:
         raise ObserwatorValidationError(
-            message("sync.pace_exclusive"),
+            message("sync.pace_exclusive", pace="pace_minutes"),
             details={
                 "option": "pace_minutes",
                 "value": str(pace_minutes),
@@ -1602,7 +1603,7 @@ def _selection(
     Validate the selectors of a check offline, before any request.
 
     Shared by `check_store`, `sync_store` and the command catalog
-    (``validate_command`` of ``store check`` and ``store sync``).
+    (``validate_command`` of ``store sync --check`` and ``store sync``).
 
     Returns
     -------
@@ -3276,7 +3277,7 @@ def sync_store(
 
     Downloads write only raw data (ADR-015): the archives, the station lists
     and the station metadata of the catalogs. Series and catalogs are built
-    from the store afterwards by ``series build`` and ``store catalog``. A
+    from the store afterwards by ``series build`` and ``stations build``. A
     capture dataset (ADR-030 D3) downloads nothing: every closed UTC day of its
     spool (those from ``start`` to ``end`` when given) is sealed into one version
     (`obserwator.store.captures.seal_day`), ``new`` or ``unchanged`` when its
@@ -3541,7 +3542,7 @@ def sync_store(
     )
     if plan is not None and any(option is not None for option in selectors):
         raise ObserwatorValidationError(
-            message("sync.give_plan_selectors_datasets_years")
+            message("sync.give_plan_selectors_datasets_years", pace="pace_minutes")
         )
     _minutes("dns_wait_minutes", dns_wait_minutes, DNS_WAIT_MAX)
     years = _last_years(last_years, years)
@@ -3903,7 +3904,7 @@ def _harvest_plan(
     cancel: Cancel | None,
 ) -> tuple[HarvestReport, list[OperationResult], StorePlan, dict[str, object] | None]:
     """
-    The harvest of ``store sync --pace-until|--pace-minutes``, then the plan sealing it.
+    The harvest of ``store sync --pace-until|--pace-min``, then the plan sealing it.
 
     ``selection`` is validated before any request (`_selection`); the harvest asks
     its days (``selection.days``: ``start`` to ``end``; without ``start`` from the day
@@ -4283,18 +4284,20 @@ def _sync_one(
         if isinstance(exc, ObserwatorError) and exc.details.get("unknown_station"):
             unknown.add((item.archive.dataset, item.archive.station_code))
             return _result(item, "unchanged", version=local, error=reason(exc))
+        code = exc.code if isinstance(exc, ObserwatorError) else "io_error"
         if on_notice is not None:
+            path = item.archive.server_path
             on_notice(
                 Notice(
-                    "warning", "archive_failed", f"{item.archive.server_path}: {exc}"
+                    "info",
+                    "known_damaged_file",
+                    message("sync.known_damaged_file", path=path, problem=reason(exc)),
                 )
+                if code == "data_error"
+                and _archive_slot(item.archive) in damaged_files()
+                else Notice("warning", "archive_failed", f"{path}: {exc}")
             )
-        return _result(
-            item,
-            "failed",
-            error=reason(exc),
-            error_code=exc.code if isinstance(exc, ObserwatorError) else "io_error",
-        )
+        return _result(item, "failed", error=reason(exc), error_code=code)
     if (
         previous is not None
         and response is not None

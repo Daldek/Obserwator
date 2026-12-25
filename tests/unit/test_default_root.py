@@ -228,14 +228,14 @@ def test_root_given_beats_the_default(tmp_path):
     [
         ("store init", {}, {"root": "obserwator-raw"}),
         ("store init", {"kind": "data"}, {"root": "obserwator"}),
-        ("store scan", {}, {"root": "obserwator"}),
+        ("store list", {}, {"root": "obserwator"}),
         (
             "store check",
             {"datasets": [DAILY], "years": "2024"},
             {"root": "obserwator-raw"},
         ),
         ("analyses build", {}, {"root": "obserwator"}),
-        ("store catalog", {}, {"root": "obserwator", "raw_root": "obserwator-raw"}),
+        ("stations build", {}, {"root": "obserwator", "raw_root": "obserwator-raw"}),
         (
             "series build",
             {"dataset": "pl.imgw.hydro_daily"},
@@ -266,7 +266,7 @@ def test_a_live_station_search_has_no_store_but_a_store_search_has(tmp_path):
 
 def test_a_version_path_names_its_own_store():
     options = validate_command(
-        "series read", options={"version": "v/series.json", "station": "149190310"}
+        "series read", options={"version_path": "v/series.json", "station": "149190310"}
     )
 
     assert "root" not in options

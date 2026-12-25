@@ -15,6 +15,7 @@ import respx
 from obserwator import fetch, store
 from obserwator.attribution import attribution
 from obserwator.commands import (
+    _PARAMETERS,
     check_command,
     data_commands,
     format_command,
@@ -68,6 +69,7 @@ SPEC_COMMANDS = [
     "stations find",
     "stations read",
     "stations export",
+    "stations build",
     "current read",
     "current hydro",
     "current meteo",
@@ -77,16 +79,13 @@ SPEC_COMMANDS = [
     "current poll",
     "pmaxtp fetch",
     "pmaxtp url",
-    "pmaxtp check",
     "pmaxtp sync",
     "pmaxtp read",
     "store init",
     "store info",
-    "store scan",
+    "store list",
     "store versions",
-    "store check",
     "store sync",
-    "store catalog",
     "store import",
     "store export",
     "series build",
@@ -177,44 +176,34 @@ VALID: dict[str, list[dict[str, object]]] = {
     "current poll": [{}],
     "pmaxtp fetch": [{"latitude": 52.23, "longitude": 21.01, "method": "AMP"}],
     "pmaxtp url": [{"latitude": 49.0, "longitude": 24.5}],
-    "pmaxtp check": [
-        {
-            "root": ROOT,
-            "latitude": 52.23,
-            "longitude": 21.01,
-            "ind_x": 751,
-            "ind_y": 317,
-        }
-    ],
     "pmaxtp sync": [{"root": ROOT, "latitude": 52.23, "longitude": 21.01}],
     "pmaxtp read": [
         {
             "root": ROOT,
             "ind_x": 751,
             "ind_y": 317,
-            "version": "pmaxtp/versions/POT/751_317/v/cell.json",
+            "version_path": "pmaxtp/versions/POT/751_317/v/cell.json",
         }
     ],
     "store init": [{"root": "/data/obserwator store"}],
     "store info": [{"root": ROOT}],
-    "store scan": [{"root": ROOT, "kind": "problem", "cursor": "MA"}],
+    "store list": [{"root": ROOT, "kind": "problem", "cursor": "MA"}],
     "store versions": [{"root": ROOT, "kind": "profiles", "cursor": "MA"}],
-    "store check": [
+    "store sync": [
+        {"root": ROOT, "plan": "/tmp/plan.json", "force": True},
         {
             "root": ROOT,
             "datasets": [DAILY, "pl.imgw.meteo_precip_daily"],
             "years": ["2023-2025"],
             "months": [1],
-            "plan": "/tmp/plan 1.json",
         },
         {"root": ROOT, "datasets": ["pl.imgw.hydro_stations", "cz.chmu.meteo_now"]},
-    ],
-    "store sync": [
-        {"root": ROOT, "plan": "/tmp/plan.json", "force": True},
         {"root": ROOT, "datasets": [DAILY], "years": [2024]},
         {"root": ROOT, "datasets": ["pl.imgw.hydro_now", "pl.imgw.meteo_stations"]},
     ],
-    "store catalog": [{"root": ROOT, "user_locations": "/tmp/moje położenia.csv"}],
+    "stations build": [
+        {"root": ROOT, "user_locations_file": "/tmp/moje położenia.csv"}
+    ],
     "store import": [
         {
             "root": ROOT,
@@ -224,7 +213,7 @@ VALID: dict[str, list[dict[str, object]]] = {
     ],
     "store export": [
         {
-            "version": "archives/versions/a/codz_2024/v/codz_2024.zip",
+            "version_path": "archives/versions/a/codz_2024/v/codz_2024.zip",
             "root": ROOT,
             "format": "jsonl",
             "output": "/tmp/codz.jsonl",
@@ -256,13 +245,16 @@ VALID: dict[str, list[dict[str, object]]] = {
             "limit": 10,
         },
         {
-            "version": "/data/obserwator/series/versions/imgw_hydro_daily/v",
+            "version_path": "/data/obserwator/series/versions/imgw_hydro_daily/v",
             "station": RABA,
         },
     ],
     "series summary": [
         {"root": ROOT, "dataset": DAILY, "stations": [RABA]},
-        {"version": "series/versions/imgw_hydro_daily/v/series.json", "root": ROOT},
+        {
+            "version_path": "series/versions/imgw_hydro_daily/v/series.json",
+            "root": ROOT,
+        },
     ],
     "series export": [
         {
@@ -276,7 +268,7 @@ VALID: dict[str, list[dict[str, object]]] = {
         },
         {"root": ROOT, "dataset": DAILY, "station": RABA, "format": "json"},
         {
-            "version": "series/versions/imgw_hydro_daily/v",
+            "version_path": "series/versions/imgw_hydro_daily/v",
             "root": ROOT,
             "station": RABA,
             "variables": ["Q", "H"],
@@ -294,7 +286,7 @@ VALID: dict[str, list[dict[str, object]]] = {
             "stage": "gauge",
         },
         {
-            "version": "series/versions/imgw_hydro_subdaily/2024-09/v",
+            "version_path": "series/versions/imgw_hydro_subdaily/2024-09/v",
             "root": ROOT,
             "station": RABA,
             "variables": ["Q"],
@@ -316,8 +308,7 @@ VALID: dict[str, list[dict[str, object]]] = {
             "root": ROOT,
             "station": RABA,
             "variable": "H",
-            "first_year": 1991,
-            "last_year": 2020,
+            "years": "1991-2020",
         },
         {
             "root": ROOT,
@@ -333,7 +324,7 @@ VALID: dict[str, list[dict[str, object]]] = {
     ],
     "analyses list": [
         {"root": ROOT, "station": RABA},
-        {"version": "analyses/versions/pl.imgw/v", "root": ROOT, "station": RABA},
+        {"version_path": "analyses/versions/pl.imgw/v", "root": ROOT, "station": RABA},
     ],
     "analyses read": [
         {"root": ROOT, "station": "0-203-1-001000", "analysis": "characteristic.Q"}
@@ -362,7 +353,7 @@ VALID: dict[str, list[dict[str, object]]] = {
     "catchments list": [
         {"root": ROOT},
         {
-            "version": "catchments/versions/imgw_catchments/v",
+            "version_path": "catchments/versions/imgw_catchments/v",
             "root": ROOT,
             "stations": [RABA],
         },
@@ -425,9 +416,6 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"latitude": 52.2, "longitude": 30.0}, "longitude"),
         ({"latitude": 52.2, "longitude": 21.0, "method": "XYZ"}, "method"),
     ],
-    "pmaxtp check": [
-        ({"root": ROOT, "latitude": 52.2, "longitude": 21.0, "ind_x": 1}, "ind_y")
-    ],
     "pmaxtp sync": [
         ({"root": ROOT, "latitude": 52.2, "longitude": 21.0, "ind_y": 1}, "ind_x")
     ],
@@ -436,26 +424,24 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT, "ind_x": 1}, "ind_y"),
     ],
     "store info": [({"root": ROOT, "dataset": DAILY}, "dataset")],
-    "store scan": [({"root": ROOT, "kind": "everything"}, "kind")],
+    "store list": [({"root": ROOT, "kind": "everything"}, "kind")],
     "store versions": [({"root": ROOT, "kind": "problem"}, "kind")],
-    "store check": [
+    "store sync": [
+        ({"root": ROOT}, "plan"),
         (
             {"root": ROOT, "datasets": ["pl.imgw.hydro_phenomena"], "years": [2024]},
             "datasets",
         ),
         ({"root": ROOT, "datasets": [DAILY], "stations": ["01491"]}, "stations"),
-    ],
-    "store sync": [
-        ({"root": ROOT}, "plan"),
         (
             {"root": ROOT, "plan": "/tmp/p.json", "datasets": [DAILY], "years": [2024]},
             "datasets",
         ),
     ],
     "store export": [
-        ({"version": "/v", "format": "parquet"}, "format"),
-        ({"root": ROOT}, "version"),
-        ({"version": "/v", "force": True}, "output"),
+        ({"version_path": "/v", "format": "parquet"}, "format"),
+        ({"root": ROOT}, "version_path"),
+        ({"version_path": "/v", "force": True}, "output"),
     ],
     "series build": [
         ({"root": ROOT, "dataset": "pl.imgw.hydro_stations"}, "dataset"),
@@ -467,14 +453,17 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT, "dataset": DAILY}, "stations"),
     ],
     "series read": [
-        ({"root": ROOT, "dataset": DAILY, "version": "/v", "station": RABA}, "dataset"),
-        ({"station": RABA}, "version"),
+        (
+            {"root": ROOT, "dataset": DAILY, "version_path": "/v", "station": RABA},
+            "dataset",
+        ),
+        ({"station": RABA}, "version_path"),
         (
             {"root": ROOT, "dataset": DAILY, "station": RABA, "start": "2024-13-01"},
             "start",
         ),
     ],
-    "series summary": [({"root": ROOT}, "version")],
+    "series summary": [({"root": ROOT}, "version_path")],
     "series export": [
         (
             {"root": ROOT, "dataset": DAILY, "station": RABA, "format": "jsonl"},
@@ -514,7 +503,7 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     ],
     "series handoff": [
         ({"root": ROOT, "station": RABA, "variable": "T"}, "variable"),
-        ({"root": ROOT, "station": RABA, "first_year": 1500}, "first_year"),
+        ({"root": ROOT, "station": RABA, "years": "1500"}, "years"),
         ({"root": ROOT, "station": RABA, "options": "x"}, "options"),
     ],
     "analyses build": [
@@ -543,7 +532,7 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     ],
     "catchments read": [
         ({"root": ROOT}, "station"),
-        ({"root": ROOT, "station": "149180100", "version": "x"}, "version"),
+        ({"root": ROOT, "station": "149180100", "version_path": "x"}, "version_path"),
     ],
     "catchments list": [({"root": ROOT, "stations": ["0-203-1-001000"]}, "stations")],
     "catchments export": [
@@ -593,7 +582,10 @@ def test_every_command_calls_a_public_function_named_by_its_options():
         names = [option.name for option in command.options]
         paged = {"limit", "cursor"} <= set(names)
         assert paged == (command.result == "list"), command.name
-        assert set(names) - {"limit", "cursor"} <= set(parameters), command.name
+        passed = {_PARAMETERS.get(name, name) for name in names} - {"limit", "cursor"}
+        if command.name == "series handoff":  # one period for two parameters
+            passed = passed - {"years"} | {"first_year", "last_year"}
+        assert passed <= set(parameters), command.name
         if command.check not in (None, "check_command"):
             assert any(callable(getattr(m, command.check, None)) for m in modules)
 
@@ -606,20 +598,10 @@ def test_each_option_name_has_one_type_and_each_short_alias_one_meaning():
             types.setdefault(option.name, set()).add((option.type, option.items))
             for alias in option.aliases:
                 aliases.setdefault(alias, set()).add(option.name)
-    assert {name: len(found) for name, found in types.items() if len(found) > 1} == {}
-    assert aliases == {
-        "-r": {"root"},
-        "-d": {"dataset", "datasets"},
-        "-k": {"kind"},
-        "-q": {"query"},
-        "-s": {"station", "stations"},
-        "-y": {"years"},
-        "-m": {"months"},
-        "-o": {"output_dir"},
-        "-f": {"format"},
-        "--lat": {"latitude"},
-        "--lon": {"longitude"},
-    }
+    # `years` of a hand-off is one period, a text that may be open at an end.
+    several = {name: found for name, found in types.items() if len(found) > 1}
+    assert several == {"years": {("list", "year"), ("str", None)}}
+    assert aliases == {"-o": {"output_dir"}}  # the one short flag of its own (AGI-3.10)
 
 
 def test_parse_command_takes_a_text_or_its_words_with_or_without_obserwator():
@@ -758,7 +740,7 @@ def test_validate_command_normalizes_aliases_numbers_dates_years_and_paths(
         ([2020, "2022-2023"], (2020, 2022, 2023)),
     ):
         options = {"root": "s", "datasets": "imgw_hydro_daily", "years": years}
-        assert validate_command("store check", options=options)["years"] == expected
+        assert validate_command("store sync", options=options)["years"] == expected
     assert validate_command(
         "pmaxtp fetch", options={"latitude": " 52.23", "longitude": 21}
     ) == {"latitude": 52.23, "longitude": 21.0}
@@ -788,9 +770,11 @@ def test_validate_command_normalizes_aliases_numbers_dates_years_and_paths(
         "end": date(2024, 2, 1),
     }
     exported = validate_command(
-        "store export", options={"version": "archives/versions/x", "root": "store"}
+        "store export", options={"version_path": "archives/versions/x", "root": "store"}
     )
-    assert exported["version"] == tmp_path / "store" / "archives" / "versions" / "x"
+    assert (
+        exported["version_path"] == tmp_path / "store" / "archives" / "versions" / "x"
+    )
     stations = {"root": "s", "output": "o.csv"}
     assert validate_command(
         "stations export", options={**stations, "series": True}
@@ -894,7 +878,7 @@ def test_an_output_in_a_store_passes_validation_so_that_the_plan_can_list_the_co
     target = fixture_raw_root / "x.csv"
 
     options = validate_command(
-        "store export", options={"version": version, "output": target}
+        "store export", options={"version_path": version, "output": target}
     )
     plan = check_command("store export", options=options)
 
@@ -917,7 +901,7 @@ def test_an_output_that_is_a_directory_is_rejected_offline(
         fixture_raw_root, slot="archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
     ).version
     for command, options in (
-        ("store export", {"version": version, "output": tmp_path}),
+        ("store export", {"version_path": version, "output": tmp_path}),
         (
             "series export",
             {
@@ -939,7 +923,7 @@ def test_list_commands_page_after_counting_the_function_items(fixture_raw_root):
     assert len(every) > 3
 
     def scan(**paging):
-        return run_command("store scan", options={"root": fixture_raw_root, **paging})
+        return run_command("store list", options={"root": fixture_raw_root, **paging})
 
     first = scan(limit=2, cursor=page_cursor(1))
     assert first.result == every[1:3]
@@ -963,7 +947,7 @@ def test_following_next_cursor_walks_every_item_once(fixture_root):
     options = {"root": fixture_root, "limit": 2}
     walked, pages = [], []
     while True:
-        result = run_command("store scan", options=options)
+        result = run_command("store list", options=options)
         assert result.page is not None and result.page.total == len(every)
         walked.extend(result.result)
         pages.append(result.page)
@@ -979,7 +963,7 @@ def test_following_next_cursor_walks_every_item_once(fixture_root):
 @pytest.mark.parametrize("cursor", ["!!", "MDM", " ", "YQ"])
 def test_a_cursor_no_page_gave_is_refused(cursor):
     with pytest.raises(ObserwatorValidationError) as error:
-        validate_command("store scan", options={"root": ROOT, "cursor": cursor})
+        validate_command("store list", options={"root": ROOT, "cursor": cursor})
     assert error.value.details["option"] == "cursor"
 
 
@@ -1115,7 +1099,7 @@ STATUS_CASES = [
         "ok",
     ),
     (
-        "store catalog",
+        "stations build",
         {"root": "/s"},
         store,
         "build_catalog",
@@ -1220,6 +1204,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "stations find": {"source": "store", "root": root},
         "stations read": {"root": root, "station": RABA},
         "stations export": {"root": root, "output": tmp_path / "stations.geojson"},
+        "stations build": {"root": root, "raw_root": raw},
         "current read": {"provider": "PIG", "kind": "groundwater"},
         "current hydro": {},
         "current meteo": {"station": RABA},
@@ -1229,27 +1214,19 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "current poll": {},
         "pmaxtp fetch": point,
         "pmaxtp url": point,
-        "pmaxtp check": {"root": raw, **point},
         "pmaxtp sync": {"root": raw, **point},
         "pmaxtp read": {"root": raw, "ind_x": 751, "ind_y": 317},
         "store init": {"root": tmp_path / "new", "kind": "data"},
         "store info": {"root": root},
-        "store scan": {"root": root, "limit": 1},
+        "store list": {"root": root, "limit": 1},
         "store versions": {"root": root, "limit": 1},
-        "store check": {
-            "root": raw,
-            "datasets": DAILY,
-            "years": 2024,
-            "plan": tmp_path / "plan.json",
-        },
         "store sync": {"root": raw, "datasets": DAILY, "years": 2024},
-        "store catalog": {"root": root, "raw_root": raw},
         "store import": {
             "root": root,
             "raw_root": raw,
             "provider_file": tmp_path / "siec.toml",
         },
-        "store export": {"version": version, "output": tmp_path / "archive.csv"},
+        "store export": {"version_path": version, "output": tmp_path / "archive.csv"},
         "series build": {"root": root, "raw_root": raw, "dataset": DAILY},
         "series select": {"root": root, "dataset": DAILY, "stations": RABA},
         "series read": {"root": root, "dataset": DAILY, "station": RABA},
@@ -1406,7 +1383,7 @@ def test_check_of_an_export_plans_its_one_file_as_write_replace_or_conflict(
     existing.write_text("old", encoding="utf-8")
 
     def plan(output, **more):
-        options = {"version": version, "output": output, **more}
+        options = {"version_path": version, "output": output, **more}
         outcome = check_command("store export", options=options)
         assert outcome.status == "ok"
         return [(a.action, a.reason, a.status, a.path) for a in outcome.result.actions]
@@ -1416,7 +1393,7 @@ def test_check_of_an_export_plans_its_one_file_as_write_replace_or_conflict(
     assert plan(existing, force=True) == [("replace", None, "unverifiable", existing)]
     assert plan(inside) == [("conflict", "output_in_store", "unverifiable", inside)]
     detail = (
-        check_command("store export", options={"version": version, "output": new})
+        check_command("store export", options={"version_path": version, "output": new})
         .result.actions[0]
         .detail
     )
@@ -1478,9 +1455,9 @@ def test_store_catalog_envelope_has_the_lines_of_hydro_imgw_pl_with_station_deta
     options = {"root": data.root, "raw_root": raw.root}
     with respx.mock(assert_all_called=False) as router:
         sync_sources(raw, router)
-        plain = run_command("store catalog", options=options)
+        plain = run_command("stations build", options=options)
         sync_details(raw, router)
-        detailed = run_command("store catalog", options=options)
+        detailed = run_command("stations build", options=options)
     # No location of the static file here: only the details add RH.
     without = attribution("imgw", "gugik")
     lines = without | attribution("imgw_hydro")

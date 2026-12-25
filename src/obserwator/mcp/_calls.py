@@ -323,7 +323,7 @@ def _run(
         except Exception:  # progress is a hint: its loss never stops the command
             _LOG.debug("Progress did not reach the MCP client", exc_info=True)
 
-    name = tool.command.name
+    name = tool.called
     try:
         normalized = validate_command(name, options=options)
         _confine(tool, normalized, check, allow_dirs)
@@ -331,7 +331,7 @@ def _run(
             _page_limit(tool, normalized)
         dispatch = check_command if check else run_command
         outcome: CommandResult[Any] = dispatch(
-            name, options=normalized, on_progress=progress, cancel=cancelled.is_set
+            name, options=options, on_progress=progress, cancel=cancelled.is_set
         )
         root = normalized.get("root")
         base = root if isinstance(root, Path) else None

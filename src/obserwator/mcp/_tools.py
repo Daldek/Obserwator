@@ -33,7 +33,12 @@ from typing import Any, Literal, cast
 import mcp.types as types
 
 from obserwator.agent_guide import _PAGE_SIZE
-from obserwator.commands import _input_schemas, _root_kind, data_commands
+from obserwator.commands import (
+    _input_schemas,
+    _old_input_schemas,
+    _root_kind,
+    _spec,
+)
 from obserwator.config import settings
 from obserwator.store.types import CommandOption, DataCommand
 
@@ -67,6 +72,9 @@ class CatalogTool:
         Tool announced by ``tools/list``.
     command : DataCommand
         Catalog command the tool runs.
+    called : str
+        The command's name the tool is of: an old one of ``command`` for a tool that
+        is accepted and not listed (AGI-3.20).
     mode : {"read", "write", "http"}
         Mode of the server.
     check : bool or None
@@ -84,6 +92,7 @@ class CatalogTool:
 
     definition: types.Tool
     command: DataCommand
+    called: str
     mode: Mode
     check: bool | None
     fixed: bool
@@ -131,7 +140,8 @@ def _rest_properties(
     # REST lives in the api extra, which the http mode runs in.
     from obserwator.api.routes import commands as rest
 
-    route = next(route for route in rest._ROUTES if route.spec.name == spec.name)
+    called = schema["x-obserwator"]["command"]
+    route = next(route for route in rest._ROUTES if route.name == called)
     localized = replace(route, schema=schema)
     return {
         option.name: rest._option_schema(localized, option)
@@ -264,6 +274,7 @@ def _tool(
     return CatalogTool(
         definition=definition,
         command=spec,
+        called=meta["command"],
         mode=mode,
         check=check,
         fixed=fixed,
@@ -273,7 +284,7 @@ def _tool(
     )
 
 
-def catalog_tools(*, mode: Mode) -> dict[str, CatalogTool]:
+def catalog_tools(*, mode: Mode, old: bool = False) -> dict[str, CatalogTool]:
     """
     Build the tools of a server mode from the command catalog.
 
@@ -284,18 +295,20 @@ def catalog_tools(*, mode: Mode) -> dict[str, CatalogTool]:
         to ``true``) and without writing options; ``write``: every command,
         writing ones planning by default; ``http``: the commands with a REST
         route, with their REST options, POST routes only planning.
+    old : bool, optional
+        The tools of the commands' old names instead: accepted, never listed.
 
     Returns
     -------
     dict of {str : CatalogTool}
         Tools by name, in catalog order.
     """
-    specs = {spec.name: spec for spec in data_commands()}
     tools: dict[str, CatalogTool] = {}
-    for schema in cast(list[dict[str, Any]], _input_schemas("en")):
+    schemas = _old_input_schemas("en") if old else _input_schemas("en")
+    for schema in cast(list[dict[str, Any]], schemas):
         meta = schema["x-obserwator"]
         if mode == "http" and meta["rest"] is None:
             continue
-        tool = _tool(specs[meta["command"]], schema, mode=mode)
+        tool = _tool(_spec(meta["command"]), schema, mode=mode)
         tools[tool.definition.name] = tool
     return tools

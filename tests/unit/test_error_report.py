@@ -4,7 +4,7 @@ import pytest
 
 from obserwator.error_report import error_document, error_report
 from obserwator.exceptions import ERROR_CODES, ObserwatorError
-from obserwator.store import init_store, open_store
+from obserwator.store import build_series, init_store, open_store
 
 
 def test_the_document_has_the_registry_title_and_exit_code_and_leaves_out_absent_fields():
@@ -66,7 +66,7 @@ def test_an_empty_message_is_the_title_and_a_rest_only_code_has_no_exit_code():
             {"url": "https://example.org", "reason": "timeout"},
             "Retry the same command later; details.url is the requested address",
         ),
-        ("not_found", {}, "obserwator store scan lists the versions the store holds"),
+        ("not_found", {}, "obserwator store list lists the versions the store holds"),
         ("validation_error", {"option": "station"}, None),
         ("data_error", {"reason": "unknown_reason"}, None),
     ],
@@ -94,6 +94,20 @@ def test_the_hint_of_the_raise_site_wins_and_follows_the_language():
             "ścieżkę wyjścia"
         ),
     )
+
+
+def test_plain_files_given_as_the_raw_root_are_told_apart_from_a_store(tmp_path):
+    (tmp_path / "plain").mkdir()
+    with pytest.raises(ObserwatorError) as raised:
+        build_series(
+            tmp_path / "data",
+            dataset="pl.imgw.hydro_daily",
+            raw_root=tmp_path / "plain",
+        )
+
+    report = error_report(raised.value)
+    assert report.code == "store_unavailable"
+    assert "store sync" in report.hint and "--output-dir" in report.hint
 
 
 def test_a_missing_store_names_store_init_with_its_root(tmp_path):

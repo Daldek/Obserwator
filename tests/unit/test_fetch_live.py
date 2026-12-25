@@ -177,8 +177,16 @@ async def test_live_read_failure_is_source_unavailable_with_url_and_reason(
     "sync, asynchronous, kwargs, url, body", LIVE_READS, ids=LIVE_IDS
 )
 async def test_live_read_async_twin_returns_identical_result(
-    respx_mock, sync, asynchronous, kwargs, url, body
+    respx_mock, monkeypatch, sync, asynchronous, kwargs, url, body
 ):
+    class Frozen(datetime):
+        """A clock that stands: PMAXTP's result has the second it was fetched."""
+
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 1, 6, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr("obserwator.fetch.datetime", Frozen)
     respx_mock.get(url).mock(side_effect=lambda _: _respond(body))
     # A live IMGW-PIB station search also reads the current-data API (coordinates).
     respx_mock.get(f"{API}/hydro").respond(json=HYDRO_ITEMS)
@@ -283,7 +291,14 @@ async def test_fetch_pmaxtp_rejects_coords_outside_poland_before_request(
         fetch_pmaxtp(latitude, longitude)
     with pytest.raises(ObserwatorValidationError, match=word):
         await fetch_pmaxtp_async(latitude, longitude)
-    assert error.value.details == {"option": option, "value": value}
+    low, high = (49.0, 55.0) if option == "latitude" else (14.0, 24.5)
+    assert error.value.details == {
+        "option": option,
+        "value": value,
+        "reason": "out_of_range",
+        "minimum": low,
+        "maximum": high,
+    }
     assert not respx_mock.calls
 
 

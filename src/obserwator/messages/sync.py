@@ -71,9 +71,9 @@ MESSAGES = {
     ),
     "give_plan_selectors_datasets_years": Text(
         "Give a plan or the selectors datasets/years/last_years/months/stations/"
-        "start/end/pace_until/pace_minutes/release, not both",
+        "start/end/pace_until/{pace}/release, not both",
         "Podaj plan albo selektory datasets/years/last_years/months/stations/"
-        "start/end/pace_until/pace_minutes/release, nie oba naraz",
+        "start/end/pace_until/{pace}/release, nie oba naraz",
     ),
     "without_plan_parameter_datasets_required": Text(
         "Without a plan the parameter datasets is required",
@@ -127,6 +127,12 @@ MESSAGES = {
         "{server_path}: the server headers changed since the plan was checked",
         "{server_path}: nagłówki serwera zmieniły się od sprawdzenia planu",
     ),
+    "known_damaged_file": Text(
+        "{path}: {problem}; the provider's file is known to be damaged, so the run "
+        "does not end partial because of it",
+        "{path}: {problem}; o uszkodzeniu tego pliku dostawcy wiadomo, więc przebieg nie "
+        "kończy się przez niego częściowo",
+    ),
     "timeout_waiting_for_server": Text(
         "Timed out waiting for the {source} server: {reason}",
         "Przekroczono czas odpowiedzi serwera {source}: {reason}",
@@ -166,9 +172,9 @@ MESSAGES = {
         "kraju",
     ),
     "station_sources_store_only": Text(
-        "Station sources are stored only in a store, where store catalog reads them; "
+        "Station sources are stored only in a store, where stations build reads them; "
         "give root, not output_dir",
-        "Źródła stacji zapisuje się tylko w magazynie, gdzie czyta je store catalog; "
+        "Źródła stacji zapisuje się tylko w magazynie, gdzie czyta je stations build; "
         "podaj root, nie output_dir",
     ),
     "captures_alone": Text(
@@ -238,8 +244,8 @@ MESSAGES = {
         "pl.pig.groundwater_logger na wywołanie; podano {keys}",
     ),
     "pace_exclusive": Text(
-        "Give pace_until (a local time) or pace_minutes (a duration), not both",
-        "Podaj pace_until (czas lokalny) albo pace_minutes (czas trwania), nie oba",
+        "Give pace_until (a local time) or {pace} (a duration), not both",
+        "Podaj pace_until (czas lokalny) albo {pace} (czas trwania), nie oba",
     ),
     "minutes_invalid": Text(
         "Invalid {option} {value!r}: expected a whole number of minutes from 0 to "

@@ -216,14 +216,19 @@ def test_the_card_is_the_routes(gui, cli, rest, station):
     ("station", "options"),
     [
         (HYDRO, {}),
-        (HYDRO, {"variable": "H", "first_year": 2024, "last_year": 2024}),
-        (HYDRO_CHMU, {"first_year": 2023}),
+        (HYDRO, {"variable": "H", "years": "2024"}),
+        (HYDRO_CHMU, {"years": "2023-"}),
     ],
 )
 def test_the_hand_off_is_the_routes(gui, cli, rest, station, options):
     printed = cli("series handoff", station=station, **options)
     served = rest("series handoff", station=station, **options).json()
-    shown = gui(f"handoff/{station}", **options)
+    # The page's route keeps the two ends of the period.
+    first, _, last = str(options.get("years", "")).partition("-")
+    ends = {"first_year": first, "last_year": last if "-" in str(options) else first}
+    asked = {name: value for name, value in options.items() if name != "years"}
+    asked |= {name: year for name, year in ends.items() if year}
+    shown = gui(f"handoff/{station}", **asked)
     # The route names the address it was asked at where the deployment gives none
     assert shown["producer"]["page"] == f"{GUI}/?station={station}"
 
@@ -402,8 +407,8 @@ def test_nothing_a_request_gives_reaches_a_program_unchecked(
     [
         ({"options": YEARS}, "options"),
         ({"analysis": "flood_frequency.Q"}, "analysis"),
-        ({"resolution": "annual", "first_year": 2024}, "first_year"),
-        ({"first_year": 2024, "last_year": 2023}, "last_year"),
+        ({"resolution": "annual", "years": "2024"}, "years"),
+        ({"years": "2024-2023"}, "years"),
         ({"resolution": "annual", "options": "bin_width=5"}, "bin_width"),
         ({"resolution": "annual", "variable": "H"}, "analysis"),
     ],

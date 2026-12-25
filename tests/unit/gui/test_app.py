@@ -299,8 +299,7 @@ def test_a_public_deployment_serves_its_regulamin(make_client):
     assert session["gui"] == {"obserwator": "https://obserwator.example/"}
     assert page.status_code == 200
     assert page.headers["content-type"] == "text/html; charset=utf-8"
-    assert "Operator testowy" in page.text
-    assert "{{" not in page.text
+    assert 'href="https://obserwator.example/terms.html"' in page.text
 
 
 # The former paths of 3.5.0 (ADR-042): the Location each answers, relative to itself, and

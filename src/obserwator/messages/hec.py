@@ -90,9 +90,9 @@ MESSAGES = {
     ),
     "hint_no_gauge_zero": Text(
         "Use stage=gauge (metres above the gauge zero), or build the station catalog "
-        "with the station details of hydro.imgw.pl (obserwator store catalog)",
+        "with the station details of hydro.imgw.pl (obserwator stations build)",
         "Użyj stage=gauge (metry nad zerem wodowskazu) albo zbuduj katalog stacji ze "
-        "szczegółami stacji z hydro.imgw.pl (obserwator store catalog)",
+        "szczegółami stacji z hydro.imgw.pl (obserwator stations build)",
     ),
     "stage_gauge": Text(
         "The stage is in metres above the gauge zero, not an elevation, which HEC's "
@@ -107,6 +107,14 @@ MESSAGES = {
         "Stan wody jest rzędną: H plus zero wodowskazu {zero} m (układ {datum}) ze "
         "strony stacji pobranej {date}; Obserwator nie zna wcześniejszego zera, więc "
         "okres przed zmianą zera jest o nią przesunięty",
+    ),
+    "level_not_daily_mean": Text(
+        "Before {day} IMGW-PIB's daily water level is mostly the reading of 06:00 UTC, "
+        "not the mean of the day that the type PER-AVER says; the provider does not "
+        "document it. The discharge does not change that day",
+        "Przed {day} dobowy stan wody IMGW-PIB jest przeważnie odczytem z 6:00 UTC, a nie "
+        "średnią doby, jak mówi typ PER-AVER; dostawca tego nie opisuje. Przepływ tego "
+        "dnia się nie zmienia",
     ),
     "unknown": Text("unknown", "nieznany"),
     "unverified": Text(

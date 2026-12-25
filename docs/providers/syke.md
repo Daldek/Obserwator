@@ -60,6 +60,8 @@ Read on 2026-12-24 in the series of 2026-12-19 (1,935 sites), each value as in S
 
 Beyond the bounds of the variable, so without an entry: a water temperature of −8.0 °C at `SYKE-6503000` and of −3.5 °C at `SYKE-7101610`, both on 2026-11-10.
 
+**Files that cannot be read.** The answers of 2014 of the table `LampoPintavesi` for the sites 1664, 1674 and 3094 (`fi.syke.temperature_daily`, slots `0410200/1664/2014.json.gz`, `1406000/1674/2014.json.gz` and `1499001/3094/2014.json.gz`) hold a row that has no day (`Aika`) of 2014. Each sync asks for them again and reports them as `failed` items with the notice `known_damaged_file`; the run does not end `partial` because of them.
+
 **Doubtful, and left as values:** 32 levels of 7,601 to 7,647 cm at `SYKE-6504233` in 2009–2012 (the others about 2,690); 9 days at `SYKE-6500600` between its two height systems, e.g. 19,290, 1,482 and 3,911 cm; −356 and −397 cm at `SYKE-3900501` on 2014-08-12 and 13; levels of 300 to 1,000 and of −154 to −199 cm at `SYKE-2300210` in 2024–2026 (median 67); −1,052 cm at `SYKE-4200435`, which has 29 values.
 
 ## Levels whose height system changes

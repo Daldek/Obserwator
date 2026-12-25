@@ -7,14 +7,23 @@ import json
 import os
 import re
 import time
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from functools import lru_cache
 from itertools import chain
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
 
 from obserwator._parsing import normalize_archive
+from obserwator._readers import Readers
 from obserwator.datasets import (
     _CATALOG_DATASETS,
     CAPTURE_SCOPE,
@@ -385,11 +394,13 @@ def _open(root: RootArg, *, kind: RootKind | None = None) -> Path:
     """
     info = _inspect(_safe_root(root.root if isinstance(root, StoreHandle) else root))
     if not info.supported:
-        missing = info.problem_codes == ("missing_store",)
+        hint = None
+        if info.problem_codes == ("missing_store",):
+            hint = _missing_hint(info.root, kind)
+        elif info.problem_codes == ("missing_marker",) and kind == "raw":
+            hint = message("errors.hint_no_raw_root")
         raise ObserwatorStoreError(
-            "; ".join(info.problems),
-            details={"reason": "unsupported"},
-            hint=_missing_hint(info.root, kind) if missing else None,
+            "; ".join(info.problems), details={"reason": "unsupported"}, hint=hint
         )
     if kind is not None and info.store_schema != _SCHEMAS[kind]:
         raise _wrong_root(info.root, kind)
@@ -1961,7 +1972,30 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
     return _current(_open(root, kind=_SLOT_ROOTS.get(word)), slot)
 
 
-def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
+_LOOKS = 32
+"""How many directories one thread looks at before it takes others (`version_trace`)."""
+
+
+def _looked(places: Sequence[str]) -> tuple[list[tuple[str, int, int]], list[str]]:
+    """The times of directories and those below them, but not below a version's."""
+    found: list[tuple[str, int, int]] = []
+    below: list[str] = []
+    for place in places:
+        try:
+            state = os.stat(place)
+            found.append((place, state.st_mtime_ns, state.st_ctime_ns))
+            if _VERSION_DIR.match(os.path.basename(place)):
+                continue
+            with os.scandir(place) as entries:
+                below += [e.path for e in entries if e.is_dir(follow_symlinks=False)]
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # it went between the listing and the look, or was never there
+    return found, below
+
+
+def version_trace(
+    directory: Path, *, readers: Readers | None = None
+) -> tuple[tuple[str, int, int], ...]:
     """
     What changes when a version appears below ``directory``: its directories' times.
 
@@ -1976,6 +2010,9 @@ def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
     ----------
     directory : Path
         A slot's directory, or one that holds slots (``series/versions``).
+    readers : Readers, optional
+        Looks at several directories at a time, for a disk that has them not in memory;
+        one after the other by default.
 
     Returns
     -------
@@ -1986,16 +2023,15 @@ def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
     found: list[tuple[str, int, int]] = []
     left = [str(directory)]
     while left:
-        place = left.pop()
-        try:
-            state = os.stat(place)
-            found.append((place, state.st_mtime_ns, state.st_ctime_ns))
-            if _VERSION_DIR.match(os.path.basename(place)):
-                continue
-            with os.scandir(place) as entries:
-                left += [e.path for e in entries if e.is_dir(follow_symlinks=False)]
-        except (FileNotFoundError, NotADirectoryError):
-            continue  # it went between the listing and the look, or was never there
+        if readers is None:
+            looks = [_looked(left)]
+        else:
+            parts = (left[i : i + _LOOKS] for i in range(0, len(left), _LOOKS))
+            looks = readers.map(_looked, parts)
+        left = []
+        for here, below in looks:
+            found += here
+            left += below
     return tuple(sorted(found))
 
 
@@ -3053,9 +3089,29 @@ def _series_index(version: PathArg, station: str | None = None) -> SeriesIndex:
 
     The checksum of the whole ``series.json`` is verified either way. With ``station``,
     ``stations`` of the result holds that one, or none when the series lacks it; the
-    entries and Parquet files of the others are not looked at.
+    entries and Parquet files of the others are not looked at, and the index is kept
+    while the file and its sidecar are unchanged: one request reads it several times, and
+    a daily index of a country is tens of MB.
     """
     path = _main_file(version, SERIES_FILE)
+    if station is None:
+        return _read_index(path)
+    try:
+        states = [
+            os.stat(item) for item in (path, path.with_name(path.name + _SIDECAR))
+        ]
+    except OSError:
+        return _read_index(path, station)  # says what is missing
+    stamp = tuple((state.st_mtime_ns, state.st_size) for state in states)
+    return _kept_index(path, station, stamp)
+
+
+@lru_cache(maxsize=64)
+def _kept_index(path: Path, station: str, stamp: object) -> SeriesIndex:
+    return _read_index(path, station)
+
+
+def _read_index(path: Path, station: str | None = None) -> SeriesIndex:
     document = _json(path)
     try:
         if not isinstance(document, dict):

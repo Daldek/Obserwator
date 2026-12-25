@@ -114,9 +114,9 @@ def test_a_public_capture_dataset_is_served(server):
     assert [item["status"] for item in sealed.json()["result"]["items"]] == ["new"]
 
 
-def test_store_scan_lists_no_version_of_a_private_capture(server, monkeypatch):
+def test_store_list_lists_no_version_of_a_private_capture(server, monkeypatch):
     monkeypatch.setattr(settings, "root", server.raw)
-    listed = server.client.get("/api/v1/store/scan", params={"limit": 1000}).json()
+    listed = server.client.get("/api/v1/store/list", params={"limit": 1000}).json()
 
     slots = [item["slot"] for item in listed["result"]]
     assert any(slot.startswith(f"archive:{PUBLIC}:") for slot in slots)
@@ -146,9 +146,9 @@ def test_a_version_of_a_private_capture_is_not_found_whether_it_exists_or_not(
 
     for version in (stored, absent, stored.rsplit("/", 1)[0]):
         answer = server.client.get(
-            "/api/v1/store/export", params={"version": version, "format": "jsonl"}
+            "/api/v1/store/export", params={"version_path": version, "format": "jsonl"}
         )
-        assert_private(answer, PRIVATE, "version")
+        assert_private(answer, PRIVATE, "version_path")
     # The library and the command line read it: the version is in the store.
     assert any(
         entry.slot == f"archive:{PRIVATE}:2026-11-20.jsonl.gz"
@@ -159,7 +159,7 @@ def test_a_version_of_a_private_capture_is_not_found_whether_it_exists_or_not(
 def test_a_version_of_a_public_capture_reaches_the_command(server):
     answer = server.client.get(
         "/api/v1/store/export",
-        params={"version": server.versions[PUBLIC], "format": "jsonl"},
+        params={"version_path": server.versions[PUBLIC], "format": "jsonl"},
     )
 
     # The version exists: only the guard of private captures would answer 404 here.
@@ -196,8 +196,8 @@ def test_a_private_telemetry_is_not_found_by_its_dataset_or_a_version_path(serve
         params={"datasets": telemetry, "years": "2026", "months": "10"},
     )
     exported = server.client.get(
-        "/api/v1/store/export", params={"version": version, "format": "jsonl"}
+        "/api/v1/store/export", params={"version_path": version, "format": "jsonl"}
     )
 
     assert_private(checked, telemetry, "datasets")
-    assert_private(exported, telemetry, "version")
+    assert_private(exported, telemetry, "version_path")

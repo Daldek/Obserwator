@@ -46,11 +46,12 @@ from obserwator import (
     read_meta,
     read_series_index,
 )
-from obserwator._programs import TOOLS, open_program
+from obserwator._programs import TOOLS, _today, open_program
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import run_command
 from obserwator.messages import message
 from obserwator.store import analysis_registry as registry
+from obserwator.store import reader
 from obserwator.store.export import _export_half_years
 from tests.contract.support import (
     BEZ_Q,
@@ -881,6 +882,20 @@ def test_a_build_that_loses_a_few_good_results_is_published(
 # Withheld results
 # --------------------------------------------------------------------------
 
+
+def test_an_analysis_a_newer_version_stored_hides_no_other(built, monkeypatch):
+    before = [item.analysis for item in list_analyses(root=built, station=RABA)]
+    new = "regime.Q"
+    older = tuple(d for d in analysis_definitions() if d.id != new)
+    monkeypatch.setattr(registry, "_DEFINITIONS", older)
+    monkeypatch.setattr(registry, "_BY_ID", {d.id: d for d in older})
+
+    listed = [item.analysis for item in list_analyses(root=built, station=RABA)]
+
+    assert new in before
+    assert listed == [name for name in before if name != new]
+
+
 ZONES = "water_level_zones.H"
 
 
@@ -1310,6 +1325,26 @@ def test_compute_answers_on_the_fly_and_keeps_nothing(fixture_root, temporary):
     assert list(temporary.iterdir()) == []
 
 
+def test_compute_reads_the_index_of_a_series_once_and_no_other_station(
+    fixture_root, tmp_path, monkeypatch
+):
+    root = copy(fixture_root, tmp_path / "store")
+    index = current_version(root, slot=f"series:{DAILY}").version
+    (index.parent / "stations" / f"{BEZ_Q}.parquet").unlink()
+    read, indexes = reader._json, []
+
+    def counted(path):
+        indexes.append(path)
+        return read(path)
+
+    monkeypatch.setattr(reader, "_json", counted)
+
+    result = compute_analysis(root, station=RABA, analysis="characteristic.H")
+
+    assert result.status == "ok"
+    assert indexes == [index]
+
+
 def test_compute_passes_a_changed_option_on_to_the_analyses_it_depends_on(
     fixture_root, batches
 ):
@@ -1422,7 +1457,7 @@ def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call
     report = build_analyses(root, workers=2)
 
     assert report.status == "new", report.problems
-    words = {tool.id: open_program(tool).words for tool in TOOLS.values()}
+    programs = {tool.id: open_program(tool) for tool in TOOLS.values()}
     calls = []
     for item in report.providers:
         assert item.version is not None
@@ -1437,10 +1472,12 @@ def test_every_line_stored_by_the_real_programs_is_the_answer_of_its_single_call
 
     def single(call):
         directory, entry, line = call
+        command = entry["command"]
+        program = programs[tool_of(command)]
+        # A record keeps the registry's names of the options; a batch sends the program's.
+        options = _today(command, entry["options"], program.options.get(command, ()))
         answered = subprocess.run(
-            [*words[tool_of(entry["command"])], *entry["command"].split()]
-            + cli_options(entry["options"])
-            + ["--json"],
+            [*program.words, *command.split(), *cli_options(options), "--json"],
             cwd=directory,
             capture_output=True,
             timeout=600,

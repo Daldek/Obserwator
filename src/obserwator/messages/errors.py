@@ -65,6 +65,35 @@ MESSAGES = {
         "obserwator commands list names every command",
         "obserwator commands list wypisuje wszystkie komendy",
     ),
+    "hint_missing_option": Text(
+        "Give {flag}; obserwator commands schema --command NAME describes it",
+        "Podaj {flag}; opis daje obserwator commands schema --command NAZWA",
+    ),
+    "hint_wrong_type": Text(
+        "Correct the value of {flag}; obserwator commands schema --command NAME gives "
+        "its form",
+        "Popraw wartość {flag}; jej postać podaje obserwator commands schema --command "
+        "NAZWA",
+    ),
+    "hint_range": Text(
+        "Give {flag} a value from {low} to {high}",
+        "Podaj {flag} o wartości od {low} do {high}",
+    ),
+    "hint_minimum": Text(
+        "Give {flag} a value of at least {low}",
+        "Podaj {flag} o wartości co najmniej {low}",
+    ),
+    "hint_maximum": Text(
+        "Give {flag} a value of at most {high}",
+        "Podaj {flag} o wartości co najwyżej {high}",
+    ),
+    "hint_path_missing": Text(
+        "Check the path given with {flag}", "Sprawdź ścieżkę podaną w {flag}"
+    ),
+    "hint_invalid_config": Text(
+        "Correct the file; obserwator config show names it and its error",
+        "Popraw plik; wskazuje go i jego błąd obserwator config show",
+    ),
     "hint_exclusive_options": Text(
         "Give only one of {flags}",
         "Podaj tylko jedną z opcji {flags}",
@@ -148,6 +177,14 @@ MESSAGES = {
         "Uruchom obserwator store init --kind data --root {path}: sprawdzi układ i "
         "zapisze znacznik",
     ),
+    "hint_no_raw_root": Text(
+        "Give a raw root: obserwator store sync and datasets download fill it with "
+        "--root. Plain files of --output-dir are no store, and no series is built from "
+        "them",
+        "Podaj katalog surowy: wypełniają go obserwator store sync i datasets download "
+        "z --root. Zwykłe pliki z --output-dir nie są magazynem i nie zbuduje się z "
+        "nich szeregu",
+    ),
     "hint_missing_raw_root": Text(
         "Fill the raw root with obserwator store sync --root {path} (obserwator store "
         "init --root {path} creates it empty), or give the --root (--raw-root of a "
@@ -158,18 +195,18 @@ MESSAGES = {
     ),
     "hint_missing_data_root": Text(
         "Create the data root with obserwator store init --kind data --root {path} "
-        "(series build and store catalog create it too), or give --root of an "
+        "(series build and stations build create it too), or give --root of an "
         "existing data root",
         "Utwórz katalog danych: obserwator store init --kind data --root {path} "
-        "(tworzą go też series build i store catalog) albo podaj --root istniejącego "
+        "(tworzą go też series build i stations build) albo podaj --root istniejącego "
         "katalogu danych",
     ),
     "hint_wrong_root": Text(
         "Give a root of the right kind: --root, and --raw-root for the raw root that "
-        "series build and store catalog read; a store holding both kinds is split once "
+        "series build and stations build read; a store holding both kinds is split once "
         '(USAGE, "Splitting a store")',
         "Podaj katalog właściwego rodzaju: --root oraz --raw-root dla katalogu surowego, "
-        "który czytają series build i store catalog; magazyn z obydwoma rodzajami "
+        "który czytają series build i stations build; magazyn z obydwoma rodzajami "
         'rozdziela się raz (USAGE, "Splitting a store")',
     ),
     "hint_writes_disabled": Text(
@@ -189,16 +226,16 @@ MESSAGES = {
         "Ponów tę samą komendę później; details.url to żądany adres",
     ),
     "hint_not_found": Text(
-        "obserwator store scan lists the versions the store holds",
-        "obserwator store scan wypisuje wersje zapisane w magazynie",
+        "obserwator store list lists the versions the store holds",
+        "obserwator store list wypisuje wersje zapisane w magazynie",
     ),
     "hint_series_build": Text(
         "Build it with obserwator series build --dataset {dataset}",
         "Zbuduj go: obserwator series build --dataset {dataset}",
     ),
     "hint_store_catalog": Text(
-        "Build it with obserwator store catalog --provider {provider}",
-        "Zbuduj go: obserwator store catalog --provider {provider}",
+        "Build it with obserwator stations build --provider {provider}",
+        "Zbuduj go: obserwator stations build --provider {provider}",
     ),
     "hint_pmaxtp_sync": Text(
         "Store the cell with obserwator pmaxtp sync --method {method} --ind-x {cell_x} "

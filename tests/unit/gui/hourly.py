@@ -285,7 +285,11 @@ def chmu_now_answer(
     """ČHMÚ's ``now`` file of one station: H, Q and TH every 10 minutes of its UTC day."""
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     series = []
-    for con, variable in (("H", "H"), ("Q", "Q"), ("TH", "T")):
+    for con, variable, unit in (
+        ("H", "H", "CM"),
+        ("Q", "Q", "M3_S"),
+        ("TH", "T", "0C"),
+    ):
         data = []
         moment = start
         while moment <= now:
@@ -293,7 +297,7 @@ def chmu_now_answer(
             if found is not None:
                 data.append({"dt": _time(moment), "value": found})
             moment += timedelta(minutes=10)
-        series.append({"tsConID": con, "unit": "", "tsData": data})
+        series.append({"tsConID": con, "unit": unit, "tsData": data})
     body = {"objList": [{"objID": code, "tsList": series}]}
     return Answer(
         f"https://opendata.chmi.cz/hydrology/now/data/{code}.json",

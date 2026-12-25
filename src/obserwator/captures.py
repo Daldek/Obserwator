@@ -1332,7 +1332,7 @@ How far back a harvest reaches: its first day at most 40 days before today (UTC)
 
 ``store sync --pace-until … --start <D−39>`` asks the 40 closed days D−39 to D, D the
 last closed one, inside the six weeks hydro.imgw.pl keeps its operational data („do 6
-tygodni wstecz”); ``store check|sync`` refuse an earlier ``start`` of a harvest (ADR-030
+tygodni wstecz”); ``store sync`` refuse an earlier ``start`` of a harvest (ADR-030
 D9 and its erratum of 2026-11-23).
 """
 

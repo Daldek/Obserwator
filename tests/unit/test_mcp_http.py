@@ -183,6 +183,7 @@ async def test_a_problem_of_rest_is_the_english_error_result(monkeypatch):
         "code": body["code"],
         "title": body["title"],
         "message": body["detail"],
+        "hint": body["hint"],
         "details": body["details"],
         "exit_code": ERROR_CODES["validation_error"].exit_code,
         "command": "pmaxtp fetch",
@@ -215,12 +216,12 @@ async def test_a_write_through_http_is_forbidden(monkeypatch):
         ("obserwator_store_info", {"root": "/srv/obserwator"}, "root"),
         (
             "obserwator_store_export",
-            {"version": "archives/x.zip", "output": "wynik.csv"},
+            {"version_path": "archives/x.zip", "output": "wynik.csv"},
             "output",
         ),
         (
             "obserwator_store_export",
-            {"version": "archives/x.zip", "force": True},
+            {"version_path": "archives/x.zip", "force": True},
             "force",
         ),
     ],

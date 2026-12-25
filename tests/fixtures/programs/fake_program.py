@@ -22,6 +22,8 @@ The environment steers all three alike: ``FAKE_PROGRAM_VERSION`` (the version, e
 ``computation_version`` is one higher; named twice, two higher),
 ``FAKE_PROGRAM_EARLIER`` (commands whose version is one lower), ``FAKE_PROGRAM_LACKS``
 (commands left out),
+``FAKE_PROGRAM_OPTIONS`` (JSON: a command's option names, for its ``commands schema``
+in a batch, which the log leaves out),
 ``FAKE_PROGRAM_SLEEP`` (seconds before a batch answers), ``FAKE_PROGRAM_FAIL`` (a
 batch ends with exit code 1 and an error document), ``FAKE_PROGRAM_LOG`` (a file that
 gets one line per batch: its tool, arguments and calls), ``FAKE_PROGRAM_ANSWERS`` (a
@@ -138,12 +140,26 @@ def answer(tool, versions, call, base, answers):
     )
 
 
+def described(tool, command):
+    """``commands schema`` of a command: the option names of ``FAKE_PROGRAM_OPTIONS``."""
+    given = json.loads(os.environ.get("FAKE_PROGRAM_OPTIONS") or "{}")
+    names = given.get(command, ("first_year", "last_year"))
+    entry = {"name": command, "options": [{"name": name} for name in names]}
+    result = {"schema": f"{tool}-commands/1", "commands": [entry]}
+    return envelope(tool, "commands schema", result, {"command": command})
+
+
 def batch(tool, arguments):
     script = Path(arguments[arguments.index("--input-file") + 1])
     output = Path(arguments[arguments.index("--output") + 1])
     calls = [
         json.loads(line) for line in script.read_text(encoding="utf-8").splitlines()
     ]
+    if all(call["command"] == "commands schema" for call in calls):
+        lines = [described(tool, call["options"]["command"]) for call in calls]
+        output.write_text("".join(f"{json.dumps(line)}\n" for line in lines), "utf-8")
+        print(json.dumps(envelope(tool, "commands batch", {}, {})))
+        return 0
     log = os.environ.get("FAKE_PROGRAM_LOG")
     if log:
         with open(log, "a", encoding="utf-8") as stream:

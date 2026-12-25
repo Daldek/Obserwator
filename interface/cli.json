@@ -19,6 +19,22 @@
               "name": "--name",
               "required": true,
               "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-l",
+              "removed_in": "4.0.0",
+              "replaced_by": "--limit",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "deprecated": true,
+              "name": "-n",
+              "removed_in": "4.0.0",
+              "replaced_by": "--name",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -26,14 +42,40 @@
           "name": "admin delete",
           "options": [
             {
-              "default": false,
+              "deprecated": true,
               "name": "--force",
+              "removed_in": "4.0.0",
+              "replaced_by": "--yes",
               "required": false,
               "type": "boolean"
             },
             {
+              "default": null,
+              "name": "--key-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--yes",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--yes",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "key-id",
-              "required": true,
+              "removed_in": "4.0.0",
+              "replaced_by": "--key-id",
+              "required": false,
               "type": "string"
             }
           ]
@@ -46,8 +88,17 @@
           "name": "admin revoke",
           "options": [
             {
+              "default": null,
+              "name": "--key-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "key-id",
-              "required": true,
+              "removed_in": "4.0.0",
+              "replaced_by": "--key-id",
+              "required": false,
               "type": "string"
             }
           ]
@@ -57,7 +108,15 @@
           "options": [
             {
               "default": null,
+              "name": "--key-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "key-id",
+              "removed_in": "4.0.0",
+              "replaced_by": "--key-id",
               "required": false,
               "type": "string"
             }
@@ -79,12 +138,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -103,6 +164,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -117,6 +179,22 @@
               "name": "--workers",
               "required": false,
               "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
             }
           ]
         },
@@ -132,6 +210,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -156,12 +235,29 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
               "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -179,12 +275,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -197,6 +295,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -221,6 +320,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -231,8 +331,40 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -250,6 +382,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -274,6 +407,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -284,8 +418,32 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -303,6 +461,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -321,6 +480,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -331,8 +491,32 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -348,12 +532,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -378,8 +564,17 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -389,12 +584,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -407,6 +604,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -431,6 +629,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -441,8 +640,40 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -460,6 +691,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -484,6 +716,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -494,10 +727,34 @@
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
             }
           ]
         },
@@ -507,6 +764,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -525,12 +783,29 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
               "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -546,12 +821,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -562,8 +839,15 @@
               "type": "string"
             },
             {
+              "default": null,
+              "name": "--inject",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -582,8 +866,17 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -593,6 +886,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -605,6 +899,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -622,6 +917,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -634,6 +930,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -649,6 +946,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -664,6 +962,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -676,6 +975,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -694,12 +994,21 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
               "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -711,6 +1020,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -723,6 +1033,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -739,14 +1050,16 @@
               "type": "string"
             },
             {
-              "default": false,
+              "default": null,
               "name": "--main-only",
+              "negative": "--no-main-only",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -758,6 +1071,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -770,6 +1084,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -788,12 +1103,21 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
               "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -805,12 +1129,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -823,6 +1149,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -834,12 +1161,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -864,6 +1193,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -878,6 +1208,22 @@
               "name": "--variables",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -887,6 +1233,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -899,6 +1246,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -917,6 +1265,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -931,6 +1280,14 @@
               "name": "--station-name",
               "required": false,
               "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -940,6 +1297,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -952,6 +1310,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -976,8 +1335,17 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -991,6 +1359,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1003,12 +1372,14 @@
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1028,6 +1399,7 @@
               "default": null,
               "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
             },
             {
@@ -1051,6 +1423,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1063,6 +1436,46 @@
             {
               "default": null,
               "name": "--years",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-m",
+              "removed_in": "4.0.0",
+              "replaced_by": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
               "required": false,
               "type": "array"
             }
@@ -1086,6 +1499,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1122,6 +1536,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1134,6 +1549,38 @@
             {
               "default": null,
               "name": "--years",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-m",
+              "removed_in": "4.0.0",
+              "replaced_by": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
               "required": false,
               "type": "array"
             }
@@ -1151,6 +1598,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1181,8 +1629,17 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -1198,6 +1655,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1216,6 +1674,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -1229,16 +1688,17 @@
           "name": "gui serve",
           "options": [
             {
+              "default": true,
+              "name": "--browser",
+              "negative": "--no-browser",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": "127.0.0.1",
               "name": "--host",
               "required": false,
               "type": "string"
-            },
-            {
-              "default": false,
-              "name": "--no-browser",
-              "required": false,
-              "type": "boolean"
             },
             {
               "default": 8060,
@@ -1264,6 +1724,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1276,6 +1737,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -1292,7 +1754,8 @@
             },
             {
               "default": false,
-              "name": "--allow-writes/--no-allow-writes",
+              "name": "--allow-writes",
+              "negative": "--no-allow-writes",
               "required": false,
               "type": "boolean"
             }
@@ -1307,6 +1770,7 @@
           "options": []
         },
         {
+          "deprecated": true,
           "name": "pmaxtp check",
           "options": [
             {
@@ -1324,6 +1788,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1334,8 +1799,25 @@
               "type": "string"
             },
             {
+              "deprecated": true,
+              "name": "--lat",
+              "removed_in": "4.0.0",
+              "replaced_by": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": null,
               "name": "--latitude",
+              "required": false,
+              "type": "string",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--lon",
+              "removed_in": "4.0.0",
+              "replaced_by": "--longitude",
               "required": false,
               "type": "string"
             },
@@ -1343,7 +1825,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -1360,10 +1843,21 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
-          ]
+          ],
+          "removed_in": "4.0.0",
+          "replaced_by": "pmaxtp sync --check"
         },
         {
           "name": "pmaxtp fetch",
@@ -1371,12 +1865,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1387,8 +1883,25 @@
               "type": "string"
             },
             {
+              "deprecated": true,
+              "name": "--lat",
+              "removed_in": "4.0.0",
+              "replaced_by": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": null,
               "name": "--latitude",
+              "required": false,
+              "type": "string",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--lon",
+              "removed_in": "4.0.0",
+              "replaced_by": "--longitude",
               "required": false,
               "type": "string"
             },
@@ -1396,7 +1909,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -1407,6 +1921,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -1430,6 +1945,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1454,12 +1970,29 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
@@ -1471,12 +2004,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1495,6 +2030,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1505,8 +2041,25 @@
               "type": "string"
             },
             {
+              "deprecated": true,
+              "name": "--lat",
+              "removed_in": "4.0.0",
+              "replaced_by": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": null,
               "name": "--latitude",
+              "required": false,
+              "type": "string",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--lon",
+              "removed_in": "4.0.0",
+              "replaced_by": "--longitude",
               "required": false,
               "type": "string"
             },
@@ -1514,7 +2067,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -1526,6 +2080,7 @@
               "default": null,
               "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
             },
             {
@@ -1537,8 +2092,17 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -1548,6 +2112,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1558,8 +2123,25 @@
               "type": "string"
             },
             {
+              "deprecated": true,
+              "name": "--lat",
+              "removed_in": "4.0.0",
+              "replaced_by": "--latitude",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": null,
               "name": "--latitude",
+              "required": false,
+              "type": "string",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--lon",
+              "removed_in": "4.0.0",
+              "replaced_by": "--longitude",
               "required": false,
               "type": "string"
             },
@@ -1567,7 +2149,8 @@
               "default": null,
               "name": "--longitude",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -1578,6 +2161,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
@@ -1593,6 +2177,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1611,6 +2196,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1629,6 +2215,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1649,6 +2236,30 @@
               "name": "--variables",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -1662,6 +2273,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1680,6 +2292,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1704,6 +2317,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1724,6 +2338,38 @@
               "name": "--years",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
+              "required": false,
+              "type": "array"
             }
           ]
         },
@@ -1733,6 +2379,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1751,6 +2398,7 @@
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1763,6 +2411,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1787,6 +2436,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1809,14 +2459,54 @@
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
               "required": false,
               "type": "string"
             },
             {
               "default": null,
               "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -1832,14 +2522,17 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--first-year",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
               "required": false,
               "type": "string"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1850,8 +2543,10 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--last-year",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
               "required": false,
               "type": "string"
             },
@@ -1876,6 +2571,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1890,6 +2586,28 @@
               "name": "--variable",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -1899,6 +2617,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1917,6 +2636,7 @@
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1929,6 +2649,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1959,6 +2680,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -1993,8 +2715,40 @@
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -2024,6 +2778,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2048,6 +2803,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2070,8 +2826,40 @@
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -2089,6 +2877,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2107,6 +2896,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2133,6 +2923,38 @@
               "name": "--years",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
+              "required": false,
+              "type": "array"
             }
           ]
         },
@@ -2142,6 +2964,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2160,6 +2983,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2172,6 +2996,22 @@
             {
               "default": null,
               "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -2195,6 +3035,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2219,6 +3060,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2235,16 +3077,55 @@
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
             }
           ]
         },
         {
           "name": "server",
           "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
             {
               "default": "127.0.0.1",
               "name": "--host",
@@ -2259,7 +3140,15 @@
             },
             {
               "default": false,
+              "name": "--prepare",
+              "negative": "--no-prepare",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
               "name": "--reload",
+              "negative": "--no-reload",
               "required": false,
               "type": "boolean"
             }
@@ -2270,17 +3159,91 @@
           "options": []
         },
         {
+          "name": "stations build",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--raw-root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--user-locations",
+              "removed_in": "4.0.0",
+              "replaced_by": "--user-locations-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--user-locations-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "stations export",
           "options": [
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2293,6 +3256,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2329,14 +3293,40 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
-              "name": "--series/--no-series",
+              "name": "--series",
+              "negative": "--no-series",
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -2347,11 +3337,13 @@
               "default": null,
               "name": "--bbox",
               "required": false,
-              "type": "array"
+              "type": "array",
+              "unit": "deg"
             },
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2364,6 +3356,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2406,12 +3399,37 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
               "name": "--source",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-q",
+              "removed_in": "4.0.0",
+              "replaced_by": "--query",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
@@ -2423,6 +3441,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2441,12 +3460,29 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
               "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
               "required": false,
               "type": "string"
             }
@@ -2457,17 +3493,20 @@
           "options": []
         },
         {
+          "deprecated": true,
           "name": "store catalog",
           "options": [
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2498,18 +3537,38 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--user-locations",
+              "removed_in": "4.0.0",
+              "replaced_by": "--user-locations-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--user-locations-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
-          ]
+          ],
+          "removed_in": "4.0.0",
+          "replaced_by": "stations build"
         },
         {
+          "deprecated": true,
           "name": "store check",
           "options": [
             {
@@ -2520,7 +3579,16 @@
             },
             {
               "default": null,
+              "name": "--dns-wait-min",
+              "required": false,
+              "type": "string",
+              "unit": "min"
+            },
+            {
+              "deprecated": true,
               "name": "--dns-wait-minutes",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dns-wait-min",
               "required": false,
               "type": "string"
             },
@@ -2533,6 +3601,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2575,6 +3644,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2595,8 +3665,50 @@
               "name": "--years",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--datasets",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-m",
+              "removed_in": "4.0.0",
+              "replaced_by": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
+              "required": false,
+              "type": "array"
             }
-          ]
+          ],
+          "removed_in": "4.0.0",
+          "replaced_by": "store sync --check"
         },
         {
           "name": "store export",
@@ -2604,12 +3716,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2622,6 +3736,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2646,12 +3761,37 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--version",
+              "removed_in": "4.0.0",
+              "replaced_by": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--version-path",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
@@ -2663,12 +3803,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2699,12 +3841,29 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--staging",
+              "removed_in": "4.0.0",
+              "replaced_by": "--staging-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--staging-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
               "required": false,
               "type": "string"
             }
@@ -2714,14 +3873,16 @@
           "name": "store info",
           "options": [
             {
-              "default": false,
+              "default": null,
               "name": "--contents",
+              "negative": "--no-contents",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2740,8 +3901,17 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -2751,12 +3921,14 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2781,13 +3953,30 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
         },
         {
-          "name": "store scan",
+          "name": "store list",
           "options": [
             {
               "default": null,
@@ -2798,6 +3987,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2834,10 +4024,101 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
+        },
+        {
+          "deprecated": true,
+          "name": "store scan",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "removed_in": "4.0.0",
+          "replaced_by": "store list"
         },
         {
           "name": "store sync",
@@ -2845,6 +4126,7 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2856,7 +4138,16 @@
             },
             {
               "default": null,
+              "name": "--dns-wait-min",
+              "required": false,
+              "type": "string",
+              "unit": "min"
+            },
+            {
+              "deprecated": true,
               "name": "--dns-wait-minutes",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dns-wait-min",
               "required": false,
               "type": "string"
             },
@@ -2869,12 +4160,14 @@
             {
               "default": false,
               "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2900,11 +4193,21 @@
               "default": null,
               "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
             },
             {
               "default": null,
+              "name": "--pace-min",
+              "required": false,
+              "type": "string",
+              "unit": "min"
+            },
+            {
+              "deprecated": true,
               "name": "--pace-minutes",
+              "removed_in": "4.0.0",
+              "replaced_by": "--pace-min",
               "required": false,
               "type": "string"
             },
@@ -2935,6 +4238,7 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -2955,6 +4259,46 @@
               "name": "--years",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--datasets",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-m",
+              "removed_in": "4.0.0",
+              "replaced_by": "--months",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--stations",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "removed_in": "4.0.0",
+              "replaced_by": "--years",
+              "required": false,
+              "type": "array"
             }
           ]
         },
@@ -2970,6 +4314,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -3006,8 +4351,25 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-k",
+              "removed_in": "4.0.0",
+              "replaced_by": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-r",
+              "removed_in": "4.0.0",
+              "replaced_by": "--root",
+              "required": false,
+              "type": "string"
             }
           ]
         },
@@ -3021,6 +4383,7 @@
             {
               "default": false,
               "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -3033,14 +4396,18 @@
             {
               "default": false,
               "name": "--schema",
+              "negative": null,
               "required": false,
               "type": "boolean"
             }
           ]
         },
         {
+          "deprecated": true,
           "name": "version",
-          "options": []
+          "options": [],
+          "removed_in": "4.0.0",
+          "replaced_by": "--version"
         }
       ],
       "name": "obserwator"

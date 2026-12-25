@@ -286,7 +286,7 @@ def _stored(
 
     A provider without a catalog is skipped unless it was named (``explicit``:
     ``not_found`` of `read_catalog`); a data root without the catalog of any
-    searched provider is ``not_found`` with the ``store catalog`` hint.
+    searched provider is ``not_found`` with the ``stations build`` hint.
     """
     from obserwator.store import read_catalog
 
@@ -350,7 +350,7 @@ def find_stations(
         ``hydrology/groundwater/now/metadata/meta1.json``; a provider is asked
         only for the families it publishes (IMGW-PIB: no groundwater).
         ``"store"`` reads the current station catalogs of a data root offline
-        (ADR-017), which ``store catalog`` builds from the stored lists.
+        (ADR-017), which ``stations build`` builds from the stored lists.
     root : str, os.PathLike or StoreHandle, optional
         Data root; required with ``source="store"`` and not allowed with
         ``source="live"``.
@@ -382,7 +382,7 @@ def find_stations(
         With ``source="store"`` every station of a catalog is one entry with
         its code, family, name, river, hydrographic code and river order, the
         coordinates of its geometry (None for stations with ``geometry:
-        null``, validated by ``store catalog``), ``short_code`` None and, of
+        null``, validated by ``stations build``), ``short_code`` None and, of
         a groundwater object, its ``groundwater_kind`` (``bore``, ``spring``).
 
     Raises
@@ -402,7 +402,7 @@ def find_stations(
         ``store_unavailable``; ``details.reason`` ``wrong_root`` for a raw
         root), holds no station catalog of any searched provider, or lacks
         the catalog of a named ``provider`` (code ``not_found``, with the
-        ``store catalog`` hint).
+        ``stations build`` hint).
     ObserwatorDataError
         If a live list, listing or current-data API answer, or a stored list
         or catalog, is malformed or does not match its sidecar.
