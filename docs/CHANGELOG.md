@@ -353,6 +353,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `read_series_index` and `series summary` still validate every station. A whole hourly
   record of IMGW-PIB (228 months) takes 7 s of CPU instead of 16 s, a daily series up to
   0.4 s less.
+- The code between two releases carries the development version `3.14.0.dev0` (Nogat REL-1.1); it
+  called itself 3.12.1, a release it is not.
 
 ### Removed
 
