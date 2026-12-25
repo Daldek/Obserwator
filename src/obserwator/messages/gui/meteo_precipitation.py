@@ -157,8 +157,8 @@ MESSAGES: dict[str, Text] = {
         "where: pₙ – normal of the month n = 1–12 (for a year, its monthly total) "
         "[mm], R – annual total, Σpₙ [mm], kₙ – coefficient of the month [–]\n\n"
         "A bar above the line 1/12 (kₙ > 1) is a month wetter than the average month. "
-        "PCI up to 10 and SI up to 0.20 mean an even spread, PCI above 20 a strongly "
-        "irregular one, SI above 1.20 almost all precipitation in one or two "
+        "PCI up to 10 and SI below 0.20 mean an even spread, PCI above 20 a strongly "
+        "irregular one, SI from 1.20 almost all precipitation in one or two "
         "months.\n\n"
         "Sources: Oliver 1980 (PCI); Walsh and Lawler 1981 (SI)",
         "Reżim to udział normalnej każdego miesiąca w sumie dwunastu normalnych. "
@@ -170,8 +170,8 @@ MESSAGES: dict[str, Text] = {
         "gdzie: pₙ – normalna miesiąca n = 1–12 (dla roku jego suma miesięczna) [mm], "
         "R – suma roczna, Σpₙ [mm], kₙ – współczynnik miesiąca [–]\n\n"
         "Słupek ponad linią 1/12 (kₙ > 1) to miesiąc wilgotniejszy od przeciętnego. "
-        "PCI do 10 i SI do 0,20 oznaczają opad równomierny, PCI powyżej 20 silnie "
-        "nieregularny, a SI powyżej 1,20 prawie cały w jednym lub dwóch "
+        "PCI do 10 i SI poniżej 0,20 oznaczają opad równomierny, PCI powyżej 20 silnie "
+        "nieregularny, a SI od 1,20 prawie cały w jednym lub dwóch "
         "miesiącach.\n\n"
         "Źródła: Oliver 1980 (PCI); Walsh i Lawler 1981 (SI)",
     ),

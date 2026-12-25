@@ -8,7 +8,9 @@ threshold) it has the analysis computed on the fly (`compute_analysis`,
 ADR-013 D7): at most two computations at a time, 30 s each, the result held in this server's
 memory only (500 results, per series versions, id, options and versions of the programs) and
 never written to the data root or to disk; requests for a result being computed wait for
-that computation. At most ``analyses_queue`` computations wait for a place, half of them
+that computation. A request waits `ANSWER_S` at most, for its place and for the result,
+then is told to ask again, while the computation goes on: the next request finds it. At
+most ``analyses_queue`` computations wait for a place, half of them
 of one client; past that the answer is ``rate_limited``. The programs of Hydrolog,
 Statystyk and Meteorolog are those ``analyses build`` runs (``OBSERWATOR_<TOOL>_COMMAND``,
 else the tool's name on ``PATH``), looked for once when the app starts: without one only
@@ -37,7 +39,7 @@ from obserwator import (
     compute_analysis,
     list_analyses,
 )
-from obserwator._programs import TOOLS, open_program, program_words
+from obserwator._programs import TOOLS, known_program, program_words
 from obserwator.exceptions import (
     ObserwatorError,
     ObserwatorStoreError,
@@ -60,6 +62,10 @@ TIMEOUT_S = 30.0
 """The longest computation of one id [s]."""
 RESULTS = 500
 """Results computed on request kept in memory."""
+ANSWER_S = 45.0
+"""How long a request waits for its result [s], less than a front waits for an answer."""
+RUNNING_S = 5
+"""The ``Retry-After`` of a request whose result is not there after `ANSWER_S`."""
 BUSY_S = 10
 """The ``Retry-After`` of a computation that finds the queue full."""
 READS = 4
@@ -126,7 +132,7 @@ class Analyses:
         self._asking_again = False
         self._results: OrderedDict[str, AnalysisResult] = OrderedDict()
         self._lock = threading.Lock()
-        self._running: dict[str, asyncio.Future[AnalysisResult]] = {}
+        self._running: dict[str, asyncio.Task[AnalysisResult]] = {}
         self._slots: asyncio.Semaphore | None = None
         self._threads: CapacityLimiter | None = None
 
@@ -183,7 +189,7 @@ class Analyses:
             if not self.found(tool):
                 continue
             try:
-                known[tool] = open_program(TOOLS[tool]).version
+                known[tool] = known_program(TOOLS[tool]).version
             except ObserwatorError as exc:
                 if exc.code == "source_unavailable":
                     silent.add(tool)
@@ -332,7 +338,9 @@ class Analyses:
             without a program the id needs when the app started, ``source_unavailable``
             when it fails or exceeds `TIMEOUT_S`, ``data_error`` when an analysis
             the id takes a number from gave none, ``rate_limited``
-            (``details.retry_after``) when too many computations wait.
+            (``details.retry_after``) when too many computations wait
+            (``details.reason`` ``analyses_busy``) or when this one is not done within
+            `ANSWER_S` (``analysis_running``): it goes on, and a later call has it.
         """
         needed = sorted({item.program for item in _chain(definition_of(analysis))})
         for tool in needed:
@@ -362,23 +370,40 @@ class Analyses:
                 return hit, key
         running = self._running.get(key)
         if running is None:
-            running = asyncio.get_running_loop().create_future()
+            running = asyncio.create_task(
+                self._keep(key, station, analysis, overrides, client)
+            )
             self._running[key] = running
-            try:
-                result = await self._compute(station, analysis, overrides, client)
-            except BaseException as exc:
-                running.set_exception(exc)
-                running.exception()  # retrieved: no warning when nobody else waits
-                raise
-            finally:
-                self._running.pop(key, None)
-            running.set_result(result)
+        try:
+            async with asyncio.timeout(ANSWER_S):
+                return await asyncio.shield(running), key
+        except TimeoutError:
+            if running.done():
+                return running.result(), key
+        raise ObserwatorError(
+            message("gui.errors.analysis_running", seconds=RUNNING_S),
+            code="rate_limited",
+            details={"reason": "analysis_running", "retry_after": RUNNING_S},
+        )
+
+    async def _keep(
+        self,
+        key: str,
+        station: str,
+        analysis: str,
+        overrides: Mapping[str, Any],
+        client: str,
+    ) -> AnalysisResult:
+        """Compute and keep one result, whether or not the request still waits for it."""
+        try:
+            result = await self._compute(station, analysis, overrides, client)
             with self._lock:
                 self._results[key] = result
                 while len(self._results) > RESULTS:
                     self._results.popitem(last=False)
-            return result, key
-        return await asyncio.shield(running), key
+            return result
+        finally:
+            del self._running[key]
 
     @contextlib.asynccontextmanager
     async def _slot(self, client: str) -> AsyncIterator[None]:

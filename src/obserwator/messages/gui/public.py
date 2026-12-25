@@ -11,9 +11,24 @@ MESSAGES: dict[str, Text] = {
         "The GUI could not read or write its file {file}: {reason}",
         "GUI nie mogło odczytać ani zapisać pliku {file}: {reason}",
     ),
-    "public.terms_not_served": Text(
-        "The GUI serves no terms.html and links none: {reason}",
-        "GUI nie udostępnia terms.html ani odnośnika do niego: {reason}",
+    "public.terms_only_linked": Text(
+        "terms.html only links to the regulamin at {url}, since Obserwator carries no "
+        "regulamin any more: a site without one there names the operator's own in "
+        "[obserwator.instance] terms",
+        "terms.html tylko odsyła do regulaminu pod adresem {url}, bo Obserwator nie "
+        "zawiera już regulaminu: serwis, który go tam nie ma, podaje regulamin operatora "
+        "w [obserwator.instance] terms",
+    ),
+    # A page in the Markdown of obserwator.gui._terms.build, with its fields
+    "public.terms_on_the_site": Text(
+        "# Terms of the service {{{{service_name}}}}\n\n"
+        "The terms are on the site of the service: <{url}>.",
+        "# Regulamin serwisu {{{{service_name}}}}\n\n"
+        "Regulamin jest na stronie serwisu: <{url}>.",
+    ),
+    "public.terms_back": Text(
+        "Back to {{{{service_name}}}}",
+        "Wróć do serwisu {{{{service_name}}}}",
     ),
     "public.terms_bad_values": Text(
         "values of the terms: missing or empty {missing}; unknown {unknown}",

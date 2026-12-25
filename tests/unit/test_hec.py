@@ -31,8 +31,10 @@ from obserwator import (
     read_series,
     run_command,
 )
+from obserwator._install import install_command
 from obserwator.datasets import archive_files
 from obserwator.fetch import DownloadResult
+from obserwator.store import hec as _hec
 from obserwator.store import write_archive
 from obserwator.store.series import build_series
 from tests.unit.gui.hourly import add_details, plant_hours
@@ -276,6 +278,26 @@ def test_the_stage_above_the_gauge_zero_is_no_elevation(root):
         None,
     )
     assert notices == ["license_terms", "stage_gauge"]
+
+
+@pytest.mark.parametrize(
+    ("change", "variables", "told"),
+    [
+        (date(2024, 9, 2), ["H", "Q"], True),
+        (date(2024, 9, 1), ["H", "Q"], False),  # the range begins on the day
+        (date(2024, 9, 2), ["Q"], False),
+    ],
+)
+def test_a_daily_stage_that_is_no_mean_is_told(
+    root, monkeypatch, change, variables, told
+):
+    monkeypatch.setattr(_hec, "LEVEL_CHANGE", change)
+
+    _, notices = export(
+        root, variables=variables, program="ras", start=september(1), end=september(3)
+    )
+
+    assert ("level_not_daily_mean" in notices) is told
 
 
 def test_a_chmu_daily_series_without_a_gauge_zero_gives_the_stage_above_it(root):
@@ -587,6 +609,6 @@ def test_without_hecdss_the_dss_form_is_a_missing_dependency_and_writes_nothing(
         "missing_dependency",
         {"extra": "hec"},
     )
-    assert "obserwator[hec]" in str(refused.value.hint)
+    assert install_command("hec") in str(refused.value.hint)
     assert not target.exists()
     assert table.table == "3.25"

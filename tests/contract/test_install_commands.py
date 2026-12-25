@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-import obserwator
+from obserwator import _install
 from obserwator._install import install_command
 from obserwator.messages import LANGS, Lang, message
 
@@ -24,6 +24,8 @@ PROJECTS = (
     "archiwista|goniec|hydraulik|hydrograf|hydrolog|kartograf|koga|latarnik|meteorolog"
     "|nogat|obserwator|oceanolog|retman|statystyk|szkarpawa|tuga"
 )
+ADDRESS = "git+https://github.com/Daldek/Obserwator.git"
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
 HISTORY = ("docs/DECISIONS.md", "docs/CHANGELOG.md")
 SUFFIXES = {".html", ".js", ".json", ".md", ".mjs", ".py", ".sh", ".toml", ".txt"}
 
@@ -126,18 +128,48 @@ def test_a_message_carries_the_exact_command(key: str, lang: Lang) -> None:
     assert problems(text) == []
 
 
-def test_the_command_names_the_tag_of_the_running_version() -> None:
-    assert install_command("mcp") == (
-        'pip install "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git'
-        f'@v{obserwator.__version__}"'
+class _Installed:
+    """The package as an installer recorded it: its ``direct_url.json``."""
+
+    def __init__(self, origin: str) -> None:
+        self.origin = origin
+
+    def read_text(self, name: str) -> str:
+        return self.origin if name == "direct_url.json" else ""
+
+
+@pytest.mark.parametrize(
+    ("version", "origin", "command"),
+    [
+        ("1.2.0", "", f'pip install "obserwator[mcp] @ {ADDRESS}@v1.2.0"'),
+        (
+            "1.3.0.dev0",
+            f'{{"vcs_info": {{"commit_id": "{COMMIT}"}}}}',
+            f'pip install "obserwator[mcp] @ {ADDRESS}@{COMMIT}"',
+        ),
+        ("1.3.0.dev0", '{"dir_info": {"editable": true}}', "uv sync --all-extras"),
+        ("1.3.0.dev0", "", "uv sync --all-extras"),
+    ],
+)
+def test_the_command_names_the_tag_the_commit_or_the_checkout(
+    monkeypatch: pytest.MonkeyPatch, version: str, origin: str, command: str
+) -> None:
+    """A development version has no tag to install."""
+    monkeypatch.setattr(_install, "__version__", version)
+    monkeypatch.setattr(
+        "importlib.metadata.distribution", lambda name: _Installed(origin)
     )
+
+    assert install_command("mcp") == command
 
 
 @pytest.mark.parametrize(
     "name", ["README.md", "docs/USAGE.md", "src/obserwator/gui/web/guide/index.html"]
 )
-def test_a_document_installs_the_running_release(name: str) -> None:
-    """A release raises the tag here with ``__version__``."""
+def test_a_document_installs_the_last_release(name: str) -> None:
+    """A release raises the tag here with its section of the CHANGELOG."""
     tags = re.findall(r"/Daldek/Obserwator\.git@v([\d.]+)", _text(ROOT / name))
+    released = re.search(r"^## \[(\d[\d.]*)\]", _text(ROOT / HISTORY[1]), re.MULTILINE)
 
-    assert set(tags) == {obserwator.__version__}
+    assert released is not None
+    assert set(tags) == {released[1]}

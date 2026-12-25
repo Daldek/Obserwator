@@ -56,7 +56,7 @@ def _directories() -> set[str]:
         platformdirs.user_config_dir(APP),
     }
     usual = {Path.home() / place / APP for place in (*_HOMES.values(), ".config")}
-    return {os.path.abspath(path) for path in (*found, *usual)}
+    return {os.path.abspath(path) for path in (*found, *map(str, usual))}
 
 
 def _inside(path: object) -> bool:

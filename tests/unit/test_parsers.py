@@ -930,6 +930,73 @@ def test_meteo_precip_skips_only_a_leading_header_row():
         )
 
 
+def test_a_header_in_another_order_is_refused():
+    columns = (
+        "kansp,kapost,dorok,domc,dodz,dosmdb,dowsmdb,doroop,"
+        "dopksn,dowpksn,dohss,dowhss,dogats,dowgats,dorpsn,dowrpsn\n"
+    )
+    # Snow cover and fresh snow change places.
+    header = columns.replace(
+        "dopksn,dowpksn,dohss,dowhss", "dohss,dowhss,dopksn,dowpksn"
+    )
+    row = "123456789,OPADOWO,2025,08,01,0.8,,W,,9,,8,,8,,8\n"
+    archive = _archive("pl.imgw.meteo_precip_daily", "2025/2025_08_o.zip", 2025, 8)
+
+    with pytest.raises(ObserwatorDataError, match="dohss in column 9, not 11"):
+        list(
+            normalize_archive(archive, data=_make_zip("o_d_08_2025.csv", header + row))
+        )
+
+
+def test_the_header_of_the_half_year_files_names_the_columns_read():
+    codes = (
+        "pskdszs,psnzwp,kdnrzk,plrokh,plwskp,plrdzw,plwskex,plwlks,plrkklod,plmcod,"
+        "pldzod,plggod,plmmod,plrkkldo,plmcdo,pldzdo,plggdo,plmmdo\n"
+    )
+
+    assert len(list(parse_semi_annual_csv(codes + SEMI_ANNUAL_COMMA))) == 1
+    with pytest.raises(ObserwatorDataError, match="plwlks in column 7, not 8"):
+        list(
+            parse_semi_annual_csv(
+                codes.replace("plwskex,plwlks", "plwlks,plwskex") + SEMI_ANNUAL_COMMA
+            )
+        )
+
+
+def test_what_a_parser_leaves_out_is_told_after_the_last_row():
+    good = "123456789,SAN ESCOBAR,Ławica (1),2023,01,01,91,15.300,99.9,11\n"
+    comma = '123456789,SAN ESCOBAR,Ławica (1),2023,01,02,91,"15,300",,11\n'
+    broken = "123456789,SAN ESCOBAR,Ławica (1),2023,01,31,91,15.300,99.9,11\n"
+    notices = []
+
+    data = _make_zip("codz_2023_01.csv", good + comma + broken + "a line\n")
+    days = list(parse_zip_file(data, "dobowe", on_notice=notices.append))
+
+    assert [record.flow_m3s for _, record in days] == [15.3, None]
+    assert [(notice.code, str(notice.message)) for notice in notices] == [
+        (
+            "rows_left_out",
+            "codz_2023_01.csv: rows that cannot be read were left out: 2",
+        ),
+        (
+            "values_not_read",
+            "codz_2023_01.csv: values that are no number were read as missing: 1",
+        ),
+    ]
+
+
+def test_a_whole_file_and_its_header_give_no_notice():
+    notices = []
+
+    records = list(
+        parse_semi_annual_csv(
+            SEMI_ANNUAL_HEADER + SEMI_ANNUAL_COMMA, on_notice=notices.append
+        )
+    )
+
+    assert (len(records), notices) == (1, [])
+
+
 def test_station_list_parser_keeps_hydrographic_fields():
     (station,) = list(
         parse_stations_csv("149190310,Raba,Raba (02138),1\n", kind="hydro")

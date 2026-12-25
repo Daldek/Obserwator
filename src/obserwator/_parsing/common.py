@@ -97,6 +97,26 @@ def _is_header_row(row: list[str]) -> bool:
     )
 
 
+def _check_column_order(row: list[str], codes: tuple[str, ...], filename: str) -> None:
+    """
+    Refuse a header row that has a code of ``codes`` in another column than theirs.
+
+    The columns are read by their position. A code not in ``codes`` says nothing.
+    """
+    for column, cell in enumerate(row):
+        code = cell.strip().strip('"').lower()
+        if code in codes and codes.index(code) != column:
+            raise ObserwatorDataError(
+                message(
+                    "parsing.other_column_order",
+                    filename=filename,
+                    code=code,
+                    column=column + 1,
+                    expected=codes.index(code) + 1,
+                )
+            )
+
+
 def archive_csv_members(
     data: bytes, *, kind: str | None = None, filename: str | None = None
 ) -> Iterator[tuple[str, bytes]]:

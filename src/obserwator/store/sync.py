@@ -23,6 +23,7 @@ from obserwator import captures as _captures
 from obserwator import fetch as _fetch
 from obserwator._client import ARCHIVE_MAX_BYTES, Client
 from obserwator._parsing.chmu import ListingEntry, parse_listing
+from obserwator._provider_errors import damaged_files
 from obserwator.captures import HARVEST_DAYS, _harvest, _harvested
 from obserwator.config import Settings
 from obserwator.datasets import (
@@ -94,6 +95,7 @@ from obserwator.store.types import (
     SyncReport,
 )
 from obserwator.store.writer import (
+    _archive_slot_dir,
     lenient_store,
     refuse_root,
     root_conflict_plan,
@@ -485,7 +487,13 @@ def _check_target(root: Path, target: _Target) -> PlanItem:
     """
     archive = target.archive
     try:
-        reference = _reference_signal(root, slot=_archive_slot(archive))
+        # A slot without a directory holds no version, and its root may not be
+        # made yet: the sync makes it with the first file
+        reference = (
+            _reference_signal(root, slot=_archive_slot(archive))
+            if (root / _archive_slot_dir(archive.server_path)).exists()
+            else None
+        )
     except ObserwatorDataError as exc:
         return _listed_item(root, archive, "check_failed", error=reason(exc))
     if target.error is not None:
@@ -4276,18 +4284,20 @@ def _sync_one(
         if isinstance(exc, ObserwatorError) and exc.details.get("unknown_station"):
             unknown.add((item.archive.dataset, item.archive.station_code))
             return _result(item, "unchanged", version=local, error=reason(exc))
+        code = exc.code if isinstance(exc, ObserwatorError) else "io_error"
         if on_notice is not None:
+            path = item.archive.server_path
             on_notice(
                 Notice(
-                    "warning", "archive_failed", f"{item.archive.server_path}: {exc}"
+                    "info",
+                    "known_damaged_file",
+                    message("sync.known_damaged_file", path=path, problem=reason(exc)),
                 )
+                if code == "data_error"
+                and _archive_slot(item.archive) in damaged_files()
+                else Notice("warning", "archive_failed", f"{path}: {exc}")
             )
-        return _result(
-            item,
-            "failed",
-            error=reason(exc),
-            error_code=exc.code if isinstance(exc, ObserwatorError) else "io_error",
-        )
+        return _result(item, "failed", error=reason(exc), error_code=code)
     if (
         previous is not None
         and response is not None

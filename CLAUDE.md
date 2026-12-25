@@ -69,7 +69,7 @@ src/obserwator/
 ├── api/                  # FastAPI REST (routes generated from the catalog); nogat/ = Nogat's kit API page, byte copies, never edited (Nogat AGI-6.12)   [obserwator[api]]
 ├── cli/                  # Typer CLI (_dispatch.py = only catalog adapter)    [obserwator[cli]]
 ├── mcp/                  # MCP adapter (stdio and /mcp)                       [obserwator[mcp]]
-└── gui/                  # web GUI server (Starlette), web/ (the page; admin/ the admin panel)  [obserwator[gui]]
+└── gui/                  # web GUI server (Starlette; deprecated, removed in 4.0.0), web/ (the page; admin/ the admin panel)  [obserwator[gui]]
 tests/{unit,contract,e2e,live}  AGENTS.md, llms.txt (derived)  docker/  scripts/  docs/
 ```
 

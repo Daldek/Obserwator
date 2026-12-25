@@ -177,8 +177,16 @@ async def test_live_read_failure_is_source_unavailable_with_url_and_reason(
     "sync, asynchronous, kwargs, url, body", LIVE_READS, ids=LIVE_IDS
 )
 async def test_live_read_async_twin_returns_identical_result(
-    respx_mock, sync, asynchronous, kwargs, url, body
+    respx_mock, monkeypatch, sync, asynchronous, kwargs, url, body
 ):
+    class Frozen(datetime):
+        """A clock that stands: PMAXTP's result has the second it was fetched."""
+
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 1, 6, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr("obserwator.fetch.datetime", Frozen)
     respx_mock.get(url).mock(side_effect=lambda _: _respond(body))
     # A live IMGW-PIB station search also reads the current-data API (coordinates).
     respx_mock.get(f"{API}/hydro").respond(json=HYDRO_ITEMS)
