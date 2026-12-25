@@ -2,7 +2,7 @@
   "commands": [
     {
       "check": "analyses build",
-      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
+      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk, Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -86,9 +86,9 @@
       "group": "analyses",
       "i18n": {
         "pl": {
-          "description": "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
+          "description": "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk, Meteorolog i Oceanolog. Analiza o niezmienionych szeregach, progach, definicji, wersji obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
           "rules": [
-            "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich analizy, które liczy, zostają bez zmian, a status to partial",
+            "programy: hydrolog, statystyk, meteorolog i oceanolog (dla morza) ze ścieżki PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND i OBSERWATOR_OCEANOLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich analizy, które liczy, zostają bez zmian, a status to partial",
             "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
           ],
           "summary": "Oblicz i zapisz analizy każdej stacji."
@@ -530,6 +530,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -637,7 +669,15 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
           "label": "Analyses",
@@ -673,7 +713,7 @@
       },
       "result_type": "AnalysesReport",
       "rules": [
-        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial",
+        "the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial",
         "store only: no output_dir, the input or the result of the command is the store"
       ],
       "store_only": true,
@@ -728,7 +768,7 @@
           "rules": [
             "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
             "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
-            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera; analizy szeregu godzinowego albo profili platformy są tylko zapisane"
           ],
           "summary": "Policz jedną analizę stacji ze zmienionymi opcjami."
         }
@@ -1164,6 +1204,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -1203,7 +1275,7 @@
       "rules": [
         "the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
         "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
-        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only"
       ],
       "summary": "Compute one analysis of a station with changed options."
     },
@@ -1699,6 +1771,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -1806,7 +1910,15 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
           "label": "Analyses",
@@ -2518,6 +2630,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -2643,6 +2787,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -2775,6 +2920,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -2957,6 +3103,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -6978,7 +7125,7 @@
           "rules": [
             "years tylko z resolution daily; analysis i options tylko z annual, bez options służy wynik zapisany",
             "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
-            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera; analizy szeregu godzinowego albo profili platformy są tylko zapisane"
           ],
           "summary": "Przekaż przepływ albo stan stacji do Hydrologa."
         }
@@ -7471,6 +7618,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -7510,7 +7689,7 @@
       "rules": [
         "years with resolution daily only; analysis and options with annual only, the stored result serves without options",
         "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
-        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only"
       ],
       "summary": "Hand a station's flow or level over to Hydrolog."
     },

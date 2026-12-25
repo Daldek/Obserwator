@@ -91,6 +91,9 @@ SERIES_FILES = {
 }
 FROZEN_AT = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
 
+# The tools of the fixture store's analyses: it holds no platform of the sea.
+ON_LAND = [tool for tool in TOOLS if tool != "oceanolog"]
+
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory, fixture_root):
@@ -370,7 +373,7 @@ def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sideca
         (item.version, "new") for item in report.providers
     ]
     assert [(state.name, state.status) for state in report.programs] == [
-        (tool, "ok") for tool in TOOLS
+        (tool, "ok") for tool in ON_LAND
     ]
     assert list(temporary.iterdir()) == []  # the series files of the programs are gone
     for item in report.providers:
@@ -443,7 +446,7 @@ def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sideca
             for record in stations.values()
             for entry in record["results"]
         ]
-        for tool in TOOLS:
+        for tool in ON_LAND:
             own = [
                 (call_of(entry, line), line)
                 for entry, line in entries

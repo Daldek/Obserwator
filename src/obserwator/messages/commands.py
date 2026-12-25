@@ -1079,13 +1079,13 @@ MESSAGES = {
         "go jako załącznik",
     ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station. Hydrolog, Statystyk and "
-        "Meteorolog compute them. An analysis whose series, thresholds, definition, computation "
-        "version of its command and the results it reads are unchanged is carried "
+        "Compute and store the analyses of every station. Hydrolog, Statystyk, "
+        "Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, "
+        "definition, computation version of its command and the results it reads are unchanged is carried "
         "forward without a call, and a build resumes an interrupted one from the "
         "analyses it computed.",
-        "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i "
-        "Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
+        "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk, "
+        "Meteorolog i Oceanolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
         "obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej "
         "wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
     ),
@@ -1121,9 +1121,11 @@ MESSAGES = {
     ),
     "compute_rule_program": Text(
         "the program is that of analyses build (hydrolog, statystyk or meteorolog); no "
-        "option chooses it",
+        "option chooses it; an analysis of an hourly series or of a platform's profiles "
+        "is stored only",
         "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); "
-        "żadna opcja go nie wybiera",
+        "żadna opcja go nie wybiera; analizy szeregu godzinowego albo profili platformy "
+        "są tylko zapisane",
     ),
     "read_station": Text(
         "Reads the current versions of the station {station}; nothing is written",
@@ -1135,13 +1137,15 @@ MESSAGES = {
         "Wyeksportuj zapisane analizy stacji jako JSON albo CSV. Plik niesie atrybucję.",
     ),
     "analyses_rule_program": Text(
-        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the "
-        "settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and "
-        "OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the "
+        "the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on "
+        "PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, "
+        "OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and "
+        "OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the "
         "analyses it computes stay as they are and the status is partial",
-        "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w "
-        "ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i "
-        "OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich "
+        "programy: hydrolog, statystyk, meteorolog i oceanolog (dla morza) ze ścieżki "
+        "PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, "
+        "OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND i "
+        "OBSERWATOR_OCEANOLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich "
         "analizy, które liczy, zostają bez zmian, a status to partial",
     ),
     "analyses_rule_station": Text(
@@ -1611,8 +1615,9 @@ MESSAGES = {
         "Szeregi stacji",
     ),
     "group_analyses": Text(
-        "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
-        "Analizy stacji obliczone programami Hydrolog, Statystyk i Meteorolog",
+        "Analyses of the stations computed by Hydrolog, Statystyk, Meteorolog and "
+        "Oceanolog",
+        "Analizy stacji obliczone programami Hydrolog, Statystyk, Meteorolog i Oceanolog",
     ),
     "group_catchments": Text(
         "Catchments of IMGW-PIB's (CAMELS-PL) and ČHMÚ's (CAMELS-CZ) gauges, read from "

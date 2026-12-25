@@ -492,7 +492,7 @@ Obserwator/
 │   ├── _examples.py      # Example calls of the catalog (examples of command_schema)
 │   ├── reference_data.py # Fetch IMGW-PIB reference data into reference_dir (OBSERWATOR_REFERENCE_DIR)
 │   ├── instance.py       # [obserwator.instance] of nogat.toml (ADR-025): load_instance, Instance, the one filter of both servers
-│   ├── config.py         # Settings (incl. hydrolog_command, statystyk_command, meteorolog_command)
+│   ├── config.py         # Settings (incl. hydrolog_command, statystyk_command, meteorolog_command, oceanolog_command)
 │   ├── _programs.py      # The programs of Hydrolog, Statystyk and Meteorolog: `commands batch` in a separate process (ADR-016, ADR-064)
 │   ├── _data/            # Poland and Czechia borders (PRG of GUGiK, RÚIAN of ČÚZK; ADR-018), agents/ templates, packaged fixtures, recordings, contract schemas
 │   ├── _parsing/         # common.py, hydro.py, meteo.py, stations.py, chmu.py, files.py, gdanskiewody.py, pig.py (ADR-035), cmems.py (ADR-047), smhi.py, syke.py and fmi.py (ADR-048)
