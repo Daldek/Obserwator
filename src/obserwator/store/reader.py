@@ -916,7 +916,7 @@ def _entry(
                 )
         if kind == "profiles":
             if (
-                meta.dataset != slot.split(":")[1]
+                meta.dataset_key != slot.split(":")[1]
                 or meta.extra.get("derived") != "profiles"
             ):
                 raise _Invalid(
