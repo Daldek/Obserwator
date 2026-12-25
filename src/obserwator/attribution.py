@@ -72,7 +72,7 @@ holds it as CP, once.
 
 A provider fed by files (ADR-033) declares its own origin, named by its acronym, with
 the line of its provider file and its optional processed line (`declare_origin`): its
-lines follow every line of the standard (S … Z), in the order the deployment declares
+lines follow every line of the standard (S … EL), in the order the deployment declares
 them, its text before its processed line (DEV-20.4 and Nogat's table of provider lines).
 
 A provider of the class ``other`` (ADR-034 D10; Gdańskie Wody and
@@ -399,7 +399,7 @@ def _attribution_order() -> tuple[str, ...]:
     """
     The attribution lines in the order of DEV-20.4.
 
-    S, P, PS, PP, M, C, CP, L, LP, LC, LCP, E, EL, D, W, WP, CM, H, HP, Y, YP, F, FP, G, Z.
+    S, P, PS, PP, M, C, CP, L, LP, E, D, W, WP, CM, H, HP, Y, YP, F, FP, G, Z, LC, LCP, EL.
 
     PIG-PIB's notice follows WP and CM follows it (Nogat DEV-20.14: order 9, before
     the geodata), SMHI's H and HP follow CM (order 10, ECO-109), Syke's Y and YP follow
@@ -428,10 +428,7 @@ def _attribution_order() -> tuple[str, ...]:
                 _CP,
                 _L,
                 _LP,
-                _LC,
-                _LCP,
                 _E,
-                _EL,
                 _D,
                 _W,
                 _WP,
@@ -445,6 +442,9 @@ def _attribution_order() -> tuple[str, ...]:
                 _FP,
                 borders["gugik"],
                 borders["cuzk"],
+                _LC,
+                _LCP,
+                _EL,
                 *after,
             )
         )
