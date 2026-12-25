@@ -1244,7 +1244,9 @@ Parquet; every file carries the attribution lines of its providers ([ADR-012](DE
 for a row of the series CSV, `schemas/obserwator-series-csv-1.schema.json` (`file_schemas` of `commands schema`);
 their station code is opaque (`^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`), its grammar the provider's
 `station_code_pattern` of `datasets providers` ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)). The documents of `variables list` and
-`current read`: `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`.
+`current read`: `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`;
+of `series hec` and `pmaxtp fetch|read`: `schemas/obserwator-hec-1.schema.json`,
+`schemas/obserwator-pmaxtp-result-1.schema.json`.
 
 - **When a day begins** ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv)): `variables.<V>.interval` of the JSON, and `intervals` of `datasets list`, give each daily variable's `zone`, `start`, `length` and `label` (whether the date is the one the day begins or ends on). `PT0H` is a reading of one moment. `{"known": false}`: the provider does not say, take noon UTC. With `periods` the meaning changed: each has `from` and `to`.
 - **Years:** `year` is that of the series or of `--year-type`; `hydro_year` and `calendar_year` are always both there, except for half-years, which have no `calendar_year`.
