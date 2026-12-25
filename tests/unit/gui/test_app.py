@@ -1184,6 +1184,8 @@ def test_the_handoff_of_annual_maxima_takes_them_from_the_computed_result(
     assert answer["result"]["analysis"] == "flood_frequency.Q"
     assert answer["result"]["program"]["name"] == "statystyk"
     assert answer["provenance"]["series"]["command"] == "statystyk series frequency"
+    options = answer["provenance"]["series"]["options"]
+    assert "return_periods_years" in options and "return_periods" not in options
     assert answer["subject"] == message(
         "gui.handoff.subject_annual",
         lang="pl",

@@ -70,6 +70,7 @@ from obserwator._programs import (
     Program,
     known_program,
     open_program,
+    present_options,
 )
 from obserwator._version import __version__
 from obserwator.attribution import (
@@ -309,7 +310,9 @@ class AnalysisSummary:
         The command of ``program``.
     options : Mapping of str to object
         The options given to it, file names relative to the directory of the
-        series files.
+        series files, by the names in the registry of analyses: a key of the stored
+        result. ``program_options`` (a property, in the JSON too) has the same options
+        by the names the command has today, for a call to run again (ADR-067 D5).
     inputs : tuple of AnalysisSource
         The series the analysis read (also those of the analyses whose
         results gave its options).
@@ -360,7 +363,11 @@ class AnalysisSummary:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
-    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code", "computed_with")
+    PROPERTIES: ClassVar[tuple[str, ...]] = (
+        "station_code",
+        "program_options",
+        "computed_with",
+    )
 
     station: str
     provider: str
@@ -391,6 +398,11 @@ class AnalysisSummary:
         return self.station
 
     @property
+    def program_options(self) -> dict[str, Any]:
+        """``options`` by the names ``command`` has today: the call to run again."""
+        return present_options(self.command, self.options)
+
+    @property
     def computed_with(self) -> dict[str, Any] | None:
         """The program, its version and those of its command and formulas."""
         if self.program is None:
@@ -414,7 +426,11 @@ class AnalysisResult:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis/1"
-    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code", "computed_with")
+    PROPERTIES: ClassVar[tuple[str, ...]] = (
+        "station_code",
+        "program_options",
+        "computed_with",
+    )
 
     station: str
     provider: str
@@ -444,6 +460,11 @@ class AnalysisResult:
     def station_code(self) -> str:
         """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
         return self.station
+
+    @property
+    def program_options(self) -> dict[str, Any]:
+        """``options`` by the names ``command`` has today: the call to run again."""
+        return present_options(self.command, self.options)
 
     @property
     def computed_with(self) -> dict[str, Any] | None:
@@ -3667,6 +3688,9 @@ def export_analyses(
                     "command": entry["command"],
                     "program": asdict(program),
                     "options": entry["options"],
+                    "program_options": present_options(
+                        entry["command"], entry["options"]
+                    ),
                     "status": entry["status"],
                     "computed_at": _entry_computed_at(record, entry),
                     "computed_with": _made_by(

@@ -50,6 +50,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **`program_options` of every analysis** (`analyses list`, `read`, `compute` and the JSON of
+  `analyses export`): the options by the names Hydrolog, Statystyk and Meteorolog have today
+  (`years`, `return_periods_years`), so that the call can be run again after they drop the old
+  ones. `options` keeps its names; stored results stay as they are. The hand-offs give the names
+  of today.
 - **Every command takes `-h`, `-V`, `--json`, `--lang`, `-v`/`--verbose` and `--quiet`,**
   before the group and after its name. `--verbose` writes the library's log to stderr,
   `--quiet` leaves the progress out; `OBSERWATOR_LOG_LEVEL` (`NOGAT_LOG_LEVEL`,
