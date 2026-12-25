@@ -38,6 +38,7 @@ SERIES = "series:pl.imgw.hydro_daily"
 ARCHIVE = "archive:pl.imgw.hydro_daily:2024/codz_2024.zip"
 OBSERVED = "archive:cz.chmu.hydro_daily:H_0-203-1-900001_DQ_2023.json"
 ANALYSES = "analyses:pl.imgw.analyses"
+NO_LOCK = pytest.mark.skipif(os.name == "nt", reason="Windows has no flock")
 NOW = time.time()
 DAY_AGO = NOW - 25 * 60 * 60
 
@@ -161,7 +162,7 @@ def test_only_the_named_version_goes(raw):
     assert code == 0
     assert actions(document) == {first: ("deleted", None)}
     assert versions(raw, ARCHIVE) == [second, current]
-    slot = str(Path(first).parent)
+    slot = first.rpartition("/")[0]
     left = {name: entry for name, entry in before.items() if not name.startswith(first)}
     after = tree(raw)
     for changed in (slot, ".incoming"):  # the times of the two directories alone
@@ -507,6 +508,7 @@ def test_a_build_older_than_a_day_that_still_writes_stops_the_deletion(data):
     assert tree(data) == before
 
 
+@NO_LOCK
 def test_a_series_build_holds_the_raw_versions_it_reads(raw, tmp_path):
     held = []
 
@@ -528,6 +530,7 @@ def test_a_series_build_holds_the_raw_versions_it_reads(raw, tmp_path):
     assert code == 0  # the build is over
 
 
+@NO_LOCK
 def test_an_analyses_build_holds_the_series_before_it_writes(data, monkeypatch):
     use_fake_programs(monkeypatch)
     choose, held = analyses._plans, []
@@ -546,6 +549,7 @@ def test_an_analyses_build_holds_the_series_before_it_writes(data, monkeypatch):
     assert list((data / ".incoming").iterdir()) == []
 
 
+@NO_LOCK
 def test_a_build_that_begins_during_a_deletion_waits_for_its_end(data, monkeypatch):
     plan, order = prune._plan, []
 
@@ -569,6 +573,7 @@ def test_a_build_that_begins_during_a_deletion_waits_for_its_end(data, monkeypat
     assert order == ["chosen", 1]
 
 
+@NO_LOCK
 def test_a_build_goes_on_where_no_lock_can_be_made(data, monkeypatch, tmp_path):
     blocked = tmp_path / "state"
     blocked.write_text("")
