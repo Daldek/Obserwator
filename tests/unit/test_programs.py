@@ -162,6 +162,15 @@ PERIOD, ENDS = ("years",), ("first_year", "last_year")
             {"years": "2024"},
         ),
         ("stats regime", ENDS, {"first_year": 1991}, {"first_year": 1991}),
+        *(
+            (
+                command,
+                ("years", "return_periods_years"),
+                {"return_periods": [10, 100]},
+                {"return_periods_years": [10, 100]},
+            )
+            for command in ("series frequency", "stats low-flow")
+        ),
         # `years` of the test of homogeneity: the values' years, then no name, then the
         # period, in three releases of Statystyk.
         *(
