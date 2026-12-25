@@ -363,6 +363,9 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
+  file; the former example's station has none, so its answer was empty. The guide quotes the note
+  of the left-out winters as the page shows it.
 - **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
   out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
   front showed a discharge a year old as a current one.
