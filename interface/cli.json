@@ -3120,6 +3120,13 @@
           "name": "server",
           "options": [
             {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": "127.0.0.1",
               "name": "--host",
               "required": false,
@@ -3130,6 +3137,13 @@
               "name": "--port",
               "required": false,
               "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--prepare",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": false,

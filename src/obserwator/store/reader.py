@@ -6,7 +6,14 @@ import hashlib
 import json
 import os
 import re
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from itertools import chain
@@ -15,6 +22,7 @@ from typing import Any, Final, Literal, cast
 
 from obserwator._field_names import gauge_zero_names
 from obserwator._parsing import normalize_archive
+from obserwator._readers import Readers
 from obserwator.datasets import (
     _CATALOG_DATASETS,
     CAPTURE_SCOPE,
@@ -1970,7 +1978,30 @@ def renamed_slot(slot: str) -> str:
     return slot.replace(key, RENAMED_KEYS[key], 1) if key in RENAMED_KEYS else slot
 
 
-def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
+_LOOKS = 32
+"""How many directories one thread looks at before it takes others (`version_trace`)."""
+
+
+def _looked(places: Sequence[str]) -> tuple[list[tuple[str, int, int]], list[str]]:
+    """The times of directories and those below them, but not below a version's."""
+    found: list[tuple[str, int, int]] = []
+    below: list[str] = []
+    for place in places:
+        try:
+            state = os.stat(place)
+            found.append((place, state.st_mtime_ns, state.st_ctime_ns))
+            if _VERSION_DIR.match(os.path.basename(place)):
+                continue
+            with os.scandir(place) as entries:
+                below += [e.path for e in entries if e.is_dir(follow_symlinks=False)]
+        except (FileNotFoundError, NotADirectoryError):
+            continue  # it went between the listing and the look, or was never there
+    return found, below
+
+
+def version_trace(
+    directory: Path, *, readers: Readers | None = None
+) -> tuple[tuple[str, int, int], ...]:
     """
     What changes when a version appears below ``directory``: its directories' times.
 
@@ -1985,6 +2016,9 @@ def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
     ----------
     directory : Path
         A slot's directory, or one that holds slots (``series/versions``).
+    readers : Readers, optional
+        Looks at several directories at a time, for a disk that has them not in memory;
+        one after the other by default.
 
     Returns
     -------
@@ -1995,16 +2029,15 @@ def version_trace(directory: Path) -> tuple[tuple[str, int, int], ...]:
     found: list[tuple[str, int, int]] = []
     left = [str(directory)]
     while left:
-        place = left.pop()
-        try:
-            state = os.stat(place)
-            found.append((place, state.st_mtime_ns, state.st_ctime_ns))
-            if _VERSION_DIR.match(os.path.basename(place)):
-                continue
-            with os.scandir(place) as entries:
-                left += [e.path for e in entries if e.is_dir(follow_symlinks=False)]
-        except (FileNotFoundError, NotADirectoryError):
-            continue  # it went between the listing and the look, or was never there
+        if readers is None:
+            looks = [_looked(left)]
+        else:
+            parts = (left[i : i + _LOOKS] for i in range(0, len(left), _LOOKS))
+            looks = readers.map(_looked, parts)
+        left = []
+        for here, below in looks:
+            found += here
+            left += below
     return tuple(sorted(found))
 
 
