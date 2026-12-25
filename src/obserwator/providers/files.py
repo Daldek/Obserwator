@@ -159,7 +159,6 @@ class FileFedAdapter(ProviderAdapter):
         The provider file that declares the provider.
     """
 
-    identifies = False
     # A provider file's families (ADR-033): the land's, never the sea's (ADR-047).
     kinds: tuple[Kind, ...] = ("hydro", "meteo", "groundwater")
     archive_suffixes = (".csv", ".parquet")

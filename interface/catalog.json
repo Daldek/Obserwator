@@ -6376,6 +6376,11 @@
           }
         }
       ],
+      "file_schemas": {
+        "csv": "obserwator-series-csv/1",
+        "json": "obserwator-series-export/1",
+        "parquet": "obserwator-series-export/1"
+      },
       "function": "export_series",
       "group": "series",
       "i18n": {

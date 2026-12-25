@@ -61,7 +61,14 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 GOLDEN = FIXTURES / "export_golden" / "series_export_hydro_semiannual.csv"
 MISSING = ("", "missing", "", "", "")
 """Value, flag, start, end and occurrences of a statistic without a value."""
-EXTREMUM_FIELDS = ("start", "end", "occurrences", "start_precision", "end_precision")
+EXTREMUM_FIELDS = (
+    "start",
+    "end",
+    "occurrences",
+    "start_precision",
+    "end_precision",
+    "time_zone",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -208,6 +215,7 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
     assert header == [
         "date",
         "year",
+        "hydro_year",
         "period",
         *(
             column
@@ -221,8 +229,8 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
         ),
     ]
     # Every hydrological year of the days: winter dated November 1, summer May 1
-    assert [row[:3] for row in rows] == [
-        [start, str(year), period]
+    assert [row[:4] for row in rows] == [
+        [start, str(year), str(year), period]
         for year in (2022, 2023, 2024)
         for start, period in (
             (f"{year - 1}-11-01", "winter"),
@@ -230,7 +238,7 @@ def test_half_years_of_daily_values_have_the_statistics_of_imgws_file():
             (f"{year - 1}-11-01", "annual"),
         )
     ]
-    table = {(int(row[1]), row[2]): dict(zip(header, row, strict=True)) for row in rows}
+    table = {(int(row[1]), row[3]): dict(zip(header, row, strict=True)) for row in rows}
     # A day of a daily series is all that dates an extreme computed of it.
     assert {
         (row[f"H_min_{edge}"] != "", row[f"H_min_{edge}_precision"])

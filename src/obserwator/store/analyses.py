@@ -123,9 +123,9 @@ from obserwator.store.export import (
     _format,
     _Lines,
     _number,
+    _series_export,
     _target,
     _with_lines,
-    export_series,
 )
 from obserwator.store.level_steps import LevelStep, level_steps
 from obserwator.store.reader import (
@@ -1397,7 +1397,13 @@ def _compute(
             if derived is not None:
                 report = _DERIVED[derived](series, station=station.code, output=target)
             elif len(keys) == 1:
-                report = export_series(series, station=station.code, output=target)
+                # With a target it is always a report, never the lines.
+                report = cast(
+                    OutputReport,
+                    _series_export(
+                        series, station=station.code, output=target, beside=False
+                    ),
+                )
             else:
                 report = _export_joined(
                     [station.series[key].path for key in keys],
@@ -3737,6 +3743,17 @@ def export_analyses(
         target=target,
         cancel=cancel,
         done=message("analyses.exported", station=code),
+        inputs=[
+            {
+                "provider": provider.id,
+                "station_code": code,
+                "dataset": f"{provider.key_prefix}.analyses",
+                "version": f"{ANALYSES_DIR}/{provider.key_prefix}/{found.directory.name}",
+                "sha256": read_meta(found.directory / ANALYSES_FILE).sha256,
+            }
+        ]
+        if format == "csv" and target is not None
+        else None,
     )
 
 

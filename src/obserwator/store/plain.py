@@ -7,7 +7,7 @@ from pathlib import Path
 
 from obserwator.attribution import Attribution
 from obserwator.messages import message
-from obserwator.output import PlanEntry, plan_attribution, plan_plain
+from obserwator.output import PlanEntry, plan_attribution, plan_plain, plan_provenance
 from obserwator.store.types import PlanAction
 
 __all__ = ["plain_actions"]
@@ -30,6 +30,7 @@ def plain_actions(
     force: bool,
     single: bool = False,
     lines: Attribution | None = None,
+    provenance: bool = False,
 ) -> list[PlanAction]:
     """
     Plan a plain write without writing anything.
@@ -56,6 +57,9 @@ def plain_actions(
         the plan ends with the action of its ``ATTRIBUTION.txt`` when the file
         would be written or merged into (ADR-012), a ``conflict`` like every
         other target when ``directory`` is or lies in a store (DEV-19.11).
+    provenance : bool, optional
+        The write puts ``PROVENANCE.json`` beside its first target (ADR-070): the
+        plan ends with its action.
 
     Returns
     -------
@@ -70,6 +74,10 @@ def plain_actions(
     attribution = None if lines is None else plan_attribution(directory, lines)
     if attribution is not None:
         planned.append((attribution, message("plain.attribution_what")))
+    if provenance:
+        # In a store its first target is the conflict; the directory is refused whole.
+        beside = plan_provenance(directory / targets[0][0])
+        planned.append((beside, message("plain.provenance_what")))
     return [_action(command, entry, what, single=single) for entry, what in planned]
 
 

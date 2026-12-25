@@ -151,7 +151,11 @@ def test_station_with_an_unpublished_year_matches_the_spec_example(root, data):
     parquet = version / "stations" / f"{S2}.parquet"
     digest = hashlib.sha256(parquet.read_bytes()).hexdigest()
     expected = json.loads(EXAMPLE_900002.replace("0" * 64, digest))
-    assert index_of(report) == {**expected, **attribution("chmu").fields()}
+    assert index_of(report) == {
+        **expected,
+        "intervals": dict.fromkeys("HQT", {"known": False}),
+        **attribution("chmu").fields(),
+    }
     # 2005 has no file: its days are rows without values, unknown rather than gaps.
     rows = {row["date"]: row for row in station_table(report, S2).to_pylist()}
     assert list(rows) == [date(2004, 1, 1) + timedelta(days=n) for n in range(1096)]

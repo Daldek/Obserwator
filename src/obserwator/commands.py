@@ -31,7 +31,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, NoReturn, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, NoReturn, cast
 
 from obserwator import current as _current
 from obserwator import fetch as _fetch
@@ -5190,6 +5190,15 @@ def _check_store_sync(options: Options, hooks: Hooks) -> StorePlan:
     return plan
 
 
+# The exports whose CSV gets a PROVENANCE.json (ADR-070), with their default format.
+_PROVENANCE_FORMATS: Final[Mapping[str, str]] = {
+    "analyses export": "json",
+    "series export": "csv",
+    "stations export": "geojson",
+    "store export": "csv",
+}
+
+
 def _export_actions(command: str, what: str, options: Options) -> list[PlanAction]:
     """Plan of an export: the standard output, or the one plain file (DEV-19.10)."""
     output = options.get("output")
@@ -5199,12 +5208,15 @@ def _export_actions(command: str, what: str, options: Options) -> list[PlanActio
                 command, "current", message("commands.export_to_stdout", what=what)
             )
         ]
+    default = _PROVENANCE_FORMATS.get(command)
+    csv = default is not None and options.get("format", default) == "csv"
     return plain_actions(
         command,
         output.parent,
         [(output.name, what)],
         force=bool(options.get("force")),
         single=True,
+        provenance=csv,
     )
 
 
@@ -5757,6 +5769,14 @@ def _old_input_schemas(lang: Lang) -> list[dict[str, object]]:
 # --- katalog obserwator-commands/1 (Nogat commands-1) -----------------------------------------
 
 _COMMANDS_SCHEMA = f"{_TOOL}-commands/1"
+# The schema of the file of each ``format``: a CSV cannot name its own (Nogat DAT-6.4).
+_FILE_SCHEMAS: Final[Mapping[str, Mapping[str, str]]] = {
+    "series export": {
+        "csv": _export.SERIES_CSV_SCHEMA,
+        "json": _export.SERIES_EXPORT_SCHEMA,
+        "parquet": _export.SERIES_EXPORT_SCHEMA,
+    },
+}
 # Every interface returns the envelope; ``result_type`` names its ``result``.
 _RESULT_SCHEMA = f"{_TOOL}-result/1"
 _CARDINALITY = {"object": "single", "list": "bounded", "stream": "unbounded"}
@@ -5969,6 +5989,8 @@ def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
         "group": group,
         "result_type": _RESULT_TYPES[spec.name],
     }
+    if spec.name in _FILE_SCHEMAS:
+        entry["file_schemas"] = dict(_FILE_SCHEMAS[spec.name])
     if spec.requires:
         entry["requires"] = {key: list(names) for key, names in spec.requires.items()}
     if spec.one_of:
@@ -6043,7 +6065,8 @@ def command_schema(
     ``max``, ``pattern``, ``description``, ``one_of`` (the group of options of
     which at most one may be given) and ``path_role`` (``input``, ``output`` or
     ``root``). Obserwator's extensions: per command ``group``, ``result_type``
-    (the type of the envelope's ``result``), ``requires`` (options required by
+    (the type of the envelope's ``result``), ``file_schemas`` (the schema of the
+    file of each ``format``, Nogat DAT-6.4), ``requires`` (options required by
     another option), ``alternatives`` (groups of options of which exactly one is
     required), ``exclusive``, ``store_only`` (no plain mode) and ``rest`` (the
     route with ``key``, whether a run needs the server's run key, or null); per

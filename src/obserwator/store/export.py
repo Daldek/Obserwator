@@ -21,6 +21,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Literal, cast, overload
 
+from obserwator._jsonable import jsonable
 from obserwator._parsing.meteo import DATASET_ATTRIBUTES
 from obserwator._provider_errors import errors_digest, errors_notice
 from obserwator.attribution import Attribution, fillable
@@ -45,7 +46,15 @@ from obserwator.exceptions import (
 )
 from obserwator.messages import message
 from obserwator.models import Measurement, NormalizedRecord
-from obserwator.output import OutputReport, Staging, plan_plain, refuse
+from obserwator.output import (
+    OutputReport,
+    Staging,
+    plan_plain,
+    plan_provenance,
+    provenance,
+    refuse,
+    write_provenance,
+)
 from obserwator.store.catalog import RootArg, _catalog_lines
 from obserwator.store.reader import (
     _archive_main,
@@ -77,6 +86,7 @@ from obserwator.store.types import (
 from obserwator.store.writer import _canonical_text, _fsync_dir
 
 SERIES_EXPORT_SCHEMA = "obserwator-series-export/1"
+SERIES_CSV_SCHEMA = "obserwator-series-csv/1"
 """Schema of the JSON export of one station's series (Parquet: ``obserwator_schema``)."""
 STATIONS_EXPORT_SCHEMA = "obserwator-stations-export/1"
 """Schema of the GeoJSON export of the station catalogs."""
@@ -354,14 +364,30 @@ def _write(
 
 
 def _deliver(
-    lines: _Lines, *, target: Path | None, cancel: Cancel | None, done: str
+    lines: _Lines,
+    *,
+    target: Path | None,
+    cancel: Cancel | None,
+    done: str,
+    inputs: Sequence[Mapping[str, object]] | None = None,
 ) -> OutputReport | Iterator[str]:
-    """Return the lazy lines, or write them as the one plain file ``target`` (`_write`)."""
+    """
+    Return the lazy lines, or write them as the one plain file ``target`` (`_write`).
+
+    With ``inputs``, those of a CSV, ``PROVENANCE.json`` beside it says where it comes
+    from (Nogat DAT-7.1); a file of that name that is not Nogat's is a conflict before
+    anything is written.
+    """
     if target is None:
         return _iterate(lines, done)
+    if inputs is not None:
+        refuse([plan_provenance(target)])
     report = _write((text.encode("utf-8") for text in lines), target, cancel)
     lines.finish(message("export.exported_to_file", done=done, target=target))
-    return report
+    if inputs is None:
+        return report
+    beside = write_provenance(target, provenance(inputs))
+    return OutputReport(target, (*report.files, beside))
 
 
 def _record_json(
@@ -410,7 +436,23 @@ _EXTREMUM_FIELDS = (
     "occurrences",
     "start_precision",
     "end_precision",
+    "time_zone",
 )
+
+
+def _time_zone(name: str) -> Callable[[NormalizedRecord], object]:
+    """
+    The zone of the times of an extremum: ``unknown`` where it has an hour.
+
+    IMGW-PIB does not say the zone of the hours of its half-year file (DAT-3.2). None
+    for an extremum given by the day or less exactly, whose time says no hour.
+    """
+
+    def zone(record: NormalizedRecord) -> str | None:
+        exact = (record.extrema_precision or {}).get(name, (None, None))
+        return "unknown" if {"hour", "minute"} & set(exact) else None
+
+    return zone
 
 
 def _extrema(record: NormalizedRecord, name: str) -> list[str]:
@@ -423,6 +465,7 @@ def _extrema(record: NormalizedRecord, name: str) -> list[str]:
         "" if occurrences is None else str(occurrences),
         str(_precision(name, 0)(record) or ""),
         str(_precision(name, 1)(record) or ""),
+        str(_time_zone(name)(record) or ""),
     ]
 
 
@@ -649,6 +692,16 @@ def export_archive(
         target=target,
         cancel=cancel,
         done=message("export.archive_exported", source=source),
+        inputs=[
+            {
+                "provider": descriptor.provider,
+                "dataset": descriptor.key,
+                "version": _archive_version(source),
+                "sha256": meta.sha256,
+            }
+        ]
+        if format == "csv"
+        else None,
     )
 
 
@@ -726,11 +779,12 @@ def _series_columns(
     """
     The data columns of a series export, in the order of the CSV header.
 
-    ``date``, ``year`` (of ``year_type``), ``period`` of half-years, then per
+    ``date``, ``year`` (of ``year_type``), ``hydro_year``, ``calendar_year`` (not of
+    half-years, which lie in two), ``period`` of half-years, then per
     variable the value (``<V> [<unit>]``), ``<V>_flag``, the extra fields of the
     dataset (``<V>_quality``, ``<V>_source_flag``) and the extremum columns of
     half-years (``<V>_start``, ``<V>_end``, ``<V>_occurrences``,
-    ``<V>_start_precision``, ``<V>_end_precision``). A sub-daily
+    ``<V>_start_precision``, ``<V>_end_precision``, ``<V>_time_zone``). A sub-daily
     series (ADR-031) has ``time`` instead of ``date`` and ``<V>_tier`` after
     the flag of every variable.
     """
@@ -745,9 +799,12 @@ def _series_columns(
         if hourly
         else _plain("date", "date", lambda record: record.date),
         _plain("year", "int", year),
+        _plain("hydro_year", "int", lambda record: record.hydro_year),
     ]
     if half_year:
         columns.append(_plain("period", "text", lambda record: record.period))
+    else:
+        columns.append(_plain("calendar_year", "int", lambda record: record.date.year))
     for name in names:
         unit = descriptor.variables[name]
         columns.append(
@@ -766,6 +823,7 @@ def _series_columns(
                 _plain(f"{name}_occurrences", "int", _occurrences(name)),
                 _plain(f"{name}_start_precision", "text", _precision(name, 0)),
                 _plain(f"{name}_end_precision", "text", _precision(name, 1)),
+                _plain(f"{name}_time_zone", "text", _time_zone(name)),
             ]
     return columns
 
@@ -773,6 +831,12 @@ def _series_columns(
 def _compact(value: object) -> str:
     """JSON text of a document part: UTF-8 characters, no spaces."""
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _archive_version(source: Path) -> str:
+    """An archive version as its directory relative to the raw root."""
+    directory = _archive_main(source).absolute().parent.as_posix()
+    return f"archives/versions/{directory.rpartition('/archives/versions/')[2]}"
 
 
 def _license_json(license_: License) -> dict[str, str | None]:
@@ -825,6 +889,7 @@ def _series_head(
     (a sub-daily series, ADR-031): the version of every month exported, in month
     order, as ``series_versions``; ``version`` is the first.
     """
+    intervals = cast(Mapping[str, object], jsonable(descriptor.intervals))
     return {
         "dataset": descriptor.key,
         "provider": descriptor.provider,
@@ -838,6 +903,7 @@ def _series_head(
             name: {
                 "unit": descriptor.variables[name],
                 "note": _note(descriptor, name),
+                **({"interval": intervals[name]} if name in intervals else {}),
             }
             for name in names
         },
@@ -992,12 +1058,14 @@ def export_series(
     written. The three formats hold the same columns (ADR-014).
 
     The CSV (UTF-8 without BOM, comma, dot decimal, CRLF rows) has a single
-    header row ``date,year,<V> [<unit>],<V>_flag,…,attribution,terms_notice``;
+    header row ``date,year,hydro_year,calendar_year,<V> [<unit>],<V>_flag,…,
+    attribution,terms_notice`` (``obserwator-series-csv/1``, a schema of the package);
     ČHMÚ meteo series add ``<V>_quality`` and ``<V>_source_flag`` after the
     flag of every variable, half-year series add ``period`` and ``<V>_start`` /
     ``<V>_end`` extremum dates with ``<V>_start_precision`` / ``<V>_end_precision``
-    (how exactly IMGW gives them) and ``<V>_occurrences`` (number of merged IMGW
-    rows). The columns ``attribution`` and ``terms_notice`` hold the lines of
+    (how exactly IMGW gives them), ``<V>_occurrences`` (number of merged IMGW
+    rows) and ``<V>_time_zone`` (``unknown`` where a time has an hour), and no
+    ``calendar_year``. The columns ``attribution`` and ``terms_notice`` hold the lines of
     `obserwator.attribution` (ADR-012, ADR-028), one line per cell from the
     first data row down, the rest joined with a line feed into the last row
     of a shorter series. Missing values are empty cells flagged ``missing``.
@@ -1006,7 +1074,8 @@ def export_series(
     ``schema``, ``dataset``, ``provider``, ``station``, ``series_version`` (the
     version directory relative to the root, ``series/versions/<slug>/<label>_
     <sha8>``), ``year_type`` and ``time_unit``, ``variables`` (per variable its
-    ``unit`` and the ``note`` of the provider's format description or null),
+    ``unit``, the ``note`` of the provider's format description or null and, of a
+    daily series, the ``interval`` that says when its day begins, DAT-3.3),
     ``license`` (``id``, ``url``, ``terms_url``), ``attribution`` and, with
     IMGW-PIB data, ``terms_notice``, then ``columns``: the CSV's data columns
     by name (a value column by the bare variable name) as arrays in date
@@ -1063,7 +1132,9 @@ def export_series(
         missing, the bytes go through ``<dir>/.obserwator-incoming/`` and the
         file is moved into place with ``os.replace``, so an interrupted export
         leaves no partial file. ``None`` (default) returns the lines of CSV or
-        JSON instead, byte-identical to the file content.
+        JSON instead, byte-identical to the file content. Beside a CSV,
+        ``PROVENANCE.json`` names the series versions it comes from; the entries
+        of other files in it stay.
     force : bool, optional
         Replace an existing ``output`` file; without it an existing file is a
         ``conflict``. Needs ``output``.
@@ -1113,6 +1184,50 @@ def export_series(
         series data is invalid.
     OSError
         If the target cannot be written; the target stays untouched.
+    """
+    return _series_export(
+        version,
+        root=root,
+        dataset=dataset,
+        station=station,
+        variables=variables,
+        start=start,
+        end=end,
+        year_type=year_type,
+        format=format,
+        output=output,
+        force=force,
+        on_progress=on_progress,
+        on_notice=on_notice,
+        cancel=cancel,
+        beside=True,
+    )
+
+
+def _series_export(
+    version: PathArg | None,
+    /,
+    *,
+    station: str,
+    beside: bool,
+    root: RootArg | None = None,
+    dataset: str | None = None,
+    variables: Iterable[str] | None = None,
+    start: date | None = None,
+    end: date | None = None,
+    year_type: Literal["hydrological", "calendar"] | None = None,
+    format: Literal["csv", "json", "parquet"] = "csv",
+    output: PathArg | None = None,
+    force: bool = False,
+    on_progress: ProgressHook | None = None,
+    on_notice: NoticeHook | None = None,
+    cancel: Cancel | None = None,
+) -> OutputReport | Iterator[str]:
+    """
+    `export_series`; ``beside`` says whether a CSV gets its ``PROVENANCE.json``.
+
+    The files a build of analyses hands to a program are thrown away after the call and
+    get none: the result names its series itself.
     """
     _format(format, _SERIES_FORMATS)
     _needs_output(format, output)
@@ -1238,6 +1353,18 @@ def export_series(
         target=target,
         cancel=cancel,
         done=done,
+        inputs=[
+            {
+                "provider": descriptor.provider,
+                "station_code": station,
+                "dataset": key,
+                "version": name,
+                "sha256": read_meta(path).sha256,
+            }
+            for name, path in zip(named, versions, strict=True)
+        ]
+        if beside and target is not None
+        else None,
     )
 
 
@@ -1356,7 +1483,7 @@ def _station_csv(
 # The statistics of a variable in IMGW-PIB's half-year file, in its column order.
 _HALF_YEAR_STATISTICS = ("min", "mean", "max")
 # Value, flag and `_EXTREMUM_FIELDS` of a statistic without a value.
-_NO_VALUE = ("", "missing", "", "", "", "", "")
+_NO_VALUE = ("", "missing", "", "", "", "", "", "")
 
 
 def _complete(
@@ -1394,13 +1521,14 @@ def _extreme_cells(values: Sequence[tuple[date, float]], extreme: float) -> list
         str(runs),
         "day",
         "day",
+        "",
     ]
 
 
 def _mean_cells(values: Sequence[tuple[date, float]]) -> list[str]:
     """The cells of a mean: no dates and one occurrence, as in IMGW-PIB's file."""
     mean = math.fsum(value for _, value in values) / len(values)
-    return [_number(mean), "value", "", "", "1", "", ""]
+    return [_number(mean), "value", "", "", "1", "", "", ""]
 
 
 def _half_year_cells(values: Sequence[tuple[date, float]] | None) -> list[str]:
@@ -1435,7 +1563,7 @@ def _half_year_table(
     The header and rows of the half-year characteristics of daily values (IMGW-PIB's file).
 
     The columns are those `export_series` gives of ``pl.imgw.hydro_semiannual``
-    without the attribution: ``date,year,period`` and, per variable of ``units``
+    without the attribution: ``date,year,hydro_year,period`` and, per variable of ``units``
     and statistic ``min``, ``mean``, ``max``, ``<V>_<statistic> [<unit>]`` with
     ``_flag`` and `_EXTREMUM_FIELDS`. Each hydrological year
     ``Y`` of ``days`` (November of ``Y`` − 1 to October of ``Y``) has three rows:
@@ -1448,7 +1576,7 @@ def _half_year_table(
     half-year with a day without a value has no values (``missing``, empty
     cells), nor has the mean of a year without both half-years.
     """
-    header = ["date", "year", "period"]
+    header = ["date", "year", "hydro_year", "period"]
     for name, unit in units.items():
         for statistic in _HALF_YEAR_STATISTICS:
             column = f"{name}_{statistic}"
@@ -1474,9 +1602,9 @@ def _half_year_table(
             summer += _half_year_cells(summer_days)
             annual += _annual_cells(winter_days, summer_days)
         rows += [
-            [winter_start.isoformat(), str(year), "winter", *winter],
-            [summer_start.isoformat(), str(year), "summer", *summer],
-            [winter_start.isoformat(), str(year), "annual", *annual],
+            [winter_start.isoformat(), str(year), str(year), "winter", *winter],
+            [summer_start.isoformat(), str(year), str(year), "summer", *summer],
+            [winter_start.isoformat(), str(year), str(year), "annual", *annual],
         ]
     return header, rows
 
@@ -2067,4 +2195,15 @@ def export_stations(
         target=target,
         cancel=cancel,
         done=message("export.stations_exported", count=count),
+        inputs=[
+            {
+                "provider": catalog.owner.id,
+                "dataset": catalog.dataset,
+                "version": catalog.version,
+                "sha256": catalog.meta.sha256,
+            }
+            for catalog in catalogs
+        ]
+        if format == "csv"
+        else None,
     )

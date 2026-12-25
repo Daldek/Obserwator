@@ -135,7 +135,7 @@ def test_csv_has_units_header_the_lines_and_every_day(hydro_year, tmp_path):
     target = tmp_path / "raba.csv"
     assert report.output == target
     raw = target.read_bytes()
-    assert [(f.path, f.size_bytes, f.sha256, f.status) for f in report.files] == [
+    assert [(f.path, f.size_bytes, f.sha256, f.status) for f in report.files[:1]] == [
         (target, len(raw), hashlib.sha256(raw).hexdigest(), "written")
     ]
     assert not raw.startswith(b"\xef\xbb\xbf") and b"#" not in raw
@@ -143,6 +143,8 @@ def test_csv_has_units_header_the_lines_and_every_day(hydro_year, tmp_path):
     assert header == [
         "date",
         "year",
+        "hydro_year",
+        "calendar_year",
         "H [cm]",
         "H_flag",
         "Q [m3/s]",
@@ -216,6 +218,8 @@ def test_meteo_defaults_to_calendar_and_keeps_zero_and_accumulated_flags(
     assert header == [
         "date",
         "year",
+        "hydro_year",
+        "calendar_year",
         "P [mm]",
         "P_flag",
         *ATTRIBUTION_COLUMNS,
@@ -270,6 +274,7 @@ def test_half_year_has_period_and_extrema_columns_and_rejects_calendar(root, tmp
     assert header == [
         "date",
         "year",
+        "hydro_year",
         "period",
         "H_max [cm]",
         "H_max_flag",
@@ -278,6 +283,7 @@ def test_half_year_has_period_and_extrema_columns_and_rejects_calendar(root, tmp
         "H_max_occurrences",
         "H_max_start_precision",
         "H_max_end_precision",
+        "H_max_time_zone",
         *ATTRIBUTION_COLUMNS,
     ]
     assert {row["period"] for row in data} == {"winter", "summer", "annual"}
@@ -296,6 +302,8 @@ def test_monthly_has_no_period_column(root, tmp_path):
     assert header == [
         "date",
         "year",
+        "hydro_year",
+        "calendar_year",
         "H_mean [cm]",
         "H_mean_flag",
         *ATTRIBUTION_COLUMNS,
@@ -359,10 +367,11 @@ def test_an_existing_output_is_a_conflict_that_force_replaces(hydro_year, tmp_pa
         hydro_year, station=STATION, output=target, variables=["H"], force=True
     )
 
-    assert [file.status for file in report.files] == ["replaced"]
-    assert target.read_bytes().startswith(b"date,year,H [cm]")
+    assert [file.status for file in report.files] == ["replaced", "written"]
+    assert target.read_bytes().startswith(b"date,year,hydro_year,calendar_year,H [cm]")
     assert neighbour.read_bytes() == b"mine"
     assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "PROVENANCE.json",
         "notes.txt",
         "out.csv",
         "store",
@@ -426,7 +435,11 @@ def test_cancel_or_failure_leaves_previous_export_untouched(
             variables=["H", "Q"],
         )
     assert target.read_bytes() == before
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["out.csv", "store"]
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "PROVENANCE.json",
+        "out.csv",
+        "store",
+    ]
 
 
 @pytest.mark.skipif(
@@ -457,7 +470,9 @@ def test_lines_without_output_equal_the_written_file_and_terms_come_first(
     text = "".join(lines)
     target = export_series(hydro_year, station=STATION, output=tmp_path / "out.csv")
     assert text.encode("utf-8") == target.output.read_bytes()
-    assert text.startswith("date,year,H [cm],H_flag,Q [m3/s],Q_flag,T [degC]")
+    assert text.startswith(
+        "date,year,hydro_year,calendar_year,H [cm],H_flag,Q [m3/s],Q_flag,T [degC]"
+    )
     assert text.count("\r\n") == 367 and "\n" not in text.replace("\r\n", "")
 
 

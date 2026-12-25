@@ -65,7 +65,7 @@ from obserwator.datasets import (
     parse_months,
 )
 from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
-from obserwator.fetch import _IDENTIFY, DownloadResult, _archive_response, _get_async
+from obserwator.fetch import DownloadResult, _archive_response, _get_async
 from obserwator.messages import message
 from obserwator.models import NormalizedRecord, StationListEntry
 from obserwator.providers.base import (
@@ -207,7 +207,6 @@ class CmemsAdapter(ProviderAdapter):
     origin: Origin = "cmems"
     origins: tuple[Origin, ...] = ("cmems",)
     border = None
-    identifies = True
     station_sources = (PLATFORMS, PLATFORMS, PLATFORMS, PLATFORMS)
     kinds: tuple[Kind, ...] = ("sea",)
     # The command group of its own data: only its moorings and ADCPs have profiles.
@@ -478,7 +477,7 @@ class CmemsAdapter(ProviderAdapter):
         assert descriptor.server_dir is not None
         today = _fetch._clock().now().astimezone(UTC).date()
         found: dict[str, CurrentValue] = {}
-        with Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout) as client:
             for day in (today, today - timedelta(days=1)):
                 directory = f"{descriptor.server_dir}/{day:%Y%m%d}"
                 try:
@@ -542,9 +541,7 @@ class CmemsAdapter(ProviderAdapter):
         if kind != "sea":
             return []
         url = self._list_url()
-        response = _fetch._get(
-            url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-        )
+        response = _fetch._get(url, timeout=timeout, source=self.server_name)
         return self.parse_station_list(response.content, kind=kind, filename=url)
 
     async def live_stations_async(
@@ -554,9 +551,7 @@ class CmemsAdapter(ProviderAdapter):
         if kind != "sea":
             return []
         url = self._list_url()
-        response = await _get_async(
-            url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-        )
+        response = await _get_async(url, timeout=timeout, source=self.server_name)
         content = await asyncio.to_thread(lambda: response.content)
         return self.parse_station_list(content, kind=kind, filename=url)
 

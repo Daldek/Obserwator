@@ -222,7 +222,6 @@ class CamelsAdapter(ProviderAdapter):
     origin: Origin = "camels_pl"
     origins: tuple[Origin, ...] = ("camels_pl", "e_obs", "g2dc_pl")
     border = POLAND
-    identifies = True
     station_sources = (RELEASE, RELEASE, RELEASE, RELEASE)
     kinds: tuple[Kind, ...] = ("hydro",)
     archive_suffixes = (".zip",)

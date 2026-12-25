@@ -897,6 +897,10 @@
           "signature": "(root: str | os.PathLike[str], *, data_root: str | os.PathLike[str], variant: Literal['complete', 'corrupt', 'unknown_schema', 'complete_pl_cz', 'groundwater', 'groundwater_pl'] = 'complete') -> obserwator.testing.FixtureRoots"
         },
         {
+          "name": "build_series_csv",
+          "signature": "(path: str | os.PathLike[str], /, *, dataset: str = 'pl.imgw.hydro_daily', station: str = '149180010', first: datetime.date = <datetime.date>, rows: int = 4) -> pathlib.Path"
+        },
+        {
           "name": "camels_releases",
           "signature": "(*releases: obserwator._camels.Release) -> collections.abc.Iterator[None]"
         },

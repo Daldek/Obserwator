@@ -86,7 +86,6 @@ from obserwator.providers.base import (
     SourceAction,
 )
 from obserwator.stations import (
-    _MAP_HEADERS,
     _METEO_MAP_URL,
     _hydro_states,
     _map_url,
@@ -226,7 +225,6 @@ _POLLED = (
         "pl.imgw.hydro_states_current",
         _map_url(False),
         _HOUR,
-        MappingProxyType(dict(_MAP_HEADERS)),
     ),
 )
 # The current-data API answer of each family whose ``lon``/``lat`` locate the rows of
@@ -1516,9 +1514,7 @@ class ImgwAdapter(ProviderAdapter):
             codes = list(stations)
         else:
             url = _map_url(False)
-            states = _hydro_states(
-                _json_payload(session.fetch(url, headers=_MAP_HEADERS)), url
-            )
+            states = _hydro_states(_json_payload(session.fetch(url)), url)
             codes = [state.station_code for state in states]
             measured = self._measured(session, on_notice)
         requests: list[PacedRequest] = []
@@ -1529,9 +1525,7 @@ class ImgwAdapter(ProviderAdapter):
                 else tuple(_SERIES)
             )
             requests.extend(
-                PacedRequest(
-                    _series_url(descriptor, variable, code, hours), code, _MAP_HEADERS
-                )
+                PacedRequest(_series_url(descriptor, variable, code, hours), code)
                 for variable in variables
             )
         return tuple(requests)
@@ -1578,7 +1572,7 @@ class ImgwAdapter(ProviderAdapter):
             raise ValueError(f"hours must be at least 1, not {hours}")
         descriptor = get_dataset(_OPERATIONAL)
         answers: list[Answer] = []
-        with Client(timeout=timeout, headers={**_GZIP, **_MAP_HEADERS}) as client:
+        with Client(timeout=timeout, headers=_GZIP) as client:
             for variable in _SERIES:
                 url = _series_url(descriptor, variable, code, hours)
                 try:

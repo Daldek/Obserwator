@@ -629,6 +629,7 @@ def test_cli_catalog_streams_print_only_the_data_lines(
         )
     )
     wanted = "".join(store.export_archive(version)).encode()
+    beside = (tmp_path / "PROVENANCE.json").read_bytes()
     assert printed["result"] == {
         "schema": "obserwator-output/1",
         "output": str(target),
@@ -638,7 +639,13 @@ def test_cli_catalog_streams_print_only_the_data_lines(
                 "size_bytes": len(wanted),
                 "sha256": hashlib.sha256(wanted).hexdigest(),
                 "status": "written",
-            }
+            },
+            {
+                "path": str(tmp_path / "PROVENANCE.json"),
+                "size_bytes": len(beside),
+                "sha256": hashlib.sha256(beside).hexdigest(),
+                "status": "written",
+            },
         ],
     }
     assert target.read_bytes() == wanted

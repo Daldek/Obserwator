@@ -74,7 +74,6 @@ from obserwator.exceptions import (
 )
 from obserwator.fetch import (
     _GZIP,
-    _IDENTIFY,
     _NOT_PUBLISHED,
     PacedOutcome,
     PacedRequest,
@@ -1097,7 +1096,6 @@ def _day_request(
     return PacedRequest(
         f"{directory}/{day:%Y%m%d}_{station}.json",
         station,
-        _IDENTIFY,
         follow=_DayFile(station, day, again=again),
     )
 
@@ -1214,7 +1212,7 @@ def _asked_again(
         covered = {day for _, day in held}
         if not covered:
             return ()
-        entries = parse_listing(session.fetch(url, headers=_IDENTIFY).content, url=url)
+        entries = parse_listing(session.fetch(url).content, url=url)
     except ObserwatorCancelledError:
         raise
     except ObserwatorError as exc:
@@ -1265,7 +1263,6 @@ class ChmuAdapter(ProviderAdapter):
     origin: Origin = "chmu"
     origins: tuple[Origin, ...] = ("chmu",)
     border = CZECHIA
-    identifies = True
     harvested = frozenset({_RECENT})
     live_source = _CURRENT
     current_sources: Mapping[Kind, str] = _CURRENT_SOURCES
@@ -1327,7 +1324,7 @@ class ChmuAdapter(ProviderAdapter):
             codes = list(stations)
         else:
             url = _station_files(self.station_sources[2])[0].url
-            content = session.fetch(url, headers=_IDENTIFY).content
+            content = session.fetch(url).content
             codes = [
                 entry.station_code
                 for entry in self.parse_station_list(
@@ -1462,7 +1459,7 @@ class ChmuAdapter(ProviderAdapter):
         descriptor = get_dataset(_CURRENT)
         url = f"{self.provider.base_url}{descriptor.server_dir}/{code}.json"
         try:
-            with Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
+            with Client(timeout=timeout, headers=_GZIP) as client:
                 response = client.get(url)
         except httpx.HTTPError as exc:
             raise _source_error(exc, url, source=self.server_name) from exc
@@ -1520,7 +1517,7 @@ class ChmuAdapter(ProviderAdapter):
         not published yet; a captured answer of ``cz.chmu.meteo_current`` each. A
         station without its file (404) gives no value.
         """
-        with Client(timeout=timeout, headers={**_GZIP, **_IDENTIFY}) as client:
+        with Client(timeout=timeout, headers=_GZIP) as client:
             if kind == "meteo":
                 assert station is not None, "the climate now files are read per station"
                 today = _fetch._clock().now().astimezone(UTC).date()
@@ -1660,13 +1657,9 @@ class ChmuAdapter(ProviderAdapter):
         """The stations of the current metadata (its listing first for meteo)."""
         url, listing = self._live(kind)
         if listing:
-            index = _get(
-                url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-            )
+            index = _get(url, timeout=timeout, source=self.server_name)
             url = _newest(url, index.content)
-        response = _get(
-            url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-        )
+        response = _get(url, timeout=timeout, source=self.server_name)
         return self.parse_station_list(response.content, kind=kind, filename=url)
 
     async def live_stations_async(
@@ -1675,13 +1668,9 @@ class ChmuAdapter(ProviderAdapter):
         """Async twin of `live_stations`."""
         url, listing = self._live(kind)
         if listing:
-            index = await _get_async(
-                url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-            )
+            index = await _get_async(url, timeout=timeout, source=self.server_name)
             url = _newest(url, index.content)
-        response = await _get_async(
-            url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-        )
+        response = await _get_async(url, timeout=timeout, source=self.server_name)
         return self.parse_station_list(response.content, kind=kind, filename=url)
 
     # --- the station catalog ---------------------------------------------------

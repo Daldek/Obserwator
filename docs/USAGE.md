@@ -933,7 +933,7 @@ An error is an `obserwator-error/1` document with `code`, `title`, `message`, `h
 |---|---|---|
 | `validation_error` | 2 | an option is wrong or missing: fix `details.option` as `hint` says |
 | `conflict` | 4 | the target is taken (`details.reason`, for example `output_exists`): `--force` replaces plain files |
-| `source_unavailable` | 5 | network, HTTP or timeout at IMGW-PIB, ČHMÚ, Gdańskie Wody or PIG-PIB (also its `{"error"}` answer or one that is not JSON): retry the same call later |
+| `source_unavailable` | 5 | network, HTTP or timeout at IMGW-PIB, ČHMÚ, Gdańskie Wody or PIG-PIB (also its `{"error"}` answer or one that is not JSON): the request was already sent three times where that could help: retry the same call later |
 | `store_unavailable` | 8 | no root, no marker or a root of the other kind (`details.reason`: `not_configured`, `no_marker`, `wrong_root`): run `store init` or pass the right `--root` |
 | `missing_dependency` | 6 | an extra is not installed: install the extra the hint names |
 | `forbidden` | 12 | a root outside MCP's `--allow-dir`, or a provider's API key missing or refused (`details.reason` `missing_credentials`, `invalid_credentials`): set the variable the hint names |
@@ -1240,12 +1240,17 @@ obserwator gui serve   # click the gauge on the map
 
 The stations of the current catalogs as GeoJSON or CSV, and one station's series as CSV, JSON or
 Parquet; every file carries the attribution lines of its providers ([ADR-012](DECISIONS.md#adr-012-provider-attribution-in-every-product)). JSON Schemas:
-`schemas/obserwator-stations-export-1.schema.json`, `schemas/obserwator-series-export-1.schema.json`;
+`schemas/obserwator-stations-export-1.schema.json`, `schemas/obserwator-series-export-1.schema.json` and,
+for a row of the series CSV, `schemas/obserwator-series-csv-1.schema.json` (`file_schemas` of `commands schema`);
 their station code is opaque (`^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`), its grammar the provider's
 `station_code_pattern` of `datasets providers` ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)). The documents of `variables list` and
 `current read`: `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`;
 of `series hec` and `pmaxtp fetch|read`: `schemas/obserwator-hec-1.schema.json`,
 `schemas/obserwator-pmaxtp-result-1.schema.json`.
+
+- **When a day begins** ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv)): `variables.<V>.interval` of the JSON, and `intervals` of `datasets list`, give each daily variable's `zone`, `start`, `length` and `label` (whether the date is the one the day begins or ends on). `PT0H` is a reading of one moment. `{"known": false}`: the provider does not say, take noon UTC. With `periods` the meaning changed: each has `from` and `to`.
+- **Years:** `year` is that of the series or of `--year-type`; `hydro_year` and `calendar_year` are always both there, except for half-years, which have no `calendar_year`.
+- **`PROVENANCE.json`** beside a CSV names the versions it comes from. One file serves the whole directory. A file of that name that is not Nogat's stops the export with `conflict`; `--force` does not replace it.
 
 ```python
 from obserwator import export_series, export_stations

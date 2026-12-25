@@ -1129,7 +1129,10 @@ def test_export_writes_one_file_and_replaces_it_only_with_force(tmp_path, built)
     replaced = export_analyses(
         root=built, station=RABA, format="csv", output=target, force=True
     )
-    assert [file.status for file in replaced.files] == ["replaced"]
+    assert [(file.path.name, file.status) for file in replaced.files] == [
+        ("raba.json", "replaced"),
+        ("PROVENANCE.json", "written"),
+    ]
     assert target.read_bytes() == "".join(
         export_analyses(root=built, station=RABA, format="csv")
     ).encode("utf-8")
