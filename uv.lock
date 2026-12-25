@@ -902,8 +902,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.16.0.dev0"
-source = { git = "https://github.com/Daldek/Kartograf.git?rev=094d1119377d8fb1773976ef01f776647cf4b28f#094d1119377d8fb1773976ef01f776647cf4b28f" }
+version = "0.17.0.dev0"
+source = { git = "https://github.com/Daldek/Kartograf.git?rev=3d7416801c1735ab134700238e519c340ffaad5c#3d7416801c1735ab134700238e519c340ffaad5c" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1403,8 +1403,8 @@ requires-dist = [
     { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'full') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'full')", specifier = ">=0.1.33" },
     { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'hec') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'hec')", specifier = ">=0.1.33" },
     { name = "httpx", specifier = ">=0.25" },
-    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?rev=094d1119377d8fb1773976ef01f776647cf4b28f" },
-    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?rev=094d1119377d8fb1773976ef01f776647cf4b28f" },
+    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?rev=3d7416801c1735ab134700238e519c340ffaad5c" },
+    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?rev=3d7416801c1735ab134700238e519c340ffaad5c" },
     { name = "mcp", marker = "extra == 'full'", specifier = ">=2.3,<3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "netcdf4", marker = "extra == 'cmems'", specifier = ">=1.7.5" },
@@ -1429,8 +1429,8 @@ requires-dist = [
     { name = "shapely", marker = "extra == 'full'", specifier = ">=2.2" },
     { name = "starlette", marker = "extra == 'full'", specifier = ">=1.9,<2" },
     { name = "starlette", marker = "extra == 'gui'", specifier = ">=1.9,<2" },
-    { name = "tuga", marker = "extra == 'api'", git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
-    { name = "tuga", marker = "extra == 'full'", git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
+    { name = "tuga", marker = "extra == 'api'", git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9" },
+    { name = "tuga", marker = "extra == 'full'", git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9" },
     { name = "typer", marker = "extra == 'cli'", specifier = ">=0.15.4" },
     { name = "typer", marker = "extra == 'full'", specifier = ">=0.15.4" },
     { name = "typer", marker = "extra == 'mcp'", specifier = ">=0.15.4" },
@@ -1453,7 +1453,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=6" },
     { name = "respx", specifier = ">=0.20" },
     { name = "ruff", specifier = ">=0.15" },
-    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
+    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9" },
 ]
 
 [[package]]
@@ -2477,7 +2477,7 @@ wheels = [
 [[package]]
 name = "tuga"
 version = "0.1.0"
-source = { git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0#4700b11f5179b33f2e338448f2077a20f72fc1aa" }
+source = { git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9#f8d81baa920f53b2eea13e48db4d48c263012cc9" }
 
 [package.optional-dependencies]
 testing = [
