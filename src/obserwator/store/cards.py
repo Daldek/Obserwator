@@ -793,7 +793,7 @@ def annual_handoff(
             "dataset": source["dataset"],
             "series_version": source["series_version"],
             "command": f"{found['program']['name']} {found['command']}",
-            "options": found["options"],
+            "options": found["program_options"],
         },
         lines=Attribution(
             tuple(found.get("attribution") or ()),

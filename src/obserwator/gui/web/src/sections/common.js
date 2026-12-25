@@ -264,7 +264,7 @@ export function Provenance({ results }) {
     const when = doc.stored ? t("sections.stored", { when: fmtDateTime(doc.computed_at) }) : t("sections.on_request");
     const formulas = Object.entries(doc.formula_versions || {});
     items.push(
-      html`<span class=${`prov prov-program prov-${name}`} title=${JSON.stringify(doc.options || {})}>${programText(name, version)} · <code>${doc.command}</code> · ${when}</span>`,
+      html`<span class=${`prov prov-program prov-${name}`} title=${JSON.stringify(doc.program_options || {})}>${programText(name, version)} · <code>${doc.command}</code> · ${when}</span>`,
     );
     if (formulas.length) {
       items.push(

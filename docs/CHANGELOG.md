@@ -50,6 +50,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **`program_options` of every analysis** (`analyses list`, `read`, `compute` and the JSON of
+  `analyses export`): the options by the names Hydrolog, Statystyk and Meteorolog have today
+  (`years`, `return_periods_years`), so that the call can be run again after they drop the old
+  ones. `options` keeps its names; stored results stay as they are. The hand-offs give the names
+  of today.
 - **`obserwator server --prepare` makes a new version ready before the switch
   ([ADR-066](DECISIONS.md#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start)).**
   The first start of a server without its kept reading of the data root reads the whole root:
