@@ -618,7 +618,10 @@ class LiveCache:
             result = live.narrow(options, result)
             station = options.get("station")
             if command == _current.COMMAND and station is not None and not result.rows:
-                notices = (*notices, no_values(result.provider, str(station)))
+                note = no_values(result.provider, str(station))
+                # A station asked of its provider by its code has it already.
+                if all(item.code != note.code for item in notices):
+                    notices = (*notices, note)
         return _envelope(command, options, result, notices)
 
 
