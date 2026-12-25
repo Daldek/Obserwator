@@ -363,6 +363,22 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **A value in another unit is refused, no longer stored or shown as if it had the expected
+  one.** The unit that ČHMÚ (current values, the live hours of the card, `recent` and
+  validated hours), SMHI and Copernicus Marine write in their files was not looked at: a
+  discharge in L/s would have been given in m³/s, a level in metres in cm. Now such a file is
+  an error that names its unit; so is a threshold of ČHMÚ's station list given as a level in
+  m³/s or a flow in cm. The files checked have the expected units, so no stored value changes.
+- **A station IMGW-PIB publishes at 0°, 0° has no position**, as in the station catalog: `current
+  hydro`, `current meteo` and `stations find` gave `0.0, 0.0` (32 gauges in December 2026).
+- **Coordinates with a decimal comma in a user location file are told as a problem.** The row
+  `149180020,52,23,21,01` was read as latitude 52, longitude 23, over a hundred kilometres
+  away, without a word; a row with more cells than the header is not read now.
+- A Parquet series file whose column of days holds times other than midnight is refused: 23:00
+  UTC, a midnight of local time, gave the day before.
+- A value of Syke that is no number is an error, no longer a day without a value.
+- `current read` of a groundwater point of PIG passes over measurements dated in the future.
+- The descriptions of the times in `current hydro` and `current meteo` say that they are UTC.
 - **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
   out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
   front showed a discharge a year old as a current one.

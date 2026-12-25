@@ -79,4 +79,8 @@ MESSAGES = {
         "{url}: the answer is no file of the station and parameter asked",
         "{url}: odpowiedź nie jest plikiem żądanej stacji i parametru",
     ),
+    "other_unit": Text(
+        "{url}: the values are in {unit!r}, not in {expected!r}",
+        "{url}: wartości są w {unit!r}, a nie w {expected!r}",
+    ),
 }
