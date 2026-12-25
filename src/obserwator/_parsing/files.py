@@ -20,7 +20,7 @@ import math
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any, Literal
 
 from obserwator._field_names import gauge_zero_datum
@@ -435,10 +435,16 @@ def _columns(
 
 
 def _day(value: object, row: int, filename: str) -> date:
-    """The date of a row: ``YYYY-MM-DD`` text, a date or a time."""
+    """
+    The date of a row: ``YYYY-MM-DD`` text, a date or a midnight.
+
+    A Parquet time of another hour names no day: 23:00 may be the next day's midnight
+    in another zone.
+    """
     if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
+        if value.time() == time():
+            return value.date()
+    elif isinstance(value, date):
         return value
     if isinstance(value, str) and _DATE.fullmatch(value):
         try:
@@ -664,8 +670,9 @@ def parse_series_export(
     ObserwatorDataError
         If the file is no such series: a column other than these, a variable or unit
         the dataset does not have, a flag column without its value column, no value
-        column, a date other than ``YYYY-MM-DD`` or given twice, a value that is no
-        finite number, a flag other than ``value``, ``missing``, ``no_phenomenon`` and
+        column, a date other than ``YYYY-MM-DD`` (in Parquet a date or a midnight) or
+        given twice, a value that is no finite number, a flag other than ``value``,
+        ``missing``, ``no_phenomenon`` and
         ``accumulated`` or one that does not agree with the value (``missing`` with a
         value, another without one, ``no_phenomenon`` with a value other than 0), no
         row, or a CSV row of another width.

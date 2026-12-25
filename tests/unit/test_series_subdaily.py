@@ -16,6 +16,7 @@ recorded; the recordings stay as they were made.
 
 import io
 import json
+import re
 import zipfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -601,6 +602,43 @@ def chmu_answer(hourly):
     return json.dumps({"objList": [{"objID": CHMU_CODE, "tsList": series}]}).encode()
 
 
+def store_hourly(raw, content, headers):
+    """The validated hours of 2025 as ``store sync`` stores them."""
+    (archive,) = archive_files(HOURLY, stations=[CHMU_CODE], years=[2025])
+    write_archive(
+        raw,
+        archive=archive,
+        response=DownloadResult(
+            content,
+            archive.url,
+            headers["ETag"],
+            headers["Last-Modified"],
+            len(content),
+        ),
+    )
+
+
+@pytest.mark.parametrize("unit", [b'"unit":"L_S"', b'"other":"M3_S"'])
+def test_validated_hours_in_another_unit_fail_their_month(raw, data, clock, unit):
+    clock.moment = O2_RECORDED_AT
+    item = O2_CASES["chmu_hourly_2025"]
+    content = (O2_FIXTURES / item["file"]).read_bytes()
+    changed = re.sub(rb'"unit":\s*"M3_S"', unit, content)
+    assert changed != content
+    store_hourly(raw, changed, item["headers"])
+
+    report = build_series(
+        data,
+        raw_root=raw,
+        dataset=CHMU,
+        start=date(2025, 1, 1),
+        end=date(2025, 1, 31),
+    )
+
+    assert report.status == "failed"
+    assert "tsList[QH].unit" in report.problems[0]
+
+
 def test_chmu_recent_full_hours_and_the_validated_hours_over_them(raw, data, clock):
     clock.moment = O2_RECORDED_AT
     cases = [case for case in O2_CASES if case.startswith("chmu_recent_")]
@@ -641,19 +679,7 @@ def test_chmu_recent_full_hours_and_the_validated_hours_over_them(raw, data, clo
     assert {result.status for result in sync_store(raw, datasets=[RECENT]).items} == {
         "new"
     }
-    (archive,) = archive_files(HOURLY, stations=[CHMU_CODE], years=[2025])
-    headers = item["headers"]
-    write_archive(
-        raw,
-        archive=archive,
-        response=DownloadResult(
-            content,
-            archive.url,
-            headers["ETag"],
-            headers["Last-Modified"],
-            len(content),
-        ),
-    )
+    store_hourly(raw, content, item["headers"])
 
     report = build_series(data, raw_root=raw, dataset=CHMU)
 

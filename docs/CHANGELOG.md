@@ -6,29 +6,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
-### Security
-
-- **`obserwator server` listens on this computer only: `--host` is `127.0.0.1` by default,
-  no longer `0.0.0.0` (Nogat AGI-6.9).** A server started without an address answered on
-  every network of its computer.
-
 ### Deprecated
 
 Everything below works in 3.x as before and goes in 4.0.0.
-
-- **The old field names of the documents
-  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-10).**
-  Each stands beside its new name with the same value:
-
-  | Old name | Use |
-  |---|---|
-  | `station` | `station_code` |
-  | `gauge_zero_datum` | `gauge_zero_vertical_crs`, the system's key: `EPSG:9651` |
-  | `hydrolog_version`, `hydrolog` | `computed_with` |
-  | `flow_m3s` | `flow_m3_per_s` |
-  | `wind_speed_ms` | `wind_speed_m_per_s` |
-  | `air_temp_c`, `water_temp_c`, `temperature_c` | `air_temp_degc`, `water_temp_degc`, `temperature_degc` |
-  | keys `xx.cmems.*` | `eu.cmems.*` |
 
 - **Old names of commands, options and flags
   ([ADR-067](DECISIONS.md#adr-067-one-convention-of-names-old-ones-until-400), Nogat AGI §3).**
@@ -54,38 +34,49 @@ Everything below works in 3.x as before and goes in 4.0.0.
   envelope; `config show --json` prints the bare `obserwator-config/1`, in 4.0.0 as the
   `result` of the envelope; `-q` is `--query`, in 4.0.0 `--quiet`; `admin delete --force`
   is `--yes`.
-- **`OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE`**, the former
-  names of the REST server's run key: put the key in
-  `~/.config/nogat/keys/obserwator-api.key`, mode `0600`, or in the file
-  `OBSERWATOR_API_KEY_FILE` names. The server warns at the start, `config show` lists the
-  problem `deprecated_credential`.
-- **`OBSERWATOR_GDANSKIE_WODY_API_KEY`**, the variable that holds a provider's key itself:
-  put the key in `keys/obserwator-gdanskie-wody-api.key` or in the file
-  `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE` names.
-- **`403 forbidden` for a write with a missing or wrong key** (`details.reason`
-  `invalid_api_key`, `write_token_missing`): from 4.0.0 `401 unauthorized`.
-- **The seven writing routes of the REST server
-  ([ADR-061](DECISIONS.md#adr-061-the-writing-routes-leave-the-rest-server)):** `POST` of
-  `/api/v1/store/sync`, `stations/build`, `store/import`, `series/build`,
-  `analyses/build`, `catchments/build` and `pmaxtp/sync`, their plans (`?check=true`)
-  included, and with them the plans of these commands at `/mcp`. They are `deprecated` in
-  the OpenAPI document and each of their answers carries `Deprecation` and `Sunset`:
-  4.0.0 does not come before 2027-11-01. Run the same command (`obserwator store sync`)
-  or Python function (`sync_store`) on the computer that keeps the store; the commands,
-  the library and `obserwator mcp` keep them.
-- **`api_public` (`OBSERWATOR_API_PUBLIC`):** a server for clients outside the machine
-  stands behind a front and gets a file of its clients' keys (below); the server warns at
-  the start, `config show` lists the problem `deprecated_api_public`.
-- **The default port 8000 of `obserwator server`:** 8001 from 4.0.0. A start with no port
-  set warns; give `--port` or `OBSERWATOR_PORT`.
-- **`hydrolog` and `hydrolog_version` of the analyses** (`AnalysisSummary`, `AnalysisResult`,
-  `AnalysesReport`, the export's JSON and CSV, the sidecar's `extra`): read `program`,
-  `programs` or `program_version`. They are empty where another program computed the result.
-- **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
-  address of the code in Nogat's error registry. Read `code`.
+- **The old field names of the documents
+  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-10).**
+  Each stands beside its new name with the same value:
+
+  | Old name | Use |
+  |---|---|
+  | `station` | `station_code` |
+  | `gauge_zero_datum` | `gauge_zero_vertical_crs`, the system's key: `EPSG:9651` |
+  | `hydrolog_version`, `hydrolog` | `computed_with` |
+  | `flow_m3s` | `flow_m3_per_s` |
+  | `wind_speed_ms` | `wind_speed_m_per_s` |
+  | `air_temp_c`, `water_temp_c`, `temperature_c` | `air_temp_degc`, `water_temp_degc`, `temperature_degc` |
+  | keys `xx.cmems.*` | `eu.cmems.*` |
 
 ### Added
 
+- **Every command takes `-h`, `-V`, `--json`, `--lang`, `-v`/`--verbose` and `--quiet`,**
+  before the group and after its name. `--verbose` writes the library's log to stderr,
+  `--quiet` leaves the progress out; `OBSERWATOR_LOG_LEVEL` (`NOGAT_LOG_LEVEL`,
+  `log_level` in `nogat.toml`) sets the level, `warning` by default.
+- **A new help:** one sentence, the options with the meaning of each value, examples that
+  run, all in the language of `--lang`, without colours or frames.
+- **`commands guide --format agents-md-block`** prints a short block for the `AGENTS.md` of a
+  repository that uses Obserwator; `--inject AGENTS.md` puts it there or renews it.
+- **Errors say more:** `details.reason` is `unknown_command`, `unknown_option`,
+  `missing_option`, `wrong_type`, `out_of_range`, `not_allowed` or `path_missing`,
+  `details.flag` the flag as typed, `details.suggestions` similar commands, and a wrong
+  value has a hint. In REST the same word is `errors[].type`, which was `invalid`.
+- **`config show --json` has the list `settings`** (`key`, `value`, `source`, `name`) beside
+  `keys`.
+- **`obserwator --version` and `-V`** print the program and its version.
+- **`store sync --plan` reads what `store sync --check --json` prints**, the whole envelope,
+  as well as a bare `obserwator-plan/1`.
+- **`commands schema` gives each option its `unit`** (`min`, `deg`) and the names it had,
+  `deprecated_names`.
+- **JSON Schemas of two more documents** in `schemas/`, each with an example:
+  `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
+  `pmaxtp read`). The documents did not change.
+- **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
+  family of a provider's files: which hours a day has and in which zone, the codes of gaps
+  and flags, the sums, means and factors, and which source wins. Each has a control case, a
+  piece of the provider's real file with its expected result
+  (`tests/fixtures/control/`). No stored value changes.
 - **`obserwator store prune` deletes superseded versions of the slots you name**
   (`--slot`, `--version-path`;
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).
@@ -130,28 +121,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
   they are properties of the same objects. `computed_with` of a result gives its tool,
   version, command, `computation_version` and `formula_versions`. The CSV of
   `analyses export` has the column `station_code` first.
-- **JSON Schemas of two more documents** in `schemas/`, each with an example:
-  `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
-  `pmaxtp read`). The documents did not change.
-- **Every command takes `-h`, `-V`, `--json`, `--lang`, `-v`/`--verbose` and `--quiet`,**
-  before the group and after its name. `--verbose` writes the library's log to stderr,
-  `--quiet` leaves the progress out; `OBSERWATOR_LOG_LEVEL` (`NOGAT_LOG_LEVEL`,
-  `log_level` in `nogat.toml`) sets the level, `warning` by default.
-- **A new help:** one sentence, the options with the meaning of each value, examples that
-  run, all in the language of `--lang`, without colours or frames.
-- **`commands guide --format agents-md-block`** prints a short block for the `AGENTS.md` of a
-  repository that uses Obserwator; `--inject AGENTS.md` puts it there or renews it.
-- **Errors say more:** `details.reason` is `unknown_command`, `unknown_option`,
-  `missing_option`, `wrong_type`, `out_of_range`, `not_allowed` or `path_missing`,
-  `details.flag` the flag as typed, `details.suggestions` similar commands, and a wrong
-  value has a hint. In REST the same word is `errors[].type`, which was `invalid`.
-- **`config show --json` has the list `settings`** (`key`, `value`, `source`, `name`) beside
-  `keys`.
-- **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
-  family of a provider's files: which hours a day has and in which zone, the codes of gaps
-  and flags, the sums, means and factors, and which source wins. Each has a control case, a
-  piece of the provider's real file with its expected result
-  (`tests/fixtures/control/`). No stored value changes.
 - **The field names of Nogat's data model are read beside the old ones
   ([ADR-068](DECISIONS.md#adr-068-the-new-names-of-fields-are-read-the-old-ones-written), Nogat DAT-1.1).**
   - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
@@ -165,11 +134,112 @@ Everything below works in 3.x as before and goes in 4.0.0.
     `xx.cmems.*`.
   - The schemas in `schemas/` and the OpenAPI document name both, the old name
     `deprecated`; a document needs one of the two.
-- **`obserwator --version` and `-V`** print the program and its version.
-- **`store sync --plan` reads what `store sync --check --json` prints**, the whole envelope,
-  as well as a bare `obserwator-plan/1`.
-- **`commands schema` gives each option its `unit`** (`min`, `deg`) and the names it had,
-  `deprecated_names`.
+
+### Changed
+
+- **Typer 0.15.4 is the oldest that works** (extra `cli`); older ones fail with the Click of
+  today.
+- **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
+  `--user-locations-file`, `--staging-dir`), where it was `data_error` or a failed plan.
+- **`obserwator` without a command prints the help and exits 0;** it was an error.
+- **`admin`:** an unknown key is `not_found` with the error document, exit code 3 instead
+  of 1; `admin delete` asks only at a terminal and without one needs `--yes`.
+- **`data_commands()`, `list_commands()` and the actions of a plan (`obserwator-plan/1`) have
+  the names of today only:** the actions of `stations build` were named `store catalog`.
+- **An error names an option as the catalog does:** `details.option` is `version_path`,
+  `pace_min`, `user_locations_file`, where it was `version`, `pace_minutes`,
+  `user_locations`.
+- **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
+- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
+  the old ones or those of the same convention; no stored result is computed again.
+- **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
+  `xx.cmems.*` and `XX`
+  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-2.2).**
+  The old keys are still taken wherever a key is given. A stored version keeps its key and
+  stays the current one; nothing is built again for the name. The next `stations build`
+  writes a new version of the catalog of each provider but ČHMÚ, for the new field of the
+  gauge zero.
+
+### Fixed
+
+- [USAGE](USAGE.md) reads ČHMÚ's current meteorological values of a station that has a 10-minute
+  file; the former example's station has none, so its answer was empty. The guide quotes the note
+  of the left-out winters as the page shows it.
+- **A value in another unit is refused, no longer stored or shown as if it had the expected
+  one.** The unit that ČHMÚ (current values, the live hours of the card, `recent` and
+  validated hours), SMHI and Copernicus Marine write in their files was not looked at: a
+  discharge in L/s would have been given in m³/s, a level in metres in cm. Now such a file is
+  an error that names its unit; so is a threshold of ČHMÚ's station list given as a level in
+  m³/s or a flow in cm. The files checked have the expected units, so no stored value changes.
+- **A station IMGW-PIB publishes at 0°, 0° has no position**, as in the station catalog: `current
+  hydro`, `current meteo` and `stations find` gave `0.0, 0.0` (32 gauges in December 2026).
+- **Coordinates with a decimal comma in a user location file are told as a problem.** The row
+  `149180020,52,23,21,01` was read as latitude 52, longitude 23, over a hundred kilometres
+  away, without a word; a row with more cells than the header is not read now.
+- A Parquet series file whose column of days holds times other than midnight is refused: 23:00
+  UTC, a midnight of local time, gave the day before.
+- A value of Syke that is no number is an error, no longer a day without a value.
+- `current read` of a groundwater point of PIG passes over measurements dated in the future.
+- The descriptions of the times in `current hydro` and `current meteo` say that they are UTC.
+- **A build that runs longer than 24 hours keeps its files.** Another write took them for
+  abandoned ones and removed them, even while the build still wrote.
+
+## [3.13.0] - 2026-12-25
+
+A minor release: every command, option, route and document of 3.x stays, the old names of the
+section „Deprecated” until 4.0.0, which does not come before 2027-11-01. Three things ask something of an operator:
+
+- **`obserwator server` listens on this computer only.** A server that others reach needs
+  `--host` or `OBSERWATOR_HOST`.
+- **The analyses are computed by three programs, Hydrolog, Statystyk and Meteorolog.** Install
+  all three before the upgrade. The first `obserwator analyses build` after it computes every
+  result again, which takes many hours for a large store, and **many numbers change**: the years
+  that count, the zones by Rybczyński, the minimum flows. Until that build the stored results are
+  read as before. Upgrade every reader of the store before the build.
+- `deploy/` with its scripts and systemd units is gone; copies already installed go on working.
+
+### Security
+
+- **`obserwator server` listens on this computer only: `--host` is `127.0.0.1` by default,
+  no longer `0.0.0.0` (Nogat AGI-6.9).** A server started without an address answered on
+  every network of its computer.
+
+### Deprecated
+
+Everything below works in 3.x as before and goes in 4.0.0.
+
+- **`OBSERWATOR_STORE_WRITE_TOKEN` and `OBSERWATOR_STORE_WRITE_TOKEN_FILE`**, the former
+  names of the REST server's run key: put the key in
+  `~/.config/nogat/keys/obserwator-api.key`, mode `0600`, or in the file
+  `OBSERWATOR_API_KEY_FILE` names. The server warns at the start, `config show` lists the
+  problem `deprecated_credential`.
+- **`OBSERWATOR_GDANSKIE_WODY_API_KEY`**, the variable that holds a provider's key itself:
+  put the key in `keys/obserwator-gdanskie-wody-api.key` or in the file
+  `OBSERWATOR_GDANSKIE_WODY_API_KEY_FILE` names.
+- **`403 forbidden` for a write with a missing or wrong key** (`details.reason`
+  `invalid_api_key`, `write_token_missing`): from 4.0.0 `401 unauthorized`.
+- **The seven writing routes of the REST server
+  ([ADR-061](DECISIONS.md#adr-061-the-writing-routes-leave-the-rest-server)):** `POST` of
+  `/api/v1/store/sync`, `store/catalog`, `store/import`, `series/build`,
+  `analyses/build`, `catchments/build` and `pmaxtp/sync`, their plans (`?check=true`)
+  included, and with them the plans of these commands at `/mcp`. They are `deprecated` in
+  the OpenAPI document and each of their answers carries `Deprecation` and `Sunset`:
+  4.0.0 does not come before 2027-11-01. Run the same command (`obserwator store sync`)
+  or Python function (`sync_store`) on the computer that keeps the store; the commands,
+  the library and `obserwator mcp` keep them.
+- **`api_public` (`OBSERWATOR_API_PUBLIC`):** a server for clients outside the machine
+  stands behind a front and gets a file of its clients' keys (below); the server warns at
+  the start, `config show` lists the problem `deprecated_api_public`.
+- **The default port 8000 of `obserwator server`:** 8001 from 4.0.0. A start with no port
+  set warns; give `--port` or `OBSERWATOR_PORT`.
+- **`hydrolog` and `hydrolog_version` of the analyses** (`AnalysisSummary`, `AnalysisResult`,
+  `AnalysesReport`, the export's JSON and CSV, the sidecar's `extra`): read `program`,
+  `programs` or `program_version`. They are empty where another program computed the result.
+- **The URN `type` of a problem document** (`urn:obserwator:error:<code>`): from 4.0.0 the
+  address of the code in Nogat's error registry. Read `code`.
+
+### Added
+
 - **The notice `current_data_kept`:** `current *` and `current read` of a REST server that
   answers from its own cache say when the provider does not answer now, and when the data
   served were fetched.
@@ -305,28 +375,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
-- **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
-  `xx.cmems.*` and `XX`
-  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-2.2).**
-  The old keys are still taken wherever a key is given. A stored version keeps its key and
-  stays the current one; nothing is built again for the name. The next `stations build`
-  writes a new version of the catalog of each provider but ČHMÚ, for the new field of the
-  gauge zero.
-- **Typer 0.15.4 is the oldest that works** (extra `cli`); older ones fail with the Click of
-  today.
-- **A missing input file of a command is `not_found`, exit code 3** (`--plan`,
-  `--user-locations-file`, `--staging-dir`), where it was `data_error` or a failed plan.
-- **`obserwator` without a command prints the help and exits 0;** it was an error.
-- **`admin`:** an unknown key is `not_found` with the error document, exit code 3 instead
-  of 1; `admin delete` asks only at a terminal and without one needs `--yes`.
-- **`data_commands()`, `list_commands()` and the actions of a plan (`obserwator-plan/1`) have
-  the names of today only:** the actions of `stations build` were named `store catalog`.
-- **An error names an option as the catalog does:** `details.option` is `version_path`,
-  `pace_min`, `user_locations_file`, where it was `version`, `pace_minutes`,
-  `user_locations`.
-- **A truth value has both forms, `--x` and `--no-x`,** apart from `--force`.
-- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
-  the old ones or those of the same convention; no stored result is computed again.
 - **A server for the public serves current data for at most an hour after it asked for them.**
   The REST server behind a front or with `api_public`, and a GUI with `[nogat.operator]`,
   ask a provider again after 10 minutes, as before; while it does not answer, they serve
@@ -439,6 +487,8 @@ Everything below works in 3.x as before and goes in 4.0.0.
   `read_series_index` and `series summary` still validate every station. A whole hourly
   record of IMGW-PIB (228 months) takes 7 s of CPU instead of 16 s, a daily series up to
   0.4 s less.
+- Kartograf is pinned at its release tag `v0.15.0` in the extra `catchments` (it was `v0.14.1`;
+  Nogat REL-5.3).
 
 ### Removed
 
@@ -449,8 +499,6 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
-- **A build that runs longer than 24 hours keeps its files.** Another write took them for
-  abandoned ones and removed them, even while the build still wrote.
 - **`current hydro` gives `flow_stale` again.** The CLI, REST and MCP left this computed field
   out although the OpenAPI document requires it (3.12.1 and before too; Python has it), so a
   front showed a discharge a year old as a current one.

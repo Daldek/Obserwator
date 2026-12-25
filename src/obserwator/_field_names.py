@@ -97,14 +97,14 @@ _PROGRAMS: Mapping[str, tuple[int, Mapping[str, str]]] = {
         },
     ),
     "series duration-curve": (
-        3,
+        4,
         {
             "exceedances_percent": "exceedance_percents",
             "curve_exceedances_percent": "curve_exceedance_percents",
         },
     ),
     "climate temperature": (
-        3,
+        4,
         {f"{name}_degc": f"{name}_c" for name in _DEGREES},
     ),
 }

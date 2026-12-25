@@ -40,6 +40,10 @@ MESSAGES = {
         "TIME is not given in days since a date",
         "TIME nie jest podany w dniach od daty",
     ),
+    "other_unit": Text(
+        "the values are in {unit!r}, not in {expected!r}",
+        "wartości są w {unit!r}, a nie w {expected!r}",
+    ),
     "needs_extra": Text(
         "Reading Copernicus Marine's NetCDF files needs the package netCDF4",
         "Odczyt plików NetCDF Copernicus Marine wymaga pakietu netCDF4",
