@@ -56,12 +56,13 @@ MESSAGES: dict[str, Text] = {
         "CAMELS-PL (Catchment Attributes and Meteorology for Large-sample Studies, "
         "Poland) describes the catchments of IMGW-PIB's gauges: topography from the "
         "GLO-30 and 10 m elevation models, climate and hydrological signatures, land "
-        "cover (CORINE, BDOT10k), soils and how well the LSTM and HBV models simulate "
-        "the discharge. Daily means mm a day; percentages of the catchment's area.",
+        "cover (CORINE, BDOT10k), soils, from release 2.2.0 on geology and human "
+        "influence, and how well the LSTM and HBV models simulate the discharge. Daily means mm a day; percentages of the catchment's area.",
         "CAMELS-PL (Catchment Attributes and Meteorology for Large-sample Studies, "
         "Polska) opisuje zlewnie wodowskazów IMGW-PIB: topografię z modeli wysokości "
         "GLO-30 i 10 m, klimat i sygnatury hydrologiczne, pokrycie terenu (CORINE, "
-        "BDOT10k), gleby i to, jak dobrze modele LSTM i HBV symulują przepływ. "
+        "BDOT10k), gleby, od wydania 2.2.0 geologię i wpływ człowieka, i to, jak "
+        "dobrze modele LSTM i HBV symulują przepływ. "
         "Średnie dobowe w mm na dobę; udziały w procentach powierzchni zlewni.",
     ),
     "station.camels.attribute": Text("Attribute", "Atrybut"),
@@ -84,6 +85,8 @@ MESSAGES: dict[str, Text] = {
     ),
     "station.camels.group.soil": Text("Soils", "Gleby"),
     "station.camels.group.soil_swat": Text("Soils (SWAT)", "Gleby (SWAT)"),
+    "station.camels.group.geologic": Text("Geology", "Geologia"),
+    "station.camels.group.human_influence": Text("Human influence", "Wpływ człowieka"),
     "station.camels.group.simulation_benchmark": Text(
         "Simulation benchmark (LSTM, HBV)", "Ocena symulacji (LSTM, HBV)"
     ),

@@ -19,6 +19,8 @@ const GROUPS = [
   "landcover_bdot10k",
   "soil",
   "soil_swat",
+  "geologic",
+  "human_influence",
   "simulation_benchmark",
 ];
 

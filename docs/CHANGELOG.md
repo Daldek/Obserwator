@@ -86,6 +86,11 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Added
 
+- **CAMELS-PL 2.2.0** (Zenodo record 24725254, 1.55 GB) is the default of
+  `pl.camels.release`: geologic and human-influence attributes, three climatic and five
+  hydrologic ones more; its series and boundaries are those of 2.1.0
+  ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)). 2.0.0 and
+  2.1.0 stay supported by `--release`.
 - **`obserwator store prune` deletes superseded versions of the slots you name**
   (`--slot`, `--version-path`;
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).

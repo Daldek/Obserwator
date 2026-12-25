@@ -600,11 +600,11 @@ obserwator series export --dataset pl.pig.groundwater_logger_subdaily --station 
 
 ### CAMELS-PL (Poland)
 
-CAMELS-PL (Brzezińska et al., 2026, Zenodo, CC BY 4.0; provider `CAMELS`, datasets `pl.camels.*`, [ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)) describes 869 IMGW-PIB gauges: the daily catchment means of the E-OBS and G2DC-PL+ forcings, the LSTM and HBV simulations and nine files of static attributes, published as one ZIP per release. Its codes are IMGW-PIB's (9 digits) and its gauges IMGW-PIB's stations: it has no station list and no live search, and a station search without `--provider` skips it.
+CAMELS-PL (Brzezińska et al., 2026, Zenodo, CC BY 4.0; provider `CAMELS`, datasets `pl.camels.*`, [ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)) describes 869 IMGW-PIB gauges: the daily catchment means of the E-OBS and G2DC-PL+ forcings, the LSTM and HBV simulations and files of static attributes (nine, from 2.2.0 on eleven: geology and human influence too), published as one ZIP per release. Its codes are IMGW-PIB's (9 digits) and its gauges IMGW-PIB's stations: it has no station list and no live search, and a station search without `--provider` skips it.
 
 | Dataset | Source | Kept as |
 |---|---|---|
-| `pl.camels.release` | the ZIP of a release (2.0.0: record 23102156; 2.1.0: record 23275336, 1.67 GB) | one version per release, `archives/versions/api/records/<record>/files/<stem>/…` |
+| `pl.camels.release` | the ZIP of a release (2.0.0: record 23102156; 2.1.0: record 23275336, 1.67 GB; 2.2.0: record 24725254, 1.55 GB) | one version per release, `archives/versions/api/records/<record>/files/<stem>/…` |
 | `pl.camels.forcing_eobs_daily` | the ZIP's E-OBS forcing (11 variables, 1951 to 2025-10) | a daily series, hydrological years; E-OBS data policy |
 | `pl.camels.forcing_g2dc_daily` | the ZIP's G2DC-PL+ forcing (8 variables, 1951–2019) | a daily series, hydrological years |
 | `pl.camels.simulations_daily` | the ZIP's LSTM and HBV simulations and PET (8 variables) | a daily series, model output, not observations; E-OBS data policy |
@@ -612,7 +612,7 @@ CAMELS-PL (Brzezińska et al., 2026, Zenodo, CC BY 4.0; provider `CAMELS`, datas
 ```bash
 # 1. The release: checked by a HEAD (and the concept record), streamed and checked before it is written
 obserwator store sync --datasets pl.camels.release --check                    # the newest supported release
-obserwator store sync --datasets pl.camels.release --release 2.1.0
+obserwator store sync --datasets pl.camels.release --release 2.2.0
 obserwator datasets files --dataset pl.camels.release --release 2.0.0 --json
 # 2. The series, read from the stored ZIP in place, and the attributes catalog
 obserwator series build --dataset pl.camels.forcing_g2dc_daily

@@ -26,12 +26,13 @@ adopted, since a new release enters by a patch release after its layout is check
 (ADR-036).
 
 The members are found by their path pattern below any root folder, never by the root
-(``CAMELS_PL_2.0/``, ``CAMELS_PL_2.1/``): the nine attribute files (`ATTRIBUTE_FILES`),
+(``CAMELS_PL_2.0/``, ``CAMELS_PL_2.2.0/``): the attribute files of the release,
 one file per gauge of each of the three series folders (`SERIES_FILES`), each with the
 header of `SERIES_HEADERS`. A ZIP whose layout differs is refused with its release
 named and nothing written (`obserwator._parsing.camels.layout`). The facts were
 read on 2026-11-22 and 2026-11-29 from the records and the central directories of the
-ZIPs (by HTTP range requests) and from a local copy of 2.1.0.
+ZIPs (by HTTP range requests) and from a local copy of 2.1.0, those of 2.2.0
+on 2026-12-25.
 """
 
 from __future__ import annotations
@@ -44,7 +45,6 @@ from typing import Literal
 from obserwator.messages.legal import CAMELS_AUTHORS, CAMELS_TITLE
 
 __all__ = [
-    "ATTRIBUTE_FILES",
     "CAMELS_PL",
     "CONCEPT_DOI",
     "CONCEPT_RECORD",
@@ -54,6 +54,7 @@ __all__ = [
     "SERIES_FILES",
     "SERIES_HEADERS",
     "ZENODO",
+    "AttributeFiles",
     "CamelsData",
     "Release",
     "SeriesKind",
@@ -99,6 +100,8 @@ class Release:
         The year of that citation (L's ``<year>``).
     title : str
         The data set's title in that citation (L's ``<title>``).
+    attribute_files : tuple of (str, re.Pattern)
+        Its attribute files, each with its group in the catalog's ``camels`` object.
     sha256 : str or None
         The ZIP's SHA-256 where the file was read, else None (the size and the MD5
         pin it).
@@ -114,6 +117,7 @@ class Release:
     authors: str
     year: str
     title: str
+    attribute_files: AttributeFiles
     sha256: str | None = None
 
     @property
@@ -148,8 +152,6 @@ class CamelsData:
         The concept record: Zenodo answers it as its newest release.
     gauge : re.Pattern
         The first cell of an attribute row; group 1 is the gauge as the release names it.
-    attribute_files : tuple of (str, re.Pattern)
-        The attribute files, each with its group in the catalog's ``camels`` object.
     series_files : Mapping of str to re.Pattern
         One file per gauge of each series folder; group 1 is the gauge.
     series_headers : Mapping of str to tuple of str
@@ -164,7 +166,6 @@ class CamelsData:
     refused: Mapping[str, str]
     concept_record: str
     gauge: re.Pattern[str]
-    attribute_files: tuple[tuple[str, re.Pattern[str]], ...]
     series_files: Mapping[SeriesKind, re.Pattern[str]]
     series_headers: Mapping[SeriesKind, tuple[str, ...]]
     code_table: re.Pattern[str] | None = None
@@ -189,11 +190,50 @@ class CamelsData:
         )
 
 
+AttributeFiles = tuple[tuple[str, re.Pattern[str]], ...]
+"""The attribute files of a release, each with its group in the catalog's ``camels`` object."""
+
+
+def _files(*files: tuple[str, str]) -> AttributeFiles:
+    """The attribute files by group and name, wherever the ZIP's root folder is."""
+    return tuple(
+        (group, re.compile(rf"(?:^|/){re.escape(name)}")) for group, name in files
+    )
+
+
+_ATTRIBUTES = _files(
+    ("topographic_glo30", "CAMELS_PL_topographic_GLO_30_DEM_attributes.csv"),
+    ("topographic_dem10", "CAMELS_PL_topography_10m_DEM_attributes.csv"),
+    ("climatic", "CAMELS_PL_climatic_attributes.csv"),
+    ("hydrologic", "CAMELS_PL_hydrologic_attributes.csv"),
+    ("soil", "CAMELS_PL_soil_attributes.csv"),
+    ("soil_swat", "CAMELS_PL_soil_SWAT_attributes.csv"),
+    ("landcover", "CAMELS_PL_landcover_attributes.csv"),
+    ("landcover_bdot10k", "CAMELS_PL_BDOT10K_land_cover_catchments.csv"),
+    ("simulation_benchmark", "CAMELS_PL_simulation_benchmark.csv"),
+)
+"""
+The nine attribute files of 2.0.0 and 2.1.0 (the data description of 2.1.0, 6.4): one row
+per gauge, ``gauge_id`` first. BDOT10k's holds only the catchments wholly inside Poland
+(733 of 869).
+"""
+_ATTRIBUTES_2_2 = (
+    *_ATTRIBUTES,
+    *_files(
+        ("geologic", "CAMELS_PL_geologic_attributes.csv"),
+        ("human_influence", "CAMELS_PL_human_influence_attributes.csv"),
+    ),
+)
+"""The eleven of 2.2.0 (its data description, tables 11 and 12)."""
+
+
 # The citation of each release is that of its data description, a PDF in its record
 # beside the ZIP: 2.0.0's ``CAMELS_PL_Data_Description_v2.pdf`` (MD5
 # 8356c209e9015f94cffcb911148a87da), 2.1.0's ``CAMELS_PL_Data_Description.pdf`` (MD5
-# c5421c0a37325b31be531b2fd180ff8a), „2 Citation”, read on 2026-11-30: the same authors,
-# year and title, each release its own version and DOI (Nogat DEV §20, ECO-100).
+# c5421c0a37325b31be531b2fd180ff8a), 2.2.0's of the same name (MD5
+# a835e5f5b645e34ff2f498cbf0f7454c), „2 Citation”, read on 2026-11-30 and 2026-12-25: the
+# same authors, year and title, each release its own version and DOI (Nogat DEV §20,
+# ECO-100).
 RELEASES: tuple[Release, ...] = (
     Release(
         version="2.0.0",
@@ -206,6 +246,7 @@ RELEASES: tuple[Release, ...] = (
         authors=CAMELS_AUTHORS,
         year="2026",
         title=CAMELS_TITLE,
+        attribute_files=_ATTRIBUTES,
     ),
     # 2.1.0 corrected the Hargreaves PET of 2.0.0 (ECO-086): the simulated series, the
     # benchmark and the HBV parameters differ, every other member keeps its bytes.
@@ -220,7 +261,23 @@ RELEASES: tuple[Release, ...] = (
         authors=CAMELS_AUTHORS,
         year="2026",
         title=CAMELS_TITLE,
+        attribute_files=_ATTRIBUTES,
         sha256="7e8425dd6e078150c98ad26ed4903a52052da1481f393a52f4ac936bbb15cf4e",
+    ),
+    # 2.2.0 added the geologic and human-influence attributes, three climatic and five
+    # hydrologic ones; every series, boundary and other attribute file keeps its bytes.
+    Release(
+        version="2.2.0",
+        record="24725254",
+        doi="10.5281/zenodo.24725254",
+        published="2026-12-01",
+        file="CAMELS_PL_2.2.0.zip",
+        size=1_550_532_098,
+        md5="902d2fc1c360406fe86e76267dcf9c52",
+        authors=CAMELS_AUTHORS,
+        year="2026",
+        title=CAMELS_TITLE,
+        attribute_files=_ATTRIBUTES_2_2,
     ),
 )
 """The supported releases, oldest first; the last is the default."""
@@ -291,27 +348,6 @@ SERIES_HEADERS: dict[SeriesKind, tuple[str, ...]] = {
 }
 """The header of every file of a series folder, as the releases publish it."""
 
-ATTRIBUTE_FILES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
-    (group, re.compile(rf"(?:^|/){re.escape(name)}"))
-    for group, name in (
-        ("topographic_glo30", "CAMELS_PL_topographic_GLO_30_DEM_attributes.csv"),
-        ("topographic_dem10", "CAMELS_PL_topography_10m_DEM_attributes.csv"),
-        ("climatic", "CAMELS_PL_climatic_attributes.csv"),
-        ("hydrologic", "CAMELS_PL_hydrologic_attributes.csv"),
-        ("soil", "CAMELS_PL_soil_attributes.csv"),
-        ("soil_swat", "CAMELS_PL_soil_SWAT_attributes.csv"),
-        ("landcover", "CAMELS_PL_landcover_attributes.csv"),
-        ("landcover_bdot10k", "CAMELS_PL_BDOT10K_land_cover_catchments.csv"),
-        ("simulation_benchmark", "CAMELS_PL_simulation_benchmark.csv"),
-    )
-)
-"""
-The nine attribute files (the data description of 2.1.0, 6.4), each with its group in
-the catalog's ``camels`` object: one row per gauge, ``gauge_id`` first. BDOT10k's holds
-only the catchments wholly inside Poland (733 of 869).
-"""
-
-
 CAMELS_PL = CamelsData(
     name="CAMELS-PL",
     # Read at each call: `obserwator.testing.camels_releases` pins others for a test.
@@ -319,7 +355,6 @@ CAMELS_PL = CamelsData(
     refused=REFUSED,
     concept_record=CONCEPT_RECORD,
     gauge=re.compile(_GAUGE),
-    attribute_files=ATTRIBUTE_FILES,
     series_files=SERIES_FILES,
     series_headers=SERIES_HEADERS,
 )

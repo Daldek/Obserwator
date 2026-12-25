@@ -322,9 +322,9 @@ MESSAGES = {
         "Roczniki: liczby lub zakresy, np. 2023-2025 albo 2020,2022",
     ),
     "release_help": Text(
-        "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; "
+        "Release of a dataset published in releases (pl.camels.release), e.g. 2.2.0; "
         "default the newest supported one",
-        "Wydanie zbioru publikowanego wydaniami (pl.camels.release), np. 2.1.0; "
+        "Wydanie zbioru publikowanego wydaniami (pl.camels.release), np. 2.2.0; "
         "domyślnie najnowsze obsługiwane",
     ),
     "archive_years_help": Text(

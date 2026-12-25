@@ -92,16 +92,17 @@ CAMELS_TITLE = (
     "CAMELS-PL: hydro-meteorological time series and landscape attributes for 869 "
     "catchments in Poland"
 )
-"""The data set's title as the data descriptions of 2.0.0 and 2.1.0 cite it (L's title)."""
+"""The data set's title as the data descriptions of 2.0.0 to 2.2.0 cite it (L's title)."""
 CAMELS_AUTHORS = (
     "Brzezińska, W., Marcinkowski, P., Dolich, A., Perz, A. E., Maharjan, A., "
     "Piniewski, M., Kardel, I., Loritz, R., & Wrzesiński, D."
 )
 """
-L's ``<authors>`` of 2.0.0 and 2.1.0: „2 Citation” of their data descriptions
+L's ``<authors>`` of 2.0.0 to 2.2.0: „2 Citation” of their data descriptions
 (``CAMELS_PL_Data_Description_v2.pdf`` of Zenodo record 23102156, MD5
 8356c209e9015f94cffcb911148a87da; ``CAMELS_PL_Data_Description.pdf`` of record 23275336,
-MD5 c5421c0a37325b31be531b2fd180ff8a; read on 2026-11-30), in their order and form, which
+MD5 c5421c0a37325b31be531b2fd180ff8a, and of record 24725254, MD5
+a835e5f5b645e34ff2f498cbf0f7454c; read on 2026-11-30 and 2026-12-25), in their order and form, which
 puts Perz before Maharjan, unlike the records' creators (Nogat DEV §20, ECO-100).
 """
 _CAMELS_ATTRIBUTION = (

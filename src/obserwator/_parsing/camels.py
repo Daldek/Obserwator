@@ -147,7 +147,7 @@ class Layout:
         member of each gauge.
     attributes : tuple of (str, str)
         The attribute files: their group in the catalog's ``camels`` object and their
-        member, in the order of `CamelsData.attribute_files`.
+        member, in the order of `Release.attribute_files`.
     code_table : str or None
         The member with the provider's code of each gauge (`CamelsData.code_table`).
     """
@@ -239,7 +239,7 @@ def layout(names: Iterable[str], /, *, data: CamelsData, item: Release) -> Layou
     members = [member for member in names if not member.endswith("/")]
     attributes = tuple(
         (group, _single(members, pattern, data, item))
-        for group, pattern in data.attribute_files
+        for group, pattern in item.attribute_files
     )
     code_table = (
         None

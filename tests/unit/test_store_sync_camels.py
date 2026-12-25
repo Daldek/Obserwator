@@ -233,7 +233,7 @@ def test_c_check_plans_the_release_by_head_alone_and_names_a_newer_release(
         plan = check_store(raw, datasets=[RELEASE], on_notice=notices.append)
 
     (item,) = plan.items
-    assert item.archive == archive_files(RELEASE)[0]
+    assert item.archive == archive_files(RELEASE, release="2.1.0")[0]
     assert (item.status, item.signal, item.local_path) == ("missing", "head", None)
     assert (item.remote_etag, item.remote_last_modified, item.content_length) == (
         None,

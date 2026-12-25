@@ -1690,6 +1690,8 @@ Additive under ECO-085; each new value is one Archiwista is to accept: the provi
 
 **2026-12-07 — C10: `served_providers` ([ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) erratum of the same day).** `gui/_root.shown_providers` is gone with `ProviderAdapter.drawn`: where C10 names it, read `gui/_root.served_providers`, which keeps a joined provider only while its host is served, as before.
 
+**2026-12-25 — C3: release 2.2.0 (record 24725254, 2026-12-01, 1,550,532,098 B) is supported and the default.** Its licence is as before: CC BY 4.0 by its record, without the series derived from E-OBS, and IMGW-PIB's terms for its discharge, water levels and boundaries. By the central directories, the 2,607 series files, the boundaries and seven attribute files have the bytes of 2.1.0. The climatic file has three attributes more (`t_mean`, `pet_mean`, `aridity`, from E-OBS), the hydrologic file five (`stream_elas` and the water-balance flags), and two files are new: `geologic` (GLHYMPS 2.0) and `human_influence` (Global Dam Watch 1.0, HydroATLAS), all three under CC BY. So the attribute files are a release's, not the dataset's (`Release.attribute_files`). The citation of its data description names the same authors, year and title. Its SHA-256 is unknown, as 2.0.0's. A root that holds 2.1.0 keeps it; after the next `store sync` the series are built from 2.2.0 with the same values and its citation.
+
 ---
 
 ## ADR-037: CAMELS-PL's catchments of IMGW-PIB's gauges, read from Kartograf's store

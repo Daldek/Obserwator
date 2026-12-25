@@ -4616,7 +4616,7 @@
           "type": "array"
         },
         {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.2.0; default the newest supported one",
           "flags": [
             "--release"
           ],
@@ -4994,7 +4994,7 @@
           "type": "array"
         },
         {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.2.0; default the newest supported one",
           "flags": [
             "--release"
           ],
@@ -10198,7 +10198,7 @@
           "type": "array"
         },
         {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.2.0; default the newest supported one",
           "flags": [
             "--release"
           ],
