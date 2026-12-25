@@ -817,6 +817,16 @@ def _month_slots(kind: str, dataset: str, root: Path) -> list[str]:
     return [f"{kind}:{dataset}:{name}" for name in names]
 
 
+def series_slots(dataset: str, root: Path) -> list[str]:
+    """The slots of a series or profile dataset: its one, or the months a root has of it."""
+    descriptor = get_dataset(dataset)
+    if builds_profiles(descriptor):
+        return _month_slots("profiles", dataset, root)
+    if monthly_series(descriptor):
+        return _month_slots("series", dataset, root)
+    return [f"series:{dataset}"]
+
+
 @dataclass(frozen=True)
 class Versions:
     """

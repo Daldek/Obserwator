@@ -4705,7 +4705,8 @@ def run_command(
     normalized = _validate(spec, given)
     _present(spec, normalized)
     called = dict(normalized)
-    _page(called)  # the function takes no paging: the envelope pages its items
+    limit, start = _page(called)  # the function takes no paging
+    total = None
     hooks = {
         "on_progress": on_progress,
         "on_notice": notices,
@@ -4718,10 +4719,26 @@ def run_command(
         if spec.function in _DOCUMENTS:
             result = _DOCUMENTS[spec.function](result)
         if spec.result == "list":
-            result = tuple(result)
+            result, total = _window(result, start, limit)
     except ObserwatorCancelledError:
         return CommandResult(spec.name, False, "cancelled", None, notices.collected())
-    return _envelope(spec.name, normalized, result, notices.collected())
+    return _envelope(spec.name, normalized, result, notices.collected(), total=total)
+
+
+def _window(
+    items: Iterable[object], start: int, limit: int | None
+) -> tuple[tuple[object, ...], int]:
+    """
+    The items of a page and how many there are in all.
+
+    Of an iterator only the page is kept: a station's hours are half a million records.
+    """
+    chosen: list[object] = []
+    count = 0
+    for count, item in enumerate(items, start=1):
+        if count > start and (limit is None or count <= start + limit):
+            chosen.append(item)
+    return tuple(chosen), count
 
 
 def _present(spec: DataCommand, options: Options) -> None:
@@ -4755,6 +4772,8 @@ def _envelope(
     options: Mapping[str, object],
     result: object,
     notices: tuple[Notice, ...] = (),
+    *,
+    total: int | None = None,
 ) -> CommandResult[object]:
     """
     The envelope of a function's result, as `run_command` makes it.
@@ -4771,9 +4790,12 @@ def _envelope(
     options : Mapping[str, object]
         The command's normalized options (`validate_command`).
     result : object
-        The function's result: every item of a list command.
+        The function's result: every item of a list command, or with ``total`` those of
+        the page (`_window`).
     notices : tuple of Notice, optional
         The distinct notices of the run.
+    total : int or None, optional
+        How many items there are in all, when ``result`` is the page.
 
     Returns
     -------
@@ -4785,11 +4807,11 @@ def _envelope(
     limit, start = _page(given)
     page = None
     if spec.result == "list":
-        items = tuple(cast("Iterable[object]", result))
-        end = len(items) if limit is None else min(start + limit, len(items))
-        truncated = end < len(items)
-        page = Page(len(items), page_cursor(end) if truncated else None, truncated)
-        result = items[start:end]
+        if total is None:
+            result, total = _window(cast("Iterable[object]", result), start, limit)
+        end = total if limit is None else min(start + limit, total)
+        truncated = end < total
+        page = Page(total, page_cursor(end) if truncated else None, truncated)
     lines = Attribution()
     if result is not None and spec.name in _ATTRIBUTIONS:
         lines = _ATTRIBUTIONS[spec.name](given, result)

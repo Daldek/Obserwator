@@ -16,6 +16,7 @@ from collections.abc import (
 )
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from itertools import chain
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
@@ -3517,8 +3518,10 @@ def read_series(
     descriptor = get_dataset(index.dataset)
     names = _variables(variables, descriptor)
     _check_bounds(start, end)
-    return _version_records(
-        path, index, descriptor, station=station, names=names, start=start, end=end
+    return iter(
+        _version_records(
+            path, index, descriptor, station=station, names=names, start=start, end=end
+        )
     )
 
 
@@ -3527,6 +3530,51 @@ def _station_absent(station: str, dataset: str) -> ObserwatorValidationError:
         message("reader.station_not_series", station=station, dataset=dataset),
         details={"option": "station", "value": station},
     )
+
+
+class _StationRecords:
+    """
+    The records of one station file within a range, made anew at each iteration.
+
+    The file is kept as Arrow's columns: a record is many times larger, and an hourly
+    series has half a million of them in sixty years. ``table`` begins with the column of
+    the time or the date; ``make`` gives the records of rows between ``start`` and
+    ``end``. ``wrong`` says whether the file has a column of the provider's errors
+    (ADR-059).
+    """
+
+    def __init__(
+        self,
+        table: Any,
+        make: Callable[[Iterable[dict[str, Any]]], Iterator[NormalizedRecord]],
+        start: date | None,
+        end: date | None,
+    ) -> None:
+        self._table = table
+        self._make = make
+        self._first, self._last = start or date.min, end or date.max
+        self._whole = start is None and end is None
+        self.wrong = any(n.endswith("_provider_error") for n in table.column_names)
+
+    def __iter__(self) -> Iterator[NormalizedRecord]:
+        return self._make(self._rows())
+
+    def __len__(self) -> int:
+        if self._whole:
+            return int(self._table.num_rows)
+        moments = self._table.column(0).to_pylist()
+        days = (m.date() if isinstance(m, datetime) else m for m in moments)
+        return sum(self._first <= day <= self._last for day in days)
+
+    def _rows(self) -> Iterator[dict[str, Any]]:
+        for batch in self._table.to_batches(max_chunksize=_ROWS_AT_A_TIME):
+            yield from batch.to_pylist()
+
+
+_ONE_TEXT: Final = {flag: flag for flag in _FLAGS}
+"""Each flag as the one text every record shares: Arrow gives a new one with each row."""
+_ROWS_AT_A_TIME: Final = 1024
+"""How many rows of a station file are Python objects at a time (`_StationRecords`)."""
 
 
 def _month_parts(
@@ -3538,7 +3586,7 @@ def _month_parts(
     variables: Iterable[str] | None,
     start: date | None,
     end: date | None,
-) -> list[tuple[Path, Iterator[NormalizedRecord]]]:
+) -> list[tuple[Path, _StationRecords]]:
     """
     The records of a station in each month of a sub-daily series it is in.
 
@@ -3586,12 +3634,12 @@ def _version_records(
     names: tuple[str, ...],
     start: date | None,
     end: date | None,
-) -> Iterator[NormalizedRecord]:
+) -> _StationRecords:
     """
     The records of a station in one series version, its Parquet file verified.
 
     The file is read and checked against the index (SHA-256, metadata, rows)
-    now; its rows become records while the iterator is consumed. A version of
+    now; its rows become records while they are iterated over. A version of
     a sub-daily series (``index.month``) has ``time`` instead of ``date`` and,
     when its values have several tiers, a ``<V>_tier`` column of every variable.
     """
@@ -3673,7 +3721,6 @@ def _version_records(
                     rows=entry.rows,
                 )
             )
-        rows = table.to_pylist()
     except (pa.ArrowException, ValueError) as exc:
         raise ObserwatorDataError(
             message(
@@ -3683,21 +3730,26 @@ def _version_records(
                 exc=reason(exc),
             )
         ) from exc
-    return _records(
-        rows,
-        station=station,
-        dataset=index.dataset,
-        names=names,
-        fields=descriptor.measurement_fields,
-        half_year=half_year,
-        start=start,
-        end=end,
-        tiers=index.tiers,
+    return _StationRecords(
+        table,
+        partial(
+            _records,
+            station=station,
+            dataset=index.dataset,
+            names=names,
+            fields=descriptor.measurement_fields,
+            half_year=half_year,
+            start=start,
+            end=end,
+            tiers=index.tiers,
+        ),
+        start,
+        end,
     )
 
 
 def _records(
-    rows: list[dict[str, Any]],
+    rows: Iterable[dict[str, Any]],
     *,
     station: str,
     dataset: str,
@@ -3724,6 +3776,7 @@ def _records(
         measurements: dict[str, Measurement] = {}
         for name in names:
             value, flag = row[f"{name}_value"], row[f"{name}_flag"]
+            flag = _ONE_TEXT.get(flag, flag)
             if flag not in _FLAGS or (value is None) != (flag == "missing"):
                 raise ObserwatorDataError(
                     message(

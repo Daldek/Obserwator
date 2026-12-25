@@ -143,7 +143,9 @@ def test_what_a_river_does_is_no_step(levels):
     ],
 )
 def test_the_analyses_of_a_level_that_steps_say_it(tmp_path, options, told):
-    station, source, trend = planned_station("H", "pl.imgw.hydro_daily", "149180020")
+    station, source, trend = planned_station(
+        "H", "pl.imgw.hydro_daily", "149180020", tmp_path / "series.json"
+    )
     planned = trend if "years" in options else source
     levels = [200.0] * 100 + [24000.0] * 300
     write_levels(station, tmp_path, levels)
@@ -162,8 +164,6 @@ def write_levels(station, folder, levels):
         pa.table({"date": days(len(levels)), "H_value": levels}),
         folder / "stations" / f"{station.code}.parquet",
     )
-    (series,) = station.series.values()
-    object.__setattr__(series, "path", folder / "series.json")
 
 
 # --------------------------------------------------------------------------
