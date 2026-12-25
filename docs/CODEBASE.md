@@ -93,7 +93,8 @@ src/obserwator/
 │   ├── main.py           # Entry point (obserwator command): version, server, mcp, gui, admin, config + catalog groups
 │   ├── gui_cmd.py        # obserwator gui serve (outside the catalog, ADR-013)
 │   ├── config_cmd.py     # obserwator config show (outside the catalog, DEV-18.6)
-│   ├── _dispatch.py      # ObserwatorGroup + register_catalog: the only CLI adapter of the catalog (OBSERWATOR_LANG)
+│   ├── _dispatch.py      # ObserwatorGroup + register_catalog: the only CLI adapter of the catalog; the flags of every command, the log level (ADR-067)
+│   ├── _help.py          # The help of every level, in the language of the call
 │   ├── _render.py        # Summary for a person of the envelope (without --json): one renderer, key-field hints
 │   └── admin.py          # REST API key management (api_keys.json; not the GUI's admin key)
 ├── mcp/                  # MCP adapter [optional: obserwator[mcp]]; not in obserwator.__all__
@@ -688,6 +689,7 @@ The key `provider_files` of `[obserwator]` ([ADR-033](DECISIONS.md#adr-033-provi
 |`OBSERWATOR_API_PUBLIC`|`false`|Deprecated, removed in 4.0.0, without effect beside a file of clients' keys. `api_public` (also `[obserwator] api_public`), read on every request: the REST server is public and read-only ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document)): every POST (`?check=true` included) and `/mcp` 403 `forbidden` (`public_read_only`), `stations find` without `source=store` and `store sync --check` 403 (`public_live`), `current *` and `current read` from the server's snapshot of a whole answer (≤ 600 s; a pair read per station only is 403), `pmaxtp fetch` from a day's cache per point at four decimals, then the raw root and the answers kept on disk, each client address limited by `OBSERWATOR_REQUEST_LIMIT`/`OBSERWATOR_REQUEST_WINDOW` (429 `rate_limited`), answers `Cache-Control: public`|
 |`OBSERWATOR_DATA_DIR`|user data dir of `nogat`|DEV-18.2 meaning since 3.0.0: parent of the roots (`<data_dir>/obserwator-raw`, `<data_dir>/obserwator`), of the API keys, of the GUI's `stats.jsonl` and `feedback.jsonl` and of both servers' records of use `<data_dir>/obserwator/use-records.jsonl` (Copernicus Marine's licence 2.6, [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems); in memory only where that directory overlaps a root); shared key (also `NOGAT_DATA_DIR`, `[nogat] data_dir`). Until 3.0.0 `IMGW_DATA_DIR` held the reference data: that is `OBSERWATOR_REFERENCE_DIR` now|
 |`OBSERWATOR_REFERENCE_DIR`|`<cache_dir>/obserwator/reference`|IMGW-PIB reference data (`hydro_stations_locations.csv`, `desc/`; `python -m obserwator.reference_data`); `settings.reference_dir`|
+|`OBSERWATOR_LOG_LEVEL`|`warning`|`debug`\|`info`\|`warning`\|`error`: from which level a command writes the log to stderr (also `NOGAT_LOG_LEVEL`, `log_level`); `--verbose` is `debug`, `--quiet` `error`; the servers have fixed levels|
 |`OBSERWATOR_LANG`|`pl`|`pl`\|`en`: CLI help, progress and notice lines only (`--lang` of `commands list\|schema\|guide` defaults to English whatever it says; REST answers follow `Accept-Language`, English without it; MCP is always English; the CLI error line and the envelope are English)|
 |`OBSERWATOR_MCP_ENABLED`|`false`|Serve MCP Streamable HTTP at `/mcp` in `obserwator server` (needs `obserwator[mcp]`; read and plan only)|
 |`OBSERWATOR_MCP_ALLOWED_HOSTS`|`127.0.0.1,localhost`|Allowed `Host` values of `/mcp` (comma-separated; behind nginx add the public host name)|

@@ -2466,13 +2466,15 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D2 Each old name works everywhere until 4.0.0 and says so.** It is translated in one place, `commands._current_call`, before validation, so Python, the CLI, REST and MCP agree. The answer carries the notice `deprecated` with both names; the CLI writes it on stderr too, also for a call it then refuses. An old and a new name of one option exclude each other.
 - **D3 `store check` and `pmaxtp check` leave the catalog; `store sync --check` and `pmaxtp sync --check` give the same plan.** The old commands keep everything they did, their `--plan` file included. So that nothing is lost, `store sync --plan` reads the envelope which `--check --json` prints, not only the bare plan.
 - **D4 The Python functions keep their parameters.** `sync_store(pace_minutes=…)` is the library's own contract; the catalog maps an option to its parameter (`commands._PARAMETERS`). An error names the option as the catalog does.
-- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once with its `commands schema`.
+- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once, command by command, with one batch of `commands schema`.
+- **D6 The behaviour comes in 3.x where no call that works changes.** The flags of every command, the help, the log level, the reasons and hints are added; an error may get another code (a missing file is 3) and a bare call the help. What a working call gives stays until 4.0.0: an option given twice, data lines under `--json`, the bare document of `config show`, `-q`. The checks that need them wait by name in `test_cli_convention.py`.
+- **D7 The help is Obserwator's own text** (`cli/_help.py`), not Rich's: it is built when it is asked for, so it follows `--lang`, and its last lines are examples. The texts of commands outside the catalog are declared by the key of their message.
 
 **Alternatives rejected.** Both names in the catalog: 53 commands, and an agent would have to choose. Names changed at once in 4.0.0: every script would break on one day without a warning before it. The check commands kept as aliases of `sync --check`: their `--plan` writes a file, where that of `sync` reads one.
 
 **Consequences.** The catalog has 49 commands, 46 of them with a REST route; four routes of old names answer with `Deprecation` and `Sunset`. `config show` and `gui serve` stay outside the catalog: the output of the first may not change in 3.x, and the second leaves with the page.
 
-**Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.
+**Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/unit/test_cli_catalog.py` (the flags of every command, the help in both languages, the log), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.
 
 ---
 

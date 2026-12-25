@@ -26,9 +26,10 @@ import os
 import shlex
 import shutil
 import subprocess
+import tempfile
 import time
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, NoReturn
@@ -145,7 +146,20 @@ _RENAMED: Mapping[str, Mapping[str, tuple[str, ...]]] = {
         "exceedances_percent": ("exceedance_percents",),
     },
     "series trend": {"value_years": ("years",)},
-    "series homogeneity": {"value_years": ("years",)},
+    # The name `years` of the values went to the period, one release after the other.
+    "series homogeneity": {"value_years": ("years",), **_YEARS},
+    **dict.fromkeys(
+        (
+            "stats characteristic",
+            "stats low-flow",
+            "stats low-flow-sequences",
+            "stats regime",
+            "stats runoff-volume",
+            "stats baseflow",
+            "hydrometrics rating-curve",
+        ),
+        _YEARS,
+    ),
     "climate precipitation": {**_YEARS, **_REFERENCE},
     "climate spells": _YEARS,
     "climate spi": {**_YEARS, **_REFERENCE},
@@ -172,10 +186,15 @@ all again. `Program.batch` sends the name that the installed program knows.
 """
 
 
-def _today(command: str, options: Mapping[str, Any]) -> dict[str, Any]:
-    """The options of a call in the tool's names of today."""
+def _today(
+    command: str, options: Mapping[str, Any], known: Collection[str]
+) -> dict[str, Any]:
+    """The options of a call in the names ``known`` to the installed program."""
     current = dict(options)
     for new, old in _RENAMED.get(command, {}).items():
+        # A program with both ends of a period has another meaning for its one name.
+        if new not in known or (len(old) == 2 and old[0] in known):
+            continue
         given = {name: current.pop(name) for name in old if name in current}
         if not given:
             continue
@@ -363,8 +382,8 @@ class Program:
         The version it reported (``commands list``).
     commands : Mapping of str to int
         The ``computation_version`` of each command it has.
-    renamed : bool
-        Whether it knows the new names of `_RENAMED`.
+    options : Mapping of str to frozenset of str
+        The option names of its commands in `_RENAMED`.
     replaceable : bool
         Whether a batch may report another version, that of a program replaced
         since, which is then asked again what it computes; else it is a failure.
@@ -375,7 +394,7 @@ class Program:
     version: str
     commands: Mapping[str, int]
     replaceable: bool = False
-    renamed: bool = False
+    options: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     def batch(
         self,
@@ -428,11 +447,8 @@ class Program:
         output = directory / f"{name}.out.jsonl"
         with script.open("w", encoding="utf-8", newline="\n") as stream:
             for call in calls:
-                options = (
-                    _today(call.command, call.options)
-                    if self.renamed
-                    else dict(call.options)
-                )
+                known = self.options.get(call.command, ())
+                options = _today(call.command, call.options, known)
                 entry = {"command": call.command, "options": options}
                 stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
         args = [
@@ -474,7 +490,11 @@ class Program:
         version = str(_envelope(tool, stdout_path.read_bytes())["version"])
         if version != self.version and self.replaceable:
             _known.cache_clear()
-            known_program(tool)
+            present = known_program(tool)
+            if present.options != self.options:  # it was sent names it may not know
+                return present.batch(
+                    directory, name, calls, deadline=deadline, cancel=cancel
+                )
         elif version != self.version:
             raise _failed(
                 tool,
@@ -613,31 +633,33 @@ def _asked(name: str, words: tuple[str, ...]) -> Program:
             },
             hint=_hint(tool),
         )
-    return Program(tool, words, version, commands, renamed=_knows_new(tool, words))
+    return _described(Program(tool, words, version, commands))
 
 
-def _knows_new(tool: Tool, words: tuple[str, ...]) -> bool:
-    """Whether the program has the new names of `_RENAMED`: they came in one release."""
-    command = next((name for name in tool.needs if name in _RENAMED), None)
-    if command is None:
-        return False
-    envelope = _answered(tool, [*words, "commands", "schema", "--command", command])
-    (described,) = envelope["result"]["commands"]
-    names = {option["name"] for option in described["options"]}
-    return not names.isdisjoint(_RENAMED[command])
+def _described(program: Program) -> Program:
+    """``program`` with the option names of its commands in `_RENAMED`, asked in one batch."""
+    commands = [name for name in program.tool.needs if name in _RENAMED]
+    calls = [Call("commands schema", {"command": name}) for name in commands]
+    with tempfile.TemporaryDirectory(prefix="obserwator-program-") as scratch:
+        _, lines = program.batch(
+            Path(scratch), "schema", calls, deadline=Deadline.after(_LIST_SECONDS)
+        )
+    options = {}
+    for name, line in zip(commands, lines, strict=True):
+        document = json.loads(line)
+        if document["schema"] not in RESULTS:
+            raise _unreadable(program.tool, _error_text(line))
+        (described,) = document["result"]["commands"]
+        options[name] = frozenset(option["name"] for option in described["options"])
+    return replace(program, options=options)
 
 
 def _listed(tool: Tool, words: tuple[str, ...], cursor: str | None) -> dict[str, Any]:
     """The envelope of one page of the program's ``commands list``."""
     page = [] if cursor is None else ["--cursor", cursor]
-    return _answered(tool, [*words, "commands", "list", *page])
-
-
-def _answered(tool: Tool, words: Sequence[str]) -> dict[str, Any]:
-    """The envelope of one call of the program that describes itself."""
     try:
         answered = subprocess.run(
-            [*words, "--json"],
+            [*words, "commands", "list", *page, "--json"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=_LIST_SECONDS,

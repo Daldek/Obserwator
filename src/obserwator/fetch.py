@@ -354,7 +354,12 @@ def _validate_poland_coords(latitude: float, longitude: float) -> None:
             or not isinstance(value, int | float)
             or not low <= value <= high
         ):
-            details: dict[str, object] = {"option": option}
+            details: dict[str, object] = {
+                "option": option,
+                "reason": "out_of_range",
+                "minimum": low,
+                "maximum": high,
+            }
             if isinstance(value, int | float | str):
                 details["value"] = value
             raise ObserwatorValidationError(

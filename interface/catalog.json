@@ -3000,7 +3000,7 @@
     },
     {
       "check": "commands guide",
-      "description": "Generate AGENTS.md or llms.txt for AI agents. It is rendered in Polish or English from the command catalog and the registries.",
+      "description": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md. It is rendered in Polish or English from the command catalog and the registries.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -3033,15 +3033,21 @@
           }
         }
       ],
+      "exclusive": [
+        [
+          "output",
+          "inject"
+        ]
+      ],
       "function": "agent_guide",
       "group": "commands",
       "i18n": {
         "pl": {
-          "description": "Wygeneruj AGENTS.md albo llms.txt dla agentów AI. Powstaje po polsku albo angielsku z katalogu komend i rejestrów.",
+          "description": "Wygeneruj AGENTS.md, llms.txt albo blok do innego AGENTS.md. Powstaje po polsku albo angielsku z katalogu komend i rejestrów.",
           "rules": [
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
           ],
-          "summary": "Wygeneruj AGENTS.md albo llms.txt dla agentów AI."
+          "summary": "Wygeneruj AGENTS.md, llms.txt albo blok do innego AGENTS.md."
         }
       },
       "name": "commands guide",
@@ -3049,7 +3055,7 @@
       "options": [
         {
           "default": "agents",
-          "description": "Guide format: agents (AGENTS.md) or llms (llms.txt)",
+          "description": "Kind of guide",
           "enum": [
             {
               "meaning": "AGENTS.md: the guide for coding agents",
@@ -3058,6 +3064,10 @@
             {
               "meaning": "llms.txt: the index for language models",
               "value": "llms"
+            },
+            {
+              "meaning": "the block for the AGENTS.md of a repository that uses Obserwator",
+              "value": "agents-md-block"
             }
           ],
           "flags": [
@@ -3093,10 +3103,23 @@
             "--output"
           ],
           "name": "output",
+          "one_of": "output_or_inject",
           "path_role": "output",
           "required": false,
           "type": "string",
           "writes": "add"
+        },
+        {
+          "description": "AGENTS.md of another repository: Obserwator's block in it is replaced, or added when missing (with format agents-md-block)",
+          "flags": [
+            "--inject"
+          ],
+          "name": "inject",
+          "one_of": "output_or_inject",
+          "path_role": "output",
+          "required": false,
+          "type": "string",
+          "writes": "replace"
         },
         {
           "default": false,
@@ -3119,6 +3142,7 @@
         "key": false,
         "local_options": [
           "output",
+          "inject",
           "force"
         ],
         "method": "GET",
@@ -3133,7 +3157,7 @@
       "rules": [
         "output is one file: an existing file needs force and a file in a store is a conflict"
       ],
-      "summary": "Generate AGENTS.md or llms.txt for AI agents."
+      "summary": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md."
     },
     {
       "check": null,
@@ -3453,7 +3477,7 @@
               "value": "commands schema"
             },
             {
-              "meaning": "Generate AGENTS.md or llms.txt for AI agents.",
+              "meaning": "Generate AGENTS.md, llms.txt or a block for another AGENTS.md.",
               "value": "commands guide"
             }
           ],

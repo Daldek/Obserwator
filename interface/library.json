@@ -430,7 +430,7 @@
     },
     {
       "name": "agent_guide",
-      "signature": "(*, format: Literal['agents', 'llms'] = 'agents', lang: Literal['en', 'pl'] = 'en', output: str | os.PathLike[str] | None = None, force: bool = False) -> collections.abc.Iterator[str] | obserwator.output.OutputReport"
+      "signature": "(*, format: Literal['agents', 'llms', 'agents-md-block'] = 'agents', lang: Literal['en', 'pl'] = 'en', output: str | os.PathLike[str] | None = None, force: bool = False, inject: str | os.PathLike[str] | None = None) -> collections.abc.Iterator[str] | obserwator.output.OutputReport"
     },
     {
       "name": "analysis_definitions",

@@ -25,6 +25,7 @@ from obserwator.commands import (
     check_command,
     command_schema,
     parse_command,
+    run_command,
     validate_command,
 )
 from obserwator.datasets import CAPTURE_SCOPE, datasets, providers
@@ -515,3 +516,81 @@ def test_instructions_are_english_and_hold_the_rules_and_the_mode_below_2_kib(mo
         for other in ("read", "write", "http")
     }
     assert len(modes) == 3
+
+
+# --- the block for another repository (AGI-8.2) ---------------------------------------------
+
+
+def block(lang="en"):
+    return "".join(agent_guide(format="agents-md-block", lang=lang))
+
+
+def inject(path, **options):
+    return agent_guide(format="agents-md-block", inject=path, **options)
+
+
+@pytest.mark.parametrize("lang", ["en", "pl"])
+def test_the_block_stands_between_its_marks_and_its_lines_are_calls(lang):
+    text = block(lang)
+
+    assert text.startswith("<!-- BEGIN obserwator -->\n")
+    assert text.endswith("<!-- END obserwator -->\n")
+    code = text.split("```bash\n")[1].split("```")[0]
+    for line in code.splitlines():
+        call = parse_command(line)
+        validate_command(call.command, options=call.options)
+        assert call.run["json"] is True
+
+
+def test_injecting_the_block_changes_nothing_else_and_twice_the_same(tmp_path):
+    consumer = tmp_path / "AGENTS.md"
+    consumer.write_bytes("# Mój projekt\n\nZasady.\n".encode())
+
+    report = inject(consumer)
+    first = consumer.read_text("utf-8")
+    assert report.output == consumer
+    assert first == f"# Mój projekt\n\nZasady.\n\n{block()}"
+
+    consumer.write_text(first + "\nDalej.\n", "utf-8")
+    inject(consumer, lang="pl")
+    text = consumer.read_text("utf-8")
+    assert text == f"# Mój projekt\n\nZasady.\n\n{block('pl')}\nDalej.\n"
+    inject(consumer, lang="pl")
+    assert consumer.read_text("utf-8") == text
+
+    inject(tmp_path / "new" / "AGENTS.md")
+    assert (tmp_path / "new" / "AGENTS.md").read_text("utf-8") == block()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<!-- BEGIN obserwator -->\n",
+        "<!-- END obserwator -->\n<!-- BEGIN obserwator -->\n",
+        "<!-- BEGIN obserwator --><!-- END obserwator -->" * 2,
+    ],
+)
+def test_a_file_with_broken_marks_is_refused_and_kept(tmp_path, text):
+    consumer = tmp_path / "AGENTS.md"
+    consumer.write_text(text, "utf-8")
+
+    with pytest.raises(ObserwatorError) as refused:
+        inject(consumer)
+
+    assert refused.value.code == "data_error"
+    assert consumer.read_text("utf-8") == text
+
+
+def test_inject_needs_the_block_and_no_output_and_its_plan_writes_nothing(tmp_path):
+    consumer = tmp_path / "AGENTS.md"
+    consumer.write_text("x\n", "utf-8")
+    options = {"format": "agents-md-block", "inject": consumer}
+
+    for wrong in ({"format": "llms"}, {"output": tmp_path / "x.md"}):
+        with pytest.raises(ObserwatorError) as refused:
+            run_command("commands guide", options=options | wrong)
+        assert refused.value.details["option"] == "inject"
+
+    plan = check_command("commands guide", options=options).result
+    assert [action.status for action in plan.actions] != ["conflict"]
+    assert consumer.read_text("utf-8") == "x\n"

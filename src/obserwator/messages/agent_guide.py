@@ -261,6 +261,14 @@ MESSAGES = {
         "(CLI, MCP stdio; {roots}); `OBSERWATOR_LANG` — język pomocy CLI, linii "
         "postępu i domyślny `--lang` (`pl`, `en`).",
     ),
+    "inject_not_text": Text(
+        "The file {path} is no UTF-8 text",
+        "Plik {path} nie jest tekstem UTF-8",
+    ),
+    "inject_broken_block": Text(
+        "The marks of Obserwator's block in {path} do not make one block",
+        "Znaczniki bloku Obserwatora w {path} nie tworzą jednego bloku",
+    ),
     "flags_root_when": Text(
         "{command} — only with {conditions}",
         "{command} — tylko przy {conditions}",

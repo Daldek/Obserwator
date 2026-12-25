@@ -1524,7 +1524,7 @@ def test_rest_answers_every_refused_request_with_a_problem_document(
         ("datasets", "list", "--kolor", "czerwony"),
         ("datasets", "files", "--dataset", DAILY, "--years"),
         ("magazyn",),
-        (),
+        ("store",),
     ],
     ids=["unknown-flag", "missing-value", "unknown-group", "no-command"],
 )
