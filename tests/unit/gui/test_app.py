@@ -187,6 +187,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
         "hydrolog": None,
         "statystyk": None,
         "meteorolog": None,
+        "oceanolog": None,
     }
     root = session["root"]
     assert set(root["catalogs"]) == {"IMGW", "CHMU"}
