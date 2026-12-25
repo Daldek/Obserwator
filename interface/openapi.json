@@ -17044,7 +17044,7 @@
     },
     "/api/v1/pmaxtp/fetch": {
       "get": {
-        "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
+        "description": "Fetch the PMAXTP maximum precipitation of a point. It comes from the raw root, else an answer kept for 30 days, else IMGW-PIB (source, fetched_at); pmaxtp sync always asks IMGW-PIB. data.ks holds the depths (quantiles) [mm] by duration [min] and probability of exceedance [%], data.sg their upper confidence bounds and data.rb their estimation errors.\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) answers it from its own cache: current data from a snapshot of the whole answer at most 600 s old, PMAXTP from a day's cache of the point at four decimals, the raw root or the answers kept by grid cell (Cache-Control max-age: the cache's remaining life).",
         "operationId": "obserwator_pmaxtp_fetch",
         "parameters": [
           {
