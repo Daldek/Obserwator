@@ -773,8 +773,12 @@ def _csv_head(
 
 
 def _moment(text: str, filename: str, where: str) -> datetime:
+    """A time of SMHI's, in UTC without saying so; a date alone is no time."""
     try:
-        return datetime.fromisoformat(text.strip()).replace(tzinfo=UTC)
+        moment = datetime.fromisoformat(text.strip())
+        if moment.tzinfo is not None or len(text.strip()) <= len("2026-01-01"):
+            raise ValueError(text)
+        return moment.replace(tzinfo=UTC)
     except ValueError as exc:
         raise _fail(filename, where, message("smhi.not_time", value=text)) from exc
 

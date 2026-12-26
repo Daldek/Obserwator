@@ -2,7 +2,9 @@
 
 import csv
 import io
+import math
 import re
+import zlib
 from collections.abc import Iterator
 from datetime import date
 from zipfile import BadZipFile, ZipFile
@@ -54,9 +56,17 @@ def hydro_to_calendar_date(hydro_year: int, hydro_month: int, day: int) -> date:
     )
 
 
+def _finite(value: str) -> float:
+    """The number in a cell; ``ValueError`` for another text, ``nan`` and ``inf`` too."""
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"could not convert string to float: {value!r}")
+    return parsed
+
+
 def _safe_float(value: str, missing_value: float) -> float | None:
     try:
-        parsed = float(value.strip())
+        parsed = _finite(value)
         return None if abs(parsed - missing_value) < 0.001 else parsed
     except ValueError:
         return None
@@ -75,7 +85,13 @@ def _decode_content(content: bytes, encoding: str = IMGW_ENCODING) -> str:
     try:
         return content.decode(encoding)
     except UnicodeDecodeError:
+        pass
+    try:
         return content.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ObserwatorDataError(
+            message("parsing.unreadable_text", encoding=encoding)
+        ) from exc
 
 
 def _detect_delimiter(content: str) -> str:
@@ -180,7 +196,7 @@ def archive_csv_members(
                         message("parsing.csv_too_large", filename=filename, name=name)
                     )
                 yield name, archive.read(member)
-    except (BadZipFile, OSError, RuntimeError) as exc:
+    except (BadZipFile, OSError, RuntimeError, EOFError, zlib.error) as exc:
         raise ObserwatorDataError(
             message("parsing.unreadable_archive", filename=filename, exc=reason(exc))
         ) from exc

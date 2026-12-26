@@ -647,7 +647,8 @@ def ranked(sites: Iterable[Site], /) -> list[Site]:
     """
     A site's rows of the quantities Obserwator takes, in the order W, Q, T.
 
-    The first located one places the site (ADR-048 D2); the first names it.
+    The first located one places and names the site (ADR-048 D2); without one the first
+    names it.
     """
     order = {"W": 0, "Q": 1, "T": 2}
     return sorted(
