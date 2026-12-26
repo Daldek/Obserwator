@@ -84,9 +84,9 @@ def test_zlewnia_gives_the_area_and_links_that_select_the_gauges_upstream(
         re.compile(r"^\s*Powierzchnia zlewni\s*498,8 km²\s*$")
     )
     expect(card.locator('[data-part="release"]')).to_contain_text(
-        "Granice zlewni: CAMELS-PL 2.1.0"
+        "Granice zlewni: CAMELS-PL 2.2.0"
     )
-    expect(page.locator(".view-sources")).to_contain_text("CAMELS-PL 2.1.0, CC BY 4.0")
+    expect(page.locator(".view-sources")).to_contain_text("CAMELS-PL 2.2.0, CC BY 4.0")
 
     card.locator(f'a[data-code="{USTRON}"]').click()
 
@@ -126,7 +126,7 @@ def test_a_station_without_a_catchment_says_so_and_nothing_is_drawn(
     page = open_page(f"?station={HYDRO}&section=catchment", base=catchments_url)
 
     expect(zlewnia(page).locator('[data-part="no-catchment"]')).to_have_text(
-        "CAMELS-PL 2.1.0 nie ma zlewni tej stacji.", timeout=WAIT
+        "CAMELS-PL 2.2.0 nie ma zlewni tej stacji.", timeout=WAIT
     )
     assert drawn(page, *OWN, *UPSTREAM) == []
     expect(page.locator('nogat-map-legend [data-part="catchment"]')).to_have_count(0)
