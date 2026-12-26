@@ -17,7 +17,7 @@ pytest.importorskip("pyogrio")
 import pyogrio
 from kartograf.testing import build_camels_store
 
-from obserwator import ObserwatorError
+from obserwator import ObserwatorCancelledError, ObserwatorError
 from obserwator.attribution import release_line
 from obserwator.store import (
     build_catchments,
@@ -27,6 +27,7 @@ from obserwator.store import (
     iter_store,
     list_catchments,
 )
+from obserwator.store.catchments import read_catchments_index
 from obserwator.store.types import StationFeature
 
 SKOCZOW, USTRON, GORKI, WISLA = "149180100", "149180110", "149180120", "149180140"
@@ -145,6 +146,38 @@ def test_an_instance_keeps_only_the_gauges_it_serves(built):
     assert SKOCZOW in codes and WISLA not in codes
     upstream = {item.station_code: item.upstream for item in kept}
     assert WISLA not in upstream[SKOCZOW]
+    with pytest.raises(ObserwatorError) as caught:
+        list_catchments(root=root, stations=[WISLA], keep=west_of_19)
+    assert caught.value.details["reason"] == "not_served"
+
+
+def test_a_version_is_named_the_same_by_any_path_and_without_one_outside_a_store(
+    built, tmp_path
+):
+    _, root, _, _ = built
+    held = read_catchments_index(root=root).directory
+    alone = tmp_path / held.name
+    shutil.copytree(held, alone)
+
+    def named(version):
+        return json.loads("".join(export_catchments(version, station=USTRON)))[
+            "catchments_version"
+        ]
+
+    assert named(held / ".." / held.name) == named(held)
+    assert named(alone) == held.name
+
+
+def test_the_streamed_export_of_every_catchment_can_be_cancelled(built, monkeypatch):
+    _, root, _, _ = built
+    monkeypatch.setattr("obserwator.store.catchments._CANCEL_EVERY", 1)
+    seen = []
+    lines = export_catchments(root=root, cancel=lambda: len(seen) > 2)
+
+    with pytest.raises(ObserwatorCancelledError):
+        for line in lines:
+            seen.append(line)
+    assert len(seen) == 3
 
 
 def test_a_store_without_camels_pl_is_not_found_and_nothing_is_written(tmp_path):

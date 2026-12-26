@@ -69,6 +69,7 @@ catalog. The lines are Kartograf's (C, CP and LC) with LCP, the licence CC BY-NC
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -1611,7 +1612,7 @@ def _version_at(root: RootArg | None, version: PathArg) -> Path:
             code="not_found",
             details={"option": "version"},
         )
-    return given.absolute()
+    return Path(os.path.abspath(given))
 
 
 def read_catchments_index(
@@ -2041,22 +2042,21 @@ def choose_index(
     return index
 
 
-def _features(index: CatchmentsIndex, root: Path) -> dict[str, StationFeature]:
+def _features(index: CatchmentsIndex, root: Path | None) -> dict[str, StationFeature]:
     """
     Each gauge as a station the instance filter judges: its provider's catalog entry.
 
-    A gauge missing from the current catalog (or without a catalog) is located by the
+    A gauge missing from the current catalog (or a version without one) is located by the
     collection's point, which CAMELS-CZ does not give.
     """
     provider = index.slot.provider
     catalog: dict[str, StationFeature] = {}
-    try:
-        catalog = {
-            feature.station_code: feature
-            for feature in read_catalog(root=root, provider=provider)
-        }
-    except ObserwatorStoreError:
-        catalog = {}
+    if root is not None:
+        with contextlib.suppress(ObserwatorStoreError):
+            catalog = {
+                feature.station_code: feature
+                for feature in read_catalog(root=root, provider=provider)
+            }
     found: dict[str, StationFeature] = {}
     for code, entry in index.entries.items():
         feature = catalog.get(code)
@@ -2083,14 +2083,14 @@ def _kept(
     """The gauges an instance serves (`keep`); every gauge without one."""
     if keep is None:
         return frozenset(index.entries)
-    root = _store_of(index.directory)
-    features = _features(index, root)
+    features = _features(index, _store_of(index.directory))
     return frozenset(code for code, feature in features.items() if keep(feature))
 
 
-def _store_of(directory: Path) -> Path:
-    """The data root of a version directory: ``catchments/versions/<slot>/<version>``."""
-    return directory.parents[3]
+def _store_of(directory: Path) -> Path | None:
+    """The data root of a version directory; None for a version outside a store."""
+    below = directory.parts[-4:-2]
+    return directory.parents[3] if below == ("catchments", "versions") else None
 
 
 def _summary(
@@ -2151,7 +2151,7 @@ def list_catchments(
         If a code of ``stations`` is none of the provider's.
     ObserwatorStoreError
         Code ``not_found``: no catchments version, or a gauge of ``stations`` without
-        a catchment (``details.reason`` ``no_catchment``).
+        a catchment (``details.reason`` ``no_catchment``) or not served (``keep``).
     ObserwatorDataError
         If the version differs from its sidecar.
     """
@@ -2162,17 +2162,33 @@ def list_catchments(
     )
     index = choose_index(version, root=root, provider=provider, codes=chosen or ())
     served = _kept(index, keep)
-    codes = sorted(index.entries) if chosen is None else chosen
-    return tuple(
-        _summary(index, code, served)
-        for code in codes
-        if chosen is not None or code in served
-    )
+    if chosen is None:
+        codes = sorted(served)
+    else:
+        codes = [_served(index, code, served, "stations") for code in chosen]
+    return tuple(_summary(index, code, served) for code in codes)
+
+
+def _served(
+    index: CatchmentsIndex, code: str, served: frozenset[str], option: str
+) -> str:
+    """The code of a gauge with a catchment that ``keep`` serves; else ``not_found``."""
+    index.entry(code)
+    if code not in served:
+        raise ObserwatorStoreError(
+            message("instance.station_not_served", station=code),
+            code="not_found",
+            details={"option": option, "value": code, "reason": "not_served"},
+        )
+    return code
 
 
 def _relative_version(index: CatchmentsIndex) -> str:
-    """The version directory relative to its data root, with ``/``."""
-    return index.directory.relative_to(_store_of(index.directory)).as_posix()
+    """The version directory relative to its data root, with ``/``, else its name."""
+    root = _store_of(index.directory)
+    if root is None:
+        return index.directory.name
+    return index.directory.relative_to(root).as_posix()
 
 
 def _properties(
@@ -2215,12 +2231,17 @@ def _head(index: CatchmentsIndex) -> dict[str, Any]:
 
 
 def _geojson_lines(
-    index: CatchmentsIndex, codes: Sequence[str], served: frozenset[str]
+    index: CatchmentsIndex,
+    codes: Sequence[str],
+    served: frozenset[str],
+    cancel: Cancel | None,
 ) -> Iterator[str]:
     head = json.dumps(_head(index), ensure_ascii=False, separators=(",", ":"))
     yield head[:-1] + ',"features":[\n'
     last = len(codes) - 1
     for number, code in enumerate(codes):
+        if number % _CANCEL_EVERY == 0:
+            _check_cancel(cancel)
         yield _feature_text(index, code, served) + ("," if number < last else "") + "\n"
     yield "]}\n"
 
@@ -2493,14 +2514,7 @@ def export_catchments(
     )
     served = _kept(index, keep)
     if station is not None:
-        index.entry(str(station))
-        if str(station) not in served:
-            raise ObserwatorStoreError(
-                message("instance.station_not_served", station=station),
-                code="not_found",
-                details={"option": "station", "value": station, "reason": "not_served"},
-            )
-        codes: list[str] = [str(station)]
+        codes = [_served(index, str(station), served, "station")]
     else:
         codes = [code for code in sorted(index.entries) if code in served]
     _check_cancel(cancel)
@@ -2525,7 +2539,7 @@ def export_catchments(
             report = _write(chunks(), target, cancel)
         finish(message("export.exported_to_file", done=done, target=target))
         return report
-    lines = _geojson_lines(index, codes, served)
+    lines = _geojson_lines(index, codes, served, cancel)
     if target is None:
 
         def streamed() -> Iterator[str]:
