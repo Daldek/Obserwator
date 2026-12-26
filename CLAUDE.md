@@ -47,7 +47,7 @@ Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|cmems|pandas|full]` (th
 ```
 src/obserwator/
 ├── __init__.py, fetch.py, models.py, stations.py, datasets.py, urls.py, parsers.py   # PUBLIC API (obserwator.__all__)
-├── commands.py           # command catalog (51 commands), run_command, command_schema
+├── commands.py           # command catalog (49 commands), run_command, command_schema
 ├── variables.py          # the registry of variables (ADR-043): units, UCUM, definitions, providers' codes
 ├── current.py            # current read: the current values of any provider (ADR-043)
 ├── agent_guide.py        # AGENTS.md / llms.txt generator, MCP instructions
@@ -64,11 +64,11 @@ src/obserwator/
 ├── messages/             # message catalog: English text with a Polish variant per key (ADR-006); gui/ = the GUI's texts
 ├── _parsing/             # IMGW-PIB, ČHMÚ, Gdańskie Wody, PIG-PIB, Copernicus Marine (NetCDF, extra cmems), SMHI (smhi.py: station lists, archive CSVs, latest months), Syke (syke.py: OData tables and year files) and FMI (fmi.py: WFS station list and daily years) parsers (ADR-048); files.py: the station and series files of a provider fed by files
 ├── _data/                # borders, agents/ templates, packaged fixtures
-├── store/                # versioned store, raw and data roots (ADR-017): writer, sync (each scheduled download one call: a harvest's days from the raw root, --pace-minutes, --last-years, the DNS wait, ADR-056), captures (sealing the spool, ADR-030; a harvest's record beside its answers, ADR-056), files (store import, ADR-033), staging (store import --staging, ADR-035), series, profiles (profiles/ of the data root, profiles read, ADR-047), catalog, pmaxtp, reader, export, hec (series hec: HEC-RAS and HEC-HMS forms, ADR-045), analyses (the results of Hydrolog, Statystyk and Meteorolog, ADR-016, ADR-064), catchments (CAMELS-PL's, read from Kartograf's store, ADR-037)
+├── store/                # versioned store, raw and data roots (ADR-017): writer, sync (each scheduled download one call: a harvest's days from the raw root, --pace-min, --last-years, the DNS wait, ADR-056), captures (sealing the spool, ADR-030; a harvest's record beside its answers, ADR-056), files (store import, ADR-033), staging (store import --staging-dir, ADR-035), series, profiles (profiles/ of the data root, profiles read, ADR-047), catalog, pmaxtp, reader, export, hec (series hec: HEC-RAS and HEC-HMS forms, ADR-045), analyses (the results of Hydrolog, Statystyk and Meteorolog, ADR-016, ADR-064), catchments (CAMELS-PL's, read from Kartograf's store, ADR-037)
 ├── api/                  # FastAPI REST (routes generated from the catalog); nogat/ = Nogat's kit API page, byte copies, never edited (Nogat AGI-6.12)   [obserwator[api]]
 ├── cli/                  # Typer CLI (_dispatch.py = only catalog adapter)    [obserwator[cli]]
 ├── mcp/                  # MCP adapter (stdio and /mcp)                       [obserwator[mcp]]
-└── gui/                  # web GUI server (Starlette), web/ (the page; admin/ the admin panel)  [obserwator[gui]]
+└── gui/                  # web GUI server (Starlette; deprecated, removed in 4.0.0), web/ (the page; admin/ the admin panel)  [obserwator[gui]]
 tests/{unit,contract,e2e,live}  AGENTS.md, llms.txt (derived)  docker/  scripts/  docs/
 ```
 

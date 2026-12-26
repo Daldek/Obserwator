@@ -194,7 +194,7 @@ SERIES_VERSION = object()  # the query's version: the served root's hydro_daily 
         ),
         (
             "series export",
-            {"version": SERIES_VERSION, "station": RABA},
+            {"version_path": SERIES_VERSION, "station": RABA},
             f"obserwator_series_{DAILY}_{RABA}.csv",
         ),
         ("stations export", {}, "obserwator_stations.geojson"),
@@ -230,9 +230,12 @@ SERIES_VERSION = object()  # the query's version: the served root's hydro_daily 
 def test_rest_names_an_attachment_by_its_tool_content_and_qualifiers(
     rest, served, served_root, command, query, name
 ):
-    if query.get("version") is SERIES_VERSION:
+    if query.get("version_path") is SERIES_VERSION:
         entry = current_version(served_root, slot=f"series:{DAILY}")
-        query = {**query, "version": entry.version.relative_to(served_root).as_posix()}
+        query = {
+            **query,
+            "version_path": entry.version.relative_to(served_root).as_posix(),
+        }
 
     answered = rest.get(f"/api/v1/{command.replace(' ', '/')}", params=query)
 

@@ -67,12 +67,10 @@ def test_the_served_document_is_valid(
     assert errors == []
 
 
-def test_the_answers_beside_the_commands_hold_what_the_document_requires(
-    served, rest
-) -> None:
+def test_the_server_document_holds_what_the_document_requires(served, rest) -> None:
     complete_server(rest)
-    for path in ("/health", "/api/v1/server"):
-        assert answer_errors(rest.get(path), "GET", path) == [], path
+    path = "/api/v1/server"
+    assert answer_errors(rest.get(path), "GET", path) == []
 
 
 def test_the_answers_of_the_ogc_api_hold_what_its_document_requires(

@@ -332,6 +332,14 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
         "name": "OBSERWATOR_PORT",
     }
     assert report["keys"]["host"]["source"] == "default"
+    listed = {entry["key"]: entry for entry in report["settings"]}
+    assert listed["port"] == {"key": "port", **report["keys"]["port"]}
+    assert listed.keys() == report["keys"].keys()
+    assert {entry["source"] for entry in report["settings"]} <= {
+        "default",
+        "env",
+        "file",
+    }
     assert all(
         {"value", "source", "name"} <= set(entry) for entry in report["keys"].values()
     )

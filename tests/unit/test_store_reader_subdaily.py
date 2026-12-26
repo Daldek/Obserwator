@@ -590,8 +590,9 @@ def test_a_missing_file_of_the_station_or_a_changed_index_is_refused(
         read_november(months.november)
 
     parquet.write_bytes(data)
-    text = months.november.read_text(encoding="utf-8")
-    months.november.write_text(text.replace(KLODZKO, "149190310"), encoding="utf-8")
+    # As bytes: written as text on Windows, the file has another size, refused first.
+    index = months.november.read_bytes()
+    months.november.write_bytes(index.replace(KLODZKO.encode(), b"149190310"))
     with pytest.raises(ObserwatorDataError, match="checksum"):
         read_november(months.november)
 
@@ -997,9 +998,9 @@ def test_rest_does_not_serve_the_private_imgw_series_by_dataset_or_version(rest)
         "series/versions/imgw_hydro_subdaily/2026-10",
     ):
         answer = rest.client.get(
-            "/api/v1/series/read", params={"version": version, "station": GLOGOW}
+            "/api/v1/series/read", params={"version_path": version, "station": GLOGOW}
         )
-        assert_private(answer, IMGW, "version")
+        assert_private(answer, IMGW, "version_path")
 
 
 def test_rest_serves_the_public_chmu_series(rest):

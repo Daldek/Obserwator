@@ -104,6 +104,12 @@ MESSAGES = {
         "Row {line}: repeated station code {code} in the location file",
         "Wiersz {line}: powtórzony kod stacji {code} w pliku położeń",
     ),
+    "location_row_too_long": Text(
+        "Row {line}: station {code} has more cells than the header, so its location is "
+        "not read; write the degrees with a point (52.23), not a comma",
+        "Wiersz {line}: stacja {code} ma więcej komórek niż nagłówek, więc jej położenia "
+        "nie odczytano; stopnie zapisz z kropką (52.23), nie z przecinkiem",
+    ),
     "series_index_invalid_code": Text(
         "Series index {relative}: skipped an invalid station code '{code}'",
         "Indeks szeregu {relative}: pominięto niepoprawny kod stacji '{code}'",
@@ -296,46 +302,46 @@ MESSAGES = {
         "No local location file {static_path} (source static): the station locations "
         "of the hydro.imgw.pl map were skipped. IMGW-PIB data are not shipped with "
         "Obserwator: python -m obserwator.reference_data downloads the file; then run "
-        "store catalog again",
+        "stations build again",
         "Brak lokalnego pliku położeń {static_path} (źródło static): pominięto położenia "
         "stacji z mapy hydro.imgw.pl. Dane IMGW-PIB nie są dołączone do Obserwatora: "
         "plik pobiera python -m obserwator.reference_data; potem uruchom ponownie "
-        "store catalog",
+        "stations build",
     ),
     "static_missing_stations": Text(
         "No local location file {static_path} (source static): {count} hydrological "
         "stations of the hydro.imgw.pl map have no location (e.g. {example}), since "
         "the current-data API gives no valid point for them. IMGW-PIB data are not "
         "shipped with Obserwator: python -m obserwator.reference_data downloads the "
-        "file; then run store catalog again",
+        "file; then run stations build again",
         "Brak lokalnego pliku położeń {static_path} (źródło static): {count} stacji "
         "hydrologicznych z mapy hydro.imgw.pl nie ma położenia (np. {example}), bo API "
         "danych bieżących nie podaje dla nich poprawnego punktu. Dane IMGW-PIB nie są "
         "dołączone do Obserwatora: plik pobiera python -m obserwator.reference_data; "
-        "potem uruchom ponownie store catalog",
+        "potem uruchom ponownie stations build",
     ),
     "meteo_kind_without_series": Text(
         "meteo_kind is null for every meteorological station: it comes from the "
         "current series of {datasets} in the data root {root}, which holds none of "
         "them. Build them (obserwator series build --root {root} --raw-root {raw} "
-        "--dataset {dataset}, one call per dataset), then run store catalog again",
+        "--dataset {dataset}, one call per dataset), then run stations build again",
         "meteo_kind jest pusty dla każdej stacji meteorologicznej: pochodzi z "
         "bieżących szeregów {datasets} w katalogu danych {root}, a nie ma w nim "
         "żadnego z nich. Zbuduj je (obserwator series build --root {root} --raw-root "
         "{raw} --dataset {dataset}, jedno wywołanie na zbiór), potem uruchom ponownie "
-        "store catalog",
+        "stations build",
     ),
     "meteo_kind_partial_series": Text(
         "meteo_kind comes from the current series of {sources} in the data root "
         "{root} (synop before climate before precipitation); the data root lacks "
         "{datasets}, so a station of a missing series has a lower kind or none. "
         "obserwator series build --root {root} --raw-root {raw} --dataset {dataset} "
-        "builds one; then run store catalog again",
+        "builds one; then run stations build again",
         "meteo_kind pochodzi z bieżących szeregów {sources} w katalogu danych {root} "
         "(synop przed climate przed precipitation); w katalogu danych brak "
         "{datasets}, więc stacja z brakującego szeregu ma niższy rodzaj albo żaden. "
         "Szereg buduje obserwator series build --root {root} --raw-root {raw} "
-        "--dataset {dataset}; potem uruchom ponownie store catalog",
+        "--dataset {dataset}; potem uruchom ponownie stations build",
     ),
     "catalog_built": Text(
         "Built the catalog of {count} stations",

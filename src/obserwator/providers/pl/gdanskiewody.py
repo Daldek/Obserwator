@@ -14,7 +14,7 @@ What the store keeps (ADR-034): the station list ``rest/stations``
 (``pl.gdanskiewody.station_list``) and, per station, quantity and calendar month, the
 answers of the month's days gathered into one file (``pl.gdanskiewody.measurements``,
 ``rest/measurements/<no>/<symbol>/<YYYY-MM>.json``, D6), asked one at a time at
-most once a second (D2). Which files a ``store check|sync`` names comes from the station
+most once a second (D2). Which files a ``store sync`` names comes from the station
 list the raw root holds; a month stored after it closed is current, one stored while
 open is fetched again (`settled`). The hourly series (``*_hourly``, ADR-031) and the
 daily series of the provider's day (``*_daily``, D5) are built from those files.
@@ -389,7 +389,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         Raises
         ------
         ObserwatorValidationError
-            Always (``details.reason`` ``stored_list``): ``store check|sync`` names
+            Always (``details.reason`` ``stored_list``): ``store sync`` names
             the files of the stations and quantities of the stored station list.
         """
         raise ObserwatorValidationError(

@@ -79,6 +79,10 @@ _PROGRAM = textwrap.dedent(
         ) as out:
             for line in calls:
                 call = json.loads(line)
+                if call["command"] == "commands schema":
+                    described = {"commands": [{"options": []}]}
+                    out.write(json.dumps(envelope("commands schema", described)) + "\\n")
+                    continue
                 if FAIL:
                     out.write(json.dumps({
                         "schema": f"{tool}-error/1", "tool": tool,

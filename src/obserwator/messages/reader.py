@@ -452,9 +452,9 @@ MESSAGES = {
     ),
     "store_has_no_station_catalog": Text(
         "The store has no station catalog of {short_name} ({key}); build it with "
-        "obserwator store catalog --provider {id}",
+        "obserwator stations build --provider {id}",
         "Magazyn nie zawiera katalogu stacji {short_name} ({key}); buduje go obserwator "
-        "store catalog --provider {id}",
+        "stations build --provider {id}",
     ),
     "unknown_kind_station_list_allowed": Text(
         "Unknown kind of station list: {kind!r}; allowed hydro, meteo",
@@ -488,9 +488,9 @@ MESSAGES = {
     ),
     "version_station_metadata": Text(
         "{main} is a version of the station metadata {dataset}; the station catalog "
-        "reads it (obserwator store catalog), it has no records",
+        "reads it (obserwator stations build), it has no records",
         "{main} jest wersją metadanych stacji {dataset}; czyta ją katalog stacji "
-        "(obserwator store catalog), nie ma rekordów",
+        "(obserwator stations build), nie ma rekordów",
     ),
     "file_does_not_match_request": Text(
         "The file {name} does not match request.server_path {server_path} of the "

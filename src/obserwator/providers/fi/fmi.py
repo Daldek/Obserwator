@@ -18,7 +18,7 @@ The daily series ``fi.fmi.meteo_daily`` is built from the stored years (``inputs
 ``Tmin`` and ``Tmax``, FMI's ``-1`` of ``rrday`` and ``snow`` 0 flagged
 ``no_phenomenon`` (`normalize`, ADR-048 D5, D6).
 
-``store check|sync`` name the years by the station list the raw root holds (check
+``store sync`` name the years by the station list the raw root holds (check
 scope ``periods``, `period_files`): every calendar year of every station of a weather
 network, from its first year of operation (not before 1829) to its last, the current
 one for a station running now. A file without a stored version is ``missing`` without
@@ -290,14 +290,14 @@ class FmiAdapter(ProviderAdapter):
         """
         Refuse: a station's years are named by the station list a raw root holds.
 
-        Each year is FMI's answer kept gzip-compressed, which only ``store check|sync``
+        Each year is FMI's answer kept gzip-compressed, which only ``store sync``
         ask and keep (`period_files`, `download`).
 
         Raises
         ------
         ObserwatorValidationError
             Always (``details.reason`` ``stored_list``): a station's years come from
-            the stored ``fi.fmi.meteo_stations``, which ``store check|sync`` read in
+            the stored ``fi.fmi.meteo_stations``, which ``store sync`` read in
             the raw root.
         """
         raise ObserwatorValidationError(

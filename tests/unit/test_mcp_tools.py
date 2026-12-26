@@ -198,7 +198,11 @@ async def test_input_schema_is_the_command_schema_of_the_offered_options(mode):
                 expected["description"] += "; " + default_note(
                     schema["x-obserwator"]["command"], name
                 )
-            if mode == "http" and name in ("version", "plan", "user_locations"):
+            if mode == "http" and name in (
+                "version_path",
+                "plan",
+                "user_locations_file",
+            ):
                 continue  # as the REST route takes it (next test)
             if name == "limit":
                 expected.update(default=50, maximum=settings.api_max_limit)
@@ -213,17 +217,17 @@ async def test_http_options_are_those_of_the_rest_route():
     for tool in tools.values():
         names = set(tool["inputSchema"]["properties"])
         assert not names & {"root", "output", "output_dir", "force"}
-        if "version" in names:
-            version = tool["inputSchema"]["properties"]["version"]
+        if "version_path" in names:
+            version = tool["inputSchema"]["properties"]["version_path"]
             assert "/versions/" in version["description"]  # relative to the store
 
 
 async def test_removed_options_leave_the_required_groups():
     tools = by_command(await listing("http"))
 
-    # series read: version | dataset+root → version | dataset
+    # series read: version_path | dataset+root → version_path | dataset
     assert tools["series read"]["inputSchema"]["oneOf"] == [
-        {"required": ["version"]},
+        {"required": ["version_path"]},
         {"required": ["dataset"]},
     ]
     for tool in tools.values():
@@ -259,11 +263,11 @@ async def test_root_and_raw_root_are_optional_on_stdio_in_every_environment(
     }
     assert builds == {
         "obserwator_series_build",
-        "obserwator_store_catalog",
+        "obserwator_stations_build",
         "obserwator_store_import",
     }
     assert rooted["obserwator_series_read"]["oneOf"] == [
-        {"required": ["version"]},
+        {"required": ["version_path"]},
         {"required": ["dataset"]},
     ]
 
@@ -386,8 +390,8 @@ async def test_store_sync_of_a_server_without_writes_matches_spec_example(
         "start",
         "end",
         "pace_until",
-        "pace_minutes",
-        "dns_wait_minutes",
+        "pace_min",
+        "dns_wait_min",
         "check",
     ]
     assert given["properties"]["root"]["description"].endswith(

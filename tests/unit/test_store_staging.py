@@ -629,7 +629,7 @@ def test_check_plans_what_the_import_does(raw, staging, service):
 
 def test_the_command_takes_staging_instead_of_a_provider_file(raw, staging, service):
     probe_run(staging, service)
-    options = {"root": raw.parent / "data", "raw_root": raw, "staging": staging}
+    options = {"root": raw.parent / "data", "raw_root": raw, "staging_dir": staging}
 
     planned = check_command("store import", options=options)
     result = run_command("store import", options=options)

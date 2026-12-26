@@ -20,7 +20,8 @@ DEV-15.6):
 * ``errors.json``: the codes Obserwator reports, with their exit and HTTP codes;
 * ``calls.json``: the command line of each analysis definition's program and each of
   its variants (``obserwator.store.analysis_registry``), the files and the values
-  taken from other results written ``<file>`` and ``<picked>``.
+  taken from other results written ``<file>`` and ``<picked>``, in the names of today's
+  programs (an older program gets its own, ``obserwator._programs``).
 
 While the members are read no ``OBSERWATOR_*`` or ``NOGAT_*`` variable is set,
 ``NOGAT_CONFIG`` names an empty file and ``XDG_CONFIG_HOME`` its directory, without key
@@ -146,6 +147,21 @@ def _config(reference: ModuleType) -> dict[str, Any]:
     return snapshot
 
 
+def _old_commands() -> dict[str, str]:
+    """Return each old command name with the one to use instead (AGI-3.20)."""
+    from obserwator.commands import _OLD_COMMANDS
+
+    renamed = {old: new for old, (_, new) in _OLD_COMMANDS.items()}
+    return {**renamed, "version": "--version"}
+
+
+def _next_major() -> str:
+    """The release that removes the old names (AGI-3.20)."""
+    from obserwator.commands import _NEXT_MAJOR
+
+    return _NEXT_MAJOR
+
+
 def _errors() -> dict[str, Any]:
     """Return the codes Obserwator reports, with their exit and HTTP codes."""
     from obserwator.exceptions import ERROR_CODES
@@ -174,7 +190,7 @@ def _value(value: object) -> str:
 
 def stored_calls() -> Mapping[str, Any]:
     """Return the command line of each analysis definition and variant."""
-    from obserwator._programs import TOOLS
+    from obserwator._programs import TOOLS, current_options
     from obserwator.store.analysis_registry import analysis_definitions
 
     commands = []
@@ -185,7 +201,7 @@ def stored_calls() -> Mapping[str, Any]:
             options.update({item.option: "<file>" for item in variant.inputs})
             options.update(dict.fromkeys(picked, "<picked>"))
             words = [definition.program, *definition.command.split()]
-            for name, value in options.items():
+            for name, value in current_options(definition.command, options).items():
                 words += ["--" + name.replace("_", "-"), _value(value)]
             producer = TOOLS[definition.program].name
             commands.append({"producer": producer, "line": shlex.join(words)})
@@ -203,6 +219,8 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
             __import__("obserwator.cli.main", fromlist=["app"]).app,
             "obserwator",
             program="obserwator",
+            old_commands=_old_commands(),
+            removed_in=_next_major(),
         ),
         "mcp.json": lambda: _mcp(reference),
         "openapi.json": lambda: reference.read_openapi(

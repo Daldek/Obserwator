@@ -16,7 +16,7 @@ with the code ``CMEMS-<platform_code>``:
 - ``xx.cmems.latest``: ``latest/<YYYYMMDD>/``, a platform's day, the last 30 days, the
   source of ``current read``.
 
-``store check|sync`` name the files of each collection by S3's listing of its
+``store sync`` name the files of each collection by S3's listing of its
 directories (check scope ``folders``, `folder_names`) and check each by HEAD. The
 hourly series and the profiles of each type of platform are built from the months and,
 before 2020, the records (`hourly_points`; `obserwator.store.profiles`). A sea
@@ -250,7 +250,7 @@ class CmemsAdapter(ProviderAdapter):
         Raises
         ------
         ObserwatorValidationError
-            Always (``details.reason`` ``listing``): ``store check|sync`` name the
+            Always (``details.reason`` ``listing``): ``store sync`` name the
             files of a raw root's selection.
         """
         raise ObserwatorValidationError(

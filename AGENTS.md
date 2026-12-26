@@ -1,4 +1,4 @@
-# Obserwator — guide for agents (version 3.13.1)
+# Obserwator — guide for agents (version 3.14.0)
 
 > Generated from the command catalog: `obserwator commands guide --format agents`. Do not edit by hand.
 
@@ -25,9 +25,9 @@ Off: not served and not in `stations find` unless named.
 ## Rules: check → run → read
 
 1. **Learn the commands:** `obserwator commands list --json`, then `obserwator commands schema --command … --json`: options in `options`, other rules in `rules`, effects in `effects` (`writes`, `network`, `idempotent`).
-2. **Check without writing:** `--check` (CLI), `?check=true` (REST, POST), `check: true` (MCP; the default of writing commands), `check_command()` (Python) → an `obserwator-plan/1` plan, nothing written or downloaded. `store check` is a check itself. Ask the user about a large plan.
+2. **Check without writing:** `--check` (CLI), `?check=true` (REST, POST), `check: true` (MCP; the default of writing commands), `check_command()` (Python) → an `obserwator-plan/1` plan, nothing written or downloaded. Ask the user about a large plan.
 3. **Run:** without `check`; read the `status` of the envelope, not only the exit code.
-4. **Read offline:** `store info`, `store scan`, `series summary`, `series read` (`limit`/`cursor`), `pmaxtp read`.
+4. **Read offline:** `store info`, `store list`, `series summary`, `series read` (`limit`/`cursor`), `pmaxtp read`.
 5. **Decide by codes:** `code`, `status`, `items[].status`, `error_code`; `message` is for humans, `hint` names the option or command that fixes the error.
 
 ## Interfaces
@@ -78,7 +78,7 @@ Captures (`pl.*_{current,operational,logger}`, `cz.chmu.{hydro_current,hydro_rec
 
 Download only (`datasets download`): `pl.imgw.{hydro_phenomena,meteo_climate_monthly,meteo_precip_monthly,meteo_synop_monthly,meteo_climate_terms,meteo_synop_terms,warnings_hydro_archive,warnings_meteo_archive,actinometric}`.
 
-- `stations`: WIGOS (required for `cz.chmu.*` in `datasets files|download` and for `cz.chmu.meteo_daily`; else optional in `store check|sync`, none = every station of the listing), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>`, `CMEMS-<platform>` or `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), the last four optional in `store check|sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `xx.cmems.{monthly,latest}`, in `store check|sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`, `se.smhi.*`; not before the `first_year` of `datasets list`. `months` only for `pl.*` and `xx.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default: the newest), without other selectors.
+- `stations`: WIGOS (required for `cz.chmu.*` in `datasets files|download` and for `cz.chmu.meteo_daily`; else optional in `store sync`, none = every station of the listing), 9 digits (`pl.imgw.meteo_synop_*`), `GDANSKIEWODY-<no>`, `CMEMS-<platform>` or `SMHI-M<id>`/`SMHI-H<id>` (metobs/hydroobs), the last four optional in `store sync`; one kind of files per call. `years`: required in `datasets files|download` and, for `pl.{imgw,gdanskiewody}.*` and `xx.cmems.{monthly,latest}`, in `store sync`; optional there for `cz.chmu.*` (none = the published years); never for `cz.chmu.{meteo_daily,groundwater_characteristic}`, `xx.cmems.history`, `se.smhi.*`; not before the `first_year` of `datasets list`. `months` only for `pl.*` and `xx.cmems.{monthly,latest}`, `params` only for `pl.imgw.hydro_semiannual`, `release` only for `pl.camels.release` (default: the newest), without other selectors.
 
 ## Commands
 
@@ -93,10 +93,9 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `stations read` — Read the card of one station.
 - `stations export` — Export the stations of the current catalogs as GeoJSON or CSV. [output, force]
 - `pmaxtp url` — Build the PMAXTP API URL of a point.
-- `pmaxtp check` — Check the PMAXTP cell in the raw root. [is a check]
 - `pmaxtp read` — Read a saved PMAXTP cell from the raw root.
 - `store info` — Show the state of a raw or data root.
-- `store scan` — List the versions and problems of a raw or data root.
+- `store list` — List what a raw or data root holds.
 - `store versions` — List the current versions of a raw or data root.
 - `store export` — Export the records of one archive version as CSV or JSONL. [output, force]
 - `series select` — Select stations, variables and years of the current series.
@@ -116,7 +115,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `instance area` — Read the area of the operator's instance.
 - `commands list` — List the catalog commands.
 - `commands schema` — Describe a command or the whole catalog.
-- `commands guide` — Generate AGENTS.md or llms.txt for AI agents. [output, force]
+- `commands guide` — Generate AGENTS.md, llms.txt or a block for another AGENTS.md. [output, inject, force]
 
 **Network — connects to a source, writes nothing**
 
@@ -128,17 +127,16 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `current warnings` — Fetch the current IMGW hydrological and meteorological warnings.
 - `current hydro-states` — Fetch the water states of the stations of hydro.imgw.pl's map.
 - `pmaxtp fetch` — Fetch the PMAXTP maximum precipitation of a point.
-- `store check` — Check the freshness of the dataset archives. [plan; is a check]
 - `series subdaily` — Read the hours of one hydrological station up to now.
 
 **Write — new files, versions or tasks; `--check` first**
 
 - `datasets download` — Download the source files of a dataset. [output_dir, force; local]
+- `stations build` — Build and store the station catalog of one provider.
 - `current poll` — Poll the sources of current data into the capture spool. [local]
 - `pmaxtp sync` — Download the PMAXTP cell of a point. [output_dir, force]
 - `store init` — Create a raw root or, with --kind data, a data root. [local]
 - `store sync` — Download new or missing archives into the raw root. [output_dir, force]
-- `store catalog` — Build the station catalog stations.geojson of one provider.
 - `store import` — Import the files of a provider fed by files.
 - `series build` — Build the Parquet series of a dataset from the raw root.
 - `analyses build` — Compute and store the analyses of every station.
@@ -146,9 +144,9 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 
 ## Flags and values
 
-- Lists (`--analyses`, `--bbox`, `--datasets`, `--months`, `--params`, `--stations`, `--variables`, `--years`): comma-separated values (`--months 1,2`) or a repeated flag (`-s A -s B`). Years (`--years`): `2024`, `2020-2023` or `2018,2020-2023`. Dates (`--end`, `--start`): ISO `YYYY-MM-DD`.
-- On by default: `--series/--no-series` (`--no-…` turns it off); the other boolean flags (`--contents`, `--force`, `--main-only`) take no value and turn their option on.
-- Environment: `OBSERWATOR_ROOT` — the data root, the default `--root`, else `<data_dir>/obserwator`; `OBSERWATOR_RAW_ROOT` — the raw root, the default `--raw-root` and `--root` of `datasets download`, `pmaxtp check|sync|read`, `store init|check|sync|export`, else `<data_dir>/obserwator-raw` (CLI, MCP stdio; `stations find` — only with `source=store`); `OBSERWATOR_LANG` — the language of the CLI help and progress lines, the default `--lang` (`pl`, `en`).
+- Lists (`--analyses`, `--bbox`, `--datasets`, `--months`, `--params`, `--stations`, `--variables`, `--years`): comma-separated values (`--months 1,2`) or a repeated flag (`--stations A --stations B`). Years (`--years`): `2024`, `2020-2023` or `2018,2020-2023`. Dates (`--end`, `--start`): ISO `YYYY-MM-DD`.
+- On by default: `--contents/--no-contents`, `--main-only/--no-main-only`, `--series/--no-series` (`--no-…` turns it off); the other boolean flags (`--force`) take no value and turn their option on.
+- Environment: `OBSERWATOR_ROOT` — the data root, the default `--root`, else `<data_dir>/obserwator`; `OBSERWATOR_RAW_ROOT` — the raw root, the default `--raw-root` and `--root` of `datasets download`, `pmaxtp sync|read`, `store init|sync|export`, else `<data_dir>/obserwator-raw` (CLI, MCP stdio; `stations find` — only with `source=store`); `OBSERWATOR_LANG` — the language of the CLI help and progress lines, the default `--lang` (`pl`, `en`).
 
 ## Typical flows
 
@@ -156,7 +154,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 
 1. `obserwator stations find --kind meteo --query poznan --json` — several hits → ask the user; the code of the chosen station is `STATION_CODE`.
 2. Start with `pl.imgw.meteo_precip_daily` (precipitation stations, `P`): the station list does not tell a station's network.
-3. `obserwator store check --datasets pl.imgw.meteo_precip_daily --years 2010-2020 --json` — plan: files and bytes; the archives cover the whole country, so tell the user the size.
+3. `obserwator store sync --datasets pl.imgw.meteo_precip_daily --years 2010-2020 --check --json` — plan: files and bytes; the archives cover the whole country, so tell the user the size.
 4. `obserwator store sync --datasets pl.imgw.meteo_precip_daily --years 2010-2020 --json` — after the user agrees.
 5. `obserwator series build --dataset pl.imgw.meteo_precip_daily --json` — the station series in the data root.
 6. `obserwator series summary --dataset pl.imgw.meteo_precip_daily --stations STATION_CODE --json` — the station is missing → repeat steps 3–6 with `pl.imgw.meteo_{climate,synop}_daily` in turn; missing from all → tell the user, do not substitute another station.
@@ -165,7 +163,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 ### 2. Daily discharge of a Czech station (ČHMÚ)
 
 1. `obserwator stations find --kind hydro --query spindleruv --provider CHMU --json` — the WIGOS identifier of the chosen station is `WIGOS_ID`.
-2. `obserwator store check --datasets cz.chmu.hydro_daily --years 2020-2025 --stations WIGOS_ID --json` — plan: the station files by year.
+2. `obserwator store sync --datasets cz.chmu.hydro_daily --years 2020-2025 --stations WIGOS_ID --check --json` — plan: the station files by year.
 3. Then steps 4, 5 and 7 of flow 1 with `cz.chmu.hydro_daily`, `--stations` or `--station` `WIGOS_ID` and `--variables Q`.
 
 ## What not to do

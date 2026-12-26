@@ -243,7 +243,7 @@ def test_datasets_routes_list_and_page_only_the_providers_served(
         ("stations find", {"source": "store"}),
         ("stations export", {}),
         ("store info", {}),
-        ("store scan", {}),
+        ("store list", {}),
         ("series summary", {"dataset": DAILY}),
     ],
 )
@@ -371,13 +371,13 @@ def test_current_routes_of_an_off_imgw_are_404_without_a_request(
 
     answers = [client.get(path_of(command)) for command in CURRENT]
     station = client.get(path_of("current hydro"), params={"station": RABA})
-    catalog = client.post(f"{path_of('store catalog')}?check=true", json={})
+    catalog = client.post(f"{path_of('stations build')}?check=true", json={})
 
     for response in [*answers, station]:
         assert problem(response, 404, "not_found")["details"] == {
             "reason": "not_served"
         }
-    # store catalog builds IMGW-PIB's catalog unless told otherwise.
+    # stations build builds IMGW-PIB's catalog unless told otherwise.
     assert problem(catalog, 404, "not_found")["details"] == {
         "option": "provider",
         "value": "IMGW",
@@ -555,8 +555,8 @@ def test_series_of_an_off_provider_are_404_by_dataset_and_by_version(
     by_slug = client.get(
         path_of("series summary"), params={"dataset": "chmu_hydro_daily"}
     )
-    by_version = client.get(path_of("series summary"), params={"version": version})
-    by_missing = client.get(path_of("series summary"), params={"version": missing})
+    by_version = client.get(path_of("series summary"), params={"version_path": version})
+    by_missing = client.get(path_of("series summary"), params={"version_path": missing})
 
     assert problem(by_key, 404, "not_found")["details"] == {
         "option": "dataset",
@@ -565,7 +565,7 @@ def test_series_of_an_off_provider_are_404_by_dataset_and_by_version(
     }
     assert problem(by_slug, 404, "not_found")["details"]["value"] == CHMU_DAILY
     assert problem(by_version, 404, "not_found")["details"] == {
-        "option": "version",
+        "option": "version_path",
         "value": version,
         "reason": "not_served",
     }
@@ -593,7 +593,7 @@ def test_analyses_of_an_off_provider_are_404_and_its_data_stop_a_build(
         path_of("analyses list"),
         params={
             "station": RABA,
-            "version": f"analyses/versions/cz.chmu/{MISSING_LABEL}",
+            "version_path": f"analyses/versions/cz.chmu/{MISSING_LABEL}",
         },
     )
     build = client.post(f"{path_of('analyses build')}?check=true", json={})
@@ -605,7 +605,7 @@ def test_analyses_of_an_off_provider_are_404_and_its_data_stop_a_build(
             "reason": "not_served",
         }
     alike(listed, unknown, SPINDLER, NO_CHMU)
-    assert problem(pinned, 404, "not_found")["details"]["option"] == "version"
+    assert problem(pinned, 404, "not_found")["details"]["option"] == "version_path"
     # The fixture's data root holds ČHMÚ series: a build would name ČHMÚ.
     assert problem(build, 403, "forbidden")["details"] == {"reason": "not_served"}
 
@@ -672,9 +672,9 @@ def test_store_routes_hide_and_refuse_an_off_provider_before_any_request(
     selection = {"datasets": [CHMU_DAILY], "stations": [SPINDLER]}
 
     info = client.get(path_of("store info")).json()["result"]
-    scan = client.get(path_of("store scan")).json()
+    scan = client.get(path_of("store list")).json()
     refused = {
-        "scan": client.get(path_of("store scan"), params={"provider": "CHMU"}),
+        "scan": client.get(path_of("store list"), params={"provider": "CHMU"}),
         "check": client.get(path_of("store check"), params=selection),
         "sync check": client.post(
             f"{path_of('store sync')}?check=true", json=selection
@@ -684,14 +684,16 @@ def test_store_routes_hide_and_refuse_an_off_provider_before_any_request(
             path_of("store sync"), json={"plan": chmu_plan(tmp_path)}, headers=writable
         ),
         "catalog": client.post(
-            path_of("store catalog"), json={"provider": "CHMU"}, headers=writable
+            path_of("stations build"), json={"provider": "CHMU"}, headers=writable
         ),
         "build": client.post(
             path_of("series build"), json={"dataset": CHMU_DAILY}, headers=writable
         ),
-        "export": client.get(path_of("store export"), params={"version": archive}),
+        "export": client.get(path_of("store export"), params={"version_path": archive}),
     }
-    exported_missing = client.get(path_of("store export"), params={"version": missing})
+    exported_missing = client.get(
+        path_of("store export"), params={"version_path": missing}
+    )
 
     assert [provider["id"] for provider in info["providers"]] == ["IMGW"]
     assert {entry["provider"] for entry in scan["result"]} == {"IMGW"}
@@ -707,7 +709,7 @@ def test_store_routes_hide_and_refuse_an_off_provider_before_any_request(
         "plan": "plan",
         "catalog": "provider",
         "build": "dataset",
-        "export": "version",
+        "export": "version_path",
     }
     assert {details["reason"] for details in options.values()} == {"not_served"}
     alike(refused["export"], exported_missing, archive, missing)
@@ -722,7 +724,7 @@ def test_store_under_clip_refuses_what_it_cannot_reduce(
     archive = relative(current_version(fixture_raw_root, slot=slot), fixture_raw_root)
     synop = {"datasets": "pl.imgw.meteo_synop_daily", "years": "2023"}
 
-    exported = client.get(path_of("store export"), params={"version": archive})
+    exported = client.get(path_of("store export"), params={"version_path": archive})
     every_station = client.get(path_of("store check"), params=synop)
     clipped = client.get(path_of("store check"), params=synop | {"stations": BEZ_Q})
     planned = client.post(

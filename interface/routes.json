@@ -234,9 +234,10 @@
         {
           "kind": "http",
           "methods": [
-            "GET"
+            "GET",
+            "HEAD"
           ],
-          "name": "versioned_openapi",
+          "name": "openapi",
           "path": "/api/v1/openapi.json"
         },
         {
@@ -362,6 +363,14 @@
         {
           "kind": "http",
           "methods": [
+            "POST"
+          ],
+          "name": "obserwator_stations_build",
+          "path": "/api/v1/stations/build"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "GET"
           ],
           "name": "obserwator_stations_export",
@@ -422,6 +431,14 @@
           ],
           "name": "obserwator_store_info",
           "path": "/api/v1/store/info"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "obserwator_store_list",
+          "path": "/api/v1/store/list"
         },
         {
           "kind": "http",
@@ -566,7 +583,7 @@
             "GET",
             "HEAD"
           ],
-          "name": "openapi",
+          "name": "root_openapi",
           "path": "/openapi.json"
         },
         {

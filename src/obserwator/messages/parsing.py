@@ -23,6 +23,12 @@ MESSAGES = {
         "Unreadable archive {filename}: {exc}",
         "Nieczytelne archiwum {filename}: {exc}",
     ),
+    "other_column_order": Text(
+        "{filename}: the header row has {code} in column {column}, not {expected}: the "
+        "columns are in another order than the known one",
+        "{filename}: nagłówek ma {code} w kolumnie {column}, a nie {expected}: kolumny są w "
+        "innej kolejności niż znana",
+    ),
     "unknown_kind_station_list_allowed": Text(
         "Unknown kind of station list: {kind!r}; allowed: hydro, meteo",
         "Nieznany rodzaj listy stacji: {kind!r}; dozwolone hydro, meteo",

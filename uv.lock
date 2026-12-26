@@ -902,8 +902,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.15.0"
-source = { git = "https://github.com/Daldek/Kartograf.git?rev=v0.15.0#80e87a4ef9a450dee8b99493cdcecc519f1ddf10" }
+version = "0.16.0"
+source = { git = "https://github.com/Daldek/Kartograf.git?rev=v0.16.0#065639d2f437ce3967a6346e38ac8300f57872b7" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1403,8 +1403,8 @@ requires-dist = [
     { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'full') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'full')", specifier = ">=0.1.33" },
     { name = "hecdss", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'hec') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'hec')", specifier = ">=0.1.33" },
     { name = "httpx", specifier = ">=0.25" },
-    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?rev=v0.15.0" },
-    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?rev=v0.15.0" },
+    { name = "kartograf", marker = "extra == 'catchments'", git = "https://github.com/Daldek/Kartograf.git?rev=v0.16.0" },
+    { name = "kartograf", marker = "extra == 'full'", git = "https://github.com/Daldek/Kartograf.git?rev=v0.16.0" },
     { name = "mcp", marker = "extra == 'full'", specifier = ">=2.3,<3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "netcdf4", marker = "extra == 'cmems'", specifier = ">=1.7.5" },
@@ -1431,9 +1431,9 @@ requires-dist = [
     { name = "starlette", marker = "extra == 'gui'", specifier = ">=1.9,<2" },
     { name = "tuga", marker = "extra == 'api'", git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
     { name = "tuga", marker = "extra == 'full'", git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
-    { name = "typer", marker = "extra == 'cli'", specifier = ">=0.9" },
-    { name = "typer", marker = "extra == 'full'", specifier = ">=0.9" },
-    { name = "typer", marker = "extra == 'mcp'", specifier = ">=0.9" },
+    { name = "typer", marker = "extra == 'cli'", specifier = ">=0.15.4" },
+    { name = "typer", marker = "extra == 'full'", specifier = ">=0.15.4" },
+    { name = "typer", marker = "extra == 'mcp'", specifier = ">=0.15.4" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2024.1" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'api'", specifier = ">=0.24" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'full'", specifier = ">=0.24" },

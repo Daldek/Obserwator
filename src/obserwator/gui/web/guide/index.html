@@ -683,13 +683,13 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
         <caption>Klasy wskaźnika sezonowości SI (Walsh i Lawler 1981)</caption>
         <thead><tr><th scope="col">SI</th><th scope="col">Klasa</th></tr></thead>
         <tbody>
-          <tr><th scope="row">do 0,20</th><td>bardzo równomierny</td></tr>
-          <tr><th scope="row">powyżej 0,20 do 0,40</th><td>równomierny z porą wilgotniejszą</td></tr>
-          <tr><th scope="row">powyżej 0,40 do 0,60</th><td>raczej sezonowy z krótką porą suchszą</td></tr>
-          <tr><th scope="row">powyżej 0,60 do 0,80</th><td>sezonowy</td></tr>
-          <tr><th scope="row">powyżej 0,80 do 1,00</th><td>wyraźnie sezonowy z długą porą suchszą</td></tr>
-          <tr><th scope="row">powyżej 1,00 do 1,20</th><td>większość opadu w trzech miesiącach lub krócej</td></tr>
-          <tr><th scope="row">powyżej 1,20</th><td>skrajny, prawie cały opad w jednym lub dwóch miesiącach</td></tr>
+          <tr><th scope="row">poniżej 0,20</th><td>bardzo równomierny</td></tr>
+          <tr><th scope="row">od 0,20 do poniżej 0,40</th><td>równomierny z porą wilgotniejszą</td></tr>
+          <tr><th scope="row">od 0,40 do poniżej 0,60</th><td>raczej sezonowy z krótką porą suchszą</td></tr>
+          <tr><th scope="row">od 0,60 do poniżej 0,80</th><td>sezonowy</td></tr>
+          <tr><th scope="row">od 0,80 do poniżej 1,00</th><td>wyraźnie sezonowy z długą porą suchszą</td></tr>
+          <tr><th scope="row">od 1,00 do poniżej 1,20</th><td>większość opadu w trzech miesiącach lub krócej</td></tr>
+          <tr><th scope="row">1,20 i więcej</th><td>skrajny, prawie cały opad w jednym lub dwóch miesiącach</td></tr>
         </tbody>
       </table>
     </div>
@@ -873,7 +873,7 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
     <li><strong>Dzień z pokrywą</strong>: pokrywa o grubości co najmniej 1&nbsp;cm w porannym pomiarze.</li>
     <li><strong>Wartość ujemna</strong> grubości pokrywy, wysokości śniegu świeżego albo równoważnika wodnego śniegu w plikach IMGW-PIB to brak pomiaru (<code>missing</code>), a nie pomiar ani zero: żadna z nich nie może być mniejsza od zera, a IMGW-PIB nie objaśnia takiej wartości (np. −1&nbsp;cm pokrywy w Sukowicach 1 VIII 1969).</li>
     <li><strong>Dni z pokrywą w miesiącu</strong>: udział dni z pokrywą wśród dni z pomiarem razy liczba dni miesiąca, gdy brakuje mniej niż 11 dni i mniej niż 5 kolejnych (WMO-No. 1203, 4.3 i 4.4.1 d); przy większych brakach liczą się tylko dni zaobserwowane.</li>
-    <li><strong>Sezon pełny</strong> ma dość dni z pomiarem w każdym miesiącu od października do maja. Tylko sezony pełne mają liczbę dni z pokrywą i wchodzą do kafelków; pozostałe wymienia notka „Pominięte sezony bez dość pomiarów pokrywy w miesiącach X–V”.</li>
+    <li><strong>Sezon pełny</strong> ma dość dni z pomiarem w każdym miesiącu od października do maja. Tylko sezony pełne mają liczbę dni z pokrywą i wchodzą do kafelków; pozostałe wymienia notka „Pominięte niepełne sezony: …”.</li>
     <li><strong>Największa grubość</strong> z datą, <strong>pierwszy i ostatni dzień z pokrywą</strong> oraz <strong>suma śniegu świeżego</strong> sezonu biorą wszystkie dni, które sezon ma; tabela „Sezony” podaje je także dla sezonu niepełnego.</li>
     <li><strong>Śnieg świeży</strong>: suma wysokości świeżo spadłego śniegu w sezonie z liczbą dni ze śniegiem świeżym; mierzą go posterunki opadowe IMGW-PIB i stacje ČHMÚ, więc kafelek i kolumnę ma tylko karta stacji, która go mierzy. Stacja z wcześniejszym szeregiem klimatycznym albo synoptycznym ma śnieg świeży tylko z lat posterunku opadowego, więc notka pod tabelami podaje, z ilu i z których sezonów są jego średnie.</li>
     <li><strong>Kafelki</strong> (sezony pełne): dni z pokrywą średnio w sezonie z liczbą sezonów, maksimum sezonu średnio, największa grubość z datą, mediany pierwszego i ostatniego dnia z pokrywą z najwcześniejszym i najpóźniejszym terminem („skrajnie”) oraz śnieg świeży średnio w sezonie.</li>
@@ -972,7 +972,7 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
   </ul>
 
   <h3 id="command-line">Wiersz poleceń</h3>
-  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.13.1"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
+  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --output obserwator_series_pl.imgw.hydro_daily_149190310.csv</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format json --output obserwator_series_pl.imgw.hydro_daily_149190310.json</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format parquet --output obserwator_series_pl.imgw.hydro_daily_149190310.parquet</code></pre>
@@ -1151,7 +1151,7 @@ ORDER BY year;</code></pre>
 
   <h3 id="public-service">Serwis publiczny</h3>
   <p>Gdy Obserwator działa jako serwis publiczny, dostępny dla każdego bez logowania, u dołu lewego panelu („Stacje”, w widoku PMAXTP formularz) jest mały odnośnik „Regulamin”. Ten sam odnośnik kończy menu „Aplikacje”, a okno powitalne pierwszej wizyty linkuje „Regulamin serwisu”. Każdy z nich otwiera regulamin w nowej karcie.</p>
-  <p>Regulamin (strona <code>terms.html</code> obok strony startowej) mówi, kto prowadzi serwis, na jakich warunkach pokazuje dane i co dzieje się z danymi osobowymi. Regulamin z pakietu Obserwatora w § 3 zaczyna się od oświadczenia, że serwis jest niekomercyjny i bezpłatny; serwis prowadzony przez operatora (<a href="#operator-service">rozdział 02</a>) ma zamiast niego regulamin operatora. Obserwator uruchomiony na własnym komputerze albo dla zespołu za logowaniem nie ma regulaminu ani tych odnośników.</p>
+  <p>Regulamin (strona <code>terms.html</code> obok strony startowej) mówi, kto prowadzi serwis, na jakich warunkach pokazuje dane i co dzieje się z danymi osobowymi. Strona pokazuje regulamin operatora (<a href="#operator-service">rozdział 02</a>), a gdy operator go nie podał, odsyła do regulaminu na stronie serwisu. Obserwator uruchomiony na własnym komputerze albo dla zespołu za logowaniem nie ma regulaminu ani tych odnośników.</p>
 
   <h3 id="privacy">Prywatność</h3>
   <ul>

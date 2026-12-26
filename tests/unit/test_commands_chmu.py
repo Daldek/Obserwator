@@ -174,7 +174,7 @@ def _values(option):
 
 
 def test_command_schema_publishes_provider_stations_and_their_rules():
-    for name in ("datasets list", "stations find", "store scan"):
+    for name in ("datasets list", "stations find", "store list"):
         provider = _options(name)["provider"]
         assert _values(provider) == [
             "IMGW",
@@ -188,7 +188,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "FMI",
         ]
         assert "default" not in provider
-    catalog = _options("store catalog")["provider"]
+    catalog = _options("stations build")["provider"]
     assert (_values(catalog), catalog["default"]) == (
         [
             "IMGW",
@@ -203,11 +203,11 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
         ],
         "IMGW",
     )
-    for name in ("datasets files", "datasets download", "store check", "store sync"):
+    for name in ("datasets files", "datasets download", "store sync"):
         entry = _entry(name)
         stations = _options(name)["stations"]
         assert stations["items"]["pattern"] == STATION_CODE_PATTERN
-        assert stations["flags"] == ["--stations", "-s"]
+        assert stations["flags"] == ["--stations"]
         # Years depend on the dataset, so the schema leaves them to the rules.
         assert _options(name)["years"]["required"] is False
         rules = entry["rules"]
@@ -245,7 +245,7 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
     # Without IMGW-PIB's six current, five pmaxtp and three catchments commands,
     # current poll's and store import (fed by files)
-    assert len(view) == 34
+    assert len(view) == 33
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):
@@ -311,10 +311,10 @@ REJECTED = [
     ),
     ("datasets list", {"provider": "SHMU"}, "provider"),
     ("stations find", {"provider": "chmu"}, "provider"),
-    ("store scan", {"root": ROOT, "provider": "CZ"}, "provider"),
-    ("store catalog", {"root": ROOT, "provider": "SHMU"}, "provider"),
+    ("store list", {"root": ROOT, "provider": "CZ"}, "provider"),
+    ("stations build", {"root": ROOT, "provider": "SHMU"}, "provider"),
     (
-        "store check",
+        "store sync",
         {
             "root": ROOT,
             "datasets": [HYDRO, "pl.imgw.hydro_daily"],
@@ -325,9 +325,9 @@ REJECTED = [
     ),
     # Without stations every station of the listing (ADR-056 D9), but not of a
     # dataset whose files lie in a directory per element group.
-    ("store check", {"root": ROOT, "datasets": [METEO]}, "stations"),
+    ("store sync", {"root": ROOT, "datasets": [METEO]}, "stations"),
     (
-        "store check",
+        "store sync",
         {
             "root": ROOT,
             "datasets": ["pl.imgw.hydro_daily"],
@@ -337,17 +337,17 @@ REJECTED = [
         "stations",
     ),
     (
-        "store check",
+        "store sync",
         {"root": ROOT, "datasets": [METEO], "stations": [FULL], "years": 2024},
         "years",
     ),
     (
-        "store check",
+        "store sync",
         {"root": ROOT, "datasets": [HYDRO], "stations": [S1], "months": 1},
         "months",
     ),
     (
-        "store check",
+        "store sync",
         {"root": ROOT, "datasets": [METEO], "stations": ["0-203-0-ab"]},
         "stations",
     ),
@@ -385,21 +385,20 @@ VALID = [
     ("datasets providers", {"limit": 1}),
     ("stations find", {"provider": "cz.chmu", "kind": "hydro", "query": "spindleruv"}),
     ("stations find", {"provider": "CHMU", "source": "store", "root": ROOT}),
-    ("store scan", {"root": ROOT, "provider": "CHMU", "kind": "archive"}),
+    ("store list", {"root": ROOT, "provider": "CHMU", "kind": "archive"}),
     ("store versions", {"root": ROOT, "provider": "CHMU", "kind": "series"}),
-    ("store check", {"root": ROOT, "datasets": HYDRO, "stations": [S1, S2]}),
+    ("store sync", {"root": ROOT, "datasets": HYDRO, "stations": [S1, S2]}),
     (
-        "store check",
+        "store sync",
         {
             "root": ROOT,
             "datasets": [HYDRO],
             "stations": S1,
             "years": [2023, 2024],
-            "plan": "/tmp/plan.json",
         },
     ),
-    ("store check", {"root": ROOT, "datasets": METEO, "stations": FULL}),
-    ("store check", {"root": ROOT, "datasets": ["cz.chmu.hydro_now"]}),
+    ("store sync", {"root": ROOT, "datasets": METEO, "stations": FULL}),
+    ("store sync", {"root": ROOT, "datasets": ["cz.chmu.hydro_now"]}),
     (
         "store sync",
         {
@@ -411,7 +410,7 @@ VALID = [
         },
     ),
     ("store sync", {"root": ROOT, "datasets": STATION_SOURCES}),
-    ("store catalog", {"root": ROOT, "provider": "CHMU"}),
+    ("stations build", {"root": ROOT, "provider": "CHMU"}),
 ]
 
 
@@ -433,7 +432,7 @@ def test_validate_command_normalizes_chmu_selectors():
     )
     assert files == {"dataset": HYDRO, "years": (2024,), "stations": (S2, S1)}
     check = validate_command(
-        "store check", options={"root": ROOT, "datasets": HYDRO, "stations": S1}
+        "store sync", options={"root": ROOT, "datasets": HYDRO, "stations": S1}
     )
     assert (check["datasets"], check["stations"], "years" in check) == (
         (HYDRO,),
@@ -537,7 +536,7 @@ PARITY = [
     ),
     ("stations find", {"provider": "CHMU", "query": "spindleruv", "limit": 10}, None),
     ("stations find", {"provider": "CHMU", "source": "store", "limit": 10}, "data"),
-    ("store scan", {"provider": "CHMU", "kind": "catalog", "limit": 10}, "data"),
+    ("store list", {"provider": "CHMU", "kind": "catalog", "limit": 10}, "data"),
     ("store check", {"datasets": [HYDRO], "stations": [S1, S2]}, "raw"),
     ("store check", {"datasets": [METEO], "stations": [FULL]}, "raw"),
 ]
@@ -592,11 +591,11 @@ def test_store_catalog_of_chmu_is_planned_alike_offline_in_python_cli_and_rest(
     local = {"root": root, "raw_root": raw, **options}
 
     start = len(chmu.calls)
-    python = check_command("store catalog", options=local)
+    python = check_command("stations build", options=local)
     printed = CliRunner().invoke(
-        cli_app, [*cli_words("store catalog", local), "--check"]
+        cli_app, [*cli_words("stations build", local), "--check"]
     )
-    request = rest_request("store catalog", options)
+    request = rest_request("stations build", options)
     request["url"] += "?check=true"
     answered = TestClient(rest_app).request(**request)
 

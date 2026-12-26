@@ -298,6 +298,14 @@ def test_a_file_of_no_daily_parameter_has_no_parser(dataset, code, parameter, na
     assert archive.server_path in str(caught.value)
 
 
+def test_a_file_in_another_unit_is_refused():
+    archive = file_of("se.smhi.hydro_daily_archive", "SMHI-H2357", "1")
+    data = fixture("hydroobs-p1-2357-corrected.csv").replace("m³/s".encode(), b"l/s")
+
+    with pytest.raises(ObserwatorDataError, match="'l/s', not in 'm³/s'"):
+        list(ADAPTER.normalize(archive, data=data, carry=None))
+
+
 def test_a_file_of_another_station_is_refused():
     archive = file_of(DAILY, "SMHI-M98230", "2")
 

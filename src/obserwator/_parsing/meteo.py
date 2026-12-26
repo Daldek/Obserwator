@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 
 from obserwator._parsing.common import (
+    _check_column_order,
     _decode_content,
     _detect_delimiter,
     _is_header_row,
@@ -41,6 +42,12 @@ def _columns(
     return tuple((variables[code], offset) for code, offset in codes)
 
 
+# The column codes of the header row of the ``o_d`` files (``o_d_08_2025.csv``). No file
+# of the other kinds has had one, so the codes of theirs are not known.
+_PRECIP_CODES = (
+    *("kansp", "kapost", "dorok", "domc", "dodz", "dosmdb", "dowsmdb", "doroop"),
+    *("dopksn", "dowpksn", "dohss", "dowhss", "dogats", "dowgats", "dorpsn", "dowrpsn"),
+)
 # The value column of each variable of the daily climatological (k_d_format.txt) and
 # precipitation (o_d_format.txt) data, by IMGW-PIB's code; its status in the next one.
 _DAILY_COLUMNS: dict[str, tuple[tuple[str, int], ...]] = {
@@ -172,7 +179,9 @@ def _parse_daily(
         if leading:
             leading = False
             if _is_header_row(row):
-                continue  # column codes (e.g. o_d_08_2025.csv: kansp,kapost,...)
+                if kind == "o_d":
+                    _check_column_order(row, _PRECIP_CODES, filename)
+                continue
         if len(row) < (18 if kind == "k_d" else 16):
             raise ObserwatorDataError(
                 message("meteo.too_few_columns_row", filename=filename, number=number)

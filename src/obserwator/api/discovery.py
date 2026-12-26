@@ -20,8 +20,8 @@ they hold behind a prefix (Nogat AGI-6.7), and ``capabilities``, each only when 
 
 ``gui`` is ``[nogat.gui] obserwator`` of ``nogat.toml`` (DEV-15.4); ``instance`` the
 title and featured provider of a declared ``[obserwator.instance]``; ``terms`` the
-regulamin the deployment's GUI serves at ``terms.html`` (DEV-15.7, ADR-042: the kit's
-with a usable ``[nogat.operator]``, else the instance's own) with its version from its
+operator's own regulamin, which the deployment's GUI serves at ``terms.html`` (ADR-042,
+``[obserwator.instance] terms``), with its version from its
 first lines (``Wersja X.Y``), absent where there is none; ``attribution`` and
 ``terms_notice`` the lines of the served providers: those of their current station
 catalogs, IMGW-PIB's current data and PMAXTP where served. A server that serves a front
@@ -52,20 +52,30 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
 
+import tuga
+
 from obserwator import _environment as environment
 from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.computing import Computing, Kept
 from obserwator.api.front import front_keys
+from obserwator.api.instance import served_instance
 from obserwator.api.ogcapi import data_root, station_layers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import _GROUP_PROVIDERS
-from obserwator.datasets import builds_series, datasets, providers
+from obserwator.config import check_config, check_root_layout, settings
+from obserwator.datasets import (
+    builds_series,
+    check_provider_files,
+    datasets,
+    providers,
+)
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._analyses import PROCESSES, TIMEOUT_S
 from obserwator.gui._catchments import screen_lines
+from obserwator.gui._root import DataRoot
 from obserwator.instance import Instance
 from obserwator.messages import message
 from obserwator.store.served import (
@@ -76,11 +86,9 @@ from obserwator.store.served import (
 )
 from obserwator.store.snapshot import Snapshot
 
-__all__ = ["SCHEMA", "server_document"]
+__all__ = ["server_document"]
 
-SCHEMA = "nogat-server/1"
 TOOL = "obserwator"
-API = {"1": "../v1"}
 OGCAPI = "../../ogcapi/"
 CAPABILITIES = ("stations", "current", "series", "hec-table", "hec-dss", "analyses")
 """Obserwator's words of ``capabilities``, in their order."""
@@ -195,24 +203,14 @@ def terms(instance: Instance | None) -> dict[str, str] | None:
     """
     The regulamin the deployment's GUI serves and its version; None without one.
 
-    The GUI at ``[nogat.gui] obserwator`` serves ``terms.html``: the instance's own
-    regulamin (``[obserwator.instance] terms``), else the kit's while
-    ``[nogat.operator]`` is usable (ADR-025 D9, DEV-15.7). Its version is the first
-    ``Wersja X.Y`` of its text.
+    The instance's own (``[obserwator.instance] terms``, ADR-025 D9) at ``terms.html`` of
+    the GUI at ``[nogat.gui] obserwator``. Its version is the first ``Wersja X.Y`` of its
+    text.
     """
     address = environment.gui_addresses().get(TOOL)
-    if not address:
+    if not address or instance is None or instance.terms is None:
         return None
-    if instance is not None and instance.terms is not None:
-        text = instance.terms.text
-    elif environment.operator().usable:
-        from obserwator.gui import WEB_DIR
-        from obserwator.gui._terms import TEMPLATE
-
-        text = (WEB_DIR / TEMPLATE).read_text(encoding="utf-8")
-    else:
-        return None
-    found = _VERSION_LINE.search(text)
+    found = _VERSION_LINE.search(instance.terms.text)
     if found is None:
         return None
     return {"url": urljoin(address, TERMS_PAGE), "version": found["version"]}
@@ -290,6 +288,37 @@ def begin(instance: Instance | None, computing: Computing) -> None:
         computing.described(root, partial(_describe, root, instance))
 
 
+def root_to_prepare() -> DataRoot:
+    """
+    The data root as this server would read it, for ``obserwator server --prepare``.
+
+    With the server's own settings and instance, which decide what is served and so what
+    is read; no key is needed, as no request is answered.
+
+    Raises
+    ------
+    ObserwatorError
+        A problem of ``nogat.toml`` or its instance; ``store_unavailable``
+        (``details.reason`` ``not_configured``, ``root_invalid``) without a data root the
+        server can use.
+    """
+    check_config()
+    check_provider_files()
+    instance = served_instance()
+    root, variable = settings.root, "OBSERWATOR_ROOT"
+    if root is None or not root.is_absolute():
+        unset = root is None
+        raise ObserwatorError(
+            message("api.root_not_configured", variable=variable)
+            if unset
+            else message("api.root_must_be_absolute", variable=variable),
+            code="store_unavailable",
+            details={"reason": "not_configured" if unset else "root_invalid"},
+        )
+    check_root_layout(root)
+    return DataRoot(root, scope=instance)
+
+
 def server_document(
     instance: Instance | None, computing: Computing
 ) -> tuple[dict[str, Any], Attribution, tuple[object, ...]]:
@@ -317,35 +346,31 @@ def server_document(
     held = set(capabilities(None, instance, None))
     if made is not None:
         held |= made.capabilities - {"current"}
-    service: dict[str, Any] = {
-        "tool": TOOL,
-        "version": _version.__version__,
-        "api": dict(API),
-        "capabilities": [word for word in CAPABILITIES if word in held],
-        "ogcapi": OGCAPI,
-    }
-    fronted = front_keys() is not None
-    gui = environment.gui_addresses().get(TOOL)
-    if gui and not fronted:
-        service["gui"] = gui
+    described: dict[str, Any] = {}
     if instance is not None and instance.declared:
-        described = {
-            name: value
-            for name, value in (
-                ("title", instance.title),
-                ("featured_provider", instance.featured),
-            )
-            if value
-        }
+        named = {"title": instance.title, "featured_provider": instance.featured}
+        described = {name: value for name, value in named.items() if value}
         if made is not None:
             described |= made.state or {}
-        if described:
-            service["instance"] = described
+    fronted = front_keys() is not None
     regulamin = None if fronted else terms(instance)
-    if regulamin is not None:
-        service["terms"] = regulamin
     lines = _lines(None, instance, None) if made is None else made.lines
-    service.update(lines.fields())
+    document = tuga.server_document(
+        [
+            tuga.Service(
+                tool=TOOL,
+                version=_version.__version__,
+                capabilities=[word for word in CAPABILITIES if word in held],
+                ogcapi=OGCAPI,
+                gui=None if fronted else environment.gui_addresses().get(TOOL) or None,
+                instance=described or None,
+                terms=regulamin,
+                attribution=lines.attribution or None,
+                terms_notice=lines.terms_notice or None,
+            )
+        ]
+    )
+    [service] = document["services"]
     if made is not None:
         service.update(made.own)
     elif root is not None:
@@ -353,7 +378,6 @@ def server_document(
         service["pending"] = [
             name for name in PENDING if name != "instance" or declared
         ]
-    document = {"schema": SCHEMA, "services": [service]}
     key = None if instance is None else instance.key
     version = None if regulamin is None else regulamin["version"]
     return document, lines, (key, version)

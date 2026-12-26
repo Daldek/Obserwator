@@ -1,4 +1,4 @@
-"""Messages of ``store import --staging``: an interim capture into the raw root (ADR-035)."""
+"""Messages of ``store import --staging-dir``: an interim capture into the raw root (ADR-035)."""
 
 from obserwator.messages import Text
 

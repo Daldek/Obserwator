@@ -25,8 +25,9 @@ import httpx
 import pytest
 import respx
 
-from obserwator import fetch
+from obserwator import fetch, run_command
 from obserwator._parsing.syke import API, year_url
+from obserwator._provider_errors import damaged_files
 from obserwator.datasets import SYKE_TABLES
 from obserwator.exceptions import ObserwatorStoreError, ObserwatorValidationError
 from obserwator.providers.fi import syke as adapter
@@ -235,6 +236,73 @@ def test_a_sync_stores_each_year_gzip_compressed(raw, server):
     ((item),) = report.items
     assert item.status == "new"
     assert gzip.decompress(item.version.read_bytes()) == answer
+
+
+@pytest.mark.parametrize(
+    ("known", "good_year", "status"),
+    [(True, True, "ok"), (True, False, "failed"), (False, True, "partial")],
+)
+def test_a_file_known_as_damaged_is_reported_and_does_not_make_a_run_partial(
+    raw, server, monkeypatch, known, good_year, status
+):
+    """Beside work done; alone it fails, as the caller asked for nothing else."""
+    store_tables(raw, server)
+    slot = f"archive:{LEVEL}:6702520/3314/2006.json.gz"
+    if known:
+        listed = frozenset({slot})
+        for module in ("obserwator.commands", "obserwator.store.sync"):
+            monkeypatch.setattr(f"{module}.damaged_files", lambda: listed)
+    answer = fixture("Vedenkorkeus-3314-2005.json")
+    serve(server, year_url("W", 3314, 2005), answer)
+    serve(server, year_url("W", 3314, 2006), answer)  # its days are of 2005
+
+    result = run_command(
+        "store sync",
+        options={
+            "root": raw,
+            "datasets": LEVEL,
+            "stations": TORNIO,
+            "years": [2005, 2006] if good_year else [2006],
+        },
+    )
+
+    assert result.status == status
+    damaged = result.result.items[-1]
+    assert (damaged.slot, damaged.status) == (slot, "failed")
+    assert damaged.error_code == "data_error"
+    codes = {notice.code: notice.level for notice in result.notices}
+    assert codes.get("known_damaged_file") == ("info" if known else None)
+    assert ("archive_failed" in codes) is not known
+
+
+def test_a_known_damaged_file_that_cannot_be_reached_is_a_failure(
+    raw, server, monkeypatch
+):
+    store_tables(raw, server)
+    listed = frozenset({f"archive:{LEVEL}:6702520/3314/2006.json.gz"})
+    monkeypatch.setattr("obserwator.commands.damaged_files", lambda: listed)
+    answer = fixture("Vedenkorkeus-3314-2005.json")
+    serve(server, year_url("W", 3314, 2005), answer)
+    serve(server, year_url("W", 3314, 2006), b"", status=500)
+
+    result = run_command(
+        "store sync",
+        options={
+            "root": raw,
+            "datasets": LEVEL,
+            "stations": TORNIO,
+            "years": [2005, 2006],
+        },
+    )
+
+    assert result.status == "partial"
+
+
+def test_the_damaged_files_are_slots_of_syke_years():
+    assert damaged_files() == {
+        f"archive:fi.syke.temperature_daily:{site}/2014.json.gz"
+        for site in ("0410200/1664", "1406000/1674", "1499001/3094")
+    }
 
 
 def test_closed_years_are_kept_and_running_ones_asked_again_after_6_days(

@@ -105,12 +105,8 @@ def provider():
             )
         return _envelope(command, options, result)
 
-    served = app.state.live
-    app.state.live = LiveCache(
-        clock=lambda: 0.0, start=lambda job: job(), run=run, limits=(1, 9, 60)
-    )
-    yield asked
-    app.state.live = served
+    app.state.live = LiveCache(clock=lambda: 0.0, run=run, limits=(1, 9, 60))
+    return asked
 
 
 def bearer(key):
@@ -393,7 +389,6 @@ def test_the_server_keeps_agi_6(tmp_path, monkeypatch):
             ogcapi="/ogcapi/collections",
             logs=settings.log_dir,
             skip={
-                "openapi": "the document's paths keep /api/v1 for now",
                 "foreign_host": without_keys,
                 "cross_site_write": without_keys,
                 "keyed_run_local": without_keys,
@@ -404,7 +399,6 @@ def test_the_server_keeps_agi_6(tmp_path, monkeypatch):
 
     # Beside those named above only what the server does not have.
     assert set(report.skipped) == {
-        "openapi",
         "foreign_host",
         "cross_site_write",
         "keyed_run_local",

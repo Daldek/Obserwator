@@ -23,7 +23,7 @@ its API (``SMHI-M<id>``, ``SMHI-H<id>``) and a server path begins with its API's
   uncontrolled (``O``).
 
 Every answer is kept gzip-compressed (`obserwator._parsing.smhi.packed`): its server
-path is the API's with ``.gz``, its URL the API's own. ``store check|sync`` name the
+path is the API's with ``.gz``, its URL the API's own. ``store sync`` name the
 files by the station lists the raw root holds (check scope ``periods``,
 `period_files`): every station the lists name for each parameter of the dataset
 (the latest months of the active ones only). A file without a stored version is
@@ -70,6 +70,7 @@ from obserwator._parsing.smhi import (
     FACTORS,
     HOSTS,
     PROVIDER,
+    UNITS,
     Api,
     Listed,
     Parameter,
@@ -424,7 +425,7 @@ class SmhiAdapter(ProviderAdapter):
         The candidates of a dataset's files: each station's file of each parameter.
 
         Offline, without the station lists: a parameter a station never had is a
-        candidate SMHI does not publish (``store check|sync`` name the files by the
+        candidate SMHI does not publish (``store sync`` name the files by the
         stored lists, `period_files`).
 
         Raises
@@ -522,7 +523,7 @@ class SmhiAdapter(ProviderAdapter):
         """
         Each listed station's file of each parameter of a dataset, by the stored lists.
 
-        A file is a station's whole record: ``store check|sync`` give no ``years``.
+        A file is a station's whole record: ``store sync`` give no ``years``.
 
         Every station the lists the raw root holds name for each parameter of the
         dataset, closed ones too (only the active ones have the latest months),
@@ -916,8 +917,8 @@ class SmhiAdapter(ProviderAdapter):
             For a file of no daily parameter (``no_parser_archive``): a file of an
             hourly parameter or of the 15-minute discharge, which no series reads yet.
         ObserwatorDataError
-            If the file is not the station's and parameter's form (``smhi.other_file``)
-            or cannot be read.
+            If the file is not the station's and parameter's form (``smhi.other_file``),
+            names another unit than the parameter's (`UNITS`) or cannot be read.
         """
         variable = _daily_variable(archive)
         code = archive.station_code or ""
@@ -932,6 +933,17 @@ class SmhiAdapter(ProviderAdapter):
             raise ObserwatorDataError(
                 message("smhi.other_file", url=archive.url),
                 details={"url": archive.url},
+            )
+        expected = UNITS[files.api, archive.param]
+        if head.unit != expected:
+            raise ObserwatorDataError(
+                message(
+                    "smhi.other_unit",
+                    url=archive.url,
+                    unit=head.unit,
+                    expected=expected,
+                ),
+                details={"url": archive.url, "unit": head.unit},
             )
         ends: dict[tuple[str, str], datetime] = (
             {} if context is None else context.state.setdefault(_ENDS, {})

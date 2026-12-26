@@ -8,15 +8,21 @@ Meteorolog with their ``computation_version`` and options, taken from the tools'
 
 import json
 import re
+import shutil
 import subprocess
 from importlib import resources
 from pathlib import Path
 
 import pytest
 
-from obserwator import analysis_definitions
-from obserwator._programs import TOOLS, open_program
-from tests.contract.support import FAKE_PROGRAM, needs_programs, use_real_programs
+from obserwator import analysis_definitions, build_analyses
+from obserwator._programs import TOOLS, _today, open_program
+from tests.contract.support import (
+    FAKE_PROGRAM,
+    needs_programs,
+    use_fake_programs,
+    use_real_programs,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGS = json.loads(
@@ -97,3 +103,102 @@ def test_the_real_programs_have_the_recorded_commands(tool, monkeypatch):
         assert set(recorded["options"]) <= {
             item["name"] for item in document["options"]
         }
+
+
+def test_a_program_gets_the_names_it_knows_and_no_key_changes(
+    tmp_path, monkeypatch, fixture_root
+):
+    log = tmp_path / "calls.jsonl"
+    monkeypatch.setenv("FAKE_PROGRAM_LOG", str(log))
+    trees, sent = [], []
+    today = {"series trend": ["value_years"], "climate spi": ["reference_years"]}
+    for number, names in enumerate(({}, today)):
+        use_fake_programs(monkeypatch)
+        monkeypatch.setenv("FAKE_PROGRAM_OPTIONS", json.dumps(names))
+        root = Path(shutil.copytree(fixture_root, tmp_path / f"data{number}"))
+        log.write_text("", encoding="utf-8")
+        assert build_analyses(root).status == "new"
+        calls = [json.loads(line) for line in log.read_text("utf-8").splitlines()]
+        sent.append(
+            {
+                call["command"]: set(call["options"])
+                for batch in calls
+                for call in batch["calls"]
+            }
+        )
+        trees.append(
+            {
+                (path.stem, entry["analysis"]): entry["fingerprint"]
+                for path in root.glob("analyses/versions/*/*/stations/*.json")
+                for entry in json.loads(path.read_text("utf-8"))["results"]
+            }
+        )
+
+    # The years of the values: in the names of the program, the key in those of before.
+    assert "years" in sent[0]["series trend"]
+    assert "value_years" in sent[1]["series trend"]
+    assert "years" not in sent[1]["series trend"]
+    assert trees[0] and trees[0] == trees[1]
+
+
+PERIOD, ENDS = ("years",), ("first_year", "last_year")
+
+
+@pytest.mark.parametrize(
+    ("command", "known", "options", "today"),
+    [
+        (
+            "series frequency",
+            PERIOD,
+            {"first_year": 1991, "last_year": 2020},
+            {"years": "1991-2020"},
+        ),
+        ("stats regime", PERIOD, {"first_year": 1991}, {"years": "1991-"}),
+        ("climate spells", PERIOD, {"last_year": 2020}, {"years": "-2020"}),
+        (
+            "climate spi",
+            PERIOD,
+            {"first_year": 2024, "last_year": 2024},
+            {"years": "2024"},
+        ),
+        ("stats regime", ENDS, {"first_year": 1991}, {"first_year": 1991}),
+        *(
+            (
+                command,
+                ("years", "return_periods_years"),
+                {"return_periods": [10, 100]},
+                {"return_periods_years": [10, 100]},
+            )
+            for command in ("series frequency", "stats low-flow")
+        ),
+        # `years` of the test of homogeneity: the values' years, then no name, then the
+        # period, in three releases of Statystyk.
+        *(
+            (
+                "series homogeneity",
+                known,
+                {"first_year": 1991, "years": [1991, 1992]},
+                today,
+            )
+            for known, today in (
+                (("years", *ENDS), {"first_year": 1991, "years": [1991, 1992]}),
+                (
+                    ("value_years", *ENDS),
+                    {"first_year": 1991, "value_years": [1991, 1992]},
+                ),
+                (
+                    ("value_years", "years"),
+                    {"years": "1991-", "value_years": [1991, 1992]},
+                ),
+            )
+        ),
+        (
+            "climate temperature",
+            ("reference_years", "frost_tmin_degc"),
+            {"reference_first_year": 1961, "frost_tmin_c": 0.0},
+            {"reference_years": "1961-", "frost_tmin_degc": 0.0},
+        ),
+    ],
+)
+def test_a_call_has_the_option_names_the_program_knows(command, known, options, today):
+    assert _today(command, options, known) == today

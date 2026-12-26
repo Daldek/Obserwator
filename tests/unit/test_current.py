@@ -26,8 +26,13 @@ from obserwator._jsonable import jsonable
 from obserwator.captures import read_spooled, spool_files, spool_root
 from obserwator.commands import check_command, run_command
 from obserwator.current import read_current
-from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
+from obserwator.exceptions import (
+    ObserwatorDataError,
+    ObserwatorError,
+    ObserwatorValidationError,
+)
 from obserwator.fetch import fetch_hydro_current, fetch_meteo_current
+from obserwator.messages import localize
 from obserwator.providers.pl import gdanskiewody
 from tests.unit.test_paced import FakeClock
 from tests.unit.test_station_sources import hydro_answer, meteo_answer
@@ -240,11 +245,16 @@ def test_imgw_a_station_the_api_does_not_know_has_no_rows_an_outage_is_an_error(
         503, json={"message": "Service Unavailable"}
     )
 
-    unknown = read_current(provider="IMGW", kind="hydro", station="149190399")
+    notices = []
+    unknown = read_current(
+        provider="IMGW", kind="hydro", station="149190399", on_notice=notices.append
+    )
     with pytest.raises(ObserwatorError) as outage:
         read_current(provider="IMGW", kind="meteo")
 
     assert unknown.rows == ()
+    assert [(n.level, n.code) for n in notices] == [("warning", "no_current_values")]
+    assert "149190399" in notices[0].message
     assert outage.value.code == "source_unavailable"
     assert outage.value.details["status"] == 503
     # Both answers are kept, whatever their status (ADR-030 D7).
@@ -273,6 +283,16 @@ def test_chmu_hydro_of_one_station_gives_the_last_point_with_a_value_of_each_ser
     ]
     assert [row.unit for row in reading.rows] == ["cm", "m3/s"]
     assert kept("cz.chmu.hydro_current") == [(url, 200)]
+
+
+def test_chmu_hydro_in_another_unit_is_an_error_and_no_value(server):
+    content = OPERATIONAL / "opendata.chmi.cz/hydrology/now/data" / f"{SPINDLERUV}.json"
+    server.get(f"{CHMU_NOW}/{SPINDLERUV}.json").respond(
+        200, content=content.read_bytes().replace(b'"M3_S"', b'"L_S"')
+    )
+
+    with pytest.raises(ObserwatorDataError, match="L_S"):
+        read_current(provider="CHMU", kind="hydro", station=SPINDLERUV)
 
 
 def test_chmu_hydro_of_every_station_asks_each_station_of_the_now_metadata(server):
@@ -369,7 +389,9 @@ def test_pig_gives_the_newest_hour_of_each_automatic_point_with_its_filled_line(
     reading = read_current(provider="PIG", kind="groundwater")
 
     assert [form["where"] for form in forms] == [
-        "TIME >= TIMESTAMP '2026-11-29 10:00:00' AND PSH_MONITORING_ID > 0",
+        # Up to now: a row stored for 2033 would hide the point's newest hour.
+        "TIME >= TIMESTAMP '2026-11-29 10:00:00' AND "
+        "TIME <= TIMESTAMP '2026-12-06 10:00:00' AND PSH_MONITORING_ID > 0",
         "OBJECTID IN (61152334,61160002,61160100)",
         # Point 400's last loaded row is an older hour: its newest is asked again.
         "(PSH_MONITORING_ID = 400 AND TIME = TIMESTAMP '2026-12-06 08:00:04')",
@@ -621,3 +643,13 @@ def test_every_value_of_the_current_answers_keeps_its_own_time(server):
             if name.endswith("_date") and value
         }
         assert given and kept == given
+
+
+def test_a_refused_kind_is_named_in_words():
+    with pytest.raises(ObserwatorValidationError) as error:
+        read_current(provider="CHMU", kind="groundwater")
+
+    assert localize(error.value.detail, "pl") == (
+        "ČHMÚ nie ma danych bieżących tego rodzaju: wody podziemne"
+    )
+    assert error.value.details["allowed"] == ["hydro", "meteo"]
