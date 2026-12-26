@@ -659,8 +659,12 @@ def _telemetry(item: _Input, data: bytes, reading: _Reading, tier: _Tier) -> boo
                         at = (day - 1) * 24 + hour
                         tier.put(code, variable, at, value)
                         held = True
+                        key = (code, row[2].strip())
                         if value is None:
-                            doubtful.setdefault((code, row[2].strip()), set()).add(at)
+                            doubtful.setdefault(key, set()).add(at)
+                        elif key in doubtful:
+                            doubtful[key].discard(at)
+                doubtful = {key: hours for key, hours in doubtful.items() if hours}
                 if not doubtful:
                     continue
                 with (
@@ -896,7 +900,8 @@ def tail_hours(
     but every full hour, those of the answer's own UTC day included: the hours no
     closed day holds yet. The 10-minute points and the forecasts stay out, and so does
     an answer whose status is not 200 or that names another station; an hour without a
-    value is left out. A later answer's value of an hour replaces an earlier one.
+    value, or with one beyond the bounds a month keeps (ADR-059), is left out. A later
+    answer's value of an hour replaces an earlier one.
 
     Parameters
     ----------
@@ -922,16 +927,20 @@ def tail_hours(
         parse = _TAIL_PARSERS.get(key)
         if parse is None or answer.status != 200:
             continue
+        limits = bounds(key)
         for station, variable, points in parse(
             answer, _source_address(get_dataset(key))
         ):
             if station != code:
                 continue
             hours = found.setdefault(variable, {})
+            bound = limits.get(variable)
             for when, raw in points:
                 moment = _full_hour(when)
                 value = _value(raw)
                 if moment is None or value is None or value is False:
+                    continue
+                if bound is not None and bound.excludes(value):
                     continue
                 hours[moment] = value
     return {name: dict(sorted(hours.items())) for name, hours in found.items() if hours}
@@ -1281,8 +1290,13 @@ def _merge(read: _MonthInputs, ranks: Sequence[int], hours: int) -> _Merged:
                     break
                 if states[hour] == _WRONG:
                     labels[hour] = _REFUSED
-        if any(label < _REFUSED for label in labels):
+        if any(label != _NONE for label in labels):
             stations.setdefault(station, {})[variable] = (values, labels)
+    stations = {
+        station: series
+        for station, series in stations.items()
+        if any(label < _REFUSED for _, labels in series.values() for label in labels)
+    }
     return _Merged(stations, [day for day, flag in enumerate(known) if flag])
 
 
@@ -1578,8 +1592,14 @@ def _write_month(
                 if (
                     winner is not None
                     and winner.path.parent == target
-                    and winner.manifest == manifest
-                    and winner.method == read.method
+                    and _reusable(
+                        winner,
+                        manifest,
+                        lines,
+                        None,
+                        method=read.method,
+                        refused=read.refused,
+                    )
                 ):
                     # A concurrent build of the same inputs published first.
                     return _report(
@@ -1990,6 +2010,14 @@ def check_months(
                 "series build",
                 "missing",
                 message("series.no_inputs_of_months", key=descriptor.key),
+            )
+        )
+    elif not actions and not cancelled:
+        actions.append(
+            PlanAction(
+                "series build",
+                "missing",
+                message("series.inputs_hold_no_value", key=descriptor.key),
             )
         )
     return StorePlan(

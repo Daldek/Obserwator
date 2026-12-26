@@ -220,6 +220,11 @@ def test_series_json_and_parquet_hold_the_values_and_flags_of_the_csv(
     assert json.loads(metadata["units"]) == {k: v["unit"] for k, v in variables.items()}
     notes = {key: value["note"] for key, value in variables.items()}
     assert json.loads(metadata["variable_notes"]) == notes
+    assert json.loads(metadata["variable_intervals"]) == {
+        key: value["interval"]
+        for key, value in variables.items()
+        if "interval" in value
+    }
     assert json.loads(metadata["license"]) == document["license"]
     assert {key: json.loads(metadata[key]) for key in lines.fields()} == lines.fields()
 

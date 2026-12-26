@@ -88,8 +88,8 @@ from obserwator.store.types import (
 from obserwator.store.writer import _canonical_text, _fsync_dir
 
 SERIES_EXPORT_SCHEMA = "obserwator-series-export/1"
-SERIES_CSV_SCHEMA = "obserwator-series-csv/1"
 """Schema of the JSON export of one station's series (Parquet: ``obserwator_schema``)."""
+SERIES_CSV_SCHEMA = "obserwator-series-csv/1"
 STATIONS_EXPORT_SCHEMA = "obserwator-stations-export/1"
 """Schema of the GeoJSON export of the station catalogs."""
 
@@ -595,7 +595,8 @@ def export_archive(
     without BOM, comma, CRLF rows) starts with the header ``station_code,
     dataset,date,hydro_year,period``, then ``<V> [<unit>],<V>_flag`` for every
     dataset variable (ČHMÚ meteo adds ``<V>_quality,<V>_source_flag``,
-    half-year datasets ``<V>_start,<V>_end,<V>_occurrences``), one column
+    half-year datasets ``<V>_start,<V>_end,<V>_occurrences,<V>_start_precision,
+    <V>_end_precision,<V>_time_zone``), one column
     per qualitative attribute of the dataset (meteo ``precip_type`` etc.) and
     the trailing columns ``attribution`` and ``terms_notice``: the lines of the
     dataset's provider (`obserwator.attribution`, ADR-012), one line per cell
@@ -836,9 +837,10 @@ def _compact(value: object) -> str:
 
 
 def _archive_version(source: Path) -> str:
-    """An archive version as its directory relative to the raw root."""
-    directory = _archive_main(source).absolute().parent.as_posix()
-    return f"archives/versions/{directory.rpartition('/archives/versions/')[2]}"
+    """An archive version as its directory relative to the raw root, else its name."""
+    directory = _archive_main(source).absolute().parent
+    _, tree, below = directory.as_posix().rpartition("/archives/versions/")
+    return f"archives/versions/{below}" if tree else directory.name
 
 
 def _license_json(license_: License) -> dict[str, str | None]:
@@ -982,7 +984,7 @@ def _series_parquet(
     ``<V>_start`` and ``<V>_end`` ``timestamp[us]``, the ``time`` of a sub-daily
     series ``timestamp[us, tz=UTC]``; the file metadata holds
     ``obserwator_schema`` and the head's fields, objects and arrays as JSON
-    (``units`` and ``variable_notes`` from ``variables``).
+    (``units``, ``variable_notes`` and ``variable_intervals`` from ``variables``).
     """
     pa, pq = _pyarrow()
     types = {
@@ -1007,6 +1009,11 @@ def _series_parquet(
         **{key: value for key, value in head.items() if key != "variables"},
         "units": {name: item["unit"] for name, item in variables.items()},
         "variable_notes": {name: item["note"] for name, item in variables.items()},
+        "variable_intervals": {
+            name: item["interval"]
+            for name, item in variables.items()
+            if "interval" in item
+        },
     }
     metadata = {
         key: value if isinstance(value, str) else _canonical_text(value)
@@ -1279,11 +1286,9 @@ def _series_export(
     if monthly is None:
         (series,) = paths
         index = _series_index(series, station)
-        descriptor, key, published = (
-            get_dataset(index.dataset),
-            index.dataset,
-            index.year_type,
-        )
+        descriptor = get_dataset(index.dataset)
+        # A series built before a rename of its dataset names the old key (ADR-028).
+        key, published = descriptor.key, index.year_type
     else:
         # The year type every month of the series is built with (``series.json``).
         descriptor, key, published = monthly, monthly.key, monthly.year_type

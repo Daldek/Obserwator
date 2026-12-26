@@ -1344,7 +1344,8 @@ curl -OJ 'http://127.0.0.1:8000/api/v1/series/export?dataset=pl.imgw.hydro_daily
 - **Series Parquet:** the CSV's data columns with their names, typed (`date32`, `int32`, `float64`,
   `string`, `int8` quality, `timestamp[us]` extremum times); the file metadata holds
   `obserwator_schema`, `dataset`, `provider`, `station`, `series_version`, `year_type`,
-  `time_unit`, `units`, `variable_notes`, `license`, `attribution`, `terms_notice` (JSON text).
+  `time_unit`, `units`, `variable_notes`, `variable_intervals`, `license`, `attribution`,
+  `terms_notice` (JSON text).
   Without `output` (Python, CLI, MCP) it is a `validation_error` (`details.reason="output_required"`).
 
 ### A station for another program

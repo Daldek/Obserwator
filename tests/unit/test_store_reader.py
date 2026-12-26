@@ -30,6 +30,7 @@ from obserwator.store import (
     check_catalog,
     check_series,
     current_version,
+    current_versions,
     init_store,
     iter_store,
     read_archive,
@@ -1299,3 +1300,37 @@ def test_registers_change_no_version_choice_of_series_or_catalog(tmp_path):
         )
     assert outcomes["observed"] == outcomes["plain"]
     assert outcomes["plain"][1] == "unchanged" and outcomes["plain"][3] == "new"
+
+
+def test_a_sidecar_that_is_no_text_is_a_problem_of_its_version(root, offline):
+    (written,) = store_archives(root, DAILY, [2024])
+    Path(f"{written.path}.meta.json").write_bytes(b"\xff\xfe")
+
+    (entry,) = iter_store(root)
+
+    assert (entry.kind, entry.problem_code) == ("problem", "invalid_json")
+    with pytest.raises(ObserwatorDataError):
+        read_meta(written.path)
+
+
+def test_a_stray_file_beside_the_versions_hides_none_of_them(root, offline):
+    """What a file manager leaves in a folder it was shown."""
+    (written,) = store_archives(root, DAILY, [2024])
+    slot = written.path.parents[1]
+    (slot.parent / ".DS_Store").write_bytes(b"x")
+
+    found = {(entry.kind, entry.version) for entry in iter_store(root)}
+
+    assert ("archive", written.path) in found
+    assert ("problem", slot.parent / ".DS_Store") in found
+    assert [item.slot for item in current_versions(root)] == [DAILY_2024]
+
+    (slot / ".DS_Store").write_bytes(b"x")
+
+    assert ("archive", written.path) in {(e.kind, e.version) for e in iter_store(root)}
+    for read in (
+        lambda: current_version(root, slot=DAILY_2024),
+        lambda: current_versions(root),
+    ):
+        with pytest.raises(ObserwatorDataError):
+            read()
