@@ -104,7 +104,7 @@ _PROGRAMS: Mapping[str, tuple[int, Mapping[str, str]]] = {
         },
     ),
     "climate temperature": (
-        4,
+        5,  # 4 is Meteorolog 0.4.1, which changed numbers
         {f"{name}_degc": f"{name}_c" for name in _DEGREES},
     ),
 }

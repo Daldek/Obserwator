@@ -2524,6 +2524,8 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 
 **Erratum of 2026-12-25 (D2).** Hydrolog 0.17.2 gave `hydrometrics rating-curve` and `hydrometrics water-level-zones` version 4 for another reason, and 0.17.3 version 5, before the fields were renamed. With 4 in the table a result stored under 3 would have been taken over from an older computation. The versions that only renamed are 7 for these two and 4 for `series duration-curve` and `climate temperature`. Whoever raises a version of a program looks at this table (`obserwator._field_names._PROGRAMS`).
 
+**Erratum of 2026-12-26 (D2).** Meteorolog 0.4.1 gave `climate temperature` version 4 for days without a maximum or a minimum temperature, whose numbers changed. The version that only renamed is 5; with 4 in the table a result of Meteorolog 0.4.0 would have stayed as current.
+
 ## ADR-069: The new names written beside the old ones
 
 **Date:** 2026-12-25  
