@@ -621,6 +621,8 @@ def test_the_lines_and_the_panel_name_only_the_providers_served(
     expect(strip.locator(".nogat-sources-strip")).to_contain_text("Źródło: ČHMÚ")
     shown_lines = strip.evaluate("(element) => element.attribution")
     assert not set(imgw) & set(shown_lines)
+    # The lines of the borders come with the map; drawn again, the strip has a new dialog.
+    expect(strip.locator(".nogat-sources-strip")).to_contain_text("ČÚZK")
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(dialog).to_be_visible()
