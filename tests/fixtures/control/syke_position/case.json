@@ -1,0 +1,21 @@
+{
+  "spec": "syke_position",
+  "function": "obserwator._parsing.syke.tm35fin_to_wgs84",
+  "source": {
+    "url": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/Paikka",
+    "retrieved": "2026-12-08",
+    "piece": "KoordErTmPohj and KoordErTmIta of site 3314 (Tornionjoki); the expected position is PROJ's (EPSG:3067 to EPSG:4326)",
+    "attribution": [
+      "Źródło danych: Suomen ympäristökeskus (Syke), Hydrologiarajapinta, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane Syke zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "northing": 7306779,
+    "easting": 369945
+  },
+  "expected": [
+    24.149813,
+    65.855702
+  ]
+}

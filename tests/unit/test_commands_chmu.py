@@ -6,6 +6,7 @@
 
 import importlib
 import json
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -206,7 +207,11 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
     for name in ("datasets files", "datasets download", "store sync"):
         entry = _entry(name)
         stations = _options(name)["stations"]
-        assert stations["items"]["pattern"] == STATION_CODE_PATTERN
+        pattern = stations["items"]["pattern"]
+        for code in ("149180010", "0-203-1-001000"):
+            assert re.search(STATION_CODE_PATTERN, code) and re.search(pattern, code)
+            assert re.search(pattern, f"IMGW:{code}")
+        assert not re.search(pattern, "imgw:149180010")
         assert stations["flags"] == ["--stations"]
         # Years depend on the dataset, so the schema leaves them to the rules.
         assert _options(name)["years"]["required"] is False

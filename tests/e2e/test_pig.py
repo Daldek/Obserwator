@@ -1,7 +1,7 @@
 """
 PIG-PIB's points in the browser (ADR-035): ``groundwater_pl_url``.
 
-„Podziemne” draws PIG-PIB's bore 6495 and spring 1247 as the brown diamond with the
+„Hydrogeologiczne” draws PIG-PIB's bore 6495 and spring 1247 as the brown diamond with the
 solid outline of a state service, as ČHMÚ's objects; the panel of a point shows PIG-PIB's
 notice, its hydrogeology and opens the bore's level H_asl or the spring's yield; the
 hourly series of the automatic bore is labelled „dane operacyjne, niezweryfikowane”, and
@@ -76,7 +76,7 @@ def test_podziemne_draws_pig_pibs_bore_and_spring_with_a_state_services_outline(
 ) -> None:
     page = open_page(base=groundwater_pl_url)
     page.get_by_role("radiogroup", name="Rodzaj stacji").get_by_role(
-        "radio", name="Podziemne"
+        "radio", name="Hydrogeologiczne"
     ).click()
 
     # PIG-PIB's points and ČHMÚ's objects beside them: state services, a solid outline
@@ -103,7 +103,7 @@ def test_podziemne_draws_pig_pibs_bore_and_spring_with_a_state_services_outline(
     # The panel without a station counts PIG-PIB's points by the one kind it publishes
     catalogs = page.locator("#panel-right [data-part=catalogs]")
     expect(catalogs.locator("tr", has_text="PIG-PIB")).to_contain_text(
-        "PIG-PIB: podziemne"
+        "PIG-PIB: hydrogeologiczne"
     )
     expect(page.locator("#panel-right [data-part=analyses]")).not_to_contain_text(
         "PIG-PIB"

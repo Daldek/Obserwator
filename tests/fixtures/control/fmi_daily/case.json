@@ -1,0 +1,85 @@
+{
+  "spec": "fmi_daily",
+  "function": "obserwator._parsing.fmi.daily_records",
+  "source": {
+    "url": "https://opendata.fmi.fi/wfs",
+    "retrieved": "2026-12-08",
+    "piece": "the reader's fixture: Helsinki Kaisaniemi (100971), 2025",
+    "attribution": [
+      "Źródło danych: Ilmatieteen laitos (FMI), https://opendata.fmi.fi, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane FMI zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "days": {
+      "file": "../../fmi/daily-100971-2025.xml"
+    },
+    "fmisid": 100971,
+    "year": 2025,
+    "dataset": "fi.fmi.meteo_daily",
+    "station": "100971"
+  },
+  "expected": {
+    "records": [
+      {
+        "station": "100971",
+        "date": "2025-01-01",
+        "hydro_year": 2025,
+        "P": [
+          4.9,
+          "value"
+        ],
+        "Tmean": [
+          -1.5,
+          "value"
+        ],
+        "snow_cover": [
+          3.0,
+          "value"
+        ],
+        "Tmin": [
+          -3.5,
+          "value"
+        ],
+        "Tmax": [
+          0.6,
+          "value"
+        ]
+      },
+      {
+        "station": "100971",
+        "date": "2025-01-02",
+        "hydro_year": 2025,
+        "P": [
+          0.0,
+          "no_phenomenon"
+        ]
+      },
+      {
+        "station": "100971",
+        "date": "2025-01-17",
+        "hydro_year": 2025,
+        "P": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "Tmean": [
+          3.3,
+          "value"
+        ],
+        "snow_cover": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "Tmin": [
+          2.0,
+          "value"
+        ],
+        "Tmax": [
+          6.0,
+          "value"
+        ]
+      }
+    ]
+  }
+}

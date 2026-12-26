@@ -39,7 +39,7 @@ MESSAGES = {
     ),
     "kind_hydro": Text("hydrological", "hydrologiczne"),
     "kind_meteo": Text("meteorological", "meteorologiczne"),
-    "kind_groundwater": Text("groundwater", "wody podziemne"),
+    "kind_groundwater": Text("hydrogeological", "hydrogeologiczne"),
     "no_collection": Text(
         "There is no collection {collection}", "Nie ma kolekcji {collection}"
     ),

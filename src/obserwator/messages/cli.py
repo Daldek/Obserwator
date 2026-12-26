@@ -179,13 +179,15 @@ MESSAGES = {
     ),
     # Help of the commands outside the catalog.
     "app_help": Text(
-        "Obserwator downloads, keeps and reads public hydrological and meteorological "
-        "data: IMGW-PIB, ČHMÚ and other providers. With --json the "
+        "Obserwator downloads, keeps and reads public hydrological, meteorological, "
+        "hydrogeological and oceanographic data of several countries; "
+        "`obserwator datasets providers` lists the providers. With --json the "
         "result of a catalog command is the JSON envelope obserwator-result/1 on the "
         "standard output, without it a summary for a person; an error is JSON on the "
         "last line of the standard error.",
-        "Obserwator pobiera, przechowuje i odczytuje publiczne dane hydrologiczne i "
-        "meteorologiczne: IMGW-PIB, ČHMÚ i innych dostawców. Z --json wynik "
+        "Obserwator pobiera, przechowuje i odczytuje publiczne dane hydrologiczne, "
+        "meteorologiczne, hydrogeologiczne i oceanograficzne z kilku krajów; dostawców "
+        "wypisuje `obserwator datasets providers`. Z --json wynik "
         "komendy katalogu to koperta JSON obserwator-result/1 na standardowym wyjściu, "
         "bez niej podsumowanie dla człowieka; błąd to JSON w ostatniej linii "
         "standardowego wyjścia błędów.",

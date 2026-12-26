@@ -1,0 +1,59 @@
+{
+  "spec": "smhi_daily",
+  "function": "obserwator._parsing.smhi.daily_records",
+  "source": {
+    "url": "https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/5/station/103570/period/corrected-archive/data.csv",
+    "retrieved": "2026-12-09",
+    "sha256": "05b1cc8b6c9cf964d4c84391bb0a174446c497633869f8f50839c19f35aa4650",
+    "piece": "the head and the rows of 12 to 14 October 2024",
+    "attribution": [
+      "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), https://opendata.smhi.se, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane SMHI zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "values": {
+      "file": "precipitation.csv"
+    },
+    "api": "metobs",
+    "parameter": "5",
+    "dataset": "se.smhi.meteo_daily",
+    "station": "103570",
+    "variable": "P"
+  },
+  "expected": [
+    {
+      "station": "103570",
+      "date": "2024-10-12",
+      "hydro_year": 2024,
+      "P": [
+        1.2,
+        "value",
+        null,
+        "G"
+      ]
+    },
+    {
+      "station": "103570",
+      "date": "2024-10-13",
+      "hydro_year": 2024,
+      "P": [
+        2.2,
+        "value",
+        null,
+        "G"
+      ]
+    },
+    {
+      "station": "103570",
+      "date": "2024-10-14",
+      "hydro_year": 2024,
+      "P": [
+        0.1,
+        "value",
+        null,
+        "G"
+      ]
+    }
+  ]
+}

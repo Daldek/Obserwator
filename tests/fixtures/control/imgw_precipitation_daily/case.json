@@ -1,0 +1,116 @@
+{
+  "spec": "imgw_precipitation_daily",
+  "function": "obserwator._parsing.meteo.normalize_meteo_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/dobowe/opad/1976_1980/1976_o.zip",
+    "retrieved": "2026-11-12",
+    "sha256": "5992ba2e7ee266b004ce550e7aab35b222b481c3a4721dda531f1eeae8b41a35",
+    "piece": "Nieznanice (250190020), every row of April 1976",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.meteo_precip_daily",
+    "filename": "1976_o.zip",
+    "data": {
+      "zip": {
+        "o_d_1976.csv": "o_d_1976.csv"
+      }
+    },
+    "year": 1976,
+    "month": 4
+  },
+  "expected": {
+    "count": 30,
+    "records": [
+      {
+        "station": "250190020",
+        "date": "1976-04-20",
+        "hydro_year": 1976,
+        "P": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "snow_cover": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "fresh_snow": [
+          0.0,
+          "no_phenomenon"
+        ]
+      },
+      {
+        "station": "250190020",
+        "date": "1976-04-21",
+        "hydro_year": 1976,
+        "P": [
+          null,
+          "missing"
+        ],
+        "snow_cover": [
+          0.0,
+          "value"
+        ],
+        "fresh_snow": [
+          0.0,
+          "value"
+        ]
+      },
+      {
+        "station": "250190020",
+        "date": "1976-04-22",
+        "hydro_year": 1976,
+        "P": [
+          3.6,
+          "accumulated"
+        ],
+        "snow_cover": [
+          0.0,
+          "value"
+        ],
+        "fresh_snow": [
+          0.0,
+          "value"
+        ]
+      },
+      {
+        "station": "250190020",
+        "date": "1976-04-23",
+        "hydro_year": 1976,
+        "P": [
+          1.6,
+          "value"
+        ],
+        "snow_cover": [
+          0.0,
+          "value"
+        ],
+        "fresh_snow": [
+          0.0,
+          "value"
+        ]
+      },
+      {
+        "station": "250190020",
+        "date": "1976-04-24",
+        "hydro_year": 1976,
+        "P": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "snow_cover": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "fresh_snow": [
+          0.0,
+          "no_phenomenon"
+        ]
+      }
+    ]
+  }
+}

@@ -433,7 +433,7 @@ MESSAGES = {
     ),
     "title_runoff_volume": Text("Runoff volumes", "Objętości odpływu"),
     "title_baseflow": Text(
-        "Baseflow and the baseflow index", "Przepływ podziemny i wskaźnik BFI"
+        "Baseflow and the baseflow index", "Przepływ podstawowy i wskaźnik BFI"
     ),
     "title_trend_q_max": Text("Trend of WQ", "Trend WQ"),
     "title_trend_q_mean": Text("Trend of SQ", "Trend SQ"),

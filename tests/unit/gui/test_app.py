@@ -1261,7 +1261,7 @@ class _Tags(HTMLParser):
             self.found[key] = str(values["content"])
 
 
-TAGLINE = "Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP"
+TAGLINE = "River, weather, groundwater and sea stations, with PMAXTP"
 FIXED_TAGS = {
     "description": TAGLINE,
     "og:type": "website",

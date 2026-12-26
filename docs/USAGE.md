@@ -34,11 +34,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 The release with the CLI and the GUI:
 
 ```bash
-uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0"
+uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0"
 obserwator --version
 ```
 
-`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator --version` prints the installed version. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`stations build`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.14.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
+`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator --version` prints the installed version. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`stations build`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.15.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
 
 | Extra | Adds |
 |---|---|
@@ -53,7 +53,7 @@ obserwator --version
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
-Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.14.0 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
+Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.15.0 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
 
 `analyses build` and the choices computed on request in the GUI run three programs, each the tool of its own numbers (Nogat ECO-107): **Hydrolog**, **Statystyk** and **Meteorolog**. Install each in an environment of its own and name it in its setting. Reading the stored analyses needs none of them. On Linux and macOS, with the release tag of each tool in place of `<version>`:
 
@@ -257,12 +257,13 @@ A ČHMÚ or Gdańskie Wody precipitation row adds `"period": "PT10M"` or `"PT1H"
 
 ### The registry of variables (`variables list`)
 
-Every variable of Obserwator's data is an entry of one registry ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)): its `unit` as every file writes it (unchanged: `degC`, `m3/s`, `l/s`), the UCUM code of that unit (`ucum`: `Cel`, `m3/s`, `L/s`; null for `okta` and the occurrences `0/1`), a CF `standard_name` where one fits (CF standard name table, version 95; left out otherwise), the `kinds` of station that measure it (an array: `T` and `H_asl` are measured at hydrological and groundwater stations), a definition, and each provider's own codes, each with the datasets whose files or answers use it (ČHMÚ's `T` is `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`; a code qualified by another field of its row is written `MCSTAN[MCWSKEX=1]`). `variables list` publishes it offline as `obserwator-variables/1` (`VariablesDocument`; schema `schemas/obserwator-variables-1.schema.json`); a dataset's `variable_notes` (`datasets list`) still say what its column is in the source.
+Every variable of Obserwator's data is an entry of one registry ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)): its `unit` as every file writes it (unchanged: `degC`, `m3/s`, `l/s`), the UCUM code of that unit (`ucum`: `Cel`, `m3/s`, `L/s`; null for `okta` and the occurrences `0/1`), a CF `standard_name` where one fits (CF standard name table, version 95; left out otherwise), the `kinds` of station that measure it (an array: `T` and `H_asl` are measured at hydrological and groundwater stations), a `label` (its short name for a heading or a legend, without the unit) and a definition, both in the language asked for, and each provider's own codes, each with the datasets whose files or answers use it (ČHMÚ's `T` is `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`; a code qualified by another field of its row is written `MCSTAN[MCWSKEX=1]`). `variables list` publishes it offline as `obserwator-variables/1` (`VariablesDocument`; schema `schemas/obserwator-variables-1.schema.json`); a dataset's `variable_notes` (`datasets list`) still say what its column is in the source.
 
 ```python
 from obserwator import get_variable, list_variables
 
 q = get_variable("Q")             # an unknown id: validation_error with details.allowed
+print(q.label)                    # discharge; its Polish name: `variables list --lang pl`
 print(q.unit, q.ucum, q.standard_name, q.kinds)   # m3/s m3/s water_volume_transport_in_river_channel ('hydro',)
 for source in q.providers["CHMU"]:
     print(source.code, source.datasets)           # QD ('cz.chmu.hydro_daily',), Q (…hydro_recent, …hydro_current), QH (…)
@@ -630,7 +631,7 @@ obserwator series read --dataset pl.camels.simulations_daily --station 149180010
 
 ### Copernicus Marine (Baltic Sea)
 
-Copernicus Marine's Baltic in situ observations (the product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032`, DOI 10.48670/moi-00032; provider `CMEMS`, datasets `xx.cmems.*`, [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems); the facts in the intake note [providers/cmems.md](providers/cmems.md)) come from CloudFerro's public S3 without a key: the platform list `index_platform.txt` and NetCDF4-classic files of the In Situ TAC's format in three collections, `latest/` (a platform's day, the last 30 days), `monthly/` (a platform's month, from 2020) and `history/` (a platform's whole record, rewritten every month). Every fixed platform (433 on 2026-12-06: 240 tide gauges, 175 moorings and buoys, 14 river-flow stations, 4 ADCPs) is a station of the kind `sea`, its code `CMEMS-<platform_code>` (`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`, e.g. `CMEMS-Drogden`, `CMEMS-DrogdenCU`); its key's country is `xx`, a source of no single country. Its source class is `state` (a public service set up by EU law whose data come from the Baltic states' services) and its terms are the Copernicus Marine Service licence, which allows any use and redistribution (point 2.2). Reading its files needs the extra `cmems` (`obserwator[cmems]`: netCDF4, whose wheels carry netCDF-C and HDF5, and the store's Parquet).
+Copernicus Marine's Baltic in situ observations (the product `INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032`, DOI 10.48670/moi-00032; provider `CMEMS`, datasets `xx.cmems.*`, which `eu.cmems.*` names too, [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems); the facts in the intake note [providers/cmems.md](providers/cmems.md)) come from CloudFerro's public S3 without a key: the platform list `index_platform.txt` and NetCDF4-classic files of the In Situ TAC's format in three collections, `latest/` (a platform's day, the last 30 days), `monthly/` (a platform's month, from 2020) and `history/` (a platform's whole record, rewritten every month). Every fixed platform (433 on 2026-12-06: 240 tide gauges, 175 moorings and buoys, 14 river-flow stations, 4 ADCPs) is a station of the kind `sea`, its code `CMEMS-<platform_code>` (`^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$`, e.g. `CMEMS-Drogden`, `CMEMS-DrogdenCU`); its key's country is `xx`, a source of no single country. Its source class is `state` (a public service set up by EU law whose data come from the Baltic states' services) and its terms are the Copernicus Marine Service licence, which allows any use and redistribution (point 2.2). Reading its files needs the extra `cmems` (`obserwator[cmems]`: netCDF4, whose wheels carry netCDF-C and HDF5, and the store's Parquet).
 
 | Dataset | Source | Tier | Kept as |
 |---|---|---|---|
@@ -773,7 +774,7 @@ export_analyses(root=data, station="149190310", format="csv", output="raba-analy
 subset = compute_analysis(data, station="149190310", analysis="characteristic.Q", options={"first_year": 1990})
 ```
 
-- **Carry-forward per analysis ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change)):** each result keeps a fingerprint: the digest of its definition and of those it depends on (`definition_digest(analysis, provider)`, each input naming only the datasets of the station's provider, so a dataset of another provider added to the registry changes none), its variant and the SHA-256 of the station Parquet of each dataset that variant reads, the catalog values its picks read, its program, its command and the command's `computation_version` (Nogat ECO-107), and the fingerprints of the results it reads. A build computes only the analyses whose fingerprint changed or that are new and carries every other result (a failed one too) into the new version by a hard link, without a call; a station's record mixes both and drops the analyses the station no longer has, and a station with nothing to compute or drop keeps its record. A station's series are exported only when one of its analyses is computed. So adding a definition computes only it, a changed definition it and the analyses reading its result, and a new archive only the analyses reading the station files it changed. A provider with nothing to compute is `unchanged` and gets no new version. A carried result keeps its own `computed_at`, `program` and `inputs` (in its entry of `stations/<code>.json` where they differ from the record's), as `analyses list|read|export` give them. The version of the program itself is not compared: a new release whose commands keep their `computation_version` computes nothing again.
+- **Carry-forward per analysis ([ADR-046](DECISIONS.md#adr-046-each-analysis-computed-again-only-when-its-inputs-change)):** each result keeps a fingerprint: the digest of its definition and of those it depends on (`definition_digest(analysis, provider)`, each input naming only the datasets of the station's provider, so a dataset of another provider added to the registry changes none), its variant and the SHA-256 of the station Parquet of each dataset that variant reads, the catalog values its picks read, its program, its command and the command's `computation_version` (Nogat ECO-107; a version that only renamed fields counts as the one before it), and the fingerprints of the results it reads. A build computes only the analyses whose fingerprint changed or that are new and carries every other result (a failed one too) into the new version by a hard link, without a call; a station's record mixes both and drops the analyses the station no longer has, and a station with nothing to compute or drop keeps its record. A station's series are exported only when one of its analyses is computed. So adding a definition computes only it, a changed definition it and the analyses reading its result, and a new archive only the analyses reading the station files it changed. A provider with nothing to compute is `unchanged` and gets no new version. A carried result keeps its own `computed_at`, `program` and `inputs` (in its entry of `stations/<code>.json` where they differ from the record's), as `analyses list|read|export` give them. The version of the program itself is not compared: a new release whose commands keep their `computation_version` computes nothing again.
 - **`--analyses ID[,ID…]` (`analyses=`):** compute only the analyses named and those they depend on, where their fingerprint changed; every other result is carried as it stands, even when stale, and keeps its own fingerprint, so the next build without the option computes what is stale. It combines with `--stations` (`--stations 149190310 --analyses flood_frequency.Q`); an id outside the registry is `validation_error`. `--check` gives per provider the stations to compute, carry and resume and the analyses to compute and carry (`counts` of its action, the same numbers as `ProviderAnalyses`: `computed`, `carried`, `resumed`, `results_computed`, `results_carried`).
 - **The first build with the three programs computes every station once,** since no result stored before names a `computation_version`. Plan it as a full build (`--check` first, then a user systemd unit as below); the builds after it compute only what changed.
 - **The first full build of 3.9.0 computes every IMGW-PIB and ČHMÚ result once** ([ADR-048](DECISIONS.md#adr-048-the-national-services-of-sweden-and-finland-smhi-syke-and-fmi), „Analyses as of 3.9.0”): the digest of 3.8 named every dataset of an input, the digest of 3.9 only the station's provider's. Until that build their stored versions stay current and are served as they are (`--check` reports them `newer`); `analyses build --stations <codes>` with the stations of SMHI's, Syke's and FMI's daily series (e.g. those of `series summary --dataset se.smhi.hydro_daily`) computes those alone and leaves IMGW-PIB and ČHMÚ `unchanged`.
@@ -1244,7 +1245,9 @@ Parquet; every file carries the attribution lines of its providers ([ADR-012](DE
 `schemas/obserwator-stations-export-1.schema.json`, `schemas/obserwator-series-export-1.schema.json`;
 their station code is opaque (`^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`), its grammar the provider's
 `station_code_pattern` of `datasets providers` ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)). The documents of `variables list` and
-`current read`: `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`.
+`current read`: `schemas/obserwator-variables-1.schema.json`, `schemas/obserwator-current-1.schema.json`;
+of `series hec` and `pmaxtp fetch|read`: `schemas/obserwator-hec-1.schema.json`,
+`schemas/obserwator-pmaxtp-result-1.schema.json`.
 
 ```python
 from obserwator import export_series, export_stations
@@ -1713,7 +1716,7 @@ The checks of „Stan”, each `ok`, `warning` or `failed` with a detail in the 
 
 An operator runs Obserwator on his own infrastructure from the same code; everything that is his lives in his files, never in the checkout ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).
 
-**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
+**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
 
 **Files under one configuration directory** (`/config` in a container, `NOGAT_CONFIG=/config/nogat.toml`): `nogat.toml`, the area, the logo, the regulamin and the secret files. Relative paths of `[obserwator.instance]` start at `nogat.toml`'s directory.
 
@@ -1840,7 +1843,7 @@ directory = "siec/meteo"
 variables = { P = "mm", Tmean = "degC" }
 ```
 
-**The files.** The station file is a GeoJSON FeatureCollection, one Point in WGS84 (or null) per station, with the properties `station_code`, `kind` and `name` (required) and `river`, `hydrographic_code`, `active`, `elevation_m`, `gauge_zero_m`, `gauge_zero_datum`, `river_km`, `catchment_area_km2`, `established_year`, `groundwater_kind`. A station code is the operator's own code (`[A-Za-z0-9][A-Za-z0-9_-]{0,31}`) after the id and a hyphen, `SIEC-01`, so it is never a code of IMGW-PIB, ČHMÚ or another operator. A series file holds one station's daily series in the form `series export` writes (`obserwator-series-csv`: `date`, `year`, `<V> [<unit>]`, `<V>_flag` with `value`, `missing`, `no_phenomenon` or `accumulated`, …, `attribution`, `terms_notice`) or its Parquet. Both are read strictly: anything else is a `validation_error` naming the file and the place, and nothing is written.
+**The files.** The station file is a GeoJSON FeatureCollection, one Point in WGS84 (or null) per station, with the properties `station_code`, `kind` and `name` (required) and `river`, `hydrographic_code`, `active`, `elevation_m`, `gauge_zero_m`, `gauge_zero_datum` (or `gauge_zero_vertical_crs`, a key as `EPSG:9651`), `river_km`, `catchment_area_km2`, `established_year`, `groundwater_kind`. A station code is the operator's own code (`[A-Za-z0-9][A-Za-z0-9_-]{0,31}`) after the id and a hyphen, `SIEC-01`, so it is never a code of IMGW-PIB, ČHMÚ or another operator. A series file holds one station's daily series in the form `series export` writes (`obserwator-series-csv`: `date`, `year`, `<V> [<unit>]`, `<V>_flag` with `value`, `missing`, `no_phenomenon` or `accumulated`, …, `attribution`, `terms_notice`) or its Parquet. Both are read strictly: anything else is a `validation_error` naming the file and the place, and nothing is written.
 
 **The provider's names.** The acronym is the id in lower case: the datasets `pl.siec.station_list`, `pl.siec.hydro_daily` and `pl.siec.meteo_daily` (`<cc>.<acronym>.<name>`; slugs `siec_hydro_daily`, …), the catalog `stations/versions/siec_stations` (slot `catalog:pl.siec.stations`) and `--provider SIEC`. Its datasets are titled „Sieć Testowa — daily hydrological data: operational data, unverified” for a tier other than `verified`. `datasets files|download` and `store sync` do not offer them: only `store import` brings their files.
 
@@ -1962,7 +1965,7 @@ Where an agent starts:
 }
 ```
 
-- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0", "obserwator", "mcp"]`.
+- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0", "obserwator", "mcp"]`.
 - Writes: `"args": ["mcp", "--allow-writes", "--allow-dir", "/dane/obserwator", "--allow-dir", "/dane/obserwator-raw"]` (or `OBSERWATOR_MCP_ALLOW_WRITES=true`; `--allow-dir` can be repeated). Without `--allow-writes` the server does not write: writing commands have the `check` argument fixed to `true` and return an `obserwator-plan/1` plan, and writing options (`output_dir`, `output`, `force`, `plan`) are unavailable (an attempt → `forbidden`, `details.reason="writes_disabled"`). With the flag, `check` defaults to `true` and writing requires `check: false` — the user decides about writes in the configuration, not the model. Writing without `--allow-dir` is `forbidden` (`no_allowed_dir`), and a target (`root`, `raw_root`, `output_dir`, `output` or a default root) outside these directories is `forbidden` (`outside_allowed_dirs`).
 - Language: the MCP server always speaks English (tool descriptions, instructions, error documents; AGI-9.2), regardless of `OBSERWATOR_LANG`. There is no `--lang` option; an agent gets Polish text only on explicit request (the `lang: "pl"` argument of the `obserwator_commands_list`, `obserwator_commands_schema`, `obserwator_commands_guide` tools).
 - `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_stations_build` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
@@ -1986,8 +1989,8 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 The 49 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
-claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0" obserwator mcp
-codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0" obserwator mcp
+claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0" obserwator mcp
+codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0" obserwator mcp
 ```
 
 Cursor reads `.cursor/mcp.json`:
@@ -1997,7 +2000,7 @@ Cursor reads `.cursor/mcp.json`:
   "mcpServers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0", "obserwator", "mcp"]
     }
   }
 }
@@ -2010,7 +2013,7 @@ VS Code reads `.vscode/mcp.json`, whose key is `servers`:
   "servers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.14.0", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.15.0", "obserwator", "mcp"]
     }
   }
 }

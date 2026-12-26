@@ -1,7 +1,7 @@
 <!-- BEGIN obserwator -->
 ## Obserwator
 
-Obserwator serves public hydrological and meteorological data: gauges and weather stations, their archives, current values, series and analyses, PMAXTP rainfall depths. Not for terrain and rasters (use Kartograf) or for computing statistics (Hydrolog, Statystyk and Meteorolog do, on its series).
+Obserwator serves public hydrological, meteorological, hydrogeological and oceanographic data: gauges, weather stations, boreholes, springs and tide gauges, their archives, current values, series and analyses, PMAXTP rainfall depths. Not for terrain and rasters (use Kartograf) or for computing statistics (Hydrolog, Statystyk and Meteorolog do, on its series).
 
 Rule: discover, check, run, read.
 

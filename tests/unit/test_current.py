@@ -650,6 +650,6 @@ def test_a_refused_kind_is_named_in_words():
         read_current(provider="CHMU", kind="groundwater")
 
     assert localize(error.value.detail, "pl") == (
-        "ČHMÚ nie ma danych bieżących tego rodzaju: wody podziemne"
+        "ČHMÚ nie ma danych bieżących tego rodzaju: hydrogeologiczne"
     )
     assert error.value.details["allowed"] == ["hydro", "meteo"]

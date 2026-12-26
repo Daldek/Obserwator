@@ -1,0 +1,43 @@
+{
+  "spec": "imgw_hydro_daily",
+  "function": "obserwator._parsing.hydro.normalize_hydro_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/dobowe/2022/codz_2022_03.zip",
+    "retrieved": "2026-11-12",
+    "sha256": "c77cf31899bcc6aeae036e75d37115f056c83ccd309fc905605687816693aafa",
+    "piece": "Obrowo (154170230), day 1 of the third month",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.hydro_daily",
+    "archive_name": "codz_2022_03.zip",
+    "data": {
+      "zip": {
+        "codz_2022_03.csv": "codz_2022_03.csv"
+      }
+    }
+  },
+  "expected": [
+    {
+      "station": "154170230",
+      "date": "2022-01-01",
+      "hydro_year": 2022,
+      "H": [
+        60.0,
+        "value"
+      ],
+      "Q": [
+        0.23,
+        "value"
+      ],
+      "T": [
+        null,
+        "missing"
+      ]
+    }
+  ]
+}

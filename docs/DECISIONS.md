@@ -66,6 +66,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted; D7 extended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
 | [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) | What a server read of its root, kept for the next start | 2026-12-24 | Accepted |
 | [ADR-067](#adr-067-one-convention-of-names-old-ones-until-400) | One convention of names, old ones until 4.0.0 | 2026-12-24 | Accepted |
+| [ADR-068](#adr-068-the-new-names-of-fields-are-read-the-old-ones-written) | The new names of fields are read, the old ones written | 2026-12-25 | Accepted |
 
 ---
 
@@ -1953,6 +1954,8 @@ Additive within `/1` under ECO-085: two new documents and their schemas (`obserw
 - **To decide:** ČHMÚ's meteorological current data are served per station only; a bulk source, or a paced read of every station, is a later decision.
 - **Gdańskie Wody's terms** ([ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other)): until they are known its rows stay behind its key, off in the servers and `private` by default.
 
+**Erratum of 2026-12-26 (the label).** A variable also has a `label`, its short name in both languages without the unit. The definition was the only text of an entry, too long for a heading or a legend, so each page kept a table of names of its own and they differed. The labels stand in `obserwator.messages.variable_labels`; `tests/unit/test_variables.py` asks that every variable has one, of its own.
+
 ---
 
 ## ADR-044: The public read-only server: OGC API, caching and the server document
@@ -2484,3 +2487,30 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** The catalog has 49 commands, 46 of them with a REST route; four routes of old names answer with `Deprecation` and `Sunset`. `config show` and `gui serve` stay outside the catalog: the output of the first may not change in 3.x, and the second leaves with the page.
 
 **Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/unit/test_cli_catalog.py` (the flags of every command, the help in both languages, the log), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.
+
+---
+
+## ADR-068: The new names of fields are read, the old ones written
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-1.1, DAT-1.2, DAT-2.1, DAT-2.2, DAT-5.2, DAT-7.3, DAT-10; changes [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D15
+
+**Context.** Nogat's data model gives a field one name in every tool: `station_code`, `gauge_zero_vertical_crs`, `computed_with`, a unit's suffix as `_degc` or `_m3_per_s`. Every reader takes both names before any program writes the new one. The analyses stored by Obserwator take a night to compute, and a program raises the `computation_version` of a command whose fields it renamed.
+
+**Decisions.**
+
+- **D1 A field is read by its presence, the new name where both stand, and goes on under the old one** (`obserwator._field_names`). So everything past the readers, and every document Obserwator writes or answers with, is as before. This holds for the answers of the three programs, the stored analyses, the station catalogs and the station file of a provider fed by files. A key of a height system (`EPSG:9651`) becomes the name the catalogs hold (`EVRF2007`).
+- **D2 A `computation_version` that only renamed fields counts as the one before it in the fingerprint of a result.** `hydrometrics rating-curve` 4, `hydrometrics water-level-zones` 4, `series duration-curve` 3 and `climate temperature` 3 are such; a stored result is taken over, and none is computed again. A later version is a change of numbers again.
+- **D3 The file of a result stays as its program wrote it**, with the names of that program.
+- **D4 `eu.cmems.*` is taken wherever `xx.cmems.*` is**: as an option, in a slot, in a stored sidecar, whose country may be `EU`. Obserwator still writes `xx.cmems.*`, and no stored version is touched. `DATASET_KEY_PATTERN` admits `eu` and `global`.
+- **D5 `--station` and `--stations` take `<provider>:<code>` too.** The code alone goes on, so addresses and stored calls stay. The code must follow the grammar of the provider named.
+- **D6 The published schemas and the API's name both, the old one `deprecated`**, and a document needs one of them.
+
+**Alternatives rejected.** Both names in every answer now: a consumer would have to read both before it is told which one stays. The new names written into stored results: a stored version is known by its bytes.
+
+**Tests.** `tests/unit/test_field_names_read.py`, `tests/unit/test_public_schemas.py`.
+
+**Erratum of 2026-12-25 (D2).** Hydrolog 0.17.2 gave `hydrometrics rating-curve` and `hydrometrics water-level-zones` version 4 for another reason, and 0.17.3 version 5, before the fields were renamed. With 4 in the table a result stored under 3 would have been taken over from an older computation. The versions that only renamed are 7 for these two and 4 for `series duration-curve` and `climate temperature`. Whoever raises a version of a program looks at this table (`obserwator._field_names._PROGRAMS`).
+
+**Erratum of 2026-12-26 (D2).** Meteorolog 0.4.1 gave `climate temperature` version 4 for days without a maximum or a minimum temperature, whose numbers changed. The version that only renamed is 5; with 4 in the table a result of Meteorolog 0.4.0 would have stayed as current.

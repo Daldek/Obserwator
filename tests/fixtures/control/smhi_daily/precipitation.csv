@@ -1,0 +1,17 @@
+﻿Stationsnamn;Stationsnummer;Stationsnät;Mäthöjd (meter över marken)
+Venjan;103570;SMHIs stationsnät;2.0
+
+Parameternamn;Beskrivning;Enhet
+Nederbördsmängd;summa 1 dygn, 1 gång/dygn, kl 06;millimeter
+
+Tidsperiod (fr.o.m);Tidsperiod (t.o.m);Höjd (meter över havet);Latitud (decimalgrader);Longitud (decimalgrader)
+1945-01-01 00:00:00;1983-12-31 23:59:59;280.0;60.9482;13.9252
+1984-01-01 00:00:00;1993-03-01 23:59:59;280.0;60.9676;13.8985
+2024-09-01 00:00:00;2026-12-05 02:20:20;278.0;60.9417;13.8977
+
+Från Datum Tid (UTC);Till Datum Tid (UTC);Representativt dygn;Nederbördsmängd;Kvalitet;;Tidsutsnitt:
+2024-10-12 06:00:01;2024-10-13 06:00:00;2024-10-12;1.2;G
+2024-10-13 06:00:01;2024-10-14 06:00:00;2024-10-13;2.2;G
+2024-10-13 07:00:01;2024-10-14 07:00:00;2024-10-13;2.3;Y
+2024-10-14 06:00:01;2024-10-15 06:00:00;2024-10-14;0.1;G
+2024-10-14 07:00:01;2024-10-15 07:00:00;2024-10-14;0.0;Y

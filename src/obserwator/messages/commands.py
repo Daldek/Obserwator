@@ -369,13 +369,16 @@ MESSAGES = {
         "nadpisuje",
     ),
     "station_option_help": Text(
-        "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
-        "Kod stacji (9 cyfr IMGW-PIB albo identyfikator WIGOS)",
+        "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as "
+        "<provider>:<code>, e.g. IMGW:149180010",
+        "Kod stacji (9 cyfr IMGW-PIB albo identyfikator WIGOS), także jako "
+        "<dostawca>:<kod>, np. IMGW:149180010",
     ),
     "stations_help": Text(
-        "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+        "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers), "
+        "each also as <provider>:<code>",
         "Kody stacji (9 cyfr IMGW-PIB albo identyfikatory WIGOS) rozdzielone "
-        "przecinkami",
+        "przecinkami, każdy także jako <dostawca>:<kod>",
     ),
     "archive_stations_help": Text(
         "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. "
@@ -509,10 +512,10 @@ MESSAGES = {
         "i zbiory.",
     ),
     "stations_find_description": Text(
-        "Find stations by name, river, code prefix or area. It searches the stations "
-        "of IMGW-PIB, of ČHMÚ and of the providers fed by files.",
+        "Find stations by name, river, code prefix or area. It searches the station "
+        "lists of the providers, live, or the station catalogs of a data root.",
         "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje "
-        "stacje IMGW-PIB, ČHMÚ i dostawców zasilanych plikami.",
+        "listy stacji dostawców na żywo albo katalogi stacji katalogu danych.",
     ),
     "stations_read_description": Text(
         "Read the card of one station. Its catalog entry, the current series and "
@@ -604,10 +607,10 @@ MESSAGES = {
     "variables_list_description": Text(
         "List the registry of variables. Each gives its unit "
         "as the files write it, its UCUM code, its CF standard name where one fits, "
-        "the kinds of station, a definition and each provider's own codes.",
+        "the kinds of station, a label, a definition and each provider's own codes.",
         "Wypisz rejestr zmiennych. Każda podaje jednostkę, "
         "jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje "
-        "stacji, definicję i własne kody każdego dostawcy.",
+        "stacji, nazwę, definicję i własne kody każdego dostawcy.",
     ),
     "variables_registry": Text(
         "Variable registry (offline): {count}",
@@ -1256,10 +1259,10 @@ MESSAGES = {
         "source=store)",
     ),
     "stations_find_provider_help": Text(
-        "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; "
+        "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); "
         "none = all providers",
-        "Dostawca stacji: IMGW (IMGW-PIB), CHMU (ČHMÚ) albo identyfikator z pliku "
-        "dostawcy; brak = wszyscy dostawcy",
+        "Dostawca stacji, identyfikator z datasets providers (np. IMGW, CHMU, PIG); "
+        "brak = wszyscy dostawcy",
     ),
     "stations_find_bbox_help": Text(
         "Area: west,south,east,north in WGS84 degrees (e.g. 16.5,51.3,17.9,51.7); "
@@ -1544,13 +1547,13 @@ MESSAGES = {
     ),
     "pattern_station": Text(
         "station code of 9 digits (IMGW-PIB), a WIGOS identifier, e.g. 0-203-1-001000, "
-        "or <ID>-<code> of a provider fed by files",
+        "or <ID>-<code> of a provider fed by files, alone or as <provider>:<code>",
         "kod stacji z 9 cyfr (IMGW-PIB), identyfikator WIGOS, np. 0-203-1-001000, "
-        "albo <ID>-<kod> dostawcy zasilanego plikami",
+        "albo <ID>-<kod> dostawcy zasilanego plikami, sam albo jako <dostawca>:<kod>",
     ),
     "pattern_imgw_station": Text(
-        "IMGW-PIB station code of 9 digits",
-        "kod stacji IMGW-PIB z 9 cyfr",
+        "IMGW-PIB station code of 9 digits, alone or as IMGW:<code>",
+        "kod stacji IMGW-PIB z 9 cyfr, sam albo jako IMGW:<kod>",
     ),
     "pattern_synop_station": Text(
         "synoptic station code of 5 digits",
@@ -1829,16 +1832,17 @@ MESSAGES = {
         "Dane meteorologiczne: klimatyczne, opadowe, synoptyczne",
     ),
     "meaning_kind_groundwater": Text(
-        "Groundwater: levels of boreholes, yields of springs, water temperatures "
-        "(ČHMÚ)",
-        "Wody podziemne: poziomy w otworach, wydajności źródeł, temperatury wody "
-        "(ČHMÚ)",
+        "Hydrogeological data: groundwater levels of boreholes, yields of springs, "
+        "water temperatures",
+        "Dane hydrogeologiczne: zwierciadło wody w otworach, wydajności źródeł, "
+        "temperatury wody",
     ),
     "meaning_kind_sea": Text(
-        "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus "
-        "Marine): sea level, temperature, salinity, currents, waves",
-        "Morze: mareografy, stacje kotwiczone, boje i profilomierze ADCP Bałtyku "
-        "(Copernicus Marine): poziom morza, temperatura, zasolenie, prądy, falowanie",
+        "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic "
+        "(Copernicus Marine): sea level, temperature, salinity, currents, waves",
+        "Dane oceanograficzne: mareografy, stacje kotwiczone, boje i profilomierze "
+        "ADCP Bałtyku (Copernicus Marine): poziom morza, temperatura, zasolenie, "
+        "prądy, falowanie",
     ),
     # The profiles of a platform (ADR-047).
     "group_profiles": Text(

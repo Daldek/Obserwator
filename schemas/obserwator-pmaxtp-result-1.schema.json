@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-pmaxtp-result-1.schema.json",
+  "title": "obserwator-pmaxtp-result/1",
+  "description": "The quantiles of maximum precipitation of IMGW-PIB's PMAXTP atlas at one point, returned by `obserwator pmaxtp fetch` and `pmaxtp read`: by duration and probability of exceedance, with their upper confidence bounds and estimation errors. The values are those of the cell of IMGW-PIB's grid that holds the point. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": ["schema", "method", "latitude", "longitude", "data"],
+  "properties": {
+    "schema": {"const": "obserwator-pmaxtp-result/1"},
+    "method": {
+      "description": "The sample of the model: `POT` (peaks over a threshold) or `AMP` (annual maxima)",
+      "enum": ["POT", "AMP"]
+    },
+    "latitude": {"description": "Latitude of the point in degrees (WGS 84)", "type": "number", "minimum": -90, "maximum": 90},
+    "longitude": {"description": "Longitude of the point in degrees (WGS 84)", "type": "number", "minimum": -180, "maximum": 180},
+    "data": {
+      "description": "The values in millimetres",
+      "type": "object",
+      "required": ["ks", "sg", "rb"],
+      "properties": {
+        "ks": {"description": "The quantiles of maximum precipitation, mm", "$ref": "#/$defs/values"},
+        "sg": {"description": "The upper confidence bounds of the quantiles, mm", "$ref": "#/$defs/values"},
+        "rb": {"description": "The estimation errors of the quantiles, mm", "$ref": "#/$defs/values"}
+      }
+    },
+    "edition": {
+      "description": "The edition of the atlas: the years of the series its values come from, e.g. 1996-2025; null where it is not known",
+      "type": ["string", "null"]
+    },
+    "fetched_at": {
+      "description": "When IMGW-PIB gave the values, UTC; null where it is not known",
+      "type": ["string", "null"],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "source": {
+      "description": "Where the values were read: `live` (IMGW-PIB just gave them), `kept` (an answer kept of the same cell) or `store` (the cell in the raw root); null where it is not known",
+      "enum": ["live", "kept", "store", null]
+    }
+  },
+  "$defs": {
+    "values": {
+      "description": "By duration in minutes, then by probability of exceedance in percent, both plain numbers written as strings: 5 to 4320, and 0.01 to 99.9 with no decimal point in a whole one",
+      "type": "object",
+      "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {"pattern": "^(0|[1-9][0-9]?)(\\.[0-9]*[1-9])?$"},
+        "additionalProperties": {"type": "number"}
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "obserwator-pmaxtp-result/1",
+      "method": "POT",
+      "latitude": 52.23,
+      "longitude": 21.01,
+      "data": {
+        "ks": {"15": {"1": 14.8, "50": 5.1, "98.5": 2.4}},
+        "sg": {"15": {"1": 17.2, "50": 5.6, "98.5": 2.7}},
+        "rb": {"15": {"1": 1.5, "50": 0.3, "98.5": 0.2}}
+      },
+      "edition": "1996-2025",
+      "fetched_at": "2026-12-01T08:15:00Z",
+      "source": "live"
+    }
+  ]
+}

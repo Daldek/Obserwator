@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "obserwator"
 dynamic = ["version"]
-description = "Download IMGW-PIB (Poland) and ČHMÚ (Czechia) hydrological and meteorological data and PMAXTP precipitation to plain files or a versioned store. Python library, CLI, REST API and MCP server."
+description = "Download hydrological, meteorological, hydrogeological and oceanographic station data of several countries and PMAXTP precipitation to plain files or a versioned store. Python library, CLI, REST API and MCP server."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -87,7 +87,7 @@ gui = [
 # declared here as well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared
 # boundaries.
 catchments = [
-    "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.0",
+    "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.17.0",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
@@ -194,6 +194,8 @@ module = [
     "pyogrio.*",
     "hecdss",
     "hecdss.*",
+    # Imported by the copy scripts/nogat_formulas.py only inside its test helpers.
+    "hypothesis.*",
 ]
 ignore_missing_imports = true
 

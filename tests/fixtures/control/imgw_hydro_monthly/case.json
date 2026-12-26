@@ -1,0 +1,108 @@
+{
+  "spec": "imgw_hydro_monthly",
+  "function": "obserwator._parsing.hydro.normalize_hydro_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/miesieczne/2022/mies_2022.zip",
+    "retrieved": "2026-12-24",
+    "sha256": "98824912f11ff39b89c0e70fbf29211856bd86c280e48100ba7a3f740de81964",
+    "piece": "Chałupki (149180020), the second and third month",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.hydro_monthly",
+    "archive_name": "mies_2022.zip",
+    "data": {
+      "zip": {
+        "mies_2022.csv": "mies_2022.csv"
+      }
+    }
+  },
+  "expected": [
+    {
+      "station": "149180020",
+      "date": "2021-12-01",
+      "hydro_year": 2022,
+      "H_min": [
+        85.0,
+        "value"
+      ],
+      "H_mean": [
+        102.0,
+        "value"
+      ],
+      "H_max": [
+        132.0,
+        "value"
+      ],
+      "Q_min": [
+        12.4,
+        "value"
+      ],
+      "Q_mean": [
+        18.9,
+        "value"
+      ],
+      "Q_max": [
+        34.3,
+        "value"
+      ],
+      "T_min": [
+        null,
+        "missing"
+      ],
+      "T_mean": [
+        null,
+        "missing"
+      ],
+      "T_max": [
+        null,
+        "missing"
+      ]
+    },
+    {
+      "station": "149180020",
+      "date": "2022-01-01",
+      "hydro_year": 2022,
+      "H_min": [
+        89.0,
+        "value"
+      ],
+      "H_mean": [
+        113.0,
+        "value"
+      ],
+      "H_max": [
+        152.0,
+        "value"
+      ],
+      "Q_min": [
+        13.7,
+        "value"
+      ],
+      "Q_mean": [
+        24.8,
+        "value"
+      ],
+      "Q_max": [
+        47.7,
+        "value"
+      ],
+      "T_min": [
+        null,
+        "missing"
+      ],
+      "T_mean": [
+        null,
+        "missing"
+      ],
+      "T_max": [
+        null,
+        "missing"
+      ]
+    }
+  ]
+}

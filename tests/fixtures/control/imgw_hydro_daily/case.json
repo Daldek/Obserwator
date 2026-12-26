@@ -1,0 +1,77 @@
+{
+  "spec": "imgw_hydro_daily",
+  "function": "obserwator._parsing.hydro.normalize_hydro_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/dobowe/2022/codz_2022_02.zip",
+    "retrieved": "2026-11-12",
+    "sha256": "f035fce4136fe11df6f8e587d174e9d49a67ac92ff68d352fd539dc5835b96c7",
+    "piece": "Obrowo (154170230), days 15 and 16, and Myszyniec (153210040), day 24, of the second month",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.hydro_daily",
+    "archive_name": "codz_2022_02.zip",
+    "data": {
+      "zip": {
+        "codz_2022_02.csv": "codz_2022_02.csv"
+      }
+    }
+  },
+  "expected": [
+    {
+      "station": "154170230",
+      "date": "2021-12-15",
+      "hydro_year": 2022,
+      "H": [
+        58.0,
+        "value"
+      ],
+      "Q": [
+        0.21,
+        "value"
+      ],
+      "T": [
+        null,
+        "missing"
+      ]
+    },
+    {
+      "station": "154170230",
+      "date": "2021-12-16",
+      "hydro_year": 2022,
+      "H": [
+        58.0,
+        "value"
+      ],
+      "Q": [
+        null,
+        "missing"
+      ],
+      "T": [
+        null,
+        "missing"
+      ]
+    },
+    {
+      "station": "153210040",
+      "date": "2021-12-24",
+      "hydro_year": 2022,
+      "H": [
+        null,
+        "missing"
+      ],
+      "Q": [
+        0.58,
+        "value"
+      ],
+      "T": [
+        null,
+        "missing"
+      ]
+    }
+  ]
+}

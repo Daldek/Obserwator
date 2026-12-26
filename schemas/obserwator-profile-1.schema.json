@@ -4,16 +4,23 @@
   "title": "obserwator-profile/1",
   "description": "One station's profiles of a profile dataset returned by `obserwator profiles read` (ADR-047): its hourly records at two or more depths, each the record nearest a full hour, by time, variable and depth, with the attribution lines and terms notice of the data read (ADR-012). Only the QC flags 1 and 2 give a value; every record keeps the provider's flag. A document of its own, never a layout of obserwator-series/1. Unknown fields are allowed: adding optional fields keeps the version.",
   "type": "object",
-  "required": ["schema", "dataset", "station", "variables", "months", "rows", "attribution", "terms_notice"],
+  "required": ["schema", "dataset", "variables", "months", "rows", "attribution", "terms_notice"],
+  "anyOf": [{"required": ["station_code"]}, {"required": ["station"]}],
   "properties": {
     "schema": {"const": "obserwator-profile/1"},
     "dataset": {
-      "description": "The key of the profile dataset, e.g. xx.cmems.mooring_profiles",
+      "description": "The key of the profile dataset, e.g. eu.cmems.mooring_profiles or, its old form, xx.cmems.mooring_profiles",
       "type": "string",
-      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+      "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+    },
+    "station_code": {
+      "description": "The station's code as its provider writes it; with `provider` it names the station (Nogat DAT-2.1)",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
     },
     "station": {
-      "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers` (ADR-043)",
+      "deprecated": true,
+      "description": "The old name of `station_code`. Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers` (ADR-043)",
       "type": "string",
       "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
     },

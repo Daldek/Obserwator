@@ -67,6 +67,9 @@ def test_without_a_release_no_placeholder_of_l_is_shown(
     welcome.get_by_role("button", name="Rozumiem").click()
 
     strip = page.locator(".view-foot nogat-sources")
+    # GUGiK's line comes last, with the borders of the map; the strip drawn again closes
+    # its dialog
+    expect(strip.locator(".nogat-sources-strip")).to_contain_text("GUGiK (PRG)")
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(dialog).to_be_visible()
