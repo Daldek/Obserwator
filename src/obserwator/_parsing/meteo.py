@@ -10,6 +10,7 @@ from obserwator._parsing.common import (
     _check_column_order,
     _decode_content,
     _detect_delimiter,
+    _finite,
     _is_header_row,
     _iter_rows,
 )
@@ -174,7 +175,7 @@ def _measurement(
     if not raw.strip():
         return Measurement(None, "missing")
     try:
-        value = float(raw.strip().replace(",", "."))
+        value = _finite(raw.replace(",", "."))
     except ValueError as exc:
         raise ObserwatorDataError(
             message(
@@ -747,7 +748,7 @@ def _term_value(code: str, raw: str, status: str) -> Measurement:
         return Measurement(0.0, "no_phenomenon")
     if status in {"8", "9"} or not raw.strip():
         return Measurement(None, "missing")
-    value = float(raw.strip().replace(",", "."))
+    value = _finite(raw.replace(",", "."))
     # Files of the years before status 9 was given write 0 for a gust nobody noted, at
     # any speed of the wind: it says neither that one was measured nor that none was.
     if code == "PORW" and value == 0:

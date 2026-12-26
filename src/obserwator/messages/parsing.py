@@ -23,6 +23,10 @@ MESSAGES = {
         "Unreadable archive {filename}: {exc}",
         "Nieczytelne archiwum {filename}: {exc}",
     ),
+    "unreadable_text": Text(
+        "The content is text neither in {encoding} nor in UTF-8",
+        "Treść nie jest tekstem ani w {encoding}, ani w UTF-8",
+    ),
     "other_column_order": Text(
         "{filename}: the header row has {code} in column {column}, not {expected}: the "
         "columns are in another order than the known one",

@@ -261,6 +261,22 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **A file of semi-annual extrema whose extrema all began in the hydrological year is read
+  by its own columns.** Such a file of 2023 was taken for one of 1997, which repeats the
+  year: its dates came out wrong or its rows were refused.
+- A build of the Baltic's hourly series asks a month's records for its own hours alone: a
+  record of 23:30 to 00:30 of the next month no longer adds a variable without values.
+- `nan`, `inf` and a number too large in IMGW-PIB's files are no values: a build refuses the
+  row, a reader counts it as unread. A damaged ZIP member, bytes that are no text and an
+  impossible date in Copernicus Marine's `TIME` are errors of the data, not of the program;
+  a time of SMHI's without a clock is refused.
+- `stations build` of ČHMÚ's lists refuses the kind `sea`, which has none, as an invalid
+  option. `parse_gdanskiewody_month` refuses a file named by an unknown quantity, which gave
+  nothing without a word.
+- `summarize_coverage` without the known periods takes a month of Gdańskie Wody without a
+  record for unknown, not for a gap.
+- On the day summer time starts a row of PIG-PIB's stored hour 02 answered before that hour
+  is a future one, as on any other day.
 - **A climate normal is „norma” and the baseflow „przepływ podstawowy”** in the GUI, its guide and
   the names of the analyses, as in Hydrolog's handbook; they were „normalna” and „przepływ
   podziemny”.

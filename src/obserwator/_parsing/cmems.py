@@ -607,9 +607,12 @@ def _seconds(dataset: Any, filename: str) -> tuple[numpy.ndarray, numpy.ndarray]
     found = _TIME_UNITS.fullmatch(str(getattr(variable, "units", "")).strip())
     if found is None:
         raise _fail(filename, "TIME", message("cmems.time_units"))
-    base = datetime.fromisoformat(f"{found['day']}T{found['time'] or '00:00'}").replace(
-        tzinfo=UTC
-    )
+    try:
+        base = datetime.fromisoformat(
+            f"{found['day']}T{found['time'] or '00:00'}"
+        ).replace(tzinfo=UTC)
+    except ValueError as exc:
+        raise _fail(filename, "TIME", message("cmems.time_units")) from exc
     days = numpy.ma.filled(numpy.ma.asarray(variable[:], dtype="float64"), numpy.nan)
     usable = numpy.isfinite(days)
     seconds = numpy.zeros(days.shape, dtype="int64")
@@ -639,7 +642,8 @@ def _window(
                 + timedelta(days=1)
             ).timestamp()
         )
-        keep &= (seconds >= start - _HALF_HOUR) & (seconds < end + _HALF_HOUR)
+        # Half past belongs to the hour before it (`_hours`)
+        keep &= (seconds > start - _HALF_HOUR) & (seconds <= end - _HALF_HOUR)
     return numpy.flatnonzero(keep)
 
 

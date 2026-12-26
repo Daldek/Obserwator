@@ -821,9 +821,10 @@ def test_stations_malformed_metadata_is_a_data_error_with_place(
     assert error.value.details["location"] == location
 
 
-def test_stations_reject_an_unknown_kind():
+@pytest.mark.parametrize("kind", ["synop", "sea"])
+def test_stations_reject_a_kind_they_have_no_file_of(kind):
     with pytest.raises(ObserwatorValidationError):
-        list(parse_chmu_stations(b"{}", kind="synop"))
+        list(parse_chmu_stations(b"{}", kind=kind))
 
 
 # --------------------------------------------------------------------------

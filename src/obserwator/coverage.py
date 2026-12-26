@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
@@ -224,12 +225,14 @@ class _DerivedPeriods:
 
     Station-year files (``station_year``) give every calendar year with a
     record of the station; station-element files (``station_element``) give
-    the range from the first to the last record of each variable.
+    the range from the first to the last record of each variable, those of one
+    month (``station_element_month``) every calendar month with a record of it.
     """
 
     def __init__(self, archive_scope: str) -> None:
         self._by_year = archive_scope == "station_year"
-        self._bounds: dict[str, dict[int | str, list[date]]] = defaultdict(dict)
+        self._by_month = archive_scope == "station_element_month"
+        self._bounds: dict[str, dict[object, list[date]]] = defaultdict(dict)
 
     def add(self, record: NormalizedRecord) -> None:
         """Extend the periods of the record's station by the record."""
@@ -237,6 +240,12 @@ class _DerivedPeriods:
         day = record.date
         if self._by_year:
             bounds.setdefault(day.year, [date(day.year, 1, 1), date(day.year, 12, 31)])
+            return
+        if self._by_month:
+            last = calendar.monthrange(day.year, day.month)[1]
+            bounds.setdefault(
+                (day.year, day.month), [day.replace(day=1), day.replace(day=last)]
+            )
             return
         for variable in record.measurements:
             span = bounds.setdefault(variable, [day, day])
@@ -361,7 +370,9 @@ def summarize_coverage(
     periods of the possessed files), otherwise derived from the records —
     every calendar year with a record of the station for station-year files
     (``cz.chmu.hydro_daily``), the range from the first to the last record of
-    each variable for station-element files (``cz.chmu.meteo_daily``). A year
+    each variable for station-element files (``cz.chmu.meteo_daily``), every
+    calendar month with a record of the station for files of one month
+    (``pl.gdanskiewody.meteo_daily``). A year or a month
     without a published file therefore stays unknown, not a gap. A weekly
     dataset's unit is a calendar week, Monday to Sunday (ADR-032): a week of
     the known periods without a reading with a value is a gap, named by its

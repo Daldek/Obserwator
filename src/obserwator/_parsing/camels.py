@@ -26,6 +26,7 @@ import csv
 import io
 import math
 import re
+import zlib
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -337,7 +338,7 @@ def check_headers(
                     item,
                     message("camels.layout_attribute_header", member=member),
                 )
-    except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
+    except (BadZipFile, OSError, UnicodeDecodeError, EOFError, zlib.error) as exc:
         raise layout_error(data, item, message("camels.layout_no_zip")) from exc
 
 
@@ -520,7 +521,7 @@ def series_records(
                     data=data,
                     reads=reads,
                 )
-        except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
+        except (BadZipFile, OSError, UnicodeDecodeError, EOFError, zlib.error) as exc:
             raise ObserwatorDataError(
                 message("camels.layout_no_zip"), details={"file": member}
             ) from exc
@@ -689,7 +690,7 @@ def read_attributes(
                         column: _value(column, cell)
                         for column, cell in zip(header[1:], row[1:], strict=True)
                     }
-        except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
+        except (BadZipFile, OSError, UnicodeDecodeError, EOFError, zlib.error) as exc:
             raise ObserwatorDataError(
                 message("camels.layout_no_zip"), details={"file": member}
             ) from exc
