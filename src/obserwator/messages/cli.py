@@ -371,8 +371,8 @@ MESSAGES = {
         "później",
     ),
     "prune_no_pins_help": Text(
-        "Instead of --keep: no project pins any version",
-        "Zamiast --keep: żaden projekt nie przypina żadnej wersji",
+        "--no-pins instead of --keep: no project pins any version",
+        "--no-pins zamiast --keep: żaden projekt nie przypina żadnej wersji",
     ),
     "prune_root_help": Text(
         "Root of the slot, by default the configured one",

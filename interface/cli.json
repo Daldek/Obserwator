@@ -4070,7 +4070,7 @@
             {
               "default": false,
               "name": "--allow-old-list",
-              "negative": null,
+              "negative": "--no-allow-old-list",
               "required": false,
               "type": "boolean"
             },
@@ -4095,9 +4095,9 @@
               "type": "string"
             },
             {
-              "default": false,
-              "name": "--no-pins",
-              "negative": null,
+              "default": true,
+              "name": "--pins",
+              "negative": "--no-pins",
               "required": false,
               "type": "boolean"
             },

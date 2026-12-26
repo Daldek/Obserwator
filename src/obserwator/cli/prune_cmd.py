@@ -49,9 +49,13 @@ def prune(
     keep: Path | None = typer.Option(
         None, "--keep", metavar="cli.metavar_path", help="cli.prune_keep_help"
     ),
-    no_pins: bool = typer.Option(False, "--no-pins", help="cli.prune_no_pins_help"),
+    pinned: bool = typer.Option(
+        True, "--pins/--no-pins", help="cli.prune_no_pins_help"
+    ),
     old_list: bool = typer.Option(
-        False, "--allow-old-list", help="cli.prune_old_list_help"
+        False,
+        "--allow-old-list/--no-allow-old-list",
+        help="cli.prune_old_list_help",
     ),
     root: Path | None = typer.Option(
         None, "--root", metavar="cli.metavar_path", help="cli.prune_root_help"
@@ -63,7 +67,7 @@ def prune(
     """Delete the superseded versions of a slot that nothing needs."""
     if not slot:
         raise _missing("slot", message("prune.needs_slot"), message("prune.hint_slot"))
-    if (keep is None) != no_pins:
+    if (keep is None) == pinned:
         raise _missing("keep", message("prune.needs_pins"), message("prune.hint_list"))
     if not (check or yes):
         raise _missing("yes", message("prune.needs_yes"), message("prune.hint_check"))
