@@ -55,6 +55,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
+from obserwator._field_names import computed_as, own_names, program_names
 from obserwator._jsonable import jsonable
 from obserwator._programs import (
     RESULTS,
@@ -801,7 +802,8 @@ def _fingerprints(
     digest of its definition with those it depends on (`definition_digest`),
     the variant chosen and its files, the SHA-256 of the station's Parquet of
     each dataset these read, the catalog values its picks read, the program,
-    the command and its ``computation_version`` (Nogat ECO-107) and the
+    the command and its ``computation_version`` (Nogat ECO-107; one that only
+    renamed fields counts as the one before, `computed_as`) and the
     fingerprints of the analyses whose results its picks read, so that an
     analysis computed again computes its dependents again.
     """
@@ -829,7 +831,10 @@ def _fingerprints(
             "program": [
                 definition.program,
                 definition.command,
-                programs[definition.program].commands[definition.command],
+                computed_as(
+                    definition.command,
+                    programs[definition.program].commands[definition.command],
+                ),
             ],
             "depends_on": {name: found[name] for name in definition.depends_on},
         }
@@ -1390,7 +1395,7 @@ def _compute(
         number += 1
         for (station, planned, options), written in zip(owners, lines, strict=True):
             line = _without_scratch(written)
-            document = cast(Mapping[str, Any], json.loads(line))
+            document = program_names(planned.definition.command, json.loads(line))
             outcome = _Outcome(
                 planned,
                 options,
@@ -1581,7 +1586,7 @@ def _record(version: _Version, code: str) -> dict[str, Any]:
         raise _broken(path, reason(exc)) from exc
     if not isinstance(record, dict) or record.get("schema") != STATION_SCHEMA:
         raise _broken(path, message("analyses.unknown_schema"))
-    return record
+    return own_names(record)
 
 
 def _is_withheld(entry: Mapping[str, Any]) -> bool:
@@ -1632,14 +1637,16 @@ def _line(version: _Version, entry: Mapping[str, Any]) -> bytes:
     return content
 
 
-def _document(version: _Version, entry: Mapping[str, Any]) -> dict[str, Any]:
+def _document(version: _Version, entry: Mapping[str, Any]) -> Mapping[str, Any]:
     """
     The stored answer of ``entry`` as it is given out.
 
     A version built before 3.13.0 has the directory of its build in the lines
-    (`_without_scratch`); its files stay as they are.
+    (`_without_scratch`), and a program of today renamed fields (`program_names`); the
+    files stay as they are.
     """
-    return cast(dict[str, Any], json.loads(_without_scratch(_line(version, entry))))
+    line = _without_scratch(_line(version, entry))
+    return program_names(str(entry["command"]), json.loads(line))
 
 
 def _document_lines(
@@ -2293,13 +2300,16 @@ def _known(
     kept = {str(entry["analysis"]): entry for entry in work.kept}
     found: dict[str, Mapping[str, Any]] = {}
     for name in sorted(needed - names):
+        entry: Mapping[str, Any]
         if name in taken.entries:
-            content = _read_bytes(staging / str(taken.entries[name].fields["file"]))
+            entry = taken.entries[name].fields
+            content = _read_bytes(staging / str(entry["file"]))
         elif name in kept:
-            content = _line(cast(_Version, current), kept[name])
+            entry = kept[name]
+            content = _line(cast(_Version, current), entry)
         else:
             continue
-        found[name] = cast(Mapping[str, Any], json.loads(content))
+        found[name] = program_names(str(entry["command"]), json.loads(content))
     return found
 
 
@@ -2344,9 +2354,11 @@ def _leftover_record(leftover: Path, station: _Station) -> dict[str, Any] | None
         record = json.loads(content)
     except (OSError, ValueError):
         return None
+    if not isinstance(record, dict):
+        return None
+    record = own_names(record)
     if (
         not content.endswith(b"\n")
-        or not isinstance(record, dict)
         or record.get("schema") != STATION_SCHEMA
         or record.get("station") != code
         or record.get("provider") != station.provider.id

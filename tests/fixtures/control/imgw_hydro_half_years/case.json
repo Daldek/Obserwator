@@ -1,0 +1,145 @@
+{
+  "spec": "imgw_hydro_half_years",
+  "function": "obserwator._parsing.hydro.normalize_hydro_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/polroczne_i_roczne/2020/polr_Q_2020.zip",
+    "retrieved": "2026-11-12",
+    "sha256": "3820dd1998c5328539b59ebdf7c0a7ccd84f2fa935da065a457ce3bf72c0223d",
+    "piece": "Niwka (150190100), every row",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.hydro_semiannual",
+    "archive_name": "polr_Q_2020.zip",
+    "data": {
+      "zip": {
+        "polr_Q_2020.csv": "polr_Q_2020.csv"
+      }
+    }
+  },
+  "expected": [
+    {
+      "station": "150190100",
+      "date": "2019-11-01",
+      "hydro_year": 2020,
+      "period": "winter",
+      "Q_min": [
+        3.6,
+        "value"
+      ],
+      "Q_min_when": [
+        "2020-04-03T00:00:00",
+        "2020-04-06T00:00:00",
+        2,
+        "day",
+        "day"
+      ]
+    },
+    {
+      "station": "150190100",
+      "date": "2019-11-01",
+      "hydro_year": 2020,
+      "period": "winter",
+      "Q_mean": [
+        4.96,
+        "value"
+      ],
+      "Q_mean_when": [
+        null,
+        null,
+        1,
+        null,
+        null
+      ]
+    },
+    {
+      "station": "150190100",
+      "date": "2019-11-01",
+      "hydro_year": 2020,
+      "period": "winter",
+      "Q_max": [
+        10.6,
+        "value"
+      ],
+      "Q_max_when": [
+        "2020-02-24T14:00:00",
+        "2020-02-24T22:00:00",
+        4,
+        "hour",
+        "hour"
+      ]
+    },
+    {
+      "station": "150190100",
+      "date": "2020-05-01",
+      "hydro_year": 2020,
+      "period": "summer",
+      "Q_min": [
+        4.15,
+        "value"
+      ],
+      "Q_min_when": [
+        "2020-09-21T00:00:00",
+        "2020-09-22T00:00:00",
+        2,
+        "day",
+        "day"
+      ]
+    },
+    {
+      "station": "150190100",
+      "date": "2020-05-01",
+      "hydro_year": 2020,
+      "period": "summer",
+      "Q_mean": [
+        5.48,
+        "value"
+      ],
+      "Q_mean_when": [
+        null,
+        null,
+        1,
+        null,
+        null
+      ]
+    },
+    {
+      "station": "150190100",
+      "date": "2020-05-01",
+      "hydro_year": 2020,
+      "period": "summer",
+      "Q_max": [
+        14.9,
+        "value"
+      ],
+      "Q_max_when": [
+        "2020-10-15T02:00:00",
+        "2020-10-15T05:00:00",
+        4,
+        "hour",
+        "hour"
+      ]
+    },
+    {
+      "station": "150190100",
+      "date": "2019-11-01",
+      "hydro_year": 2020,
+      "period": "annual",
+      "Q_mean": [
+        5.22,
+        "value"
+      ],
+      "Q_mean_when": [
+        null,
+        null,
+        1,
+        null,
+        null
+      ]
+    }
+  ]
+}

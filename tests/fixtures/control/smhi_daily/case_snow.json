@@ -1,0 +1,48 @@
+{
+  "spec": "smhi_daily",
+  "function": "obserwator._parsing.smhi.daily_records",
+  "source": {
+    "url": "https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/8/station/102460/period/corrected-archive/data.csv",
+    "retrieved": "2026-12-09",
+    "sha256": "41140e96592207075c297fabe6a1392def21555af95b448f787f7591888fe081",
+    "piece": "the head and the rows of 2 and 16 December 1997",
+    "attribution": [
+      "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), https://opendata.smhi.se, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane SMHI zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "values": {
+      "file": "snow.csv"
+    },
+    "api": "metobs",
+    "parameter": "8",
+    "dataset": "se.smhi.meteo_daily",
+    "station": "102460",
+    "variable": "snow_cover"
+  },
+  "expected": [
+    {
+      "station": "102460",
+      "date": "1997-12-02",
+      "hydro_year": 1998,
+      "snow_cover": [
+        48.0,
+        "value",
+        null,
+        "G"
+      ]
+    },
+    {
+      "station": "102460",
+      "date": "1997-12-16",
+      "hydro_year": 1998,
+      "snow_cover": [
+        19.0,
+        "value",
+        null,
+        "G"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "spec": "cmems_hours",
+  "function": "obserwator._parsing.cmems.read_month",
+  "source": {
+    "url": "https://marine.copernicus.eu/",
+    "retrieved": "2026-12-06",
+    "piece": "the reader's fixture: the tide gauge Drogden, November 2026",
+    "attribution": [
+      "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
+    ]
+  },
+  "arguments": {
+    "data": {
+      "file": "../../cmems/BO_TS_TG_Drogden_202611.nc"
+    },
+    "filename": "BO_TS_TG_Drogden_202611.nc",
+    "month": [
+      {
+        "date": "2026-11-01"
+      },
+      {
+        "date": "2026-11-30"
+      }
+    ],
+    "variables": [
+      "sea_level"
+    ]
+  },
+  "expected": {
+    "hours": {
+      "sea_level 2026-11-01T05:00:00Z": 0.18,
+      "sea_level 2026-11-01T06:00:00Z": 0.17,
+      "sea_level 2026-11-03T09:00:00Z": 0.27,
+      "sea_level 2026-11-03T10:00:00Z": "absent",
+      "sea_level 2026-11-03T11:00:00Z": 0.3
+    }
+  }
+}

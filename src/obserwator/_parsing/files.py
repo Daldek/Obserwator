@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any, Literal
 
+from obserwator._field_names import gauge_zero_datum
 from obserwator._install import install_command
 from obserwator.datasets import KINDS, Kind, get_dataset
 from obserwator.exceptions import ObserwatorDataError, ObserwatorStoreDependencyError
@@ -52,7 +53,11 @@ STATION_FIELDS: tuple[str, ...] = (
     "established_year",
     "groundwater_kind",
 )
-"""The properties a station of a station file may have, ``station_code``, ``kind`` and ``name`` required."""
+"""
+The properties a station of a station file may have, ``station_code``, ``kind`` and
+``name`` required; ``gauge_zero_datum`` also under its new name,
+``gauge_zero_vertical_crs``, a key of a height system as ``EPSG:9651``.
+"""
 _REQUIRED = ("station_code", "kind", "name")
 _TEXTS = ("river", "hydrographic_code", "gauge_zero_datum")
 _NUMBERS = ("elevation_m", "gauge_zero_m", "river_km", "catchment_area_km2")
@@ -68,6 +73,8 @@ _WGS84 = frozenset(
 )
 _VALUE_COLUMN = re.compile(r"(?P<name>[A-Za-z][A-Za-z0-9_]*) \[(?P<unit>[^\]]+)\]")
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# The year of a row, not read: the date gives it.
+_YEARS = ("year", "hydro_year", "calendar_year")
 _TRAILING = ("attribution", "terms_notice")
 _PARQUET = b"PAR1"
 MAX_STATION_BYTES = 20_000_000
@@ -175,6 +182,7 @@ def _station(feature: object, pattern: re.Pattern[str], filename: str) -> FileSt
     properties = feature.get("properties")
     if not isinstance(properties, dict):
         raise _broken(filename, message("parsing.station_without_properties"))
+    properties = gauge_zero_datum(properties)
     code = properties.get("station_code")
     if not isinstance(code, str) or not pattern.fullmatch(code):
         raise _broken(
@@ -185,22 +193,22 @@ def _station(feature: object, pattern: re.Pattern[str], filename: str) -> FileSt
                 pattern=pattern.pattern,
             ),
         )
-    for name in properties:
-        if name not in STATION_FIELDS:
+    for field in properties:
+        if field not in STATION_FIELDS:
             raise _broken(
                 filename,
                 message(
                     "parsing.station_unknown_field",
                     code=code,
-                    field=name,
+                    field=field,
                     allowed=", ".join(STATION_FIELDS),
                 ),
             )
-    for name in _REQUIRED:
-        if properties.get(name) is None:
+    for field in _REQUIRED:
+        if properties.get(field) is None:
             raise _broken(
                 filename,
-                message("parsing.station_missing_field", code=code, field=name),
+                message("parsing.station_missing_field", code=code, field=field),
             )
     kind = properties["kind"]
     if kind not in KINDS:
@@ -379,7 +387,7 @@ def _columns(
                 filename, message("parsing.series_repeated_column", column=column)
             )
         seen.add(column)
-        if index == 0 or column in ("year", *_TRAILING):
+        if index == 0 or column in (*_YEARS, *_TRAILING):
             continue
         matched = _VALUE_COLUMN.fullmatch(column)
         if matched is not None:
@@ -630,10 +638,10 @@ def parse_series_export(
     Read one station's daily series in the form of ``series export`` (CSV or Parquet).
 
     The reader of a provider fed by files (ADR-033): ``obserwator-series-csv`` (UTF-8,
-    a BOM allowed, comma, dot decimal; the header ``date``, an optional ``year``, then
-    per variable ``<V> [<unit>]`` and an optional ``<V>_flag``, an optional trailing
+    a BOM allowed, comma, dot decimal; the header ``date``, an optional ``year``,
+    ``hydro_year`` and ``calendar_year``, then per variable ``<V> [<unit>]`` and an optional ``<V>_flag``, an optional trailing
     ``attribution`` and ``terms_notice``) or the Parquet of ``series export --format
-    parquet`` (the same columns; the file metadata is not read). A row's ``year`` and
+    parquet`` (the same columns; the file metadata is not read). A row's years and
     lines are not read: the hydrological year follows from the date (November to
     October). Without a flag column an empty cell is ``missing`` and a number a
     ``value``.

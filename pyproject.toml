@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "obserwator"
 dynamic = ["version"]
-description = "Download IMGW-PIB (Poland) and ČHMÚ (Czechia) hydrological and meteorological data and PMAXTP precipitation to plain files or a versioned store. Python library, CLI, REST API and MCP server."
+description = "Download hydrological, meteorological, hydrogeological and oceanographic station data of several countries and PMAXTP precipitation to plain files or a versioned store. Python library, CLI, REST API and MCP server."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -45,7 +45,7 @@ dependencies = [
 api = [
     "fastapi>=0.100",
     # The layer of the server's clients' keys (ADR-062), by address as Kartograf below.
-    "tuga @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
+    "tuga @ git+https://github.com/Daldek/Tuga.git@f8d81baa920f53b2eea13e48db4d48c263012cc9",
     "uvicorn[standard]>=0.24",
 ]
 
@@ -79,7 +79,8 @@ gui = [
 ]
 
 # CAMELS-PL catchments read from Kartograf's store (catchments build, ADR-037):
-# Kartograf at its release tag (REL-5.1), by address, since the name on PyPI is another project's and pip does not
+# Kartograf at its commit in Nogat's candidate-35 while its release is pending
+# (REL-5.3), by address, since the name on PyPI is another project's and pip does not
 # read `[tool.uv.sources]`. 0.14 has `store_root` and `iter_store` of CAMELS-PL's
 # segment, sidecars with the release's full citation as line L (since 0.10.0, its
 # ADR-062 erratum 2, Nogat ECO-100) and `kartograf.testing.build_camels_store`. The
@@ -87,7 +88,7 @@ gui = [
 # declared here as well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared
 # boundaries.
 catchments = [
-    "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.16.0",
+    "kartograf @ git+https://github.com/Daldek/Kartograf.git@84f850d96b6e759dd19ced7af3b115b84a2504c2",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
@@ -194,6 +195,8 @@ module = [
     "pyogrio.*",
     "hecdss",
     "hecdss.*",
+    # Imported by the copy scripts/nogat_formulas.py only inside its test helpers.
+    "hypothesis.*",
 ]
 ignore_missing_imports = true
 
@@ -235,5 +238,5 @@ dev = [
     "respx>=0.20",
     "ruff>=0.15",
     # The conformance suite of a server (Nogat AGI-6.13).
-    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
+    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@f8d81baa920f53b2eea13e48db4d48c263012cc9",
 ]

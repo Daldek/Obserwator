@@ -57,6 +57,7 @@ from starlette.applications import Starlette
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from obserwator import _environment as environment
+from obserwator._field_names import both_names
 from obserwator._http_headers import security_headers
 from obserwator._install import install_command
 from obserwator._version import __version__
@@ -103,7 +104,8 @@ same for every client, are logged only when answered with 400 or more."""
 # API metadata
 API_TITLE = "Obserwator API"
 API_DESCRIPTION = """
-API of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.
+API of public station data of several countries (hydrological, meteorological,
+hydrogeological and oceanographic), generated from the Obserwator command catalog.
 
 ## Routes
 
@@ -161,7 +163,7 @@ key, for each client address.
 ## Store
 
 By default the data is NOT kept on the server: the API gives direct links to the
-IMGW-PIB and ČHMÚ servers and reads the current data from them. The store commands work
+providers' servers and reads the current data from them. The store commands work
 only on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the
 downloaded sources (`store sync|export`, `pmaxtp sync|read`), and
 `OBSERWATOR_ROOT`, the data root of what is built from them (series, station
@@ -365,6 +367,10 @@ def _openapi_here() -> dict[str, Any]:
     if app.openapi_schema is None:
         document = _OPENAPI()
         parts = document["components"]
+        parts["schemas"] = {
+            name: both_names(form) if "properties" in form else form
+            for name, form in parts["schemas"].items()
+        }
         parts["schemas"]["ClientRefusal"] = REFUSAL_SCHEMA
         parts["securitySchemes"]["ClientKey"] = {
             "type": "http",

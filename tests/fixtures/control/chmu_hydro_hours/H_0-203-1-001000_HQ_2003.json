@@ -1,0 +1,1 @@
+{"objID": "0-203-1-001000", "tsList": [{"tsConID": "QH", "unit": "M3_S", "tsData": {"type": "DataCollection", "data": {"header": "DT,VAL", "values": [["2003-11-01T00:00:00Z", 0.734], ["2003-11-01T01:00:00Z", 0.734]]}}}]}

@@ -1,0 +1,32 @@
+{
+  "spec": "gdanskiewody_daily",
+  "function": "obserwator._parsing.gdanskiewody.parse_gdanskiewody_month",
+  "source": {
+    "url": "https://pomiary.gdanskiewody.pl/rest/measurements/4/water/2026-11-01",
+    "retrieved": "2026-11-25",
+    "piece": "the answer of station 4 for 1 November 2026",
+    "attribution": [
+      "Źródło danych: Gdańskie Wody Sp. z o.o., https://pomiary.gdanskiewody.pl (brzmienie robocze do czasu poznania regulaminu dostawcy)",
+      "Dane Gdańskich Wód zostały przetworzone",
+      "Dane nie pochodzą od państwowej służby hydrologiczno-meteorologicznej; Gdańskie Wody publikują je jako dane surowe bez weryfikacji",
+      "Regulamin pomiary.gdanskiewody.pl: nieznany, widoczny tylko po zalogowaniu (https://pomiary.gdanskiewody.pl/login)"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "file": "4-water-2026-11.json"
+    },
+    "filename": "rest/measurements/4/water/2026-11.json"
+  },
+  "expected": [
+    {
+      "station": "GDANSKIEWODY-4",
+      "date": "2026-11-01",
+      "hydro_year": 2027,
+      "H_asl": [
+        4.893,
+        "value"
+      ]
+    }
+  ]
+}

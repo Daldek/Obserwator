@@ -189,7 +189,7 @@ def _value(value: object) -> str:
 
 
 def stored_calls() -> Mapping[str, Any]:
-    """Return the command line of each analysis definition and variant."""
+    """Return the command line of each analysis definition and variant, as sent."""
     from obserwator._programs import TOOLS, current_options
     from obserwator.store.analysis_registry import analysis_definitions
 

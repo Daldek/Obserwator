@@ -1,6 +1,6 @@
 # Obserwator
 
-> Biblioteka Pythona, CLI, REST API i serwer MCP do publicznych danych hydrologicznych i meteorologicznych: wersjonowany katalog surowy archiwów i katalog danych z szeregami, katalogami stacji i analizami, dane bieżące i PMAXTP. <!-- obserwator:summary -->
+> Biblioteka Pythona, CLI, REST API i serwer MCP do publicznych danych hydrologicznych, meteorologicznych, hydrogeologicznych i oceanograficznych: wersjonowany katalog surowy archiwów i katalog danych z szeregami, katalogami stacji i analizami, dane bieżące i PMAXTP. <!-- obserwator:summary -->
 
 <!-- obserwator:rules -->
 
