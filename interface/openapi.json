@@ -1469,11 +1469,16 @@
         "type": "object"
       },
       "CatchmentSummary": {
-        "description": "One gauge's catchment without its geometry (`list_catchments`).\n\nAttributes\n----------\nstation_code : str\n    The gauge's code: IMGW-PIB's, or the WIGOS identifier of a ČHMÚ gauge.\nname, water_body : str or None\n    The gauge's name and its water body, as CAMELS-PL publishes them; None for a\n    gauge of CAMELS-CZ, whose shapefile gives neither.\narea_km2 : float\n    The catchment's area on the GRS 1980 ellipsoid [km²].\nupstream : tuple of str\n    The gauges upstream: their catchments lie within this one (`UPSTREAM_OVERLAP`).\nrepaired : str or None\n    Why the published geometry was invalid (GEOS's reason) and was repaired; None\n    for a valid one.\nrelease : str\n    The release of the collection.\ncatchments_version : Path\n    The ``catchments.json`` of the version read.",
+        "description": "One gauge's catchment without its geometry (`list_catchments`).\n\nAttributes\n----------\nstation_code : str\n    The gauge's code: IMGW-PIB's, or the WIGOS identifier of a ČHMÚ gauge.\nname, water_body : str or None\n    The gauge's name and its water body, as CAMELS-PL publishes them; None for a\n    gauge of CAMELS-CZ, whose shapefile gives neither.\narea_km2 : float\n    The catchment's area on the GRS 1980 ellipsoid [km²].\nupstream : tuple of str\n    The gauges upstream: their catchments lie within this one (`UPSTREAM_OVERLAP`).\nrepaired : str or None\n    Why the published geometry was invalid (GEOS's reason) and was repaired; None\n    for a valid one.\nrelease : str\n    The release of the collection.\ncatchments_version : Path\n    The ``catchments.json`` of the version read.\narea_method : str\n    How ``area_km2`` is measured: always ``ellipsoidal`` (Nogat DAT-5.3).",
         "properties": {
           "area_km2": {
             "title": "Area Km2",
             "type": "number"
+          },
+          "area_method": {
+            "default": "ellipsoidal",
+            "title": "Area Method",
+            "type": "string"
           },
           "catchments_version": {
             "format": "path",

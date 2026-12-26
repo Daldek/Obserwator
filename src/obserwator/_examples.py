@@ -76,6 +76,7 @@ _STROZA_CATCHMENT = {
         "149200080",
     ],
     "release": "2.1.0",
+    "area_method": "ellipsoidal",
 }
 _STROZA_GPKG = "/data/obserwator_catchment_149190310.gpkg"
 
@@ -946,6 +947,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                 "station": "149180100",
                 "held": True,
                 "area_km2": 498.847,
+                "area_method": "ellipsoidal",
             },
         ),
     ),

@@ -202,10 +202,11 @@ def catchment_document(
         ``station``, ``held`` (whether the version holds a catchment of it that the
         instance serves), the ``source_name`` and the ``release`` of the collection read
         and the ``version``; of a catchment held also the collection's ``name`` and
-        ``water_body`` (null in CAMELS-CZ, which gives none), ``area_km2``, ``repaired``
-        (GEOS's reason or null), the gauges ``upstream`` (``code``, ``name`` and
-        ``river`` of the catalog, else the collection's, ``area_km2``, ``station``: whether
-        the catalogs hold it), the ``map`` (``tolerance_m`` of the gauge's outline and
+        ``water_body`` (null in CAMELS-CZ, which gives none), ``area_km2``,
+        ``area_method`` (``ellipsoidal``), ``repaired`` (GEOS's reason or null), the
+        gauges ``upstream`` (``code``, ``name`` and ``river`` of the catalog, else the
+        collection's, ``area_km2``, ``station``: whether the catalogs hold it), the
+        ``map`` (``tolerance_m`` of the gauge's outline and
         ``upstream_tolerance_m``, ``vertices``, the Feature ``catchment`` and the
         FeatureCollection ``upstream``), the ``license`` and the version's lines
         (`CatchmentsIndex.lines`). A station without one is no error: the page asks of
@@ -247,6 +248,7 @@ def catchment_document(
         "name": summary.name,
         "water_body": summary.water_body,
         "area_km2": summary.area_km2,
+        "area_method": summary.area_method,
         "repaired": summary.repaired,
         "upstream": [gauge(item) for item in upstream],
         "map": {

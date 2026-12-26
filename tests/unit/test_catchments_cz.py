@@ -25,6 +25,7 @@ from obserwator.store import (
     iter_store,
     list_catchments,
 )
+from obserwator.store.catchments import read_catchments_index
 from tests.unit.camels_cz import (
     LABSKA,
     RENAMED,
@@ -90,6 +91,9 @@ def test_the_area_is_that_of_the_ellipsoid_not_of_the_projection(built):
     _, root, _, _ = built
     (item,) = list_catchments(root=root, stations=[LABSKA])
 
+    assert item.area_method == "ellipsoidal"
+    index = read_catchments_index(item.catchments_version)
+    assert index.document["area_method"] == "ellipsoidal"
     # 0.2 by 0.3 degrees at 50.7 degrees north: 14.14 by 33.38 km
     assert item.area_km2 == pytest.approx(471.6, abs=0.1)
 
