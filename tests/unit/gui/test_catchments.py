@@ -72,6 +72,7 @@ def test_a_gauge_has_its_area_the_gauges_upstream_and_their_outlines(
         "Skoczów",
         498.847,
     )
+    assert doc["area_method"] == "ellipsoidal"
     # The largest catchment upstream first, each a station of the catalogs
     assert [item["code"] for item in doc["upstream"]] == [USTRON, GORKI, WISLA]
     assert all(item["station"] for item in doc["upstream"])

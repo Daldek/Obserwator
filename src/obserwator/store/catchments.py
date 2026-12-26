@@ -169,6 +169,8 @@ __all__ = [
 RootArg = PathArg | StoreHandle
 
 EXPORT_SCHEMA: Final = "obserwator-catchments-export/1"
+AREA_METHOD: Final = "ellipsoidal"
+"""How the areas of catchments are measured, on GRS 1980 (Nogat DAT-5.3)."""
 """The GeoJSON document of `export_catchments`."""
 UPSTREAM_OVERLAP: Final = 0.99
 """The share of a smaller catchment's area within another that makes its gauge upstream."""
@@ -197,6 +199,13 @@ the map's 1 m, `MAP_DECIMALS`): slivers between near boundaries close."""
 _GEOS: Final = (3, 14, 0)
 """The GEOS of ``shapely.coverage_clean`` (shapely 2.2), which the map outlines need."""
 _GPKG_LAYER: Final = "catchments"
+_GPKG_METADATA: Final = (
+    "<GDALMultiDomainMetadata>\n  <Metadata>\n"
+    f'    <MDI key="obserwator_schema">{EXPORT_SCHEMA}</MDI>\n'
+    f'    <MDI key="area_method">{AREA_METHOD}</MDI>\n'
+    "  </Metadata>\n</GDALMultiDomainMetadata>\n"
+)
+"""The metadata of the GeoPackage as GDAL writes and reads it."""
 _WGS84_WKT: Final = (
     'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,'
     'AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,'
@@ -376,6 +385,8 @@ class CatchmentSummary:
         The release of the collection.
     catchments_version : Path
         The ``catchments.json`` of the version read.
+    area_method : str
+        How ``area_km2`` is measured: always ``ellipsoidal`` (Nogat DAT-5.3).
     """
 
     SCHEMA: ClassVar[str] = "obserwator-catchment-summary/1"
@@ -388,6 +399,7 @@ class CatchmentSummary:
     repaired: str | None
     release: str
     catchments_version: Path
+    area_method: str = AREA_METHOD
 
 
 @dataclass(frozen=True)
@@ -1534,6 +1546,7 @@ def _compute(
             "repaired": len(repaired),
             "upstream_pairs": pairs,
         },
+        "area_method": AREA_METHOD,
         "catchments": entries,
     }
     return _Built(document, files)
@@ -2226,6 +2239,7 @@ def _head(index: CatchmentsIndex) -> dict[str, Any]:
         "releases": list(index.document.get("releases", ())),
         "source": index.document.get("source"),
         "license": index.document.get("license"),
+        "area_method": AREA_METHOD,
         **index.lines.fields(),
     }
 
@@ -2289,7 +2303,9 @@ def _write_gpkg(
     Each feature has the code, name, water body, area, upstream gauges (joined by
     ``;``), the reason of a repair, the release and DOI and the lines of the
     catchments (``attribution``, ``terms_notice``, one per line), which the layer's
-    description repeats (Nogat DEV-20.5).
+    description repeats (Nogat DEV-20.5). The metadata of the file has the id of the
+    export's schema and how the areas are measured (Nogat DAT-6.4, DAT-5.3), in GDAL's
+    form, so ``ogrinfo`` prints both.
     """
     lines = index.lines
     stamp = index.meta.downloaded_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -2319,6 +2335,25 @@ def _write_gpkg(
                     REFERENCES gpkg_contents(table_name),
                 CONSTRAINT fk_gc_srs FOREIGN KEY (srs_id)
                     REFERENCES gpkg_spatial_ref_sys (srs_id));
+            CREATE TABLE gpkg_extensions (
+                table_name TEXT, column_name TEXT, extension_name TEXT NOT NULL,
+                definition TEXT NOT NULL, scope TEXT NOT NULL,
+                CONSTRAINT ge_tce UNIQUE (table_name, column_name, extension_name));
+            CREATE TABLE gpkg_metadata (
+                id INTEGER CONSTRAINT m_pk PRIMARY KEY ASC NOT NULL,
+                md_scope TEXT NOT NULL DEFAULT 'dataset',
+                md_standard_uri TEXT NOT NULL,
+                mime_type TEXT NOT NULL DEFAULT 'text/xml',
+                metadata TEXT NOT NULL DEFAULT '');
+            CREATE TABLE gpkg_metadata_reference (
+                reference_scope TEXT NOT NULL, table_name TEXT, column_name TEXT,
+                row_id_value INTEGER, timestamp DATETIME NOT NULL
+                    DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                md_file_id INTEGER NOT NULL, md_parent_id INTEGER,
+                CONSTRAINT crmr_mfi_fk FOREIGN KEY (md_file_id)
+                    REFERENCES gpkg_metadata(id),
+                CONSTRAINT crmr_mpi_fk FOREIGN KEY (md_parent_id)
+                    REFERENCES gpkg_metadata(id));
             CREATE TABLE "{_GPKG_LAYER}" (
                 fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 geom MULTIPOLYGON, station_code TEXT NOT NULL, name TEXT,
@@ -2374,6 +2409,21 @@ def _write_gpkg(
                 stamp,
                 *(bounds if codes else (None, None, None, None)),
             ),
+        )
+        connection.executemany(
+            "INSERT INTO gpkg_extensions VALUES (?, NULL, 'gpkg_metadata', "
+            "'http://www.geopackage.org/spec140/#extension_metadata', 'read-write')",
+            [("gpkg_metadata",), ("gpkg_metadata_reference",)],
+        )
+        connection.execute(
+            "INSERT INTO gpkg_metadata VALUES "
+            "(1, 'dataset', 'http://gdal.org', 'text/xml', ?)",
+            (_GPKG_METADATA,),
+        )
+        connection.execute(
+            "INSERT INTO gpkg_metadata_reference VALUES "
+            "('geopackage', NULL, NULL, NULL, ?, 1, NULL)",
+            (stamp,),
         )
         connection.execute(
             "INSERT INTO gpkg_geometry_columns VALUES (?, 'geom', 'MULTIPOLYGON', "

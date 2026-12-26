@@ -111,6 +111,7 @@ def test_the_geojson_of_one_gauge_carries_its_catchment_release_and_lines(built)
     document = json.loads("".join(export_catchments(root=root, station=USTRON)))
 
     assert document["schema"] == "obserwator-catchments-export/1"
+    assert document["area_method"] == "ellipsoidal"
     assert document["release"]["doi"] == "10.5281/zenodo.24725254"
     assert document["terms_notice"] and document["attribution"]
     (feature,) = document["features"]
@@ -129,6 +130,10 @@ def test_the_geopackage_of_every_catchment_is_read_by_gdal(built, tmp_path):
 
     info = pyogrio.read_info(target)
     assert (info["crs"], info["features"]) == ("EPSG:4326", 6)
+    assert info["dataset_metadata"] == {
+        "obserwator_schema": "obserwator-catchments-export/1",
+        "area_method": "ellipsoidal",
+    }
     _, _, _, fields = pyogrio.raw.read(target, columns=["station_code", "attribution"])
     assert list(fields[0]) == sorted(fields[0])
     assert all(release_line("2.2.0") in text.split("\n") for text in fields[1])

@@ -3035,6 +3035,7 @@
           "result": [
             {
               "area_km2": 644.611,
+              "area_method": "ellipsoidal",
               "release": "2.1.0",
               "schema": "obserwator-catchment-summary/1",
               "station_code": "149190310",
@@ -3187,6 +3188,7 @@
           "call": "obserwator catchments read --root /data/obserwator --station 149180100 --json",
           "result": {
             "area_km2": 498.847,
+            "area_method": "ellipsoidal",
             "held": true,
             "schema": "obserwator-catchment/1",
             "station": "149180100",

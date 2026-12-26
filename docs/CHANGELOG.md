@@ -24,6 +24,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Added
 
+- **The documents with catchment areas say how the areas are measured**: `area_method` is `ellipsoidal`, on GRS 1980 as before
+  (Nogat DAT-5.3), in `catchments list`, `catchments read`, the exports and the `catchments.json` of a new version. No area changes, and
+  no version of the catchments is built again.
+- The GeoPackage of `catchments export` holds the id of its schema, `obserwator-catchments-export/1`, as `obserwator_schema` in the metadata
+  of the file (Nogat DAT-6.4), and `area_method` beside it; `ogrinfo` prints both.
 - **Stored wind roses, and analyses of the sea's platforms
   ([ADR-077](DECISIONS.md#adr-077-stored-analyses-of-the-wind-and-of-the-sea)).**
   `analyses build` computes eight more: `wind_rose` and `wind_rose.seasons` of the stations

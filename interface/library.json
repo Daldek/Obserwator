@@ -58,7 +58,7 @@
     },
     {
       "name": "CatchmentSummary",
-      "signature": "class (station_code: str, name: str | None, water_body: str | None, area_km2: float, upstream: tuple[str, ...], repaired: str | None, release: str, catchments_version: pathlib.Path)"
+      "signature": "class (station_code: str, name: str | None, water_body: str | None, area_km2: float, upstream: tuple[str, ...], repaired: str | None, release: str, catchments_version: pathlib.Path, area_method: str = 'ellipsoidal')"
     },
     {
       "name": "CatchmentsReport",
