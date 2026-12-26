@@ -273,6 +273,25 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`series build` of an hourly series ends after a change of the bounds or of the known
+  errors.** A month with a value beyond them was written again, found equal and thrown away at
+  every build, and `--check` called it outdated for ever. Now it gets one new version. 3.14.0
+  and earlier are affected; no value changes.
+- A month whose every value of a variable lies beyond the bounds keeps the column
+  `<V>_provider_error` that says so. A value that follows the code 999 of the same hour in
+  IMGW-PIB's telemetry stays; 999 could replace it. The live hours of a station's chart leave
+  out the water temperatures a month leaves out.
+- `series build --check` of an hourly series whose inputs hold no value says so, as the build
+  does; the plan was empty.
+- **A stray file beside the archives, such as `.DS_Store`, hides none of them.** `store list`
+  gave one unknown entry for the whole folder and a list of current versions left the dataset
+  out without a word. The file is a problem of its own now, and beside the versions of an
+  archive it stops the list of current versions, as it stopped the read of that archive.
+- A sidecar that is no text is the problem `invalid_json` of its version, not the end of the
+  scan. The problem of a symbolic link names no slot.
+- The metadata of a Parquet export have `variable_intervals`, when the day of a daily value
+  begins, which only the JSON export had. `PROVENANCE.json` names a renamed dataset by its
+  present key and an archive outside a store by its directory alone, not by its full path.
 - **A file of semi-annual extrema whose extrema all began in the hydrological year is read
   by its own columns.** Such a file of 2023 was taken for one of 1997, which repeats the
   year: its dates came out wrong or its rows were refused.

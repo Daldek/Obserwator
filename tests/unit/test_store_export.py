@@ -3,6 +3,7 @@
 import dataclasses
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -195,3 +196,15 @@ def test_cancel_leaves_the_target_untouched_without_staging_files(root, tmp_path
     assert sorted(path.name for path in tmp_path.iterdir()) == ["out.csv", "store"]
     with pytest.raises(ObserwatorCancelledError):
         export_archive(version, cancel=lambda: True)
+
+
+def test_a_version_outside_a_store_is_named_by_its_directory(root, tmp_path):
+    version = stored(root, "hydro_daily_2024")
+    alone = tmp_path / version.name
+    shutil.copytree(version, alone)
+
+    export_archive(alone, output=tmp_path / "out.csv")
+
+    text = (tmp_path / "PROVENANCE.json").read_text(encoding="utf-8")
+    entry = json.loads(text)["files"]["out.csv"]
+    assert [item["version"] for item in entry["inputs"]] == [alone.name]
