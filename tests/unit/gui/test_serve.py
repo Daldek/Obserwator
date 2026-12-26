@@ -114,6 +114,7 @@ def test_gui_serve_answers_until_sigterm_logs_and_ends_with_exit_code_0(
     # (Nogat DEV-12.7).
     assert notice.startswith("Deprecated: the web GUI is removed in v4.0.0")
     assert stdout == ""
+    assert [r for r in printed if r["kind"] == "app"] == []  # whole, to be read
     assert [(r["kind"], r["event"]) for r in printed] == [
         ("lifecycle", "start"),
         ("lifecycle", "stop"),
