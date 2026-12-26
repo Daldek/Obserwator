@@ -273,6 +273,21 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Fixed
 
+- **`store sync` cancelled before its files are known says so** (`cancelled`), not that it is
+  done. After a cancelled station list the datasets it names are not asked.
+- `store sync` with `output_dir` refuses the files of SMHI, Syke and FMI as stored only; it asked for `years`, given or not.
+  `stations` may be an iterator that is read once. A station list whose listing fails gives the notice `archive_failed`.
+- `analyses build` takes the old leftovers of an interrupted build of every provider: the first provider's build removed those
+  over 24 hours old of the others. A leftover that names another version of a month is computed again; the build could end with
+  `ObserwatorDataError` when `store prune` had removed that version.
+- The notice `provider_errors` is also of an analysis that reads the values through another one, such as a trend of annual
+  extremes.
+- `list_catchments` with `keep` refuses a named gauge that the instance does not serve (`not_served`), as the export does. An
+  export of a copy of a version outside a store names it by its directory alone, not by the path of the computer; `..` in the
+  path of a version changes nothing. A streamed export polls `cancel`.
+- Parsers: UTF-8 text without a byte order mark is not read as cp1250; an infinite coordinate or value, a flag of Syke that is
+  no number and a station of FMI without a valid `fmisid` are no data; an error of a damaged gzip of SMHI names the file; times
+  before 1970 are read on Windows.
 - **`series build` of an hourly series ends after a change of the bounds or of the known
   errors.** A month with a value beyond them was written again, found equal and thrown away at
   every build, and `--check` called it outdated for ever. Now it gets one new version. 3.14.0

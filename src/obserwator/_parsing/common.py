@@ -80,18 +80,20 @@ def _safe_int(value: str) -> int | None:
 
 
 def _decode_content(content: bytes, encoding: str = IMGW_ENCODING) -> str:
+    # UTF-8 before cp1250, which reads nearly every UTF-8 text without an error.
+    order: tuple[str, ...] = (
+        ("utf-8", encoding) if encoding == IMGW_ENCODING else (encoding, "utf-8")
+    )
     if content.startswith(b"\xef\xbb\xbf"):
-        return content.decode("utf-8-sig")
-    try:
-        return content.decode(encoding)
-    except UnicodeDecodeError:
-        pass
-    try:
-        return content.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise ObserwatorDataError(
-            message("parsing.unreadable_text", encoding=encoding)
-        ) from exc
+        order = ("utf-8-sig",)
+    for name in order:
+        try:
+            return content.decode(name)
+        except UnicodeDecodeError as exc:
+            problem = exc
+    raise ObserwatorDataError(
+        message("parsing.unreadable_text", encoding=encoding)
+    ) from problem
 
 
 def _detect_delimiter(content: str) -> str:

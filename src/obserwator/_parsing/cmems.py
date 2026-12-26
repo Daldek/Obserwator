@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import re
 from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
@@ -171,6 +172,7 @@ _HEADER: Final = (
     "last_date_observation",
 )
 _S3: Final = "{http://s3.amazonaws.com/doc/2006-03-01/}"
+_EPOCH: Final = datetime(1970, 1, 1, tzinfo=UTC)
 _HOUR: Final = 3600
 _HALF_HOUR: Final = 1800
 _BAD_TIME: frozenset[int] = frozenset({3, 4, 9})
@@ -337,9 +339,12 @@ def _number(text: str, filename: str, where: str) -> float | None:
     if not text.strip():
         return None
     try:
-        return float(text)
-    except ValueError as exc:
-        raise _fail(filename, where, message("cmems.not_number", value=text)) from exc
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        raise _fail(filename, where, message("cmems.not_number", value=text))
+    return value
 
 
 def _text(text: str) -> str | None:
@@ -902,7 +907,7 @@ def read_month(
                     flag = int(flags[index, level])
                     points.append(
                         (
-                            datetime.fromtimestamp(hour, UTC),
+                            _EPOCH + timedelta(seconds=hour),
                             _decimal(values[index, level]) if flag in GOOD_QC else None,
                         )
                     )
@@ -925,7 +930,7 @@ def read_month(
                 hour = int(hours[index])
                 if low is not None and high is not None and not low <= hour < high:
                     continue
-                moment = datetime.fromtimestamp(hour, UTC)
+                moment = _EPOCH + timedelta(seconds=hour)
                 # A file may give two levels one depth at a time (HuvudskarOst's moorings
                 # repeat every level in October 2026): one record per depth, the first
                 # level's, unless only a later one has a value.
@@ -1031,7 +1036,7 @@ def newest(data: bytes, /, *, filename: str) -> tuple[str, tuple[Newest, ...]]:
                 Newest(
                     variable_id,
                     _decimal(values[index, level]),
-                    datetime.fromtimestamp(int(seconds[rows][index]), UTC),
+                    _EPOCH + timedelta(seconds=int(seconds[rows][index])),
                 )
             )
     return platform, tuple(found)
@@ -1111,8 +1116,10 @@ def describe(data: bytes, /, *, filename: str, path: Path | None = None) -> Desc
             if code == "SLEV":
                 datum = _attribute(item, "sea_level_datum")
             depth_count = _levels(item)
-            values = numpy.ma.getmaskarray(numpy.ma.asarray(item[...]))
-            present = ~values.reshape(count, depth_count)
+            values = numpy.ma.filled(
+                numpy.ma.asarray(item[...], dtype="float64"), numpy.nan
+            )
+            present = ~numpy.isnan(values).reshape(count, depth_count)
             depths = _depths(dataset, rows, depth_count)
             held: set[float] = set()
             for level in range(depth_count):

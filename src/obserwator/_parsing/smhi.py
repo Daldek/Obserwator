@@ -121,6 +121,7 @@ The unit SMHI's files name for each daily parameter a series reads (`Head.unit`)
 _LETTERS: Mapping[Api, str] = MappingProxyType({"metobs": "M", "hydroobs": "H"})
 _APIS: Mapping[str, Api] = MappingProxyType({"M": "metobs", "H": "hydroobs"})
 _CODE = re.compile(rf"^{PROVIDER}-(?P<letter>[MH])(?P<number>[1-9][0-9]{{0,7}})$")
+_EPOCH: Final = datetime(1970, 1, 1, tzinfo=UTC)
 _GZIP: Final = b"\x1f\x8b"
 # The rows after an archive's header of values read for SMHI's explanations right of
 # them (its period's end is on the second).
@@ -238,8 +239,9 @@ def _instant(value: object) -> datetime | None:
     if not math.isfinite(value):
         return None
     try:
-        return datetime.fromtimestamp(value / 1000, UTC)
-    except (OverflowError, OSError, ValueError):
+        # not ``fromtimestamp``, which refuses a time before 1970 on Windows
+        return _EPOCH + timedelta(milliseconds=value)
+    except OverflowError:
         return None
 
 
@@ -274,7 +276,11 @@ def _iso(moment: datetime) -> str:
 
 def _json(content: bytes, filename: str) -> Any:
     try:
-        return json.loads(plain(content).decode("utf-8"))
+        text = plain(content)
+    except ObserwatorDataError as exc:
+        raise _fail(filename, "gzip", str(exc)) from exc
+    try:
+        return json.loads(text.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
         raise _fail(filename, "JSON", message("smhi.not_json")) from exc
 
@@ -677,8 +683,8 @@ def _csv_rows(content: bytes, filename: str) -> Iterator[_Row]:
     except UnicodeDecodeError as exc:
         raise _fail(filename, "CSV", message("smhi.not_utf8")) from exc
     except (OSError, EOFError, zlib.error) as exc:
-        raise ObserwatorDataError(
-            message("smhi.not_gzip", problem=str(exc)), details={"reason": "gzip"}
+        raise _fail(
+            filename, "gzip", message("smhi.not_gzip", problem=str(exc))
         ) from exc
     except csv.Error as exc:
         raise _fail(filename, "CSV", str(exc)) from exc
@@ -892,7 +898,7 @@ def _json_values(
             yield Value(moment, value, quality)
 
 
-def _is_json(content: bytes) -> bool:
+def _is_json(content: bytes, filename: str) -> bool:
     """Whether a file is JSON (the latest months) rather than CSV, by its first bytes."""
     if not content.startswith(_GZIP):
         return content.lstrip()[:1] == b"{"
@@ -900,8 +906,8 @@ def _is_json(content: bytes) -> bool:
         with gzip.GzipFile(fileobj=io.BytesIO(content), mode="rb") as stream:
             start = stream.read(64)
     except (OSError, EOFError, zlib.error) as exc:
-        raise ObserwatorDataError(
-            message("smhi.not_gzip", problem=str(exc)), details={"reason": "gzip"}
+        raise _fail(
+            filename, "gzip", message("smhi.not_gzip", problem=str(exc))
         ) from exc
     return start.lstrip()[:1] == b"{"
 
@@ -931,7 +937,7 @@ def read_head(content: bytes, /, *, filename: str) -> Head:
     ObserwatorDataError
         If the bytes are no data file of SMHI's forms.
     """
-    if _is_json(content):
+    if _is_json(content, filename):
         return _json_head(_json(content, filename), filename)
     head, _, _, _ = _csv_head(content, filename)
     return head
@@ -961,7 +967,7 @@ def read_values(content: bytes, /, *, filename: str) -> Iterator[Value]:
         If the bytes are no data file of SMHI's forms, or a row holds no number, no
         quality code or no time.
     """
-    if _is_json(content):
+    if _is_json(content, filename):
         document = _json(content, filename)
         head = _json_head(document, filename)
         return _json_values(document, head, filename)
