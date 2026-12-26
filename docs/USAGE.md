@@ -257,12 +257,13 @@ A ČHMÚ or Gdańskie Wody precipitation row adds `"period": "PT10M"` or `"PT1H"
 
 ### The registry of variables (`variables list`)
 
-Every variable of Obserwator's data is an entry of one registry ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)): its `unit` as every file writes it (unchanged: `degC`, `m3/s`, `l/s`), the UCUM code of that unit (`ucum`: `Cel`, `m3/s`, `L/s`; null for `okta` and the occurrences `0/1`), a CF `standard_name` where one fits (CF standard name table, version 95; left out otherwise), the `kinds` of station that measure it (an array: `T` and `H_asl` are measured at hydrological and groundwater stations), a definition, and each provider's own codes, each with the datasets whose files or answers use it (ČHMÚ's `T` is `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`; a code qualified by another field of its row is written `MCSTAN[MCWSKEX=1]`). `variables list` publishes it offline as `obserwator-variables/1` (`VariablesDocument`; schema `schemas/obserwator-variables-1.schema.json`); a dataset's `variable_notes` (`datasets list`) still say what its column is in the source.
+Every variable of Obserwator's data is an entry of one registry ([ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)): its `unit` as every file writes it (unchanged: `degC`, `m3/s`, `l/s`), the UCUM code of that unit (`ucum`: `Cel`, `m3/s`, `L/s`; null for `okta` and the occurrences `0/1`), a CF `standard_name` where one fits (CF standard name table, version 95; left out otherwise), the `kinds` of station that measure it (an array: `T` and `H_asl` are measured at hydrological and groundwater stations), a `label` (its short name for a heading or a legend, without the unit) and a definition, both in the language asked for, and each provider's own codes, each with the datasets whose files or answers use it (ČHMÚ's `T` is `Tmean` in `cz.chmu.meteo_daily` and `Tair` in `cz.chmu.meteo_current`; a code qualified by another field of its row is written `MCSTAN[MCWSKEX=1]`). `variables list` publishes it offline as `obserwator-variables/1` (`VariablesDocument`; schema `schemas/obserwator-variables-1.schema.json`); a dataset's `variable_notes` (`datasets list`) still say what its column is in the source.
 
 ```python
 from obserwator import get_variable, list_variables
 
 q = get_variable("Q")             # an unknown id: validation_error with details.allowed
+print(q.label)                    # discharge; its Polish name: `variables list --lang pl`
 print(q.unit, q.ucum, q.standard_name, q.kinds)   # m3/s m3/s water_volume_transport_in_river_channel ('hydro',)
 for source in q.providers["CHMU"]:
     print(source.code, source.datasets)           # QD ('cz.chmu.hydro_daily',), Q (…hydro_recent, …hydro_current), QH (…)

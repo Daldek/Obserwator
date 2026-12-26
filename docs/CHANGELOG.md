@@ -98,6 +98,18 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **Each variable of `variables list` has a `label`,** its short name in English or Polish
+  („średni stan wody”), beside the definition: in Python (`Variable.label`), the CLI, REST
+  and MCP, an addition to `obserwator-variables/1`. A page that shows the data reads the
+  names here and keeps no table of its own.
+- The result a command prints for a person has its texts in the language of `--lang` (the
+  names and definitions of `variables list`); they were in English. `--json` stays English.
+- **The kinds of stations are named by their field:** hydrological, meteorological,
+  hydrogeological and oceanographic, in the GUI, the messages and the help; it said
+  „podziemne” and „morskie”. The values of `kind` stay (`groundwater`, `sea`).
+- The help, the descriptions and the first window tell what Obserwator covers, measuring
+  stations of several countries, in place of IMGW-PIB and ČHMÚ alone.
+- The Polish name of baseflow is „przepływ podstawowy”.
 - **`obserwator server` asks a provider once for all its clients in every mode (Nogat
   AGI-6.8),** not only behind a front or with `api_public`. `current *` and
   `current read` are asked again after 10 minutes and, while the provider fails, served for

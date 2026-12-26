@@ -2,7 +2,7 @@
 Copernicus Marine's sea platforms in the browser (ADR-047) on ``sea_url``.
 
 The map and the list draw the platforms as the GUI's own rounded square in the sea's
-colour, the kind switch offers „Morskie” and keeps only them, the legend names „morska”
+colour, the kind switch offers „Oceanograficzne” and keeps only them, the legend names „oceanograficzna”
 with the note that the square is Obserwator's own; the panel of a platform names what it
 is (a mooring „boja lub stacja kotwiczona”, a tide gauge „mareograf”), has no „Pomiary
 bieżące” and no analyses, lists a mooring's profiles in „Informacje o stacji” with their
@@ -123,7 +123,7 @@ def test_morskie_keeps_the_sea_platforms_drawn_as_sea_coloured_squares(
     page.get_by_role("checkbox", name="tylko czynne").uncheck()
     radios = page.get_by_role("radiogroup", name="Rodzaj stacji").get_by_role("radio")
     expect(radios).to_have_text(
-        ["Hydrologiczne", "Meteorologiczne", "Morskie", "Wszystkie"]
+        ["Hydrologiczne", "Meteorologiczne", "Oceanograficzne", "Wszystkie"]
     )
 
     radios.nth(2).click()
@@ -149,9 +149,9 @@ def test_morskie_keeps_the_sea_platforms_drawn_as_sea_coloured_squares(
     assert {DROGDEN, METER} <= set(in_view)
     wait_drawn(page, in_view)
     legend = page.locator("nogat-map-legend")
-    square = legend.locator("li", has_text=re.compile(r"^\s*morska\s*$")).locator(
-        "svg.sym"
-    )
+    square = legend.locator(
+        "li", has_text=re.compile(r"^\s*oceanograficzna\s*$")
+    ).locator("svg.sym")
     expect(square).to_have_class(re.compile(r"\bsea\b"))
     fill = square.locator(".body").evaluate("(path) => getComputedStyle(path).fill")
     assert fill == "rgb(11, 135, 148)"

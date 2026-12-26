@@ -610,8 +610,8 @@ def test_the_lines_and_the_panel_name_only_the_providers_served(
     welcome = page.locator("dialog.welcome")
     expect(welcome).to_be_visible(timeout=15_000)
     expect(welcome.locator(".intro")).to_have_text(
-        "Obserwator pokazuje na mapie stacje hydrologiczne i meteorologiczne: wybierz"
-        " stację, aby zobaczyć jej pomiary, analizy i pliki."
+        "Obserwator pokazuje na mapie stacje pomiarowe: wybierz stację, aby zobaczyć"
+        " jej pomiary, analizy i pliki."
     )
     for line in chmu:
         expect(welcome).to_contain_text(line)
@@ -638,7 +638,7 @@ def test_the_lines_and_the_panel_name_only_the_providers_served(
     # without a catalog in this root, by its groundwater objects alone; both are state
     # services, so no class heads them
     expect(panel.locator("[data-part=catalogs] tr th")).to_contain_text(
-        ["ČHMÚ: hydrologiczne · meteorologiczne", "PIG-PIB: podziemne"]
+        ["ČHMÚ: hydrologiczne · meteorologiczne", "PIG-PIB: hydrogeologiczne"]
     )
 
 
