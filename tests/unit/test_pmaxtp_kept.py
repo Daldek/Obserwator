@@ -364,7 +364,8 @@ def test_a_public_server_serves_kept_answers_and_says_when_they_are_old(
     assert stale.headers["cache-control"] == "public, max-age=0"
     # A point that failed is not asked for again within a minute.
     assert again.json() == stale.json()
-    assert imgw.call_count == asked + 2
+    # The other two were, each a refused fetch of three requests (ADR-071).
+    assert imgw.call_count == asked + 2 * 3
     assert (unknown.status_code, unknown.json()["code"]) == (502, "source_unavailable")
     assert "PMAXTP atlas (1996-2025)" in unknown.json()["detail"]
 
