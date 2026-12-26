@@ -1,7 +1,7 @@
 <!-- BEGIN obserwator -->
 ## Obserwator
 
-Obserwator podaje publiczne dane hydrologiczne i meteorologiczne: wodowskazy i stacje pogodowe, ich archiwa, wartości bieżące, szeregi i analizy, opady PMAXTP. Nie służy do terenu i rastrów (użyj Kartografa) ani do liczenia statystyk (robią to Hydrolog, Statystyk i Meteorolog na jego szeregach).
+Obserwator podaje publiczne dane hydrologiczne, meteorologiczne, hydrogeologiczne i oceanograficzne: wodowskazy, stacje pogodowe, otwory, źródła i mareografy, ich archiwa, wartości bieżące, szeregi i analizy, opady PMAXTP. Nie służy do terenu i rastrów (użyj Kartografa) ani do liczenia statystyk (robią to Hydrolog, Statystyk i Meteorolog na jego szeregach).
 
 Zasada: znajdź, sprawdź, uruchom, odczytaj.
 

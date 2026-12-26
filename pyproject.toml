@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "obserwator"
 dynamic = ["version"]
-description = "Download IMGW-PIB (Poland) and ČHMÚ (Czechia) hydrological and meteorological data and PMAXTP precipitation to plain files or a versioned store. Python library, CLI, REST API and MCP server."
+description = "Download hydrological, meteorological, hydrogeological and oceanographic station data of several countries and PMAXTP precipitation to plain files or a versioned store. Python library, CLI, REST API and MCP server."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

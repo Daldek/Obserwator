@@ -54,8 +54,10 @@ MESSAGES: dict[str, Text] = {
     # The top bar
     # The page's heading, for assistive technology only (the mark and the name show it)
     "shell.heading": Text(
-        "Obserwator: hydrological and meteorological data of IMGW-PIB and ČHMÚ",
-        "Obserwator: dane hydrologiczne i meteorologiczne IMGW-PIB i ČHMÚ",
+        "Obserwator: hydrological, meteorological, hydrogeological and oceanographic "
+        "station data",
+        "Obserwator: dane stacji hydrologicznych, meteorologicznych, "
+        "hydrogeologicznych i oceanograficznych",
     ),
     "shell.home": Text("Obserwator: start page", "Obserwator: strona główna"),
     "shell.selected_station": Text("Selected station", "Wybrana stacja"),
@@ -79,18 +81,18 @@ MESSAGES: dict[str, Text] = {
     # DEV-20.5) and, in a public deployment, the kit's „Regulamin serwisu” (DEV-15.7)
     "shell.welcome.title": Text("Welcome to Obserwator", "Witaj w Obserwatorze"),
     "shell.welcome.intro": Text(
-        "Obserwator shows on a map the hydrological and meteorological stations of"
-        " IMGW-PIB and ČHMÚ, and PIG-PIB's groundwater monitoring points: choose one to"
-        " see its measurements, analyses and files.",
-        "Obserwator pokazuje na mapie stacje hydrologiczne i meteorologiczne IMGW-PIB"
-        " i ČHMÚ oraz punkty monitoringu wód podziemnych PIG-PIB: wybierz stację, aby"
-        " zobaczyć jej pomiary, analizy i pliki.",
+        "Obserwator shows on a map the hydrological, meteorological, hydrogeological"
+        " and oceanographic stations of the providers named below: choose one to see"
+        " its measurements, analyses and files.",
+        "Obserwator pokazuje na mapie stacje hydrologiczne, meteorologiczne,"
+        " hydrogeologiczne i oceanograficzne dostawców wymienionych niżej: wybierz"
+        " stację, aby zobaczyć jej pomiary, analizy i pliki.",
     ),
     "shell.welcome.intro_instance": Text(
-        "Obserwator shows hydrological and meteorological stations on a map: choose one"
-        " to see its measurements, analyses and files.",
-        "Obserwator pokazuje na mapie stacje hydrologiczne i meteorologiczne: wybierz"
-        " stację, aby zobaczyć jej pomiary, analizy i pliki.",
+        "Obserwator shows measuring stations on a map: choose one to see its"
+        " measurements, analyses and files.",
+        "Obserwator pokazuje na mapie stacje pomiarowe: wybierz stację, aby zobaczyć"
+        " jej pomiary, analizy i pliki.",
     ),
     "shell.welcome.start": Text("Got it", "Rozumiem"),
     "shell.welcome.close": Text("Close", "Zamknij"),

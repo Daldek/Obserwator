@@ -23,9 +23,9 @@ MESSAGES: dict[str, Text] = {
     "stations.list.kind_meteo": Text("Meteorological", "Meteorologiczne"),
     # Offered only where a catalog holds groundwater objects (ČHMÚ's, ADR-032; PIG-PIB's
     # points, ADR-035)
-    "stations.list.kind_groundwater": Text("Groundwater", "Podziemne"),
+    "stations.list.kind_groundwater": Text("Hydrogeological", "Hydrogeologiczne"),
     # Offered only where a catalog holds sea platforms (Copernicus Marine's, ADR-047)
-    "stations.list.kind_sea": Text("Sea", "Morskie"),
+    "stations.list.kind_sea": Text("Oceanographic", "Oceanograficzne"),
     "stations.list.datasets": Text(
         "Series in the data root", "Szeregi w katalogu danych"
     ),
@@ -152,17 +152,17 @@ MESSAGES: dict[str, Text] = {
         "Kształty i kolory stacji jak na mapie hydro.imgw.pl (IMGW-PIB).",
     ),
     "stations.legend.sea_note": Text(
-        "The rounded square of a sea platform (a tide gauge, a mooring or buoy, an "
-        "ADCP current profiler or a river-flow station of Copernicus Marine) is "
-        "Obserwator's own.",
-        "Zaokrąglony kwadrat platformy morskiej (mareografu, boi lub stacji "
+        "The rounded square of an oceanographic station (a tide gauge, a mooring or "
+        "buoy, an ADCP current profiler or a river-flow station of Copernicus Marine) "
+        "is Obserwator's own.",
+        "Zaokrąglony kwadrat stacji oceanograficznej (mareografu, boi lub stacji "
         "kotwiczonej, profilomierza prądów ADCP albo stacji przepływu rzeki "
         "Copernicus Marine) to znak Obserwatora.",
     ),
     "stations.legend.groundwater_note": Text(
-        "The diamond of a groundwater object (a borehole or a spring) is Obserwator's "
-        "own: hydro.imgw.pl has no such stations.",
-        "Romb obiektu wód podziemnych (otworu obserwacyjnego albo źródła) to znak "
+        "The diamond of a hydrogeological station (a borehole or a spring) is "
+        "Obserwator's own: hydro.imgw.pl has no such stations.",
+        "Romb stacji hydrogeologicznej (otworu obserwacyjnego albo źródła) to znak "
         "Obserwatora: hydro.imgw.pl nie ma takich stacji.",
     ),
     "stations.legend.hydro_title": Text(

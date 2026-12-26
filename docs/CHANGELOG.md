@@ -98,6 +98,12 @@ Everything below works in 3.x as before and goes in 4.0.0.
 
 ### Changed
 
+- **The kinds of stations are named by their field:** hydrological, meteorological,
+  hydrogeological and oceanographic, in the GUI, the messages and the help; it said
+  „podziemne” and „morskie”. The values of `kind` stay (`groundwater`, `sea`).
+- The help, the descriptions and the first window tell what Obserwator covers, measuring
+  stations of several countries, in place of IMGW-PIB and ČHMÚ alone.
+- The Polish name of baseflow is „przepływ podstawowy”.
 - **`obserwator server` asks a provider once for all its clients in every mode (Nogat
   AGI-6.8),** not only behind a front or with `api_public`. `current *` and
   `current read` are asked again after 10 minutes and, while the provider fails, served for
