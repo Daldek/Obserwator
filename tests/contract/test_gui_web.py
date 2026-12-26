@@ -229,8 +229,8 @@ def test_nogat_copies_keep_the_bytes_of_their_manifests():
     assert beside == {*files, "nogat.json", "nogat-kit.json"}
     assert identity["files"]["og-image.png"] == {
         "from": "design/social/obserwator/og-image.png",
-        "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
-        "sha256": "3e553fa47d5fb7f13c5e401b85c01cc43e1065ebe4204f97156687f102a49722",
+        "commit": "59a644bfec815fd7ca7d57f057710ffb79875985",
+        "sha256": "fd3c8b59b1f1a7cabd3c08456c879e407237203634bd39c245262059336c433d",
     }
 
 
