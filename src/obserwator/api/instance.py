@@ -23,8 +23,9 @@ catalog command its `Scope`, or None without an instance:
   area is ``not_found`` (``outside_area``); a command whose answer would hold stations
   outside a clipped area and cannot be reduced exactly is ``forbidden``
   (``instance_clip``); ``stations find`` and ``stations export`` without a provider name
-  the one provider served; ``catchments build`` while IMGW-PIB is ``off`` is
-  ``forbidden`` (``not_served``; the catchments are of IMGW-PIB's gauges, ADR-037); a
+  the one provider served; ``catchments build`` of a provider that is ``off`` is
+  ``forbidden`` (``not_served``, ADR-037), and catchments of a collection that is a
+  provider of its own and ``off`` (CAMELS-CZ, ADR-076) are ``not_found``; a
   dataset under the E-OBS data policy (`ProviderAdapter.restricted`: CAMELS-PL's release,
   E-OBS series and simulations, ADR-036) that an option or a plan item names is
   ``not_found`` (``restricted``) while ``e_obs`` is off (`Instance.serves_dataset`), also
@@ -66,6 +67,7 @@ from obserwator.config import (
 from obserwator.current import CurrentReading
 from obserwator.datasets import (
     DatasetDescriptor,
+    _archive_from_path,
     check_provider_files,
     datasets,
     get_dataset,
@@ -74,12 +76,20 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
-from obserwator.instance import Instance, load_instance
+from obserwator.instance import Instance, load_instance, provider_of_code
 from obserwator.messages import message
 from obserwator.models import PMaXTPResult
-from obserwator.store import analysis_definitions, current_version
+from obserwator.store import (
+    AnalysisResult,
+    AnalysisSummary,
+    analysis_definitions,
+    current_version,
+    list_analyses,
+)
 from obserwator.store.export import _catalogs
-from obserwator.store.reader import CATCHMENTS_PROVIDER
+from obserwator.store.reader import CATCHMENTS, CatchmentsSlot, catchments_slot
+from obserwator.store.served import private_inputs, refuse_private
+from obserwator.store.snapshot import series_slots
 from obserwator.store.types import (
     CommandResult,
     DataCommand,
@@ -348,6 +358,9 @@ class Scope:
         """
         name = self.spec.name
         given = dict(options)
+        if name == "series read":
+            # Nothing to filter in one station's records, too many to hold beside a page.
+            return run(name, options=given, keep=self.instance.keeps)
         limit = cast("int | None", given.pop("limit", None))
         cursor = cast("str | None", given.pop("cursor", None))
         envelope = run(name, options=given, keep=self.instance.keeps)
@@ -523,18 +536,41 @@ def _data_root() -> Path | None:
     return root if root is not None and root.is_absolute() else None
 
 
+def _archive_datasets(rest: Sequence[str]) -> list[DatasetDescriptor]:
+    """
+    The datasets whose server directory a path below ``archives/versions`` lies in.
+
+    The releases of the CAMELS family share one directory (ADR-073): of them only those
+    whose ZIP has the name of the slot, ``…/files/<name>/``, where any has.
+    """
+    path = "/".join(rest)
+    found = [
+        item
+        for item in datasets()
+        if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
+    ]
+    if len(found) < 2 or any(item.time_unit != "release" for item in found):
+        return found
+    slot = f"{'/'.join(rest[:5])}.zip"
+    return [item for item in found if _archive_from_path(item.key, slot)] or found
+
+
 def _version_provider(parts: Sequence[str]) -> str | None:
     """
     The provider a version's path names; None when the path names none.
 
     ``series/versions/<slug>/`` names its dataset, ``analyses/versions/<key prefix>/``
     its provider, ``archives/versions/<server path>`` the dataset whose server
-    directory it lies in, ``catchments/versions/`` IMGW-PIB (ADR-037); PMAXTP has its
-    own switch (`scope_of`).
+    directory it lies in, ``catchments/versions/<directory>/`` the provider its slot
+    follows (`CatchmentsSlot.follows`, ADR-037, ADR-076); PMAXTP has its own switch
+    (`scope_of`).
     """
     tree, rest = parts[0], parts[2:]
     if tree == "catchments":
-        return CATCHMENTS_PROVIDER
+        directory = "/".join(parts[:3])
+        return next(
+            (i.follows for i in CATCHMENTS.values() if i.directory == directory), None
+        )
     try:
         if tree == "series":
             return get_dataset(rest[0]).provider
@@ -543,12 +579,7 @@ def _version_provider(parts: Sequence[str]) -> str | None:
     except ObserwatorValidationError:
         return None
     if tree == "archives":
-        path = "/".join(rest)
-        owners = {
-            item.provider
-            for item in datasets()
-            if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
-        }
+        owners = {item.provider for item in _archive_datasets(rest)}
         return owners.pop() if len(owners) == 1 else None
     return None
 
@@ -570,12 +601,7 @@ def _version_restricted(instance: Instance, parts: Sequence[str]) -> str | None:
         except ObserwatorValidationError:
             return None
     elif tree == "archives":
-        path = "/".join(rest)
-        keys = [
-            item.key
-            for item in datasets()
-            if item.server_dir is not None and path.startswith(f"{item.server_dir}/")
-        ]
+        keys = [item.key for item in _archive_datasets(rest)]
     refused = [
         key
         for key in keys
@@ -658,7 +684,8 @@ def _analyses_build(scope: Scope, options: dict[str, object]) -> None:
     for owner in providers():
         if scope.instance.serves(owner.id):
             continue
-        slots = [f"series:{k}" for k in keys if get_dataset(k).provider == owner.id]
+        own = [key for key in keys if get_dataset(key).provider == owner.id]
+        slots = [slot for key in own for slot in series_slots(key, root)]
         slots.append(f"analyses:{owner.key_prefix}.analyses")
         if any(current_version(root, slot=slot) is not None for slot in slots):
             raise ObserwatorError(
@@ -672,19 +699,67 @@ def _analyses_build(scope: Scope, options: dict[str, object]) -> None:
             )
 
 
+def _read_private(scope: Scope, summary: AnalysisSummary) -> bool:
+    """Whether a stored result read a private dataset (ADR-030 D5)."""
+    return any(source.dataset in scope.private for source in summary.inputs)
+
+
+def _analyses_export(scope: Scope, options: dict[str, object]) -> None:
+    """``analyses export`` of a result that read a private dataset: ``not_found``."""
+    station = str(options["station"])
+    private = private_inputs(station)
+    if not private:
+        return
+    stored = list_analyses(
+        cast("Path | None", options.get("version_path")),
+        root=cast("Path | None", options.get("root")),
+        station=station,
+    )
+    named = _names(options.get("analyses"))
+    for item in stored:
+        if not named or item.analysis in named:
+            read = (source.dataset for source in item.inputs)
+            refuse_private(item.analysis, read, private)
+
+
+def _catchments(scope: Scope, options: dict[str, object]) -> None:
+    """
+    Catchments whose collection is a provider of its own that is ``off`` (ADR-076).
+
+    ČHMÚ's gauges are served by default, CAMELS-CZ's boundaries of their catchments are
+    not: their licence is stricter. The provider is the one named, else that of the
+    stations, else IMGW-PIB (`choose_index`); a version is refused by its path
+    (`Scope.version`).
+    """
+    codes = [*_names(options.get("station")), *_names(options.get("stations"))]
+    named = options.get("provider") or (provider_of_code(codes[0]) if codes else None)
+    found = CATCHMENTS.get(str(named))
+    if found is not None and not _serves_collection(scope.instance, found):
+        raise _not_found(
+            _not_served(found.follows), "not_served", "provider", found.provider
+        )
+
+
+def _serves_collection(instance: Instance, item: CatchmentsSlot) -> bool:
+    """Whether the collection of the catchments, a provider of its own, is served."""
+    return item.follows == item.provider or instance.serves(item.follows)
+
+
 def _catchments_build(scope: Scope, options: dict[str, object]) -> None:
     """
-    ``catchments build`` while IMGW-PIB is ``off``: it writes catchments of its gauges.
+    ``catchments build`` of a provider that is ``off``: it writes catchments of its gauges.
 
-    The catchments follow the IMGW-PIB filter (ADR-037), so a build (and its plan) is
+    The catchments follow the provider's filter (ADR-037), so a build (and its plan) is
     refused as ``analyses build`` is with data of a provider that is ``off``.
     """
-    if not scope.instance.serves(CATCHMENTS_PROVIDER):
+    _catchments(scope, options)
+    provider = str(options.get("provider", "IMGW"))
+    if not scope.instance.serves(provider):
         raise ObserwatorError(
             message(
                 "api.command_touches_off_provider",
                 command=scope.spec.name,
-                provider=get_provider(CATCHMENTS_PROVIDER).short_name,
+                provider=get_provider(provider).short_name,
             ),
             code="forbidden",
             details={"reason": "not_served"},
@@ -718,7 +793,11 @@ _RULES: dict[str, Callable[[Scope, dict[str, object]], None]] = {
     "pmaxtp check": _point,
     "pmaxtp sync": _point,
     "analyses build": _analyses_build,
+    "analyses export": _analyses_export,
     "catchments build": _catchments_build,
+    "catchments list": _catchments,
+    "catchments read": _catchments,
+    "catchments export": _catchments,
 }
 """What a command refuses or narrows beyond the options every command guards."""
 
@@ -747,10 +826,15 @@ def _scanned(scope: Scope, item: Any) -> bool:
     served (`Instance.complete`). One of a dataset under the E-OBS data policy is
     kept only with ``e_obs`` (`Instance.serves_dataset`, ADR-036), and one of a private
     source never, as every other route leaves it out (`obserwator.api.publication`).
+    Catchments of a collection that is a provider of its own are kept while that one is
+    served too (ADR-076).
     """
     instance = scope.instance
     if item.provider is None:
         return instance.complete
+    catchments = catchments_slot(item.slot)
+    if catchments is not None and not _serves_collection(instance, catchments):
+        return False
     key = _slot_dataset(item.slot)
     if key in scope.private:
         return False
@@ -770,6 +854,7 @@ _ITEMS: dict[str, Callable[[Scope, Any], bool]] = {
     "store list": _scanned,
     "store versions": _scanned,
     "series summary": lambda scope, item: scope.keeps_station(item.station_code),
+    "analyses list": lambda scope, item: not _read_private(scope, item),
 }
 """The items a list keeps; the other lists are already narrowed by their options."""
 
@@ -821,6 +906,16 @@ def _current_rows(
     return replace(envelope, result=replace(reading, rows=rows))
 
 
+def _analysis_read(
+    scope: Scope, envelope: CommandResult[object], options: Mapping[str, object]
+) -> CommandResult[object]:
+    """``analyses read``: ``not_found`` for a result that read a private dataset."""
+    result = cast(AnalysisResult, envelope.result)
+    read = (source.dataset for source in result.inputs)
+    refuse_private(result.analysis, read, scope.private)
+    return envelope
+
+
 _ANSWERS: dict[
     str,
     Callable[
@@ -831,5 +926,6 @@ _ANSWERS: dict[
     "pmaxtp read": _pmaxtp_read,
     "stations export": _stations_export,
     "current read": _current_rows,
+    "analyses read": _analysis_read,
 }
 """How an answer that is no list is reduced to what the instance serves."""

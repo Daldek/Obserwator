@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import time
 from collections.abc import (
     Callable,
     Collection,
@@ -17,11 +16,12 @@ from collections.abc import (
 )
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
-from functools import lru_cache
-from itertools import chain
+from functools import lru_cache, partial
+from itertools import chain, islice
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
 
+from obserwator._field_names import gauge_zero_names
 from obserwator._parsing import normalize_archive
 from obserwator._readers import Readers
 from obserwator.datasets import (
@@ -29,6 +29,7 @@ from obserwator.datasets import (
     CAPTURE_SCOPE,
     DATASET_KEY_PATTERN,
     PROVIDER_ID_ALIASES,
+    RENAMED_KEYS,
     STATION_CODE_PATTERN,
     ArchiveFile,
     DatasetDescriptor,
@@ -101,6 +102,7 @@ from obserwator.store.writer import (
     _SCHEMAS,
     OBSERVATION_SCHEMA,
     _archive_slot_dir,
+    _in_use,
     _is_register,
     _is_seen_at,
     _missing_hint,
@@ -124,14 +126,71 @@ ANALYSES_FILE: Final = "analyses.json"
 ANALYSES_DIR: Final = "analyses/versions"
 CATCHMENTS_SCHEMA: Final = "obserwator-catchments/1"
 CATCHMENTS_FILE: Final = "catchments.json"
-# The CAMELS-PL catchments of IMGW-PIB's gauges (ADR-037), read from Kartograf's store:
-# one slot, its versions in <CATCHMENTS_DIR>/<label>_<sha8>/, each with its index, the
-# catchments at full resolution (stations/) and simplified for the map (map/).
-CATCHMENTS_KEY: Final = "pl.imgw.catchments"
-CATCHMENTS_SLOT: Final = f"catchments:{CATCHMENTS_KEY}"
-CATCHMENTS_DIR: Final = "catchments/versions/imgw_catchments"
-CATCHMENTS_PROVIDER: Final = "IMGW"
 CATCHMENTS_SUBDIRS: Final = ("stations", "map")
+
+
+@dataclass(frozen=True)
+class CatchmentsSlot:
+    """
+    The catchments of one provider's gauges, read from Kartograf's store (ADR-037, ADR-076).
+
+    One slot, its versions in ``<directory>/<label>_<sha8>/``, each with its index, the
+    catchments at full resolution (``stations/``) and simplified for the map (``map/``).
+
+    Attributes
+    ----------
+    provider : str
+        The provider whose gauges these are.
+    follows : str
+        The provider whose state an instance's servers ask besides: that of the
+        collection, where its licence is stricter (CAMELS-CZ), else ``provider``.
+    collection : str
+        The name of the collection the catchments come from.
+    key : str
+        The dataset key of the versions' sidecars.
+    directory : str
+        The directory of the versions, relative to the data root.
+    """
+
+    provider: str
+    follows: str
+    collection: str
+    key: str
+    directory: str
+
+    @property
+    def slot(self) -> str:
+        """The slot: ``catchments:<key>``."""
+        return f"catchments:{self.key}"
+
+
+CATCHMENTS: Final[Mapping[str, CatchmentsSlot]] = {
+    item.provider: item
+    for item in (
+        CatchmentsSlot(
+            "IMGW",
+            "IMGW",
+            "CAMELS-PL",
+            "pl.imgw.catchments",
+            "catchments/versions/imgw_catchments",
+        ),
+        CatchmentsSlot(
+            "CHMU",
+            "CAMELSCHMU",
+            "CAMELS-CZ",
+            "cz.chmu.catchments",
+            "catchments/versions/chmu_catchments",
+        ),
+    )
+}
+"""The catchments' slots by the provider whose gauges they are of."""
+
+
+def catchments_slot(slot: str | None) -> CatchmentsSlot | None:
+    """The catchments a slot (``catchments:<key>``) names, None for any other slot."""
+    return next((item for item in CATCHMENTS.values() if item.slot == slot), None)
+
+
 PROFILES_SCHEMA: Final = "obserwator-profiles/1"
 PROFILES_FILE: Final = "profiles.json"
 # The profiles of a platform (ADR-047): a slot per profile dataset and calendar month,
@@ -183,7 +242,6 @@ _SLOT_ROOTS: Mapping[str, RootKind] = {
     "catchments": "data",
     "profiles": "data",
 }
-_STALE_SECONDS = 24 * 60 * 60
 _SIDECAR = ".meta.json"
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 # Dataset key <country>.<provider>.<name> of any provider (ADR-003 D1, IMGW-20).
@@ -488,6 +546,8 @@ def _parse_meta(payload: object) -> Meta:
     provider = _text(payload, "provider")
     provider = PROVIDER_ID_ALIASES.get(provider, provider)
     origin = _registry_origin(dataset)
+    if dataset in RENAMED_KEYS and country == "XX" and origin is not None:
+        country = origin[0]  # of the current key (DAT-2.2)
     if origin is not None and (country, provider) != origin:
         raise _Invalid(
             "invalid_meta",
@@ -600,7 +660,7 @@ def _load_meta(sidecar: Path) -> Meta:
             message("reader.symbolic_link_instead_sidecar", name=sidecar.name),
         )
     try:
-        text = sidecar.read_text(encoding="utf-8")
+        content = sidecar.read_bytes()
     except FileNotFoundError as exc:
         raise _Invalid(
             "missing_sidecar", message("reader.missing_sidecar", name=sidecar.name)
@@ -611,7 +671,7 @@ def _load_meta(sidecar: Path) -> Meta:
             message("reader.unreadable_sidecar", name=sidecar.name, exc=reason(exc)),
         ) from exc
     try:
-        payload = json.loads(text)
+        payload = json.loads(content.decode("utf-8"))
     except ValueError as exc:
         raise _Invalid(
             "invalid_json",
@@ -804,7 +864,8 @@ def _slot_provider(slot: str | None) -> str | None:
             None,
         )
     if kind == "catchments":
-        return CATCHMENTS_PROVIDER if key == CATCHMENTS_KEY else None
+        found = catchments_slot(slot)
+        return None if found is None else found.provider
     origin = _registry_origin(key) if key else None
     return None if origin is None else origin[1]
 
@@ -898,9 +959,11 @@ def _entry(
                     ),
                 )
         if kind == "catchments":
+            named = catchments_slot(slot)
             if (
-                meta.dataset != CATCHMENTS_KEY
-                or meta.provider != CATCHMENTS_PROVIDER
+                named is None
+                or meta.dataset != named.key
+                or meta.provider != named.provider
                 or meta.extra.get("derived") != "catchments"
             ):
                 raise _Invalid(
@@ -923,7 +986,7 @@ def _entry(
                 )
         if kind == "profiles":
             if (
-                meta.dataset != slot.split(":")[1]
+                meta.dataset_key != slot.split(":")[1]
                 or meta.extra.get("derived") != "profiles"
             ):
                 raise _Invalid(
@@ -1200,7 +1263,7 @@ _SLOT_GRAMMAR = message(
     monthly=", ".join(item.key for item in datasets() if monthly_series(item)),
     values=", ".join(_CATALOG_DATASETS.values()),
     analyses=", ".join(f"{owner.key_prefix}.analyses" for owner in providers()),
-    catchments=CATCHMENTS_SLOT,
+    catchments=", ".join(item.slot for item in CATCHMENTS.values()),
     profiles=", ".join(item.key for item in datasets() if builds_profiles(item)),
 )
 _PMAXTP_KEY = "pl.imgw.pmaxtp"
@@ -1223,8 +1286,8 @@ def _archive_slot(server_path: str) -> str | None:
     datasets (``<YYYY-MM-DD>.jsonl.gz``, ADR-030 D3) and per-station datasets
     accept only their own file names, so one of them may share a directory with
     another dataset (the captures of ``api/data/hydro`` lie below the slot of
-    ``pl.imgw.hydro_now``; ČHMÚ's daily and weekly groundwater files, ADR-032),
-    other datasets a selector with a folder; any other path has no slot.
+    ``pl.imgw.hydro_now``; ČHMÚ's daily and weekly groundwater files, ADR-032; the
+    releases of the CAMELS family, ADR-073), other datasets a selector with a folder; any other path has no slot.
     """
     for descriptor in _archive_descriptors():
         if not server_path.startswith(f"{descriptor.server_dir}/"):
@@ -1238,8 +1301,8 @@ def _archive_slot(server_path: str) -> str | None:
             if _archive_from_path(descriptor.key, server_path) is None:
                 continue
             valid = True
-        elif descriptor.archive_scope != "country":
-            # Per-station files follow the file-name grammar of the dataset.
+        elif descriptor.archive_scope != "country" or descriptor.time_unit == "release":
+            # Per-station files and releases follow the file-name grammar of the dataset.
             if _archive_from_path(descriptor.key, server_path) is None:
                 continue
             valid = True
@@ -1305,7 +1368,7 @@ def _directories(root: Path, path: Path) -> Iterator[Path | StoreEntry]:
     for child in sorted(path.iterdir()):
         if child.is_symlink():
             yield _problem(
-                _relative(root, child),
+                None,
                 child,
                 "symlink",
                 message("reader.symbolic_link_store", relative=_relative(root, child)),
@@ -1325,6 +1388,17 @@ def _versions_dir(root: Path, top: Path) -> Iterator[Path | StoreEntry]:
             yield _unknown(root, child)
         else:
             yield child
+
+
+def _holds_files(directory: Path) -> bool:
+    """
+    Whether a directory holds files and no directory, as an archive version does.
+
+    A stray file beside directories (what a file manager leaves) makes theirs no
+    version: it is a problem of its own.
+    """
+    folders = [item.is_dir() and not item.is_symlink() for item in directory.iterdir()]
+    return bool(folders) and not any(folders)
 
 
 def _scan_archives(
@@ -1351,10 +1425,7 @@ def _scan_archives(
             register = child
             continue
         files = _known_files(root, child, known)
-        has_files = files is not None or any(
-            not item.is_dir() or item.is_symlink() for item in child.iterdir()
-        )
-        if has_files or _VERSION_DIR.match(child.name):
+        if files is not None or _VERSION_DIR.match(child.name) or _holds_files(child):
             deep = len(child.relative_to(base).parts) >= 3
             found = _scanned_archive_slot(base, child, files) if deep else None
             if files is not None and (
@@ -1566,11 +1637,14 @@ def _scan_catchments(root: Path, versions: Path, known: _Known) -> Iterator[Stor
     Catchments versions and problems below ``catchments/versions/`` (ADR-037).
 
     The directory ``imgw_catchments`` holds the versions of the slot
-    ``catchments:pl.imgw.catchments``; any other element is unknown.
+    ``catchments:pl.imgw.catchments``, ``chmu_catchments`` those of
+    ``catchments:cz.chmu.catchments`` (`CATCHMENTS`); any other element is unknown.
     """
-    slot_dir = PurePosixPath(CATCHMENTS_DIR).name
+    slots = {
+        PurePosixPath(item.directory).name: item.slot for item in CATCHMENTS.values()
+    }
     for child in _directories(root, versions):
-        if isinstance(child, StoreEntry) or child.name != slot_dir:
+        if isinstance(child, StoreEntry) or child.name not in slots:
             yield child if isinstance(child, StoreEntry) else _unknown(root, child)
             continue
         for version in _directories(root, child):
@@ -1578,7 +1652,7 @@ def _scan_catchments(root: Path, versions: Path, known: _Known) -> Iterator[Stor
                 root,
                 version,
                 "catchments",
-                CATCHMENTS_SLOT,
+                slots[child.name],
                 CATCHMENTS_FILE,
                 known,
                 subdirs=CATCHMENTS_SUBDIRS,
@@ -1631,7 +1705,6 @@ def _scan(root: Path, known: _Known) -> Iterator[StoreEntry]:
             yield _problem(None, _marker_path(root), code, text)
         return
     kind: RootKind = "raw" if info.store_schema == STORE_SCHEMA else "data"
-    cutoff = time.time() - _STALE_SECONDS
     for child in sorted(root.iterdir()):
         if child.name in (_MARKERS[kind], REPLICA_MARKER):
             continue
@@ -1645,7 +1718,7 @@ def _scan(root: Path, known: _Known) -> Iterator[StoreEntry]:
         elif child.name == ".incoming" and child.is_dir():
             # Young staging directories are private to a running writer, never versions.
             for staging in sorted(child.iterdir()):
-                if staging.lstat().st_mtime < cutoff:
+                if not _in_use(staging):
                     relative = _relative(root, staging)
                     yield _problem(
                         None,
@@ -1747,7 +1820,7 @@ def iter_store(
         ``stations/versions/<provider catalog>/<label>_<sha8>``,
         ``pmaxtp/versions/<method>/<cell>/<label>_<sha8>``,
         ``analyses/versions/<key prefix>/<label>_<sha8>``,
-        ``catchments/versions/imgw_catchments/<label>_<sha8>`` or
+        ``catchments/versions/<imgw|chmu>_catchments/<label>_<sha8>`` or
         ``profiles/versions/<slug>/<YYYY-MM>/<label>_<sha8>``), mapped to the
         names of its data files: the main file of the version, e.g.
         ``("codz_2024.zip",)``. Such a version comes back as an entry with
@@ -1893,10 +1966,10 @@ def _slot_location(
             ANALYSES_FILE,
             {"subdirs": ("stations",)},
         )
-    if slot == CATCHMENTS_SLOT:
+    if (catchments := catchments_slot(slot)) is not None:
         return (
             "catchments",
-            _validate_slot(root, CATCHMENTS_DIR),
+            _validate_slot(root, catchments.directory),
             CATCHMENTS_FILE,
             {"subdirs": CATCHMENTS_SUBDIRS},
         )
@@ -1936,10 +2009,12 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         ``pmaxtp:pl.imgw.pmaxtp:<POT|AMP>/<indX>_<indY>``,
         ``analyses:<provider key prefix>.analyses``
         (``analyses:pl.imgw.analyses``, ``analyses:cz.chmu.analyses``),
-        ``catchments:pl.imgw.catchments`` (CAMELS-PL's catchments of IMGW-PIB's
-        gauges, ADR-037) or, of a profile dataset, ``profiles:<key>:<YYYY-MM>``
+        ``catchments:pl.imgw.catchments`` or ``catchments:cz.chmu.catchments`` (the
+        catchments of IMGW-PIB's and ČHMÚ's gauges, ADR-037, ADR-076) or, of a
+        profile dataset, ``profiles:<key>:<YYYY-MM>``
         (one slot per calendar month, ADR-047; e.g.
-        ``profiles:xx.cmems.mooring_profiles:2026-11``). Station
+        ``profiles:eu.cmems.mooring_profiles:2026-11``). A key of
+        ``datasets.RENAMED_KEYS`` names the same slot. Station
         selectors of series slots (``series:<key>:<station_code>``) are
         rejected, so is the bare ``series:<key>`` of a sub-daily series or
         ``profiles:<key>`` (the message names its month form).
@@ -1969,7 +2044,13 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         (``details.path``) if the system cannot read one.
     """
     word = slot.partition(":")[0] if isinstance(slot, str) else ""
-    return _current(_open(root, kind=_SLOT_ROOTS.get(word)), slot)
+    return _current(_open(root, kind=_SLOT_ROOTS.get(word)), renamed_slot(slot))
+
+
+def renamed_slot(slot: str) -> str:
+    """The slot under the present key of its dataset (``datasets.RENAMED_KEYS``)."""
+    key = [*slot.split(":"), ""][1] if isinstance(slot, str) else ""
+    return slot.replace(key, RENAMED_KEYS[key], 1) if key in RENAMED_KEYS else slot
 
 
 _LOOKS = 32
@@ -2043,10 +2124,28 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
     downloaded then or before, the one `current_version` would pick (an import of
     answers kept elsewhere compares with it, ADR-035); None without one.
     """
+    kind, entries = _slot_versions(path, slot)
+    return _newest(
+        kind,
+        (
+            entry
+            for entry in entries
+            if as_of is None
+            or (entry.meta is not None and entry.meta.downloaded_at <= as_of)
+        ),
+    )
+
+
+def _slot_versions(path: Path, slot: str) -> tuple[EntryKind, list[StoreEntry]]:
+    """
+    The kind of a slot and its versions, the interrupted publications left out.
+
+    A broken version raises, as in `current_version`.
+    """
     kind, directory, name, options = _slot_location(path, slot)
-    if not directory.is_dir():
-        return None
     entries: list[StoreEntry] = []
+    if not directory.is_dir():
+        return kind, entries
     for version in sorted(directory.iterdir()):
         if kind == "archive" and (_is_register(version) or _nested_slot(version)):
             continue
@@ -2059,9 +2158,8 @@ def _current(path: Path, slot: str, as_of: datetime | None = None) -> StoreEntry
             continue
         if entry.kind == "problem" or entry.meta is None:
             raise _corrupt_version(slot, entry)
-        if as_of is None or entry.meta.downloaded_at <= as_of:
-            entries.append(entry)
-    return _newest(kind, entries)
+        entries.append(entry)
+    return kind, entries
 
 
 def _corrupt_version(slot: str, entry: StoreEntry) -> ObserwatorDataError:
@@ -2571,7 +2669,12 @@ def _catalog_features(path: Path) -> tuple[StationFeature, ...]:
                         message("reader.geometry_station_must_point_lon", code=code)
                     )
                 point = (_number(coordinates[0]), _number(coordinates[1]))
-            result.append(StationFeature(code, point, properties, provider))
+            source = properties.get("location_source")
+            if isinstance(source, str) and source in RENAMED_KEYS:
+                properties["location_source"] = RENAMED_KEYS[source]
+            result.append(
+                StationFeature(code, point, gauge_zero_names(properties), provider)
+            )
     except (KeyError, TypeError, ValueError) as exc:
         raise ObserwatorDataError(
             message("reader.invalid_station_catalog", path=path, exc=reason(exc))
@@ -2840,7 +2943,9 @@ def read_archive(version: PathArg, /) -> Iterator[NormalizedRecord]:
         )
     if descriptor.key in get_provider(descriptor.provider).adapter.large:
         raise ObserwatorValidationError(
-            message("camels.needs_series", name=main.name),
+            message(
+                "camels.needs_series", name=main.name, provider=descriptor.provider
+            ),
             details={"dataset": descriptor.key, "reason": "needs_series"},
         )
     if descriptor.time_unit == "station_list":
@@ -3126,6 +3231,9 @@ def _read_index(path: Path, station: str | None = None) -> SeriesIndex:
             raise ValueError(
                 message("reader.dataset_does_not_build_series", dataset=dataset)
             )
+        # A version written before the dataset was renamed goes on under the current key,
+        # as the months beside it (Nogat DAT-1.2).
+        dataset = descriptor.key
         year_type = document["year_type"]
         if year_type not in ("hydrological", "calendar"):
             raise ValueError(message("reader.unknown_year_type", year_type=year_type))
@@ -3440,9 +3548,85 @@ def read_series(
     descriptor = get_dataset(index.dataset)
     names = _variables(variables, descriptor)
     _check_bounds(start, end)
-    return _version_records(
-        path, index, descriptor, station=station, names=names, start=start, end=end
+    return iter(
+        _version_records(
+            path, index, descriptor, station=station, names=names, start=start, end=end
+        )
     )
+
+
+def series_page(
+    version: PathArg | None = None,
+    /,
+    *,
+    first: int,
+    limit: int | None,
+    root: RootArg | None = None,
+    dataset: str | None = None,
+    station: str,
+    variables: Iterable[str] | None = None,
+    start: date | None = None,
+    end: date | None = None,
+) -> tuple[tuple[NormalizedRecord, ...], int]:
+    """
+    The records ``[first, first + limit)`` of `read_series` and how many it has in all.
+
+    Of an hourly series the records of a month are counted from its index: only the
+    files of the months of the page are read and checked, and those of a month that
+    ``start`` or ``end`` cuts, so a page of a record of sixty years takes one month.
+    The arguments and the errors are those of `read_series`.
+    """
+    last = None if limit is None else first + limit
+    chosen: list[NormalizedRecord] = []
+    total = 0
+    monthly, paths = _series_paths(
+        version, root=root, dataset=dataset, start=start, end=end
+    )
+    if monthly is None:
+        records = read_series(
+            version,
+            root=root,
+            dataset=dataset,
+            station=station,
+            variables=variables,
+            start=start,
+            end=end,
+        )
+        for total, record in enumerate(records, start=1):
+            if total > first and (last is None or total <= last):
+                chosen.append(record)
+        return tuple(chosen), total
+    assert root is not None  # the months of a dataset are those of a root
+    holding = _months_holding(
+        paths, root=root, descriptor=monthly, station=station, start=start, end=end
+    )
+    names = _variables(variables, monthly)
+    for path, index in holding:
+        begins, ends = _month_span(str(index.month))
+        whole = (start is None or start <= begins) and (end is None or end >= ends)
+        part = None
+        if not whole:
+            part = _version_records(
+                path, index, monthly, station=station, names=names, start=start, end=end
+            )
+        count = index.stations[station].rows if part is None else len(part)
+        low, high = max(first - total, 0), count
+        if last is not None:
+            high = min(last - total, count)
+        if low < high:
+            if part is None:
+                part = _version_records(
+                    path,
+                    index,
+                    monthly,
+                    station=station,
+                    names=names,
+                    start=None,
+                    end=None,
+                )
+            chosen += islice(part, low, high)
+        total += count
+    return tuple(chosen), total
 
 
 def _station_absent(station: str, dataset: str) -> ObserwatorValidationError:
@@ -3450,6 +3634,51 @@ def _station_absent(station: str, dataset: str) -> ObserwatorValidationError:
         message("reader.station_not_series", station=station, dataset=dataset),
         details={"option": "station", "value": station},
     )
+
+
+class _StationRecords:
+    """
+    The records of one station file within a range, made anew at each iteration.
+
+    The file is kept as Arrow's columns: a record is many times larger, and an hourly
+    series has half a million of them in sixty years. ``table`` begins with the column of
+    the time or the date; ``make`` gives the records of rows between ``start`` and
+    ``end``. ``wrong`` says whether the file has a column of the provider's errors
+    (ADR-059).
+    """
+
+    def __init__(
+        self,
+        table: Any,
+        make: Callable[[Iterable[dict[str, Any]]], Iterator[NormalizedRecord]],
+        start: date | None,
+        end: date | None,
+    ) -> None:
+        self._table = table
+        self._make = make
+        self._first, self._last = start or date.min, end or date.max
+        self._whole = start is None and end is None
+        self.wrong = any(n.endswith("_provider_error") for n in table.column_names)
+
+    def __iter__(self) -> Iterator[NormalizedRecord]:
+        return self._make(self._rows())
+
+    def __len__(self) -> int:
+        if self._whole:
+            return int(self._table.num_rows)
+        moments = self._table.column(0).to_pylist()
+        days = (m.date() if isinstance(m, datetime) else m for m in moments)
+        return sum(self._first <= day <= self._last for day in days)
+
+    def _rows(self) -> Iterator[dict[str, Any]]:
+        for batch in self._table.to_batches(max_chunksize=_ROWS_AT_A_TIME):
+            yield from batch.to_pylist()
+
+
+_ONE_TEXT: Final = {flag: flag for flag in _FLAGS}
+"""Each flag as the one text every record shares: Arrow gives a new one with each row."""
+_ROWS_AT_A_TIME: Final = 1024
+"""How many rows of a station file are Python objects at a time (`_StationRecords`)."""
 
 
 def _month_parts(
@@ -3461,27 +3690,17 @@ def _month_parts(
     variables: Iterable[str] | None,
     start: date | None,
     end: date | None,
-) -> list[tuple[Path, Iterator[NormalizedRecord]]]:
+) -> list[tuple[Path, _StationRecords]]:
     """
     The records of a station in each month of a sub-daily series it is in.
 
     ``paths`` are the months within ``start``–``end`` (`_series_paths`), each
-    validated for the station (`_series_index`) with its file before anything is
-    returned. The station must be in one of the series' months: when none of
-    ``paths`` holds it, the months outside the range are asked, and a station held
-    only there has no records in the range.
+    validated for the station (`_months_holding`) with its file before anything is
+    returned.
     """
-    indexes = [(path, _series_index(path, station)) for path in paths]
-    holding = [(path, index) for path, index in indexes if station in index.stations]
-    if not holding and (
-        (start is None and end is None)
-        or not any(
-            station in _series_index(entry.version, station).stations
-            for entry in series_months(root, dataset=descriptor.key)
-            if entry.version is not None and entry.version not in paths
-        )
-    ):
-        raise _station_absent(station, descriptor.key)
+    holding = _months_holding(
+        paths, root=root, descriptor=descriptor, station=station, start=start, end=end
+    )
     names = _variables(variables, descriptor)
     return [
         (
@@ -3500,6 +3719,36 @@ def _month_parts(
     ]
 
 
+def _months_holding(
+    paths: tuple[Path, ...],
+    *,
+    root: RootArg,
+    descriptor: DatasetDescriptor,
+    station: str,
+    start: date | None,
+    end: date | None,
+) -> list[tuple[Path, SeriesIndex]]:
+    """
+    The months of ``paths`` that hold a station, each with its index (`_series_index`).
+
+    The station must be in one of the series' months: when none of ``paths`` holds it,
+    the months outside the range are asked, and a station held only there has no records
+    in the range.
+    """
+    indexes = [(path, _series_index(path, station)) for path in paths]
+    holding = [(path, index) for path, index in indexes if station in index.stations]
+    if not holding and (
+        (start is None and end is None)
+        or not any(
+            station in _series_index(entry.version, station).stations
+            for entry in series_months(root, dataset=descriptor.key)
+            if entry.version is not None and entry.version not in paths
+        )
+    ):
+        raise _station_absent(station, descriptor.key)
+    return holding
+
+
 def _version_records(
     path: Path,
     index: SeriesIndex,
@@ -3509,12 +3758,12 @@ def _version_records(
     names: tuple[str, ...],
     start: date | None,
     end: date | None,
-) -> Iterator[NormalizedRecord]:
+) -> _StationRecords:
     """
     The records of a station in one series version, its Parquet file verified.
 
     The file is read and checked against the index (SHA-256, metadata, rows)
-    now; its rows become records while the iterator is consumed. A version of
+    now; its rows become records while they are iterated over. A version of
     a sub-daily series (``index.month``) has ``time`` instead of ``date`` and,
     when its values have several tiers, a ``<V>_tier`` column of every variable.
     """
@@ -3582,7 +3831,8 @@ def _version_records(
         metadata = table.schema.metadata or {}
         if (
             metadata.get(b"obserwator_schema") != SERIES_SCHEMA.encode()
-            or metadata.get(b"dataset") != index.dataset.encode()
+            or resolve_dataset_key(metadata.get(b"dataset", b"").decode())
+            != index.dataset
         ):
             raise ValueError(message("reader.parquet_metadata_do_not_match"))
         if hourly and getattr(table.schema.field("time").type, "tz", None) is None:
@@ -3595,7 +3845,6 @@ def _version_records(
                     rows=entry.rows,
                 )
             )
-        rows = table.to_pylist()
     except (pa.ArrowException, ValueError) as exc:
         raise ObserwatorDataError(
             message(
@@ -3605,21 +3854,26 @@ def _version_records(
                 exc=reason(exc),
             )
         ) from exc
-    return _records(
-        rows,
-        station=station,
-        dataset=index.dataset,
-        names=names,
-        fields=descriptor.measurement_fields,
-        half_year=half_year,
-        start=start,
-        end=end,
-        tiers=index.tiers,
+    return _StationRecords(
+        table,
+        partial(
+            _records,
+            station=station,
+            dataset=index.dataset,
+            names=names,
+            fields=descriptor.measurement_fields,
+            half_year=half_year,
+            start=start,
+            end=end,
+            tiers=index.tiers,
+        ),
+        start,
+        end,
     )
 
 
 def _records(
-    rows: list[dict[str, Any]],
+    rows: Iterable[dict[str, Any]],
     *,
     station: str,
     dataset: str,
@@ -3646,6 +3900,7 @@ def _records(
         measurements: dict[str, Measurement] = {}
         for name in names:
             value, flag = row[f"{name}_value"], row[f"{name}_flag"]
+            flag = _ONE_TEXT.get(flag, flag)
             if flag not in _FLAGS or (value is None) != (flag == "missing"):
                 raise ObserwatorDataError(
                     message(

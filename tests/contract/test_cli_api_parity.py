@@ -171,11 +171,12 @@ def test_obserwator_scenario_prints_the_envelopes_of_run_command_and_writes_alik
         "output": str(work / "raba.csv"),
         "files": [
             {
-                "path": str(work / "raba.csv"),
-                "size_bytes": (work / "raba.csv").stat().st_size,
-                "sha256": sha256(work / "raba.csv"),
+                "path": str(work / name),
+                "size_bytes": (work / name).stat().st_size,
+                "sha256": sha256(work / name),
                 "status": "written",
             }
+            for name in ("raba.csv", "PROVENANCE.json")
         ],
     }
     downloaded = returned[13]
@@ -201,7 +202,7 @@ def test_installed_obserwator_prints_the_envelopes_of_run_command_offline(
     raw, root = tmp_path / "raw", tmp_path / "data"
     shutil.copytree(fixture_raw_root, raw)
     shutil.copytree(fixture_root, root)
-    target = tmp_path / "raba.csv"
+    target, beside = tmp_path / "raba.csv", tmp_path / "PROVENANCE.json"
     before = stamps(raw), stamps(root)
 
     for command, options in (
@@ -217,7 +218,8 @@ def test_installed_obserwator_prints_the_envelopes_of_run_command_offline(
     ):
         printed = run_obserwator(*cli_words(command, options))
         exported = target.read_bytes() if target.exists() else None
-        target.unlink(missing_ok=True)
+        for file in (target, beside):
+            file.unlink(missing_ok=True)
 
         expected = run_command(command, options=options).to_json(
             root=options.get("root")
@@ -228,7 +230,8 @@ def test_installed_obserwator_prints_the_envelopes_of_run_command_offline(
         assert envelope_errors(document) == []
         assert canonical(document) == canonical(expected)
         assert exported == (target.read_bytes() if target.exists() else None)
-        target.unlink(missing_ok=True)
+        for file in (target, beside):
+            file.unlink(missing_ok=True)
     assert (stamps(raw), stamps(root)) == before
 
     refused = run_obserwator(

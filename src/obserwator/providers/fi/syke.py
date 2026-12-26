@@ -57,6 +57,8 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 import httpx
 
 from obserwator import fetch as _fetch
+from obserwator._client import BEFORE_RETRY
+from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._parsing.syke import (
     ACTIVE,
     API,
@@ -97,7 +99,6 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.fetch import (
-    _IDENTIFY,
     DownloadResult,
     _content_length,
     _get_async,
@@ -158,9 +159,7 @@ _CATALOG_TABLES = ("Paikka", "Havainnointi", "VedenkTasoTieto", "Omistaja", "Til
 _FRESH = timedelta(days=6)
 _PAGES: Final = 100
 """The most pages a table may have: ``Paikka``, the longest, had 8 on 2026-12-08."""
-_ACCEPT: Mapping[str, str] = MappingProxyType(
-    {**_IDENTIFY, "Accept": "application/json"}
-)
+_ACCEPT: Mapping[str, str] = MappingProxyType({"Accept": "application/json"})
 """Every request's headers: JSON (the API's default is Atom), naming the library."""
 _YEAR_PATH = re.compile(
     r"^(?P<nro>[0-9A-Z]{1,10})/(?P<paikka>[1-9][0-9]{0,8})/(?P<year>[0-9]{4})"
@@ -181,6 +180,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -233,16 +233,16 @@ def _table_file(name: str) -> ArchiveFile:
     )
 
 
-def _get(client: httpx.Client, url: str) -> httpx.Response:
+def _get(client: httpx.Client, url: str, pace: Callable[[], None]) -> httpx.Response:
     """
-    One GET of Syke's, in JSON, naming the library.
+    One GET of Syke's, in JSON; ``pace`` keeps its floor before a retry too.
 
     Raises
     ------
     httpx.HTTPError
         If the request fails.
     """
-    return client.get(url, headers=_ACCEPT)
+    return client.get(url, headers=_ACCEPT, extensions={BEFORE_RETRY: pace})
 
 
 def _stored_tables(raw: Path, tables: Iterable[str]) -> dict[str, bytes]:
@@ -346,7 +346,6 @@ class SykeAdapter(ProviderAdapter):
     # packaged no border checks the stations, each is marked unchecked.
     border = None
     border_unchecked = True
-    identifies = True
     station_sources = (SITES, SITES, SITES, SITES)
     kinds: tuple[Kind, ...] = ("hydro",)
     # Every stored file is gzip-compressed (a year's answer, a table's container).
@@ -622,7 +621,7 @@ class SykeAdapter(ProviderAdapter):
         """
         self._pace(cancel)
         try:
-            response = _get(client, url)
+            response = _get(client, url, lambda: self._pace(cancel))
             _keep(response)
         except httpx.HTTPError as exc:
             raise _source_error(exc, url, source=self.server_name) from exc
@@ -998,6 +997,7 @@ def _feature(
         "established_year": min(firsts).year if firsts else None,
         "gauge_zero_m": systems[datum] / 100 if datum is not None else None,
         "gauge_zero_datum": datum,
+        "gauge_zero_vertical_crs": gauge_zero_vertical_crs(datum),
         "river_km": None,
         "catchment_area_km2": area,
         "elevation_m": None,

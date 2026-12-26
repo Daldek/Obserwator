@@ -159,12 +159,13 @@ _REGISTRY = [
     (
         "pl.imgw.meteo_synop_terms",
         "meteo",
-        False,
+        True,
         "term",
         "calendar",
         1966,
         "meteo/terminowe/synop",
     ),
+    ("pl.imgw.meteo_subdaily", "meteo", True, "hour", "calendar", 1966, None),
     ("pl.imgw.warnings_hydro_archive", "hydro", False, "month", "calendar", 2017, None),
     ("pl.imgw.warnings_meteo_archive", "meteo", False, "month", "calendar", 2017, None),
     ("pl.imgw.actinometric", "meteo", False, "term", "calendar", 1990, None),
@@ -215,17 +216,23 @@ _CAMELS_KEYS = [
     "pl.camels.forcing_g2dc_daily",
     "pl.camels.simulations_daily",
 ]
+_CAMELS_CZ_KEYS = [
+    "cz.camelschmu.release",
+    "cz.camelschmu.forcing_era5land_daily",
+    "cz.camelschmu.forcing_chmu_daily",
+]
 # Copernicus Marine's platform list, its three collections and the series and profiles
 # built from them (ADR-047).
 _CMEMS_KEYS = [
-    "xx.cmems.platforms",
-    "xx.cmems.latest",
-    "xx.cmems.monthly",
-    "xx.cmems.history",
-    "xx.cmems.tide_gauge_hourly",
-    "xx.cmems.mooring_hourly",
-    "xx.cmems.mooring_profiles",
-    "xx.cmems.adcp_profiles",
+    "eu.cmems.platforms",
+    "eu.cmems.latest",
+    "eu.cmems.monthly",
+    "eu.cmems.history",
+    "eu.cmems.tide_gauge_hourly",
+    "eu.cmems.mooring_hourly",
+    "eu.cmems.wind_hourly",
+    "eu.cmems.mooring_profiles",
+    "eu.cmems.adcp_profiles",
 ]
 # SMHI's metobs and hydroobs station lists, station × parameter files and daily series
 # (ADR-048).
@@ -312,6 +319,7 @@ def test_datasets_kind_filter():
         "pl.gdanskiewody.hydro_hourly",
         "pl.gdanskiewody.hydro_daily",
         *_CAMELS_KEYS,
+        *_CAMELS_CZ_KEYS,
         *_SMHI_HYDRO_KEYS,
         *_SYKE_KEYS,
     ]
@@ -339,6 +347,7 @@ def test_get_dataset_unknown_lists_allowed_keys():
         + _GDANSKIEWODY_KEYS
         + _PIG_KEYS
         + _CAMELS_KEYS
+        + _CAMELS_CZ_KEYS
         + _CMEMS_KEYS
         + _SMHI_KEYS
         + _SYKE_KEYS
@@ -348,14 +357,18 @@ def test_get_dataset_unknown_lists_allowed_keys():
 
 def test_every_dataset_key_follows_the_key_convention():
     # IMGW-20 criterion 1: the consumer's pattern, checked on the whole registry.
-    assert DATASET_KEY_PATTERN == r"^[a-z]{2}\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
+    assert (
+        DATASET_KEY_PATTERN
+        == r"^([a-z]{2}|eu|global)\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
+    )
     keys = [d.key for d in datasets()] + [CATALOG_DATASET]
     for key in keys:
         assert re.fullmatch(DATASET_KEY_PATTERN, key), key
         assert resolve_dataset_key(key) == key
     for old, current in DATASET_KEY_ALIASES.items():
         assert re.fullmatch(DATASET_KEY_PATTERN, old), old
-        assert old not in keys and current in keys, (old, current)
+        assert old not in keys, old
+        assert resolve_dataset_key(old) == resolve_dataset_key(current) == current
 
 
 def test_a_renamed_key_is_read_from_the_store_but_no_input_takes_it():
@@ -456,13 +469,14 @@ def test_every_served_dataset_but_the_operational_ones_is_verified_as_listed():
         "pl.pig.groundwater_subdaily": ("operational", "hour", "country"),
         "pl.pig.groundwater_logger": ("operational", "hour", "country_day"),
         "pl.pig.groundwater_logger_subdaily": ("operational", "hour", "country"),
-        "xx.cmems.latest": ("operational", "hour", "station_month"),
-        "xx.cmems.monthly": ("operational", "hour", "station_month"),
-        "xx.cmems.history": ("operational", "hour", "station"),
-        "xx.cmems.tide_gauge_hourly": ("operational", "hour", "station_month"),
-        "xx.cmems.mooring_hourly": ("operational", "hour", "station_month"),
-        "xx.cmems.mooring_profiles": ("operational", "profile", "station_month"),
-        "xx.cmems.adcp_profiles": ("operational", "profile", "station_month"),
+        "eu.cmems.latest": ("operational", "hour", "station_month"),
+        "eu.cmems.monthly": ("operational", "hour", "station_month"),
+        "eu.cmems.history": ("operational", "hour", "station"),
+        "eu.cmems.tide_gauge_hourly": ("operational", "hour", "station_month"),
+        "eu.cmems.mooring_hourly": ("operational", "hour", "station_month"),
+        "eu.cmems.wind_hourly": ("operational", "hour", "station_month"),
+        "eu.cmems.mooring_profiles": ("operational", "profile", "station_month"),
+        "eu.cmems.adcp_profiles": ("operational", "profile", "station_month"),
         "se.smhi.meteo_recent": ("operational", "day", "station_element"),
         "se.smhi.meteo_daily": ("operational", "day", "station_element"),
         "se.smhi.hydro_daily_archive": ("operational", "day", "station_element"),

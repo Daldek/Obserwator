@@ -46,6 +46,7 @@ from obserwator import (
     read_meta,
     read_series_index,
 )
+from obserwator._jsonable import jsonable
 from obserwator._programs import TOOLS, _today, open_program
 from obserwator.attribution import Attribution, attribution
 from obserwator.commands import run_command
@@ -81,6 +82,7 @@ VERSION = "1.2.3"  # the fakes' version
 SLOTS = {"IMGW": "pl.imgw", "CHMU": "cz.chmu"}
 METEO = "123750000"  # an IMGW-PIB precipitation station of the fixture
 CHMU_METEO = "0-203-0-90001"  # a ČHMÚ climate station of the fixture
+CHMU_GAUGE = "0-203-1-900001"  # a ČHMÚ gauge of the fixture
 # The options of the series files the programs read (AnalysisInput.option).
 SERIES_FILES = {
     item.option
@@ -89,6 +91,9 @@ SERIES_FILES = {
     for item in variant.inputs
 }
 FROZEN_AT = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
+
+# The tools of the fixture store's analyses: it holds no platform of the sea.
+ON_LAND = [tool for tool in TOOLS if tool != "oceanolog"]
 
 
 @pytest.fixture(scope="module")
@@ -369,7 +374,7 @@ def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sideca
         (item.version, "new") for item in report.providers
     ]
     assert [(state.name, state.status) for state in report.programs] == [
-        (tool, "ok") for tool in TOOLS
+        (tool, "ok") for tool in ON_LAND
     ]
     assert list(temporary.iterdir()) == []  # the series files of the programs are gone
     for item in report.providers:
@@ -442,7 +447,7 @@ def test_build_stores_each_line_of_a_program_verbatim_with_its_record_and_sideca
             for record in stations.values()
             for entry in record["results"]
         ]
-        for tool in TOOLS:
+        for tool in ON_LAND:
             own = [
                 (call_of(entry, line), line)
                 for entry, line in entries
@@ -543,7 +548,8 @@ def test_a_missing_program_leaves_its_analyses_and_computes_the_others(
 ):
     root = copy(built, tmp_path / "store")
     before = {item.analysis: item for item in list_analyses(root=root, station=RABA)}
-    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all")  # every result is stale
+    # Every result is stale
+    monkeypatch.setenv("FAKE_PROGRAM_RAISED", "all,all")
     missing = command_line(str(tmp_path / "brak" / "hydrolog"))
     monkeypatch.setenv("OBSERWATOR_HYDROLOG_COMMAND", missing)
     planned = check_analyses(root)
@@ -606,6 +612,7 @@ def test_results_stored_before_programs_were_named_are_hydrologs(tmp_path, built
     record["hydrolog"] = {"version": "0.12.0"}
     for entry in record["results"]:
         entry.pop("program")
+        entry.pop("computed_with")
         entry.pop("hydrolog", None)
     path.write_text(json.dumps(record), encoding="utf-8")
     document = load(main)
@@ -1029,6 +1036,29 @@ def test_list_and_read_give_the_programs_answers_with_their_provenance(
         assert list_analyses(given, root=root, station=station) == summaries
 
 
+def test_a_stored_call_is_shown_by_the_names_its_program_has_today(built):
+    stored = {path: path.read_bytes() for path in built.rglob("analyses/**/*.json")}
+    (summary,) = (
+        item
+        for item in list_analyses(root=built, station=CHMU_GAUGE)
+        if item.analysis == "rating_curve"
+    )
+    result = read_analysis(root=built, station=CHMU_GAUGE, analysis="rating_curve")
+    document = json.loads(next(iter(export_analyses(root=built, station=CHMU_GAUGE))))
+    (exported,) = (
+        item for item in document["results"] if item["analysis"] == "rating_curve"
+    )
+
+    years = {name: summary.options[name] for name in ("first_year", "last_year")}
+    for shown in (jsonable(summary), jsonable(result), exported):
+        assert years.items() <= shown["options"].items()
+        assert shown["program_options"] == {
+            **{k: v for k, v in summary.options.items() if k not in years},
+            "years": f"{years['first_year']}-{years['last_year']}",
+        }
+    assert {path: path.read_bytes() for path in stored} == stored
+
+
 def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
     summaries = {s.analysis: s for s in list_analyses(root=built, station=RABA)}
     (summary, *_) = summaries.values()
@@ -1081,7 +1111,8 @@ def test_export_gives_the_results_as_one_json_document_or_a_long_csv(built):
     rows = text.splitlines(keepends=True)
     assert all(row.endswith("\r\n") for row in rows)
     assert rows[0] == (
-        "station,analysis,command,series_version,hydrolog_version,formula_versions,"
+        "station_code,station,analysis,command,series_version,hydrolog_version,"
+        "formula_versions,"
         "path,value,derived,program,program_version,computation_version,"
         "attribution,terms_notice\r\n"
     )
@@ -1141,7 +1172,10 @@ def test_export_writes_one_file_and_replaces_it_only_with_force(tmp_path, built)
     replaced = export_analyses(
         root=built, station=RABA, format="csv", output=target, force=True
     )
-    assert [file.status for file in replaced.files] == ["replaced"]
+    assert [(file.path.name, file.status) for file in replaced.files] == [
+        ("raba.json", "replaced"),
+        ("PROVENANCE.json", "written"),
+    ]
     assert target.read_bytes() == "".join(
         export_analyses(root=built, station=RABA, format="csv")
     ).encode("utf-8")

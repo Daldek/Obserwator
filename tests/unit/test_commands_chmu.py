@@ -6,6 +6,7 @@
 
 import importlib
 import json
+import re
 from datetime import UTC, datetime
 
 import pytest
@@ -138,12 +139,13 @@ def test_datasets_providers_lists_every_provider():
         "GDANSKIEWODY",
         "PIG",
         "CAMELS",
+        "CAMELSCHMU",
         "CMEMS",
         "SMHI",
         "SYKE",
         "FMI",
     ]
-    assert (listed.result, listed.page.total) == (providers(), 9)
+    assert (listed.result, listed.page.total) == (providers(), 10)
     assert [action.status for action in planned.result.actions] == ["current"]
     chmu = run_command("datasets list", options={"provider": "CHMU"}).result
     assert [descriptor.key for descriptor in chmu] == [
@@ -182,6 +184,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",
@@ -196,6 +199,7 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",
@@ -206,7 +210,11 @@ def test_command_schema_publishes_provider_stations_and_their_rules():
     for name in ("datasets files", "datasets download", "store sync"):
         entry = _entry(name)
         stations = _options(name)["stations"]
-        assert stations["items"]["pattern"] == STATION_CODE_PATTERN
+        pattern = stations["items"]["pattern"]
+        for code in ("149180010", "0-203-1-001000"):
+            assert re.search(STATION_CODE_PATTERN, code) and re.search(pattern, code)
+            assert re.search(pattern, f"IMGW:{code}")
+        assert not re.search(pattern, "imgw:149180010")
         assert stations["flags"] == ["--stations"]
         # Years depend on the dataset, so the schema leaves them to the rules.
         assert _options(name)["years"]["required"] is False
@@ -240,12 +248,14 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     view = data_commands(provider="CHMU")
 
     groups = {command.name.split()[0] for command in view}
-    assert not groups & {"pmaxtp", "catchments"}
+    assert "pmaxtp" not in groups
+    # The catchments of its gauges are CAMELS-CZ's (ADR-076)
+    assert "catchments" in groups
     # Of the group `current` only the neutral `current read` (ADR-043) is ČHMÚ's.
     assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
-    # Without IMGW-PIB's six current, five pmaxtp and three catchments commands,
-    # current poll's and store import (fed by files)
-    assert len(view) == 33
+    # Without IMGW-PIB's six current and five pmaxtp commands, current poll's and store
+    # import (fed by files)
+    assert len(view) == 37
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):

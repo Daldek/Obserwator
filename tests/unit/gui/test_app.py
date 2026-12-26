@@ -187,6 +187,7 @@ def test_the_session_names_the_versions_the_root_and_the_sources(client):
         "hydrolog": None,
         "statystyk": None,
         "meteorolog": None,
+        "oceanolog": None,
     }
     root = session["root"]
     assert set(root["catalogs"]) == {"IMGW", "CHMU"}
@@ -1183,6 +1184,8 @@ def test_the_handoff_of_annual_maxima_takes_them_from_the_computed_result(
     assert answer["result"]["analysis"] == "flood_frequency.Q"
     assert answer["result"]["program"]["name"] == "statystyk"
     assert answer["provenance"]["series"]["command"] == "statystyk series frequency"
+    options = answer["provenance"]["series"]["options"]
+    assert "return_periods_years" in options and "return_periods" not in options
     assert answer["subject"] == message(
         "gui.handoff.subject_annual",
         lang="pl",
@@ -1261,7 +1264,7 @@ class _Tags(HTMLParser):
             self.found[key] = str(values["content"])
 
 
-TAGLINE = "Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP"
+TAGLINE = "River, weather, groundwater and sea stations, with PMAXTP"
 FIXED_TAGS = {
     "description": TAGLINE,
     "og:type": "website",

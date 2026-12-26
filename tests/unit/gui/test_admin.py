@@ -18,6 +18,7 @@ from starlette.routing import Mount
 from starlette.testclient import TestClient
 
 import obserwator
+from obserwator._programs import TOOLS
 from obserwator.gui._admin import CHECKS, _analyses_check
 from obserwator.gui._basemaps import Basemaps, catalogue
 from obserwator.gui._feedback import Feedback
@@ -608,7 +609,7 @@ def test_status_warns_of_what_is_missing_and_fails_what_is_broken(
     failing = statuses(make_client(program=(sys.executable, str(broken))))
     no_root = statuses(make_client(tmp_path / "no-root"))
 
-    commands = ("hydrolog_command", "statystyk_command", "meteorolog_command")
+    commands = tuple(tool.setting for tool in TOOLS.values())
     assert plain == {
         "data_root_marker": "ok",
         "stored_analyses": "warning",

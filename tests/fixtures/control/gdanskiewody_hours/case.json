@@ -1,0 +1,30 @@
+{
+  "spec": "gdanskiewody_hours",
+  "function": "obserwator._parsing.gdanskiewody.hourly_points",
+  "source": {
+    "url": "https://pomiary.gdanskiewody.pl/rest/measurements/1/rain/2026-11-02",
+    "retrieved": "2026-11-25",
+    "piece": "the answer of station 1 for 2 November 2026",
+    "attribution": [
+      "Źródło danych: Gdańskie Wody Sp. z o.o., https://pomiary.gdanskiewody.pl (brzmienie robocze do czasu poznania regulaminu dostawcy)",
+      "Dane Gdańskich Wód zostały przetworzone",
+      "Dane nie pochodzą od państwowej służby hydrologiczno-meteorologicznej; Gdańskie Wody publikują je jako dane surowe bez weryfikacji",
+      "Regulamin pomiary.gdanskiewody.pl: nieznany, widoczny tylko po zalogowaniu (https://pomiary.gdanskiewody.pl/login)"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "file": "1-rain-2026-11.json"
+    },
+    "filename": "1-rain-2026-11.json"
+  },
+  "expected": {
+    "hours": {
+      "2026-11-02T06:00:00Z": 0.0,
+      "2026-11-02T11:00:00Z": 0.004,
+      "2026-11-02T12:00:00Z": 0.038,
+      "2026-11-02T13:00:00Z": 0.087,
+      "2026-11-03T05:00:00Z": 0.0
+    }
+  }
+}

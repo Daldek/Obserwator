@@ -37,8 +37,8 @@ from tests.unit.gui.sea import add_sea
 from tests.unit.test_parsing_cmems import DROGDEN, fixture
 from tests.unit.test_provider_cmems import MONTHLY, archive_of, store
 
-TIDE_GAUGE = "xx.cmems.tide_gauge_hourly"
-ANALYSES = "xx.cmems.analyses"
+TIDE_GAUGE = "eu.cmems.tide_gauge_hourly"
+ANALYSES = "eu.cmems.analyses"
 IMGW_DAILY = "pl.imgw.hydro_daily"
 IMGW_HYDRO = "149190310"
 SERIES_VERSION = "series/versions/cmems_tide_gauge_hourly/2026-11/2026-12-06_edad16ba"
@@ -120,7 +120,7 @@ def test_a_profiles_version_names_its_dataset():
 
     assert served_use("profiles read", {"version_path": version}) == (
         "series",
-        "xx.cmems.adcp_profiles",
+        "eu.cmems.adcp_profiles",
     )
 
 
@@ -161,7 +161,7 @@ def test_store_export_of_a_stored_cmems_version_is_a_files_use(archive, given):
 
     assert served_use("store export", {"version_path": path, "root": root}) == (
         "files",
-        "xx.cmems.monthly",
+        "eu.cmems.monthly",
     )
 
 
@@ -211,20 +211,20 @@ def test_uses_are_counted_per_utc_day_and_written_in_date_and_key_order(tmp_path
     records.count(TIDE_GAUGE, "series")
     records.count(TIDE_GAUGE, "series")
     records.count(ANALYSES, "analyses")
-    records.count("xx.cmems.monthly", "files")
+    records.count("eu.cmems.monthly", "files")
     records.count(TIDE_GAUGE, "series")
     records.flush()
 
     assert lines(path) == [
         (
             '{"date":"2026-12-06","datasets":{'
-            '"xx.cmems.analyses":{"series":0,"files":0,"analyses":1},'
-            '"xx.cmems.tide_gauge_hourly":{"series":2,"files":0,"analyses":0}}}'
+            '"eu.cmems.analyses":{"series":0,"files":0,"analyses":1},'
+            '"eu.cmems.tide_gauge_hourly":{"series":2,"files":0,"analyses":0}}}'
         ),
         (
             '{"date":"2026-12-07","datasets":{'
-            '"xx.cmems.monthly":{"series":0,"files":1,"analyses":0},'
-            '"xx.cmems.tide_gauge_hourly":{"series":1,"files":0,"analyses":0}}}'
+            '"eu.cmems.monthly":{"series":0,"files":1,"analyses":0},'
+            '"eu.cmems.tide_gauge_hourly":{"series":1,"files":0,"analyses":0}}}'
         ),
     ]
 
@@ -265,11 +265,11 @@ def test_a_later_flush_and_another_writer_add_to_the_same_days_line(tmp_path):
     path = tmp_path / USE_RECORDS_FILE
     path.write_text(
         '{"date":"2026-12-06","datasets":{'
-        '"xx.cmems.mooring_hourly":{"series":1,"files":"x","analyses":-2},'
-        '"xx.cmems.tide_gauge_hourly":{"series":5,"files":0,"analyses":0}}}\n'
+        '"eu.cmems.mooring_hourly":{"series":1,"files":"x","analyses":-2},'
+        '"eu.cmems.tide_gauge_hourly":{"series":5,"files":0,"analyses":0}}}\n'
         "half a line of a crash\n"
         '{"date":"2026-12-05","datasets":{'
-        '"xx.cmems.monthly":{"series":0,"files":4,"analyses":0}}}\n',
+        '"eu.cmems.monthly":{"series":0,"files":4,"analyses":0}}}\n',
         encoding="utf-8",
     )
     day = datetime(2026, 12, 6, 9, tzinfo=UTC)
@@ -287,13 +287,13 @@ def test_a_later_flush_and_another_writer_add_to_the_same_days_line(tmp_path):
     assert lines(path) == [
         (
             '{"date":"2026-12-05","datasets":{'
-            '"xx.cmems.monthly":{"series":0,"files":4,"analyses":0}}}'
+            '"eu.cmems.monthly":{"series":0,"files":4,"analyses":0}}}'
         ),
         (
             '{"date":"2026-12-06","datasets":{'
-            '"xx.cmems.analyses":{"series":0,"files":0,"analyses":1},'
-            '"xx.cmems.mooring_hourly":{"series":1,"files":0,"analyses":0},'
-            '"xx.cmems.tide_gauge_hourly":{"series":8,"files":0,"analyses":0}}}'
+            '"eu.cmems.analyses":{"series":0,"files":0,"analyses":1},'
+            '"eu.cmems.mooring_hourly":{"series":1,"files":0,"analyses":0},'
+            '"eu.cmems.tide_gauge_hourly":{"series":8,"files":0,"analyses":0}}}'
         ),
     ]
 
@@ -325,7 +325,7 @@ def test_a_failed_write_keeps_the_counts_for_the_next_one(tmp_path, caplog):
     assert lines(path) == [
         (
             '{"date":"2026-12-06","datasets":{'
-            '"xx.cmems.tide_gauge_hourly":{"series":3,"files":0,"analyses":0}}}'
+            '"eu.cmems.tide_gauge_hourly":{"series":3,"files":0,"analyses":0}}}'
         )
     ]
 

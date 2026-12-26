@@ -15,7 +15,7 @@ import pytest
 import respx
 
 from obserwator._borders import CZECHIA
-from obserwator._version import __version__
+from obserwator._client import USER_AGENT
 from obserwator.attribution import attribution
 from obserwator.datasets import archive_files, get_dataset
 from obserwator.exceptions import (
@@ -871,7 +871,7 @@ def test_build_reads_the_newest_stored_meteo_now_file_and_cancel_publishes_nothi
         assert routes["meteo_now_get"].called
         assert not routes["meteo_now_previous_get"].called
         request = routes["meteo_now_get"].calls.last.request
-        assert request.headers["User-Agent"] == f"obserwator/{__version__}"
+        assert request.headers["User-Agent"] == USER_AGENT
 
     polls = iter([False, False, True])
     cancelled = offline_build(store, cancel=lambda: next(polls))
@@ -903,6 +903,7 @@ def test_provider_is_validated_and_key_prefix_names_it(store):
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",

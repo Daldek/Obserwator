@@ -2,7 +2,7 @@
   "commands": [
     {
       "check": "analyses build",
-      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
+      "description": "Compute and store the analyses of every station. Hydrolog, Statystyk, Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -86,9 +86,9 @@
       "group": "analyses",
       "i18n": {
         "pl": {
-          "description": "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
+          "description": "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk, Meteorolog i Oceanolog. Analiza o niezmienionych szeregach, progach, definicji, wersji obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
           "rules": [
-            "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich analizy, które liczy, zostają bez zmian, a status to partial",
+            "programy: hydrolog, statystyk, meteorolog i oceanolog (dla morza) ze ścieżki PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND i OBSERWATOR_OCEANOLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich analizy, które liczy, zostają bez zmian, a status to partial",
             "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
           ],
           "summary": "Oblicz i zapisz analizy każdej stacji."
@@ -102,6 +102,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -114,11 +115,12 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -528,6 +530,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -635,9 +669,18 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
+          "label": "Analyses",
           "name": "analyses",
           "required": false,
           "type": "array"
@@ -648,6 +691,7 @@
           "flags": [
             "--workers"
           ],
+          "label": "Processes at a time",
           "min": 1,
           "name": "workers",
           "required": false,
@@ -669,7 +713,7 @@
       },
       "result_type": "AnalysesReport",
       "rules": [
-        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial",
+        "the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial",
         "store only: no output_dir, the input or the result of the command is the store"
       ],
       "store_only": true,
@@ -710,6 +754,7 @@
             },
             "schema": "obserwator-analysis/1",
             "station": "149190310",
+            "station_code": "149190310",
             "status": "ok",
             "stored": false
           }
@@ -723,7 +768,7 @@
           "rules": [
             "kod stacji wskazuje dostawcę: 9 cyfr IMGW-PIB, identyfikator WIGOS ČHMÚ, SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
             "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
-            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera; analizy szeregu godzinowego albo profili platformy są tylko zapisane"
           ],
           "summary": "Policz jedną analizę stacji ze zmienionymi opcjami."
         }
@@ -736,18 +781,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -1157,11 +1204,44 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
             "--analysis"
           ],
+          "label": "Analysis",
           "name": "analysis",
           "required": true,
           "type": "string"
@@ -1171,6 +1251,7 @@
           "flags": [
             "--options"
           ],
+          "label": "Settings of the analysis",
           "name": "options",
           "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
           "required": false,
@@ -1194,7 +1275,7 @@
       "rules": [
         "the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland",
         "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
-        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only"
       ],
       "summary": "Compute one analysis of a station with changed options."
     },
@@ -1256,6 +1337,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -1266,18 +1348,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -1687,6 +1771,38 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
@@ -1794,9 +1910,18 @@
               "mann_kendall.spells.dry",
               "mann_kendall.temperature.means",
               "mann_kendall.temperature.frost_days",
-              "mann_kendall.temperature.summer_days"
+              "mann_kendall.temperature.summer_days",
+              "wind_rose",
+              "wind_rose.seasons",
+              "sea_wind_rose",
+              "sea_wind_rose.seasons",
+              "wave_rose",
+              "wave_rose.seasons",
+              "current_rose",
+              "profile_monthly"
             ]
           },
+          "label": "Analyses",
           "name": "analyses",
           "required": false,
           "type": "array"
@@ -1817,6 +1942,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -1826,6 +1952,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -1838,6 +1965,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -1906,6 +2034,7 @@
               },
               "schema": "obserwator-analysis-summary/1",
               "station": "149190310",
+              "station_code": "149190310",
               "status": "ok"
             }
           ]
@@ -1933,6 +2062,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -1943,18 +2073,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -1963,6 +2095,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -1973,6 +2106,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -2035,6 +2169,7 @@
               "version": "1.0.0"
             },
             "station": "149190310",
+            "station_code": "149190310",
             "status": "ok"
           }
         }
@@ -2061,6 +2196,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -2071,18 +2207,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -2492,11 +2630,44 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
             "--analysis"
           ],
+          "label": "Analysis",
           "name": "analysis",
           "required": true,
           "type": "string"
@@ -2523,7 +2694,7 @@
     },
     {
       "check": "catchments build",
-      "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.",
+      "description": "Build the catchments of a provider's gauges. They are read from Kartograf's store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2578,12 +2749,12 @@
       "group": "catchments",
       "i18n": {
         "pl": {
-          "description": "Zbuduj zlewnie CAMELS-PL. Są czytane z magazynu Kartografa dla wodowskazów IMGW-PIB: każdy dostaje zlewnię w pełnej rozdzielczości i uproszczoną do mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa zostawiają bieżącą wersję.",
+          "description": "Zbuduj zlewnie wodowskazów dostawcy. Są czytane z magazynu Kartografa, z CAMELS-PL dla IMGW-PIB albo z CAMELS-CZ dla ČHMÚ: każdy wodowskaz dostaje zlewnię w pełnej rozdzielczości i uproszczoną do mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa zostawiają bieżącą wersję.",
           "rules": [
-            "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa (KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej <data_dir>/kartograf); potrzebuje CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) i dodatku catchments",
+            "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa (KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej <data_dir>/kartograf); potrzebuje CAMELS-PL albo CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) i dodatku catchments",
             "tylko magazyn: bez output_dir, wejściem lub wynikiem komendy jest magazyn"
           ],
-          "summary": "Zbuduj zlewnie CAMELS-PL."
+          "summary": "Zbuduj zlewnie wodowskazów dostawcy."
         }
       },
       "name": "catchments build",
@@ -2594,16 +2765,39 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: Kartograf's default store (KARTOGRAF_ROOT)",
+          "default": "IMGW",
+          "description": "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "label": "Provider",
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Kartograf's store to read the catchments from; default: Kartograf's default store (KARTOGRAF_ROOT)",
           "flags": [
             "--kartograf-root"
           ],
+          "label": "Kartograf's store directory",
           "name": "kartograf_root",
           "path_role": "input",
           "required": false,
@@ -2626,15 +2820,15 @@
       },
       "result_type": "CatchmentsReport",
       "rules": [
-        "Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments",
+        "Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) and the extra catchments",
         "store only: no output_dir, the input or the result of the command is the store"
       ],
       "store_only": true,
-      "summary": "Build the CAMELS-PL catchments."
+      "summary": "Build the catchments of a provider's gauges."
     },
     {
       "check": "catchments export",
-      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.",
+      "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a provider; the file carries the attribution: the citation of CAMELS-PL or CAMELS-CZ with the provider's lines.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -2675,7 +2869,7 @@
       "group": "catchments",
       "i18n": {
         "pl": {
-          "description": "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo wszystkie; plik niesie atrybucję: cytowanie CAMELS-PL z liniami IMGW-PIB.",
+          "description": "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo wszystkie jednego dostawcy; plik niesie atrybucję: cytowanie CAMELS-PL albo CAMELS-CZ z liniami dostawcy.",
           "rules": [
             "format=gpkg wymaga output; REST zwraca każdy format jako załącznik",
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
@@ -2694,6 +2888,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -2704,18 +2899,40 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+          "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "label": "Provider",
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "One gauge's catchment (its code; default: every catchment of the provider)",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
           "required": false,
           "type": "string"
         },
@@ -2735,6 +2952,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -2744,6 +2962,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -2756,6 +2975,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -2792,7 +3012,7 @@
     },
     {
       "check": null,
-      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.",
+      "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the release of CAMELS-PL or CAMELS-CZ.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2835,7 +3055,7 @@
       "group": "catchments",
       "i18n": {
         "pl": {
-          "description": "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie CAMELS-PL.",
+          "description": "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie CAMELS-PL albo CAMELS-CZ.",
           "rules": [],
           "summary": "Wypisz zlewnie."
         }
@@ -2851,6 +3071,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -2861,23 +3082,45 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
+          "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+          "enum": [
+            {
+              "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+              "value": "IMGW"
+            },
+            {
+              "meaning": "Český hydrometeorologický ústav",
+              "value": "CHMU"
+            }
+          ],
+          "flags": [
+            "--provider"
+          ],
+          "label": "Provider",
+          "name": "provider",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Only these gauges (comma-separated codes of one provider), in this order (default: every gauge by code)",
           "flags": [
             "--stations"
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^[0-9]{9}$",
+            "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
           "required": false,
           "type": "array"
         },
@@ -2886,6 +3129,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -2896,6 +3140,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -2944,7 +3189,8 @@
             "area_km2": 498.847,
             "held": true,
             "schema": "obserwator-catchment/1",
-            "station": "149180100"
+            "station": "149180100",
+            "station_code": "149180100"
           }
         }
       ],
@@ -2965,18 +3211,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         }
@@ -3073,6 +3321,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -3093,6 +3342,7 @@
           "flags": [
             "--lang"
           ],
+          "label": "Language",
           "name": "lang",
           "required": false,
           "type": "string"
@@ -3102,6 +3352,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "one_of": "output_or_inject",
           "path_role": "output",
@@ -3114,6 +3365,7 @@
           "flags": [
             "--inject"
           ],
+          "label": "File to put the text into",
           "name": "inject",
           "one_of": "output_or_inject",
           "path_role": "output",
@@ -3127,6 +3379,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -3219,6 +3472,7 @@
           "flags": [
             "--lang"
           ],
+          "label": "Language",
           "name": "lang",
           "required": false,
           "type": "string"
@@ -3449,7 +3703,7 @@
               "value": "analyses export"
             },
             {
-              "meaning": "Build the CAMELS-PL catchments.",
+              "meaning": "Build the catchments of a provider's gauges.",
               "value": "catchments build"
             },
             {
@@ -3484,6 +3738,7 @@
           "flags": [
             "--command"
           ],
+          "label": "Command",
           "name": "command",
           "required": false,
           "type": "string"
@@ -3504,6 +3759,7 @@
           "flags": [
             "--lang"
           ],
+          "label": "Language",
           "name": "lang",
           "required": false,
           "type": "string"
@@ -3573,8 +3829,9 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
           "type": "string"
         },
@@ -3583,6 +3840,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -3593,6 +3851,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -3663,6 +3922,7 @@
             "--main-only",
             "--no-main-only"
           ],
+          "label": "Main stations only",
           "name": "main_only",
           "required": false,
           "type": "boolean"
@@ -3672,6 +3932,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -3682,6 +3943,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -3726,6 +3988,7 @@
             {
               "air_temp_c": 8.4,
               "air_temp_date": "2026-10-25 08:00:00",
+              "air_temp_degc": 8.4,
               "schema": "obserwator-meteo-current/1",
               "station_code": "250180590",
               "station_name": "Warszawa-Bielany"
@@ -3750,8 +4013,9 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^[0-9]{9}$",
+          "pattern": "^(IMGW:)?[0-9]{9}$",
           "required": false,
           "type": "string"
         },
@@ -3760,6 +4024,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -3770,6 +4035,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -3891,6 +4157,7 @@
                 "flag": "value",
                 "provider": "IMGW",
                 "station": "149190310",
+                "station_code": "149190310",
                 "tier": "operational",
                 "time": "2026-10-25T08:00:00Z",
                 "unit": "cm",
@@ -3911,6 +4178,7 @@
                 "flag": "value",
                 "provider": "CHMU",
                 "station": "0-20000-0-11406",
+                "station_code": "0-20000-0-11406",
                 "tier": "operational",
                 "time": "2026-12-06T09:50:00Z",
                 "unit": "degC",
@@ -3922,6 +4190,7 @@
                 "period": "PT10M",
                 "provider": "CHMU",
                 "station": "0-20000-0-11406",
+                "station_code": "0-20000-0-11406",
                 "tier": "operational",
                 "time": "2026-12-06T09:50:00Z",
                 "unit": "mm",
@@ -3987,6 +4256,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": true,
           "type": "string"
@@ -4003,17 +4273,18 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": true,
           "type": "string"
@@ -4023,8 +4294,9 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "string"
         },
@@ -4037,6 +4309,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -4088,7 +4361,8 @@
               "schema": "obserwator-synop/1",
               "station_code": "12375",
               "station_name": "Warszawa",
-              "temperature_c": 8.1
+              "temperature_c": 8.1,
+              "temperature_degc": 8.1
             }
           ]
         }
@@ -4110,6 +4384,7 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
           "pattern": "^[0-9]{5}$",
           "required": false,
@@ -4120,6 +4395,7 @@
           "flags": [
             "--station-name"
           ],
+          "label": "Station name",
           "name": "station_name",
           "required": false,
           "type": "string"
@@ -4129,6 +4405,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -4139,6 +4416,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -4218,6 +4496,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -4227,6 +4506,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -4237,6 +4517,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -4342,7 +4623,7 @@
             "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
             "months wyłącznie dla zbiorów pl.imgw.*",
             "params wyłącznie dla pl.imgw.hydro_semiannual",
-            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
+            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release, cz.camelschmu.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); CAMELS-PL 1.0.0 jest odrzucane"
           ],
           "summary": "Pobierz pliki źródłowe zbioru."
         }
@@ -4466,16 +4747,20 @@
               "value": "pl.camels.release"
             },
             {
+              "meaning": "CAMELS-CZ — the ZIP of a release as published on Zenodo (daily series and attributes of the catchments of ČHMÚ's gauges)",
+              "value": "cz.camelschmu.release"
+            },
+            {
               "meaning": "Copernicus Marine — a fixed platform's files of a day, the last 30 days (latest/): operational data, unverified",
-              "value": "xx.cmems.latest"
+              "value": "eu.cmems.latest"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's files of a month, from 2020 (monthly/): operational data, unverified",
-              "value": "xx.cmems.monthly"
+              "value": "eu.cmems.monthly"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's whole record in one file (history/), kept once for its record before 2020: operational data, unverified",
-              "value": "xx.cmems.history"
+              "value": "eu.cmems.history"
             },
             {
               "meaning": "SMHI — controlled archive of an hourly meteorological parameter",
@@ -4517,6 +4802,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -4539,6 +4825,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -4555,6 +4842,7 @@
             "minimum": 1,
             "type": "integer"
           },
+          "label": "Months",
           "max": 12,
           "min": 1,
           "name": "months",
@@ -4587,6 +4875,7 @@
               "T"
             ]
           },
+          "label": "Parameters",
           "name": "params",
           "required": false,
           "type": "array"
@@ -4598,19 +4887,21 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
         {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+          "description": "Release of a dataset published in releases (pl.camels.release, cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
           "flags": [
             "--release"
           ],
+          "label": "Release",
           "name": "release",
           "required": false,
           "type": "string"
@@ -4621,6 +4912,7 @@
             "--output-dir",
             "-o"
           ],
+          "label": "Output directory",
           "name": "output_dir",
           "one_of": "output_dir_or_root",
           "path_role": "output",
@@ -4633,6 +4925,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "one_of": "output_dir_or_root",
           "path_role": "root",
@@ -4645,6 +4938,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -4663,7 +4957,7 @@
         "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
         "months only for pl.imgw.* datasets",
         "params only for pl.imgw.hydro_semiannual",
-        "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
+        "release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused"
       ],
       "summary": "Download the source files of a dataset."
     },
@@ -4720,7 +5014,7 @@
             "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
             "months wyłącznie dla zbiorów pl.imgw.*",
             "params wyłącznie dla pl.imgw.hydro_semiannual",
-            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
+            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release, cz.camelschmu.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); CAMELS-PL 1.0.0 jest odrzucane"
           ],
           "summary": "Wypisz pliki źródłowe zbioru dla wybranych roczników albo stacji."
         }
@@ -4844,16 +5138,20 @@
               "value": "pl.camels.release"
             },
             {
+              "meaning": "CAMELS-CZ — the ZIP of a release as published on Zenodo (daily series and attributes of the catchments of ČHMÚ's gauges)",
+              "value": "cz.camelschmu.release"
+            },
+            {
               "meaning": "Copernicus Marine — a fixed platform's files of a day, the last 30 days (latest/): operational data, unverified",
-              "value": "xx.cmems.latest"
+              "value": "eu.cmems.latest"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's files of a month, from 2020 (monthly/): operational data, unverified",
-              "value": "xx.cmems.monthly"
+              "value": "eu.cmems.monthly"
             },
             {
               "meaning": "Copernicus Marine — a fixed platform's whole record in one file (history/), kept once for its record before 2020: operational data, unverified",
-              "value": "xx.cmems.history"
+              "value": "eu.cmems.history"
             },
             {
               "meaning": "SMHI — controlled archive of an hourly meteorological parameter",
@@ -4895,6 +5193,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -4917,6 +5216,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -4933,6 +5233,7 @@
             "minimum": 1,
             "type": "integer"
           },
+          "label": "Months",
           "max": 12,
           "min": 1,
           "name": "months",
@@ -4965,6 +5266,7 @@
               "T"
             ]
           },
+          "label": "Parameters",
           "name": "params",
           "required": false,
           "type": "array"
@@ -4976,19 +5278,21 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
         {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+          "description": "Release of a dataset published in releases (pl.camels.release, cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
           "flags": [
             "--release"
           ],
+          "label": "Release",
           "name": "release",
           "required": false,
           "type": "string"
@@ -4998,6 +5302,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -5008,6 +5313,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -5031,7 +5337,7 @@
         "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
         "months only for pl.imgw.* datasets",
         "params only for pl.imgw.hydro_semiannual",
-        "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
+        "release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused"
       ],
       "summary": "List the source files of a dataset for given years or stations."
     },
@@ -5106,17 +5412,18 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -5145,6 +5452,10 @@
               "value": "CAMELS"
             },
             {
+              "meaning": "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia",
+              "value": "CAMELSCHMU"
+            },
+            {
               "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
               "value": "CMEMS"
             },
@@ -5164,6 +5475,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -5173,6 +5485,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -5183,6 +5496,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -5250,6 +5564,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -5260,6 +5575,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -5384,6 +5700,7 @@
           "flags": [
             "--latitude"
           ],
+          "label": "Latitude",
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
@@ -5396,6 +5713,7 @@
           "flags": [
             "--longitude"
           ],
+          "label": "Longitude",
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
@@ -5419,6 +5737,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5486,6 +5805,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -5496,6 +5816,7 @@
           "flags": [
             "--ind-x"
           ],
+          "label": "Column of the grid",
           "min": 0,
           "name": "ind_x",
           "required": true,
@@ -5506,6 +5827,7 @@
           "flags": [
             "--ind-y"
           ],
+          "label": "Row of the grid",
           "min": 0,
           "name": "ind_y",
           "required": true,
@@ -5527,6 +5849,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5539,6 +5862,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -5632,6 +5956,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "one_of": "output_dir_or_root",
           "path_role": "root",
@@ -5644,6 +5969,7 @@
             "--output-dir",
             "-o"
           ],
+          "label": "Output directory",
           "name": "output_dir",
           "one_of": "output_dir_or_root",
           "path_role": "output",
@@ -5657,6 +5983,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -5667,6 +5994,7 @@
           "flags": [
             "--latitude"
           ],
+          "label": "Latitude",
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
@@ -5679,6 +6007,7 @@
           "flags": [
             "--longitude"
           ],
+          "label": "Longitude",
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
@@ -5702,6 +6031,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5711,6 +6041,7 @@
           "flags": [
             "--ind-x"
           ],
+          "label": "Column of the grid",
           "min": 0,
           "name": "ind_x",
           "required": false,
@@ -5721,6 +6052,7 @@
           "flags": [
             "--ind-y"
           ],
+          "label": "Row of the grid",
           "min": 0,
           "name": "ind_y",
           "required": false,
@@ -5795,6 +6127,7 @@
           "flags": [
             "--latitude"
           ],
+          "label": "Latitude",
           "max": 55.0,
           "min": 49.0,
           "name": "latitude",
@@ -5807,6 +6140,7 @@
           "flags": [
             "--longitude"
           ],
+          "label": "Longitude",
           "max": 24.5,
           "min": 14.0,
           "name": "longitude",
@@ -5830,6 +6164,7 @@
           "flags": [
             "--method"
           ],
+          "label": "Method",
           "name": "method",
           "required": false,
           "type": "string"
@@ -5871,12 +6206,12 @@
       ],
       "examples": [
         {
-          "call": "obserwator profiles read --root /data/obserwator --dataset xx.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity --start 2026-11-01 --end 2026-11-01 --json",
+          "call": "obserwator profiles read --root /data/obserwator --dataset eu.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity --start 2026-11-01 --end 2026-11-01 --json",
           "result": {
             "attribution": [
               "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
             ],
-            "dataset": "xx.cmems.mooring_profiles",
+            "dataset": "eu.cmems.mooring_profiles",
             "months": [
               "2026-11"
             ],
@@ -5892,6 +6227,7 @@
             ],
             "schema": "obserwator-profile/1",
             "station": "CMEMS-DrogdenCU",
+            "station_code": "CMEMS-DrogdenCU",
             "terms_notice": [],
             "variables": {
               "salinity": "PSU"
@@ -5918,26 +6254,28 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+          "description": "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
           "enum": [
             {
               "meaning": "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, salinity, currents at two or more depths): operational data, unverified",
-              "value": "xx.cmems.mooring_profiles"
+              "value": "eu.cmems.mooring_profiles"
             },
             {
               "meaning": "Copernicus Marine — hourly current profiles of the ADCPs: operational data, unverified",
-              "value": "xx.cmems.adcp_profiles"
+              "value": "eu.cmems.adcp_profiles"
             }
           ],
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -5947,8 +6285,9 @@
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -5961,6 +6300,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -5971,6 +6311,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -5981,6 +6322,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -6077,6 +6419,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -6087,6 +6430,7 @@
           "flags": [
             "--raw-root"
           ],
+          "label": "Raw data directory",
           "name": "raw_root",
           "path_role": "root",
           "required": false,
@@ -6122,6 +6466,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -6184,12 +6532,24 @@
               "value": "pl.camels.simulations_daily"
             },
             {
+              "meaning": "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, snow, radiation, wind, soil water, evapotranspiration)",
+              "value": "cz.camelschmu.forcing_era5land_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, with potential evapotranspiration",
+              "value": "cz.camelschmu.forcing_chmu_daily"
+            },
+            {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -6209,16 +6569,17 @@
             },
             {
               "meaning": "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, salinity, currents at two or more depths): operational data, unverified",
-              "value": "xx.cmems.mooring_profiles"
+              "value": "eu.cmems.mooring_profiles"
             },
             {
               "meaning": "Copernicus Marine — hourly current profiles of the ADCPs: operational data, unverified",
-              "value": "xx.cmems.adcp_profiles"
+              "value": "eu.cmems.adcp_profiles"
             }
           ],
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
@@ -6230,11 +6591,12 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -6256,6 +6618,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -6268,6 +6631,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -6278,6 +6642,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -6367,6 +6732,11 @@
           }
         }
       ],
+      "file_schemas": {
+        "csv": "obserwator-series-csv/1",
+        "json": "obserwator-series-export/1",
+        "parquet": "obserwator-series-export/1"
+      },
       "function": "export_series",
       "group": "series",
       "i18n": {
@@ -6394,6 +6764,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -6404,6 +6775,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -6439,6 +6811,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -6501,12 +6877,24 @@
               "value": "pl.camels.simulations_daily"
             },
             {
+              "meaning": "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, snow, radiation, wind, soil water, evapotranspiration)",
+              "value": "cz.camelschmu.forcing_era5land_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, with potential evapotranspiration",
+              "value": "cz.camelschmu.forcing_chmu_daily"
+            },
+            {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -6528,17 +6916,19 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -6551,6 +6941,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -6561,6 +6952,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -6571,6 +6963,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -6590,6 +6983,7 @@
           "flags": [
             "--year-type"
           ],
+          "label": "Kind of year",
           "name": "year_type",
           "required": false,
           "type": "string"
@@ -6614,6 +7008,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -6623,6 +7018,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -6635,6 +7031,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -6729,7 +7126,7 @@
           "rules": [
             "years tylko z resolution daily; analysis i options tylko z annual, bez options służy wynik zapisany",
             "options przyjmuje nazwy, typy i granice, które dla analizy podaje overridable w analyses list; inna nazwa albo wartość jest odrzucana",
-            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera"
+            "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); żadna opcja go nie wybiera; analizy szeregu godzinowego albo profili platformy są tylko zapisane"
           ],
           "summary": "Przekaż przepływ albo stan stacji do Hydrologa."
         }
@@ -6742,18 +7139,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -6773,6 +7172,7 @@
           "flags": [
             "--variable"
           ],
+          "label": "Variable",
           "name": "variable",
           "required": false,
           "type": "string"
@@ -6793,6 +7193,7 @@
           "flags": [
             "--resolution"
           ],
+          "label": "Values",
           "name": "resolution",
           "required": false,
           "type": "string"
@@ -6806,6 +7207,7 @@
           "flags": [
             "--years"
           ],
+          "label": "Years",
           "name": "years",
           "pattern": "^((1[7-9][0-9]{2}|2[01][0-9]{2}|2200)(-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)?)?|-(1[7-9][0-9]{2}|2[01][0-9]{2}|2200))$",
           "required": false,
@@ -7217,11 +7619,44 @@
             {
               "meaning": "Trend of the summer days",
               "value": "mann_kendall.temperature.summer_days"
+            },
+            {
+              "meaning": "Wind rose",
+              "value": "wind_rose"
+            },
+            {
+              "meaning": "Wind roses by season",
+              "value": "wind_rose.seasons"
+            },
+            {
+              "meaning": "Wind rose above the sea",
+              "value": "sea_wind_rose"
+            },
+            {
+              "meaning": "Wind roses above the sea by season",
+              "value": "sea_wind_rose.seasons"
+            },
+            {
+              "meaning": "Wave rose",
+              "value": "wave_rose"
+            },
+            {
+              "meaning": "Wave roses by season",
+              "value": "wave_rose.seasons"
+            },
+            {
+              "meaning": "Current roses by depth",
+              "value": "current_rose"
+            },
+            {
+              "meaning": "Monthly depth profiles of temperature, salinity and density",
+              "value": "profile_monthly"
             }
           ],
           "flags": [
             "--analysis"
           ],
+          "label": "Analysis",
           "name": "analysis",
           "required": false,
           "type": "string"
@@ -7231,6 +7666,7 @@
           "flags": [
             "--options"
           ],
+          "label": "Settings of the analysis",
           "name": "options",
           "pattern": "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$",
           "required": false,
@@ -7254,7 +7690,7 @@
       "rules": [
         "years with resolution daily only; analysis and options with annual only, the stored result serves without options",
         "options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused",
-        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it"
+        "the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only"
       ],
       "summary": "Hand a station's flow or level over to Hydrolog."
     },
@@ -7349,6 +7785,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -7359,6 +7796,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -7395,17 +7833,19 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -7418,6 +7858,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": true,
           "type": "array"
@@ -7428,6 +7869,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -7438,6 +7880,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -7457,6 +7900,7 @@
           "flags": [
             "--program"
           ],
+          "label": "Program",
           "name": "program",
           "required": true,
           "type": "string"
@@ -7477,6 +7921,7 @@
           "flags": [
             "--form"
           ],
+          "label": "Form of the result",
           "name": "form",
           "required": false,
           "type": "string"
@@ -7496,6 +7941,7 @@
           "flags": [
             "--stage"
           ],
+          "label": "Stage reference",
           "name": "stage",
           "required": false,
           "type": "string"
@@ -7516,6 +7962,7 @@
           "flags": [
             "--tz"
           ],
+          "label": "Time zone",
           "name": "tz",
           "required": false,
           "type": "string"
@@ -7525,6 +7972,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -7537,6 +7985,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -7648,6 +8097,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -7658,6 +8108,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -7693,6 +8144,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -7755,12 +8210,24 @@
               "value": "pl.camels.simulations_daily"
             },
             {
+              "meaning": "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, snow, radiation, wind, soil water, evapotranspiration)",
+              "value": "cz.camelschmu.forcing_era5land_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, with potential evapotranspiration",
+              "value": "cz.camelschmu.forcing_chmu_daily"
+            },
+            {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -7782,17 +8249,19 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -7805,6 +8274,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -7815,6 +8285,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -7825,6 +8296,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "type": "string"
@@ -7834,6 +8306,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -7844,6 +8317,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -7934,6 +8408,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -7969,6 +8444,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -8031,12 +8510,24 @@
               "value": "pl.camels.simulations_daily"
             },
             {
+              "meaning": "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, snow, radiation, wind, soil water, evapotranspiration)",
+              "value": "cz.camelschmu.forcing_era5land_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, with potential evapotranspiration",
+              "value": "cz.camelschmu.forcing_chmu_daily"
+            },
+            {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -8058,22 +8549,24 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": true,
           "type": "string"
         },
         {
-          "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+          "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers), each also as <provider>:<code>",
           "flags": [
             "--stations"
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "array"
         },
@@ -8086,6 +8579,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -8108,6 +8602,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -8129,6 +8624,7 @@
           "flags": [
             "--year-type"
           ],
+          "label": "Kind of year",
           "name": "year_type",
           "required": false,
           "type": "string"
@@ -8188,6 +8684,7 @@
             },
             "schema": "obserwator-subdaily/1",
             "station": "0-203-1-900001",
+            "station_code": "0-203-1-900001",
             "units": {
               "H": "cm",
               "Q": "m3/s",
@@ -8215,18 +8712,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         },
@@ -8236,6 +8735,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "type": "string"
@@ -8332,6 +8832,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": false,
@@ -8342,6 +8843,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8377,6 +8879,10 @@
             {
               "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
               "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
             },
             {
               "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
@@ -8439,12 +8945,24 @@
               "value": "pl.camels.simulations_daily"
             },
             {
+              "meaning": "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, snow, radiation, wind, soil water, evapotranspiration)",
+              "value": "cz.camelschmu.forcing_era5land_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, with potential evapotranspiration",
+              "value": "cz.camelschmu.forcing_chmu_daily"
+            },
+            {
               "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
-              "value": "xx.cmems.tide_gauge_hourly"
+              "value": "eu.cmems.tide_gauge_hourly"
             },
             {
               "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
-              "value": "xx.cmems.mooring_hourly"
+              "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
             },
             {
               "meaning": "SMHI — daily meteorological data",
@@ -8466,6 +8984,7 @@
           "flags": [
             "--dataset"
           ],
+          "label": "Dataset",
           "name": "dataset",
           "required": false,
           "type": "string"
@@ -8477,11 +8996,12 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
@@ -8494,6 +9014,7 @@
             "minLength": 1,
             "type": "string"
           },
+          "label": "Variables",
           "name": "variables",
           "required": false,
           "type": "array"
@@ -8503,6 +9024,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -8513,6 +9035,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -8590,6 +9113,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -8600,6 +9124,7 @@
           "flags": [
             "--raw-root"
           ],
+          "label": "Raw data directory",
           "name": "raw_root",
           "path_role": "root",
           "required": false,
@@ -8630,6 +9155,10 @@
               "value": "CAMELS"
             },
             {
+              "meaning": "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia",
+              "value": "CAMELSCHMU"
+            },
+            {
               "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
               "value": "CMEMS"
             },
@@ -8649,6 +9178,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -8661,6 +9191,7 @@
           "flags": [
             "--user-locations-file"
           ],
+          "label": "File of station locations",
           "name": "user_locations_file",
           "path_role": "input",
           "required": false,
@@ -8746,13 +9277,14 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+          "description": "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); none = all providers",
           "enum": [
             {
               "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
@@ -8775,6 +9307,10 @@
               "value": "CAMELS"
             },
             {
+              "meaning": "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia",
+              "value": "CAMELSCHMU"
+            },
+            {
               "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
               "value": "CMEMS"
             },
@@ -8794,6 +9330,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -8810,17 +9347,18 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -8832,6 +9370,7 @@
             "--series",
             "--no-series"
           ],
+          "label": "Name the series of each station",
           "name": "series",
           "required": false,
           "type": "boolean"
@@ -8852,6 +9391,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -8861,6 +9401,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -8873,6 +9414,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -8908,7 +9450,7 @@
     },
     {
       "check": "stations find",
-      "description": "Find stations by name, river, code prefix or area. It searches the stations of IMGW-PIB, of ČHMÚ and of the providers fed by files.",
+      "description": "Find stations by name, river, code prefix or area. It searches the station lists of the providers, live, or the station catalogs of a data root.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -8959,7 +9501,7 @@
       "group": "stations",
       "i18n": {
         "pl": {
-          "description": "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje stacje IMGW-PIB, ČHMÚ i dostawców zasilanych plikami.",
+          "description": "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje listy stacji dostawców na żywo albo katalogi stacji katalogu danych.",
           "rules": [
             "root jest wymagany przy source=store i niedozwolony przy source=live",
             "source=store bez provider pomija dostawców bez katalogu stacji; przy jawnym provider brak katalogu to błąd not_found",
@@ -8983,17 +9525,18 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -9003,6 +9546,7 @@
           "flags": [
             "--query"
           ],
+          "label": "Text to find",
           "name": "query",
           "required": false,
           "type": "string"
@@ -9023,6 +9567,7 @@
           "flags": [
             "--source"
           ],
+          "label": "Source of the list",
           "name": "source",
           "required": false,
           "type": "string"
@@ -9032,13 +9577,14 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+          "description": "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); none = all providers",
           "enum": [
             {
               "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
@@ -9061,6 +9607,10 @@
               "value": "CAMELS"
             },
             {
+              "meaning": "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia",
+              "value": "CAMELSCHMU"
+            },
+            {
               "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
               "value": "CMEMS"
             },
@@ -9080,6 +9630,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -9094,6 +9645,7 @@
             "minimum": -180.0,
             "type": "number"
           },
+          "label": "Area",
           "max": 180.0,
           "min": -180.0,
           "name": "bbox",
@@ -9106,6 +9658,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -9116,6 +9669,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -9191,18 +9745,20 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
           "type": "string"
         },
         {
-          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+          "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
           "flags": [
             "--station"
           ],
+          "label": "Station",
           "name": "station",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": true,
           "type": "string"
         }
@@ -9281,6 +9837,7 @@
           "flags": [
             "--version-path"
           ],
+          "label": "Version to read",
           "name": "version_path",
           "path_role": "input",
           "required": true,
@@ -9291,6 +9848,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9312,6 +9870,7 @@
           "flags": [
             "--format"
           ],
+          "label": "File format",
           "name": "format",
           "required": false,
           "type": "string"
@@ -9321,6 +9880,7 @@
           "flags": [
             "--output"
           ],
+          "label": "Output file",
           "name": "output",
           "path_role": "output",
           "required": false,
@@ -9333,6 +9893,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -9457,6 +10018,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9467,6 +10029,7 @@
           "flags": [
             "--raw-root"
           ],
+          "label": "Raw data directory",
           "name": "raw_root",
           "path_role": "root",
           "required": false,
@@ -9477,6 +10040,7 @@
           "flags": [
             "--provider-file"
           ],
+          "label": "Provider file",
           "name": "provider_file",
           "path_role": "input",
           "required": false,
@@ -9490,6 +10054,7 @@
           "flags": [
             "--staging-dir"
           ],
+          "label": "Directory of the capture",
           "name": "staging_dir",
           "path_role": "input",
           "required": false,
@@ -9570,6 +10135,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9582,6 +10148,7 @@
             "--contents",
             "--no-contents"
           ],
+          "label": "Name the versions in use",
           "name": "contents",
           "required": false,
           "type": "boolean"
@@ -9661,6 +10228,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9682,6 +10250,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -9748,6 +10317,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -9777,7 +10347,7 @@
               "value": "analyses"
             },
             {
-              "meaning": "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+              "meaning": "Stored version of the catchments of a provider's gauges (CAMELS-PL, CAMELS-CZ)",
               "value": "catchments"
             },
             {
@@ -9792,6 +10362,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -9820,6 +10391,10 @@
               "value": "CAMELS"
             },
             {
+              "meaning": "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia",
+              "value": "CAMELSCHMU"
+            },
+            {
               "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
               "value": "CMEMS"
             },
@@ -9839,6 +10414,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -9848,6 +10424,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -9858,6 +10435,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -9983,7 +10561,7 @@
             "years wymagane dla zbiorów pl.imgw.*, opcjonalne dla plików ČHMÚ roku albo miesiąca: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly i _recent (brak = lata opublikowane w listingu stacji) i niedozwolone dla cz.chmu.meteo_daily i cz.chmu.groundwater_characteristic",
             "stations wymagane dla zbiorów cz.chmu.*; dla archiwów synop IMGW-PIB publikowanych osobno dla każdej stacji 9-cyfrowe kody, opcjonalne w store sync (brak = każda stacja z indeksu folderu), datasets files i datasets download wymagają ich albo months; niedozwolone dla innych zbiorów pl.imgw.*; kody według gramatyki dostawcy zbioru",
             "months wyłącznie dla zbiorów pl.imgw.*",
-            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 jest odrzucane"
+            "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release, cz.camelschmu.release: jeden ZIP wszystkich wodowskazów, więc bez years, months, params i stations); CAMELS-PL 1.0.0 jest odrzucane"
           ],
           "summary": "Pobierz nowe lub brakujące archiwa do katalogu surowego."
         }
@@ -9996,6 +10574,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "one_of": "output_dir_or_root",
           "path_role": "root",
@@ -10008,6 +10587,7 @@
             "--output-dir",
             "-o"
           ],
+          "label": "Output directory",
           "name": "output_dir",
           "one_of": "output_dir_or_root",
           "path_role": "output",
@@ -10021,6 +10601,7 @@
           "flags": [
             "--force"
           ],
+          "label": "Replace existing files",
           "name": "force",
           "required": false,
           "type": "boolean",
@@ -10031,6 +10612,7 @@
           "flags": [
             "--plan"
           ],
+          "label": "Plan file",
           "name": "plan",
           "path_role": "input",
           "required": false,
@@ -10051,6 +10633,7 @@
               "pl.imgw.meteo_precip_daily",
               "pl.imgw.meteo_synop_daily",
               "pl.imgw.hydro_telemetry",
+              "pl.imgw.meteo_synop_terms",
               "cz.chmu.hydro_daily",
               "cz.chmu.meteo_daily",
               "cz.chmu.groundwater_daily",
@@ -10063,9 +10646,10 @@
               "pl.pig.groundwater_chemistry",
               "pl.pig.groundwater_watchlist",
               "pl.camels.release",
-              "xx.cmems.latest",
-              "xx.cmems.monthly",
-              "xx.cmems.history",
+              "cz.camelschmu.release",
+              "eu.cmems.latest",
+              "eu.cmems.monthly",
+              "eu.cmems.history",
               "se.smhi.meteo_hourly_archive",
               "se.smhi.meteo_daily_archive",
               "se.smhi.meteo_recent",
@@ -10089,7 +10673,7 @@
               "cz.chmu.groundwater_now",
               "pl.gdanskiewody.station_list",
               "pl.pig.groundwater_stations",
-              "xx.cmems.platforms",
+              "eu.cmems.platforms",
               "se.smhi.meteo_stations",
               "se.smhi.hydro_stations",
               "fi.syke.sites",
@@ -10110,6 +10694,7 @@
               "pl.pig.groundwater_logger"
             ]
           },
+          "label": "Datasets",
           "name": "datasets",
           "required": false,
           "type": "array"
@@ -10132,6 +10717,7 @@
               }
             ]
           },
+          "label": "Years",
           "max": 9999,
           "min": 1,
           "name": "years",
@@ -10144,6 +10730,7 @@
           "flags": [
             "--last-years"
           ],
+          "label": "Number of last years",
           "max": 100,
           "min": 1,
           "name": "last_years",
@@ -10161,6 +10748,7 @@
             "minimum": 1,
             "type": "integer"
           },
+          "label": "Months",
           "max": 12,
           "min": 1,
           "name": "months",
@@ -10174,19 +10762,21 @@
           ],
           "items": {
             "minLength": 1,
-            "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+            "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
             "type": "string"
           },
+          "label": "Stations",
           "name": "stations",
-          "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
           "required": false,
           "type": "array"
         },
         {
-          "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+          "description": "Release of a dataset published in releases (pl.camels.release, cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
           "flags": [
             "--release"
           ],
+          "label": "Release",
           "name": "release",
           "required": false,
           "type": "string"
@@ -10197,6 +10787,7 @@
             "--start"
           ],
           "format": "date",
+          "label": "First day",
           "name": "start",
           "required": false,
           "store_only": true,
@@ -10208,6 +10799,7 @@
             "--end"
           ],
           "format": "date",
+          "label": "Last day",
           "name": "end",
           "required": false,
           "store_only": true,
@@ -10218,6 +10810,7 @@
           "flags": [
             "--pace-until"
           ],
+          "label": "Spread the requests until",
           "name": "pace_until",
           "one_of": "pace_until_or_pace_min",
           "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
@@ -10233,6 +10826,7 @@
           "flags": [
             "--pace-min"
           ],
+          "label": "Spread the requests over (min)",
           "max": 1440,
           "min": 0,
           "name": "pace_min",
@@ -10250,6 +10844,7 @@
           "flags": [
             "--dns-wait-min"
           ],
+          "label": "Wait for the network (min)",
           "max": 60,
           "min": 0,
           "name": "dns_wait_min",
@@ -10288,7 +10883,7 @@
         "years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic",
         "stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider",
         "months only for pl.imgw.* datasets",
-        "release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused"
+        "release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused"
       ],
       "summary": "Download new or missing archives into the raw root."
     },
@@ -10343,6 +10938,7 @@
           "flags": [
             "--root"
           ],
+          "label": "Store directory",
           "name": "root",
           "path_role": "root",
           "required": false,
@@ -10372,7 +10968,7 @@
               "value": "analyses"
             },
             {
-              "meaning": "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
+              "meaning": "Stored version of the catchments of a provider's gauges (CAMELS-PL, CAMELS-CZ)",
               "value": "catchments"
             },
             {
@@ -10383,6 +10979,7 @@
           "flags": [
             "--kind"
           ],
+          "label": "Kind",
           "name": "kind",
           "required": false,
           "type": "string"
@@ -10411,6 +11008,10 @@
               "value": "CAMELS"
             },
             {
+              "meaning": "CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia",
+              "value": "CAMELSCHMU"
+            },
+            {
               "meaning": "Copernicus Marine Service, Baltic Sea in situ near-real-time observations (INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032)",
               "value": "CMEMS"
             },
@@ -10430,6 +11031,7 @@
           "flags": [
             "--provider"
           ],
+          "label": "Provider",
           "name": "provider",
           "required": false,
           "type": "string"
@@ -10439,6 +11041,7 @@
           "flags": [
             "--limit"
           ],
+          "label": "Page size",
           "min": 1,
           "name": "limit",
           "required": false,
@@ -10449,6 +11052,7 @@
           "flags": [
             "--cursor"
           ],
+          "label": "Next page",
           "name": "cursor",
           "required": false,
           "type": "string"
@@ -10473,7 +11077,7 @@
     },
     {
       "check": null,
-      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a label, a definition and each provider's own codes.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -10527,7 +11131,7 @@
       "group": "variables",
       "i18n": {
         "pl": {
-          "description": "Wypisz rejestr zmiennych. Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, definicję i własne kody każdego dostawcy.",
+          "description": "Wypisz rejestr zmiennych. Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, nazwę, definicję i własne kody każdego dostawcy.",
           "rules": [],
           "summary": "Wypisz rejestr zmiennych."
         }
@@ -10554,5 +11158,5 @@
   "lang": "en",
   "schema": "obserwator-commands/1",
   "tool": "obserwator",
-  "version": "3.14.0"
+  "version": "3.16.0.dev0"
 }

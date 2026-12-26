@@ -38,7 +38,7 @@ from obserwator import (
 from obserwator.attribution import attribution
 from obserwator.captures import write_spool
 from obserwator.commands import data_commands
-from obserwator.datasets import archive_files, datasets, monthly_series
+from obserwator.datasets import archive_files, datasets, get_dataset, monthly_series
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import DownloadResult
 from obserwator.providers.base import Answer
@@ -49,6 +49,8 @@ from obserwator.store import (
     sync_store,
     write_archive,
 )
+from obserwator.store import series as series_module
+from obserwator.store import subdaily as subdaily_module
 from tests.unit.test_paced import CASES as O2_CASES
 from tests.unit.test_paced import FIXTURES as O2_FIXTURES
 from tests.unit.test_paced import RECORDINGS as O2_RECORDINGS
@@ -857,10 +859,92 @@ def test_the_hourly_series_are_built_by_series_build_never_synced_or_downloaded(
         "pl.gdanskiewody.meteo_hourly",
         "pl.pig.groundwater_subdaily",
         "pl.pig.groundwater_logger_subdaily",
-        # ADR-047: Copernicus Marine's hourly series of its tide gauges and moorings.
-        "xx.cmems.tide_gauge_hourly",
-        "xx.cmems.mooring_hourly",
+        # ADR-074: the terms of IMGW-PIB's synoptic stations.
+        "pl.imgw.meteo_subdaily",
+        # ADR-047, ADR-075: Copernicus Marine's hourly series of its tide gauges, its
+        # moorings and the wind of its platforms.
+        "eu.cmems.tide_gauge_hourly",
+        "eu.cmems.mooring_hourly",
+        "eu.cmems.wind_hourly",
     }
     assert hourly <= choices["series build"]
     for name in ("datasets files", "datasets download", "store sync"):
         assert not hourly & choices[name]
+
+
+def test_other_bounds_give_one_new_version_and_then_none(raw, data, monkeypatch):
+    """The version of the same values and day kept the old digest at every build."""
+
+    def edit(table):
+        for row in table:
+            parts = row.split(";")
+            if parts[:3] == [GLOGOW, PARAMS["T"], "2026-10-20 06:00"]:
+                row = ";".join([*parts[:3], "88", *parts[4:]])
+            yield row
+
+    store_telemetry(raw, edited_zip(edit))
+    assert build_october(raw, data).months[0].status == "new"
+    for module in (series_module, subdaily_module):
+        monkeypatch.setattr(module, "errors_digest", lambda _dataset: "f" * 64)
+
+    statuses = [build_october(raw, data).months[0].status for _ in range(2)]
+
+    assert statuses == ["new", "unchanged"]
+
+
+def test_a_variable_with_wrong_values_alone_keeps_the_column_that_says_so(raw, data):
+    def edit(table):
+        for row in table:
+            parts = row.split(";")
+            if parts[:2] == [GLOGOW, PARAMS["T"]]:
+                row = ";".join([*parts[:3], "88", *parts[4:]])
+            yield row
+
+    store_telemetry(raw, edited_zip(edit))
+
+    table = rows(build_october(raw, data).months[0].version, GLOGOW)
+
+    assert values(table, "T") == {} and values(table, "H") != {}
+    assert any(row["T_provider_error"] for row in table)
+
+
+def test_a_value_after_the_code_of_the_same_hour_stays(raw, data):
+    at = "2026-10-20 06:00"
+
+    def edit(table):
+        for row in table:
+            parts = row.split(";")
+            if parts[:3] == [GLOGOW, PARAMS["H"], at]:
+                yield ";".join([*parts[:3], "999", *parts[4:]])
+                row = ";".join([*parts[:3], "850", *parts[4:]])
+            elif parts[:2] == [GLOGOW, PARAMS["H"]] and parts[2] == "2026-10-20 06:10":
+                row = ";".join([*parts[:3], "850", *parts[4:]])
+            yield row
+
+    store_telemetry(raw, edited_zip(edit))
+
+    levels = values(rows(build_october(raw, data).months[0].version, GLOGOW), "H")
+
+    assert levels[datetime(2026, 10, 20, 6, tzinfo=UTC)] == 850
+
+
+def test_a_tail_leaves_out_what_a_month_would():
+    descriptor = get_dataset("cz.chmu.hydro_current")
+    head = subdaily_module._source_address(descriptor)
+    points = [
+        {"dt": "2026-11-23T05:00:00Z", "value": 7.5},
+        {"dt": "2026-11-23T06:00:00Z", "value": 99.9},
+    ]
+    series = {"tsConID": "TH", "unit": "0C", "tsData": points}
+    body = {"objList": [{"objID": CHMU_CODE, "tsList": [series]}]}
+    answer = Answer(
+        f"{head}/{CHMU_CODE}.json",
+        datetime(2026, 11, 23, 7, tzinfo=UTC),
+        200,
+        json.dumps(body).encode(),
+        dataset=descriptor.key,
+    )
+
+    found = subdaily_module.tail_hours([answer], CHMU_CODE)
+
+    assert found == {"T": {datetime(2026, 11, 23, 5, tzinfo=UTC): 7.5}}

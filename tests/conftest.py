@@ -71,6 +71,19 @@ def isolated_pmaxtp(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def pauses(monkeypatch):
+    """The seconds waited before each request sent again: no test waits for them."""
+    waited = []
+
+    async def pause_async(seconds):
+        waited.append(seconds)
+
+    monkeypatch.setattr("obserwator._client._pause", waited.append)
+    monkeypatch.setattr("obserwator._client._pause_async", pause_async)
+    return waited
+
+
+@pytest.fixture(autouse=True)
 def fresh_provider_cache():
     """No answer the REST server kept of a provider reaches the next test."""
     server = sys.modules.get("obserwator.api.main")

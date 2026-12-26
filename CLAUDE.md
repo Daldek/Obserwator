@@ -38,6 +38,7 @@ obserwator config show --json                      # every setting with its sour
 obserwator commands guide --format agents --output AGENTS.md --force  # regenerate AGENTS.md (English)
 obserwator commands guide --format llms --output llms.txt --force  # regenerate llms.txt (English)
 uv run scripts/generate_interface.py               # interface/, the snapshot of Nogat AGI-4.5 (--check: stale?); after a change of the catalog, the CLI, the REST API, the GUI's routes, the MCP tools, __all__, the settings, the error codes or the analysis definitions
+uv run python -m scripts.generate_formulas          # docs/FORMULAS.md (--check: stale?); after a change of scripts/formula_specs.py, the conventions of the providers' data (Nogat CMP-1.8)
 ```
 
 Extras: `obserwator[cli|api|store|mcp|gui|catchments|hec|cmems|pandas|full]` (their table: [docs/USAGE.md](docs/USAGE.md) "Installation"). Settings (`OBSERWATOR_*`, `NOGAT_*`, `nogat.toml`): [docs/CODEBASE.md](docs/CODEBASE.md) section "Versioned Store → Configuration". Test layout and markers: [docs/TESTING.md](docs/TESTING.md).
@@ -56,9 +57,10 @@ src/obserwator/
 ├── captures.py           # captures of current data (ADR-030): the spool in state_dir, [obserwator.capture], current poll
 ├── _pmaxtp_kept.py       # PMAXTP of a point from the raw root or the answers kept by grid cell, before IMGW-PIB (ADR-058)
 ├── use_records.py        # records of use of Copernicus Marine's data a server served (licence 2.6, ADR-047): use-records.jsonl
+├── nogat_http.py         # who asks a provider and when it is asked again: reference module, byte copy, never edited (ADR-071)
 ├── nogat_logging.py      # Nogat's server logs: reference module, byte copy, never edited (ADR-019)
 ├── attribution.py        # provider attribution lines and terms notice of every product (ADR-012)
-├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py, fi/syke.py and fi/fmi.py (SMHI, Syke and FMI, ADR-048), files.py (every provider fed by files, ADR-033)
+├── providers/            # one adapter per provider behind the ProviderAdapter protocol (ADR-029): pl/imgw.py, cz/chmu.py, pl/gdanskiewody.py (Gdańskie Wody, ADR-034), pl/pig.py (PIG-PIB, ADR-035), pl/camels.py (CAMELS-PL, ADR-036), cz/camels.py (ČHMÚ's CAMELS-CZ, ADR-073; both over _camels.py), xx/cmems.py (Copernicus Marine, ADR-047), se/smhi.py, fi/syke.py and fi/fmi.py (SMHI, Syke and FMI, ADR-048), files.py (every provider fed by files, ADR-033)
 ├── _provider_errors.py   # values a provider published that are known to be wrong (ADR-059) and the bounds of a variable (ADR-060), flagged provider_error in a series
 ├── _provider_files.py    # provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, ProviderFile
 ├── messages/             # message catalog: English text with a Polish variant per key (ADR-006); gui/ = the GUI's texts

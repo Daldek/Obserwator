@@ -36,7 +36,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) | National provider names, locations named by their dataset, two CSV attribution columns | 2026-11-21 | Accepted |
 | [ADR-029](#adr-029-provider-adapters) | Provider adapters | 2026-11-23 | Accepted |
 | [ADR-030](#adr-030-captures-and-the-operational-tier) | Captures and the operational tier | 2026-11-23 | Accepted; ČHMÚ's missing and short day files told and asked again by its erratum of 2026-12-09; the jobs' order after a boot, their lock, their wait for the network, a poll that reached no source and the telemetry's year before by its erratum of 2026-12-11; the stamps of the harvests' days, ČHMÚ's `gaps.json` and the units of the night, the evening and the weekly run superseded by [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) (a harvest's record beside its answers, Archiwista's schedule); hydro-back asked only the `hoursInterval` values it takes by its erratum of 2026-12-17 |
-| [ADR-031](#adr-031-hourly-series) | Hourly series | 2026-11-23 | Accepted |
+| [ADR-031](#adr-031-hourly-series) | Hourly series | 2026-11-23 | Accepted; D6 amended by [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) |
 | [ADR-032](#adr-032-čhmú-groundwater) | ČHMÚ groundwater | 2026-11-23 | Accepted; D1's required `stations` of `store check\|sync` lifted by [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) D9 |
 | [ADR-033](#adr-033-providers-fed-by-files) | Providers fed by files | 2026-11-23 | Accepted; D2's rule for a new provider's codes amended by its erratum of 2026-12-06 ([ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)) |
 | [ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) | Gdańskie Wody, the first provider of the class `other` | 2026-11-25 | Accepted |
@@ -66,13 +66,23 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-065](#adr-065-the-pages-computations-as-commands) | The page's computations as commands | 2026-12-24 | Accepted; D7 extended by [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) |
 | [ADR-066](#adr-066-what-a-server-read-of-its-root-kept-for-the-next-start) | What a server read of its root, kept for the next start | 2026-12-24 | Accepted |
 | [ADR-067](#adr-067-one-convention-of-names-old-ones-until-400) | One convention of names, old ones until 4.0.0 | 2026-12-24 | Accepted |
+| [ADR-068](#adr-068-the-new-names-of-fields-are-read-the-old-ones-written) | The new names of fields are read, the old ones written | 2026-12-25 | Accepted |
+| [ADR-069](#adr-069-the-new-names-written-beside-the-old-ones) | The new names written beside the old ones | 2026-12-25 | Accepted |
+| [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) | When a day begins, both years and the origin of a CSV | 2026-12-25 | Accepted |
+| [ADR-071](#adr-071-one-way-to-ask-a-provider) | One way to ask a provider | 2026-12-25 | Accepted |
+| [ADR-072](#adr-072-the-operator-deletes-superseded-versions) | The operator deletes superseded versions | 2026-12-25 | Accepted; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 |
+| [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) | The CAMELS family and ČHMÚ's CAMELS-CZ | 2026-12-25 | Accepted; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) |
+| [ADR-074](#adr-074-the-synoptic-terms-as-an-hourly-series) | The synoptic terms as an hourly series | 2026-12-25 | Accepted; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 |
+| [ADR-075](#adr-075-the-wind-of-the-seas-platforms) | The wind of the sea's platforms | 2026-12-25 | Accepted; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5 |
+| [ADR-076](#adr-076-the-catchments-of-čhmús-gauges) | The catchments of ČHMÚ's gauges | 2026-12-25 | Accepted; extends [ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store), completes [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) |
+| [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) | Stored analyses of the wind and of the sea | 2026-12-25 | Accepted; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6 |
 
 ---
 
 ## ADR-001: Versioned IMGW store
 
 **Date:** 2026-10-17  
-**Status:** Accepted; the project parts (D1, Q1, Q2, version policy) superseded by [ADR-008](#adr-008-projects-move-to-archiwista) (2026-10-31); Q10's columns `attribution_source` and `attribution_processed` superseded by [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) (2026-11-21); IMGW-20's key of a source with no single country added by [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) (erratum of 2026-12-06)  
+**Status:** Accepted; the append-only rule of D1 amended by [ADR-072](#adr-072-the-operator-deletes-superseded-versions); the project parts (D1, Q1, Q2, version policy) superseded by [ADR-008](#adr-008-projects-move-to-archiwista) (2026-10-31); Q10's columns `attribution_source` and `attribution_processed` superseded by [ADR-028](#adr-028-national-provider-names-locations-named-by-their-dataset-two-csv-attribution-columns) (2026-11-21); IMGW-20's key of a source with no single country added by [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) (erratum of 2026-12-06)  
 **Contract source:** `Archiwista/docs/SPEC.md` 4.8, 12.7–12.9; `Archiwista/docs/wymagania-imgwtools.md` IMGW-1..14 and R1..12. Cooperation does not mean a package dependency on Archiwista or Kartograf.
 
 ### Context and options
@@ -897,7 +907,7 @@ Additive: the directory `analyses/` of the root, the documents `obserwator-analy
 ## ADR-017: The data root
 
 **Date:** 2026-11-13  
-**Status:** Accepted (2026-11-13)  
+**Status:** Accepted (2026-11-13); the append-only rule of D1 amended by [ADR-072](#adr-072-the-operator-deletes-superseded-versions)  
 **Standard:** Nogat ECO-059, DEV-19.2, DEV-19.13, DEV-19.14, AGI-4.1; changes [ADR-001](#adr-001-versioned-imgw-store) (one store of the archives and of what is built from them), [ADR-007](#adr-007-data-output-plain-mode-the-store-and-the-default-root) D2 (one default root), [ADR-008](#adr-008-projects-move-to-archiwista) D5 (`command_for_version`) and [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) (the analyses in the `obserwator-store/1` root; erratum there)  
 
 ### Context and options
@@ -1687,6 +1697,8 @@ Additive under ECO-085; each new value is one Archiwista is to accept: the provi
 
 **2026-12-07 — C10: `served_providers` ([ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) erratum of the same day).** `gui/_root.shown_providers` is gone with `ProviderAdapter.drawn`: where C10 names it, read `gui/_root.served_providers`, which keeps a joined provider only while its host is served, as before.
 
+**2026-12-25 — C3: release 2.2.0 (record 24725254, 2026-12-01, 1,550,532,098 B) is supported and the default.** Its licence is as before: CC BY 4.0 by its record, without the series derived from E-OBS, and IMGW-PIB's terms for its discharge, water levels and boundaries. By the central directories, the 2,607 series files, the boundaries and seven attribute files have the bytes of 2.1.0. The climatic file has three attributes more (`t_mean`, `pet_mean`, `aridity`, from E-OBS), the hydrologic file five (`stream_elas` and the water-balance flags), and two files are new: `geologic` (GLHYMPS 2.0) and `human_influence` (Global Dam Watch 1.0, HydroATLAS), all three under CC BY. So the attribute files are a release's, not the dataset's (`Release.attribute_files`). The citation of its data description names the same authors, year and title. Its SHA-256 is unknown, as 2.0.0's. A root that holds 2.1.0 keeps it; after the next `store sync` the series are built from 2.2.0 with the same values and its citation.
+
 ---
 
 ## ADR-037: CAMELS-PL's catchments of IMGW-PIB's gauges, read from Kartograf's store
@@ -1952,6 +1964,8 @@ Additive within `/1` under ECO-085: two new documents and their schemas (`obserw
 
 - **To decide:** ČHMÚ's meteorological current data are served per station only; a bulk source, or a paced read of every station, is a later decision.
 - **Gdańskie Wody's terms** ([ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other)): until they are known its rows stay behind its key, off in the servers and `private` by default.
+
+**Erratum of 2026-12-26 (the label).** A variable also has a `label`, its short name in both languages without the unit. The definition was the only text of an entry, too long for a heading or a legend, so each page kept a table of names of its own and they differed. The labels stand in `obserwator.messages.variable_labels`; `tests/unit/test_variables.py` asks that every variable has one, of its own.
 
 ---
 
@@ -2475,7 +2489,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D2 Each old name works everywhere until 4.0.0 and says so.** It is translated in one place, `commands._current_call`, before validation, so Python, the CLI, REST and MCP agree. The answer carries the notice `deprecated` with both names; the CLI writes it on stderr too, also for a call it then refuses. An old and a new name of one option exclude each other.
 - **D3 `store check` and `pmaxtp check` leave the catalog; `store sync --check` and `pmaxtp sync --check` give the same plan.** The old commands keep everything they did, their `--plan` file included. So that nothing is lost, `store sync --plan` reads the envelope which `--check --json` prints, not only the bare plan.
 - **D4 The Python functions keep their parameters.** `sync_store(pace_minutes=…)` is the library's own contract; the catalog maps an option to its parameter (`commands._PARAMETERS`). An error names the option as the catalog does.
-- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once, command by command, with one batch of `commands schema`.
+- **D5 The registry of analyses keeps the old option names of the programs.** The key of every stored result holds them, so a new name would compute all of them again. `Program.batch` sends the names that the installed program knows, asked once, command by command, with one batch of `commands schema`. A call that is shown or handed off has the names of today: `program_options` beside `options` in `analyses list`, `read`, `compute` and the JSON of `analyses export`, and the `options` of a hand-off. They are made when a result is read; no stored file changes.
 - **D6 The behaviour comes in 3.x where no call that works changes.** The flags of every command, the help, the log level, the reasons and hints are added; an error may get another code (a missing file is 3) and a bare call the help. What a working call gives stays until 4.0.0: an option given twice, data lines under `--json`, the bare document of `config show`, `-q`. The checks that need them wait by name in `test_cli_convention.py`.
 - **D7 The help is Obserwator's own text** (`cli/_help.py`), not Rich's: it is built when it is asked for, so it follows `--lang`, and its last lines are examples. The texts of commands outside the catalog are declared by the key of their message.
 
@@ -2484,3 +2498,251 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** The catalog has 49 commands, 46 of them with a REST route; four routes of old names answer with `Deprecation` and `Sunset`. `config show` and `gui serve` stay outside the catalog: the output of the first may not change in 3.x, and the second leaves with the page.
 
 **Tests.** `tests/unit/test_old_names.py` (every old name in Python, the CLI, REST and MCP), `tests/unit/test_cli_catalog.py` (the flags of every command, the help in both languages, the log), `tests/contract/test_cli_convention.py` (Nogat's checks run against the program), `tests/unit/test_programs.py`.
+
+---
+
+## ADR-068: The new names of fields are read, the old ones written
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-1.1, DAT-1.2, DAT-2.1, DAT-2.2, DAT-5.2, DAT-7.3, DAT-10; changes [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D15
+
+**Context.** Nogat's data model gives a field one name in every tool: `station_code`, `gauge_zero_vertical_crs`, `computed_with`, a unit's suffix as `_degc` or `_m3_per_s`. Every reader takes both names before any program writes the new one. The analyses stored by Obserwator take a night to compute, and a program raises the `computation_version` of a command whose fields it renamed.
+
+**Decisions.**
+
+- **D1 A field is read by its presence, the new name where both stand, and goes on under the old one** (`obserwator._field_names`). So everything past the readers, and every document Obserwator writes or answers with, is as before. This holds for the answers of the three programs, the stored analyses, the station catalogs and the station file of a provider fed by files. A key of a height system (`EPSG:9651`) becomes the name the catalogs hold (`EVRF2007`).
+- **D2 A `computation_version` that only renamed fields counts as the one before it in the fingerprint of a result.** `hydrometrics rating-curve` 4, `hydrometrics water-level-zones` 4, `series duration-curve` 3 and `climate temperature` 3 are such; a stored result is taken over, and none is computed again. A later version is a change of numbers again.
+- **D3 The file of a result stays as its program wrote it**, with the names of that program.
+- **D4 `eu.cmems.*` is taken wherever `xx.cmems.*` is**: as an option, in a slot, in a stored sidecar, whose country may be `EU`. Obserwator still writes `xx.cmems.*`, and no stored version is touched. `DATASET_KEY_PATTERN` admits `eu` and `global`.
+- **D5 `--station` and `--stations` take `<provider>:<code>` too.** The code alone goes on, so addresses and stored calls stay. The code must follow the grammar of the provider named.
+- **D6 The published schemas and the API's name both, the old one `deprecated`**, and a document needs one of them.
+
+**Alternatives rejected.** Both names in every answer now: a consumer would have to read both before it is told which one stays. The new names written into stored results: a stored version is known by its bytes.
+
+**Tests.** `tests/unit/test_field_names_read.py`, `tests/unit/test_public_schemas.py`.
+
+**Erratum of 2026-12-25 (D2).** Hydrolog 0.17.2 gave `hydrometrics rating-curve` and `hydrometrics water-level-zones` version 4 for another reason, and 0.17.3 version 5, before the fields were renamed. With 4 in the table a result stored under 3 would have been taken over from an older computation. The versions that only renamed are 7 for these two and 4 for `series duration-curve` and `climate temperature`. Whoever raises a version of a program looks at this table (`obserwator._field_names._PROGRAMS`).
+
+**Erratum of 2026-12-26 (D2).** Meteorolog 0.4.1 gave `climate temperature` version 4 for days without a maximum or a minimum temperature, whose numbers changed. The version that only renamed is 5; with 4 in the table a result of Meteorolog 0.4.0 would have stayed as current.
+
+## ADR-069: The new names written beside the old ones
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-1.1, DAT-1.2, DAT-2.1, DAT-2.2, DAT-4.1, DAT-5.2, DAT-7.3; goes on from [ADR-068](#adr-068-the-new-names-of-fields-are-read-the-old-ones-written) and changes its D4, and [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention) D15 and [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D1 on the key's first part
+
+**Context.** Every reader of Obserwator's documents takes both names of a field, so the writers can write the new one (DAT-1.1). The old name stays until 4.0.0. The stored series, profiles and analyses take nights to build: a name must not make one of them stale.
+
+**Decisions.**
+
+- **D1 A document has the new name and the old one with equal values.** `station_code` beside `station`, `gauge_zero_vertical_crs` beside `gauge_zero_datum`, `computed_with` beside `hydrolog_version` and `hydrolog`, and the five fields of the current data with their unit's suffix (`flow_m3_per_s`, `wind_speed_m_per_s`, `air_temp_degc`, `water_temp_degc`, `temperature_degc`). In Python the new name is a property of the same object. The page's private addresses under `/api` stay as they are; they go with the page.
+- **D2 Two values differ in form.** `gauge_zero_vertical_crs` is the key of the height system (`EPSG:9651`), `gauge_zero_datum` the provider's word for it (`EVRF2007`); a word without a key stays. Read the other way, `EPSG:9651` and `EPSG:9650` become `EVRF2007` and `Kronsztad86`, the words of IMGW-PIB's station pages, which its catalog holds. `computed_with` is an object: `tool`, `version`, `command`, `computation_version`, `formula_versions`. Of a whole record or build it names Hydrolog and its version alone, as `hydrolog_version` does.
+- **D3 Copernicus Marine's datasets are `eu.cmems.*`, its country `EU`.** `xx.cmems.*` is an alias, taken as an option, in a slot and in a stored sidecar. The directories hang on the slug (`cmems_…`), so no path changes. A version stored under the old key stays the current one: its key is resolved before its method and its list of known errors are compared, and its files are read under the new key. A month built from now on has the new key.
+- **D4 Nothing is built again for a name.** A record of analyses has the new names from the next time one of the station's analyses is computed. A catalog of stations is the exception: its content has a field more, so the next `stations build` of each provider but ČHMÚ writes one new version of that one file. No fingerprint of an analysis reads the field.
+
+**Alternatives rejected.** The new names only in a new version of each schema: every consumer would change on one day. `gauge_zero_datum` changed to the key: a published field would change its value.
+
+**Tests.** `tests/unit/test_field_names_written.py`, `tests/unit/test_field_names_read.py`.
+
+---
+
+## ADR-070: When a day begins, both years and the origin of a CSV
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-3.2, DAT-3.3, DAT-3.4, DAT-6.4, DAT-7.1; goes on from [ADR-014](#adr-014-harmonized-exports)
+
+**Context.** The day of a daily value is another one at each provider, and at some for each variable. The notes said so in words, which no program reads. An exported CSV said neither its form nor the series it was made of.
+
+**Decisions.**
+
+- **D1 `interval` is a property of the registry.** `_intervals.py` has one table, by dataset and variable, from what each provider writes. `{"known": false}` wherever it does not say, or where the hours differ from value to value (SMHI's extremes): never an assumed day. A reading of one moment, snow at 06:00 UTC, has the length `PT0H`.
+- **D2 A meaning that changed has `periods` beside `known` `false`.** IMGW-PIB's daily level is the mean of 00:00 to 23:00 UTC from 2009-11-01. Before, its hours are not known: it equals the reading of 06:00 UTC on a quarter to a half of the days. A program that does not know `periods` takes the whole as not known.
+- **D3 No Parquet file has it.** The SHA-256 of a station's Parquet file is an input of every analysis of the station, so one more key in it would compute them all again. `series.json` has `intervals` from the next build of a series; a stored series without them stays current. The exported Parquet does without too, so that both kinds hold the same; the registry and the JSON have it.
+- **D4 `hydro_year` and `calendar_year` stand beside `year`** in every export. A half-year row has no `calendar_year`: a winter lies in two.
+- **D5 A time without a zone says so in a column.** `<V>_time_zone` is `unknown` where the time of a half-year extremum has an hour. The stored series stays as it is; the column follows from the precision it holds.
+- **D6 A CSV is described from outside.** Its rows have a schema, `obserwator-series-csv/1`, which the catalog names (`file_schemas`), and `PROVENANCE.json` beside it names its inputs. The entries of other files stay; a file of that name in another form is a conflict. The files a build of analyses hands to the programs get none, since they are deleted after the call.
+
+**Alternatives rejected.** `interval` as a list of periods: a reader of DAT-3.3 expects one object and would refuse it. A comment line above the CSV's header: DAT-6.2 has one header row.
+
+**Tests.** `tests/unit/test_series_interval.py`, `tests/unit/test_exports.py`.
+
+---
+
+## ADR-071: One way to ask a provider
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-9.3, DEV-13.2, DEV-15.6; the pace of the harvests stays that of [ADR-030](#adr-030-captures-and-the-operational-tier) D9
+
+**Context.** Three names went out: `obserwator/<version>` to most providers, `Obserwator/<version> (+address)` to hydro.imgw.pl, the HTTP library's own to IMGW-PIB's archives and API. Only the harvests and PIG-PIB's queries asked again; one lost connection failed a file or a page's request.
+
+**Decisions.**
+
+- **D1 The client does it.** `_client.Client` and `AsyncClient`, the only clients of the package, put the name on every request and send a failed GET or HEAD again. Which failure and after how long is Nogat's `nogat_http.py`, a byte copy. The caller gets the last answer; only that one reaches the capture spool.
+- **D2 A provider's floor holds for a retry too.** SMHI, FMI, Syke and Gdańskie Wody give their pacer in the request's extension `BEFORE_RETRY`: it is called after the pause, so two requests are never closer than the floor. SMHI's own second request after a closed connection is gone: it went out at once, within the floor.
+- **D3 A streamed file is asked for again whole.** What broke may be the body, so its reader repeats the download from the start (`fetch._whole`) and leaves nothing of the lost one.
+- **D4 The harvests keep their own steps** (`retries=False`): 1, 2 and 4 minutes, counted in the time they have to their deadline. PIG-PIB's queries are POSTs and keep the same steps in `arcgis_query`.
+- **D5 The second try of a scheduled download is Archiwista's.** It alone has the schedule ([ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule)) and repeats a failed run an hour later by the same module. `store sync` asks then only for what is still missing. A second one here would ask the provider twice over.
+- **D6 Not repeated:** an answer past the bounds of size or time, a redirect loop, any other `4xx`.
+
+**Alternatives rejected.** A helper called at each request: twenty places, of which one would be forgotten. A transport of httpx with `retries`: it repeats a failed connection only, without a pause of ours and never for a status.
+
+**Tests.** `tests/unit/test_fetch.py`, `tests/unit/test_provider_smhi.py`.
+
+## ADR-072: The operator deletes superseded versions
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat DAT-8.3, AGI-3.5; amends [ADR-001](#adr-001-versioned-imgw-store) D1 and [ADR-017](#adr-017-the-data-root) D1 (append-only roots)
+
+**Context.** A root kept every version it was given. The sub-daily series of the current month is built each night, so a month leaves about thirty versions of which one is served. Everything can be built again from the raw root, and nothing can replace the raw root.
+
+**Decisions.**
+
+- **D1 `obserwator store prune` is the only thing that deletes a version.** No age, size or timer runs it. It is outside the command catalog, so the REST server, the MCP server and `commands batch` do not have it, and no public function does it.
+- **D2 The operator names the slots** (`--slot`) and, to delete less, versions of them (`--version-path`). A name is compared as text with the versions the slot holds: no other path, no way round and no symbolic link is taken.
+- **D3 A version stays when it is current, pinned or referenced.** Pinned: a project pins its directory, a file in it or its bytes. Referenced: an analyses version that stays was computed from it (a series or a station catalog), or an observation of an archive slot names it. A slot that serves no version loses none.
+- **D4 The pins are given, never guessed:** `--keep` with the list `archiwista version list-pinned --json` prints, or `--no-pins`. A file that is no such list is an error, not an empty list, and so is a list made of no project: an Archiwista that knows no project directory prints that, and only `--no-pins` may say that nothing is pinned. The report has the number of projects and the time of the list; one older than a day needs `--allow-old-list`. The time is the one the list gives (`listed_at`), else that of its file.
+- **D5 `--check` shows every version of the slots,** what goes, what stays, why and for whom. Without `--check` the command needs `--yes`, at a terminal too. A named version that has to stay refuses the whole call.
+- **D6 What cannot be told stops the deletion:** a broken version in the slot, an analyses version or an observation that cannot be read, a root that a build or a download writes (anything younger than a day in a directory of `.incoming`), a root that a build reads (D8), a replica.
+- **D7 A version leaves its slot by one rename** into `.incoming`, where no reader looks, and is removed there; analyses go before the series they were computed from. An interruption leaves each version whole or gone. The next `store prune` removes the rest at once, any other write after 24 hours.
+- **D8 A build holds the roots it reads.** `series build`, `stations build` and `analyses build` take a shared lock on the raw and the data root before they choose versions, and the deletion an exclusive one while it chooses and deletes. The locks are files in `<state_dir>/obserwator/roots` (`flock`, as that of `store sync`), so a build still writes nothing into the raw root ([ADR-017](#adr-017-the-data-root) D4), and a process that ends, however it ends, holds nothing. The deletion refuses while a build runs; a build that begins during one waits for its end.
+
+**Alternatives rejected.** A mark in `.incoming` of the root a build reads: a build would write into the raw root, and a refused or an unchanged one into both. A command of the catalog: every interface would have it, and an agent with write access could delete. Deleting in place, the sidecar first: an interruption would leave the directory as an interrupted publication in the slot for good. An age (`--older-than`): it deletes what nobody looked at. The versions of raw files a series was built from as referenced: they lie in another root, which may be on another host, and a series does not read them.
+
+**Consequences.** Builds of another host or with another `state_dir`, and any on Windows, are seen by what they write into `.incoming` alone. A superseded raw version that a stored series names in its sidecar can go; the series stays readable, and its next build uses the current file. A list of pins is as old as its file: make it right before. Archiwista shows a pinned version that is gone as missing.
+
+**Tests.** `tests/unit/test_store_prune.py`.
+
+---
+
+## ADR-073: The CAMELS family and ČHMÚ's CAMELS-CZ
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-086, ECO-088, ECO-100, DEV §20; generalizes [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments), builds on [ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other) (a provider off by default)
+
+**Context.** ČHMÚ publishes on Zenodo (record 17769325, 2025-11-30) daily catchment series and attributes of 250 of its gauges in the form of the Caravan data set: 39 columns of ERA5-Land, five of ČHMÚ's own precipitation, temperature and Penman–Monteith evapotranspiration, the discharge over the catchment's area, climate indices and HydroATLAS. It is the same kind of source as CAMELS-PL: one ZIP per release, whose gauges are a national service's stations. The record's metadata say CC BY 4.0, the licence file inside the ZIP CC BY-NC 4.0.
+
+**Decisions.**
+
+- **D1 One adapter for the family.** `obserwator.providers._camels.CamelsFamilyAdapter` holds what CAMELS-PL's adapter did over a release's ZIP: the pinned releases, the check before any write, the HEAD and the concept record, the series read in place, the catalog that joins another provider's stations. A dataset gives a `CamelsData` (releases, member patterns, headers), its series and its lines. CAMELS-PL behaves as before.
+- **D2 The provider `CAMELSCHMU`** (keys `cz.camelschmu.*`), named by the publisher, since another CAMELS-CZ is announced by a university. Its catalog joins ČHMÚ's stations (`joins = "CHMU"`).
+- **D3 A release is named by its record,** `17769325`: the publisher labels no version. 17338511 (no files) and 17593968 (a `.tgz`) are refused. A record above the supported one is told, never taken. Every dataset of the family lies below `api/records`, so the name of a stored ZIP (`CamelsData.file`) says whose it is.
+- **D4 A gauge's station is read from the shapefile's attribute table,** not from the gauge's name: nine of the 249 names do not hold their station number. All 248 numbers are in ČHMÚ's station metadata. Two gauges have Žatec's number; the one whose name holds it is the station's, the other (a catchment a tenth smaller, a point 7.7 km off, a file with five columns more) is left out, and so is the gauge with attributes alone. Each is named among the problems of `stations build`, with every gauge that ČHMÚ's current catalog lacks or places more than 1 km away.
+- **D5 Two series:** `forcing_era5land_daily` (39 variables: the mean and the least and greatest hour of a day) and `forcing_chmu_daily` (5), units and values as published. When a day begins stays unknown in `intervals`: the release's NetCDF files name the zone Europe/Paris and nothing more.
+- **D6 No series of the discharge.** For nine gauges, 112,239 days, `streamflow` times the area equals `cz.chmu.hydro_daily` on every day within the rounding to 0.01 mm, and no day is in CAMELS-CZ alone.
+- **D7 CC BY-NC 4.0 governs,** the stricter of the two, until the authors say otherwise. The provider is off in the servers by default (`served_by_default`): neither its datasets, nor its attributes on ČHMÚ's stations, nor its lines are served until `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The command line and the library read it.
+- **D8 Lines.** LC, the citation the record asks for with the DOI of the record read, and LCP on every product; EL, the Copernicus credit of ERA5-Land, on its series, the attributes (the climate indices are its means of 1981–2020) and the ZIP; ČHMÚ's C and CP on its forcing, the attributes and the ZIP. LC names one record, so nothing fills it.
+
+**Alternatives rejected.** A second adapter copied from CAMELS-PL's. A switch of its own beside `e_obs`: the state of a provider is one already, off by default, and covers every route. The code from the gauge's name: wrong for nine. The boundaries of the release's shapefile: geometry comes from Kartograf ([ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store)), which had no product of it then; [ADR-076](#adr-076-the-catchments-of-čhmús-gauges) reads them there. The record's two other ZIPs: `CAMELS-CZ-Hourly.zip` was not asked for, and `Caravan-Extension-CZ.zip` (913 MB) repeats ERA5-Land and the attributes with the same values; its days are more (read for one gauge: 1950-01-02 to 2025-07-29), which nobody has asked for yet.
+
+**Consequences.** Additive under ECO-085: the provider, its three datasets and catalog, 33 variables, the origins `camels_cz`, `camels_cz_chmu` and `era5_land`. LC, LCP and EL are rows of Nogat DEV §20 (ECO-136), at the end of its order; the regulamin's template has no block of them yet. A release that ČHMÚ confirms as CC BY 4.0 needs another LC and another default.
+
+**Tests.** `tests/unit/test_camels_cz.py`, `tests/unit/gui/test_camels_cz.py`, `tests/e2e/test_camels_cz.py`, on rows cut from the real release.
+
+## ADR-074: The synoptic terms as an hourly series
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-085, AGI-4.1, CMP-1.8, DAT-3; extends [ADR-031](#adr-031-hourly-series), amends [ADR-023](#adr-023-download-only-datasets-of-the-rest-of-imgw-pibs-public-data) D1 and D2
+
+**Context.** IMGW-PIB publishes what its synoptic stations observe at each term, every hour or every third hour, since 1966 (`dane_meteorologiczne/terminowe/synop`, format `s_t_format.txt`). Obserwator could only download the files: no command read them. The wind of a Polish station was therefore a daily mean speed, of which no wind rose can be made, and its precipitation a daily sum. The form of an hourly series is settled by ADR-031. Read were nine files: the periods 1966–1970, 1981–1985 and 1991–1995, the years 2005, 2015, 2023 and 2024 of three stations, and the country's October 2026.
+
+**Decisions.**
+
+- **D1 The files enter the raw root.** `pl.imgw.meteo_synop_terms` is a dataset of the store: `store sync` finds a station's files and the running year's monthly files of the whole country in the folder index, as those of the daily synoptic data (ADR-022 D2). `datasets download` writes them as before.
+- **D2 The series is `pl.imgw.meteo_subdaily`,** `time_unit` `hour`, tier `verified`, one version per calendar month (ADR-031 D2) and built by the same code. The name leaves room for the terms of the climate stations as a second input.
+- **D3 Nine variables:** `wind_speed`, `wind_direction`, `wind_variable`, `wind_gust`, `Tair`, `dew_point`, `humidity`, `pressure_station` and `P_6h`, under the names and units they have elsewhere. A value stands at its term, in UTC. `P_6h` is the sum of the six hours that end there, at 00:00, 06:00, 12:00 and 18:00: it has a name of its own, because it is neither the sum of the hour nor of the day.
+- **D4 A calm has no direction.** The files write the direction 0 only where the speed is 0; north is 360. The series keeps the 0 with the flag `no_phenomenon`.
+- **D5 A variable wind is no missing direction.** The files write 999. The direction has no value and `wind_variable` is 1, so a reader can count such hours apart: 5 % of the hours of Warszawa-Okęcie in 1991–1995. A new flag would be refused by the readers of `obserwator-series/1`.
+- **D6 Gusts.** Status 9 says that there was none: 0 with `no_phenomenon`. The files before that status was used write 0 without a status at any speed of the wind, also at stations that never report a gust. That 0 is read as no value.
+- **D7 Bounds of this series alone:** the wind up to 113.2 m/s, the strongest gust measured, the direction from 0 to 360, the precipitation as for a day. Śnieżka's direction 630 of 1966-07-28 is a `provider_error`. Given to every dataset, these bounds would build stored series again.
+- **D8 Gaps.** A station of eight terms a day has no value at the hours between them, and `P_6h` at 20 hours of 24. In `series.json` an hour of the day without one value in the month is no gap of the variable. The rows of the Parquet file are every hour, as in every hourly series.
+- **D9 A station's own file replaces its rows in the monthly file of the whole country,** which the raw root keeps from the year they were published in (ADR-022 D4).
+- **D10 One month is read at a time.** The rows of a month are cut out of the five years of a station's file before they are parsed.
+
+**Left out.** The pressure at sea level: at mountain stations the column holds the height of a pressure surface, as in the daily file, and the hourly series does not read the list of such errors yet. Cloud cover: its 9 is a sky that cannot be seen, not nine oktas. The codes of clouds and weather. The terms of the climate stations. An hourly series is still no input of `analyses build` (ADR-031 D6).
+
+**Alternatives rejected.** Direction 0 at a calm as a plain value: whoever averages directions takes it for north. No value at a calm: the hour would count as a gap, though it was observed. The variable wind in `attributes`: an hourly series has none. A series of the wind alone: the other quantities lie in the same rows, and Hydrograf waits for precipitation finer than a day. Precipitation as `P`: the daily sum and the hourly one have that name.
+
+**Consequences.** One dataset more in the data root and one more in the raw root; the variables `P_6h` and `wind_variable` are new. The files are about 1 MB for five hourly years of a station and 1.5 MB for a month of the country. A month of the country's 59 stations takes about 1.5 MB in the data root. The hourly series of the other providers do not change.
+
+**Tests.** `tests/unit/test_synop_terms.py`, `tests/fixtures/control/imgw_synop_terms/`.
+
+## ADR-075: The wind of the sea's platforms
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-085, AGI-4.1; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5
+
+**Context.** A model of the sea needs the wind over the water at the places where it is measured, with the height of the measurement. 57 of Copernicus Marine's fixed platforms in the Baltic list the wind speed `WSPD` and the direction `WDIR` (45 moorings and masts, 9 tide gauges, 3 ADCPs), in files the store already holds. ADR-047 left them unread. The 15 files of November 2026 that name them were read: six have values, all of moorings; the nine tide gauges' columns are empty. The wind lies at a level of its own above the sea, `DEPH` -5 to -10 m; one file gives it the depth 0.
+
+**Decisions.**
+
+- **D1 One series for the wind of every type of platform:** `eu.cmems.wind_hourly`, from the months and the records, as the other hourly series (one version a month, the record nearest each full hour, a value with the QC flag 1 or 2). It reads the files of all four types.
+- **D2 Three variables:** `wind_speed`, `wind_direction` (where the wind blows from) and `wind_height`, the metres above the sea at which the hour's wind was measured. The height stands beside each value, because a platform may change its instruments. No value is brought to 10 m: that takes a profile of the wind, which is the reader's choice.
+- **D3 No height is said where the file does not give one:** a depth of 0 is the surface of the sea, where nobody measures wind.
+- **D4 The gust (`GSPD`) is not read;** 13 platforms list it and nothing needs it yet.
+
+**Alternatives rejected.** The wind as more variables of `tide_gauge_hourly` and `mooring_hourly`: a stored month would lack the columns that a later one has, or every month would be built again. The height in the catalog of stations: one number per platform, without the time it holds for.
+
+**Consequences.** One dataset more; a first `series build` of it reads every file of the platforms once. Catalogs, profiles, `current read` and the stored series do not change.
+
+**Tests.** `tests/unit/test_series_wind.py`.
+
+## ADR-076: The catchments of ČHMÚ's gauges
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-136, ECO-059, DEV §20 (C, CP, LC, LCP), AGI-4.1; extends [ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store), completes [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz); Kartograf ADR-076
+
+**Context.** [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) left the boundaries of CAMELS-CZ out, since Kartograf had no product of them. It now keeps the shapefile of the release, five files as one version, in WGS 84. ADR-037's build was written for one collection: CAMELS-PL's two GeoPackages in EPSG:2180.
+
+**Decisions.**
+
+- **D1 One build for the family.** What differs is a row of `_COLLECTIONS`: Kartograf's dataset, segment and units, the fields, the two coordinate systems, the licence and the line of the processing. IMGW-PIB's versions stay `unchanged`.
+- **D2 A slot of the national provider:** `catchments:cz.chmu.catchments` in `catchments/versions/chmu_catchments/`, provider `CHMU`, for ADR-037 C1's reason: the gauges are ČHMÚ's.
+- **D3 The option `provider`** of `catchments build` (default `IMGW`), `list` and `export` (default: the provider of the gauges named, else `IMGW`). `catchments read` needs none: the code tells.
+- **D4 Codes come from the attribute table,** read by the function that reads them for the series. Of Žatec's two gauges with one station number the one ADR-073 keeps is kept; the other is named by the warning `gauge_left_out`.
+- **D5 Lengths and overlaps are computed in UTM zone 33N,** because a tolerance of 20 m has no meaning in degrees. The full outline keeps the published coordinates and is not projected there and back. The area is the ellipsoid's, as before.
+- **D6 What the shapefile does not give stays null:** the name, the water body and the point. The gauge is located by ČHMÚ's catalog.
+- **D7 The catchments are served only where both ČHMÚ and `CAMELSCHMU` are.** The first is on by default, the second off, and the licence, CC BY-NC 4.0, is the second's. Otherwise the boundaries would reach a public service through the national provider. This holds for the commands, the stored version's path, `store list` and the GUI.
+- **D8 `catchments_by_provider`** stands beside `catchments` in `store info --contents` and the GUI's session. `catchments` stays IMGW-PIB's, which the web portal's page reads.
+
+**Checked on the release of 2025-11-30:** 248 catchments of 249 outlines, 1,595 pairs of a gauge and one upstream, no invalid outline, 235 s, 76 MB. The areas differ from the published ones by at most 0.004 %.
+
+**Alternatives rejected.** A slot of the provider `CAMELSCHMU`: „Zlewnia” belongs to ČHMÚ's station, and an instance filters by it. Overlaps in degrees: the snapping and the tolerances are metres. The names from the attribute files: they lie in the raw root, which the build does not read, and ČHMÚ's catalog has them. Building both providers in one call: either collection may be absent, and their licences differ.
+
+**Consequences.** Additive under ECO-085: one slot, one directory, one option, one field. A reader that knows the one slot must learn the second before it is written to a store it scans. The extra `catchments` keeps its lower bound, since an older Kartograf answers `not_found` with the command to run.
+
+**Tests.** `tests/unit/test_catchments_cz.py`, `tests/unit/gui/test_camels_cz.py`, `tests/unit/test_api_instance.py`.
+
+## ADR-077: Stored analyses of the wind and of the sea
+
+**Date:** 2026-12-25  
+**Status:** Accepted  
+**Standard:** Nogat ECO-059, ECO-085, ECO-107, DAT-8.3; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog), [ADR-046](#adr-046-each-analysis-computed-again-only-when-its-inputs-change) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6
+
+**Context.** Meteorolog makes a wind rose, Oceanolog the roses of waves and currents and the monthly profiles of a mooring. Each needs hours, and ADR-031 kept the hourly series out of `analyses build`: they have a version per month, a result names one version per dataset, and the newest month changes every day. A page can show such a rose only if it is stored: sixty years of hours are too many to read on request.
+
+**Decisions.**
+
+- **D1 Hourly series and profiles enter `analyses build` for the wind and the sea alone.** Other hourly series (levels, precipitation) stay out until an analysis needs them.
+- **D2 Eight analyses:** `wind_rose` and `sea_wind_rose` (`meteorolog wind rose`), `wave_rose` (`oceanolog wave rose`), each also `.seasons`; `current_rose` (`oceanolog current rose`, per depth); `profile_monthly` (`oceanolog profile monthly`). `sea` is a kind of station of the registry.
+- **D3 Months that have ended.** The running month is left out, so a result changes when a month ends or an ended month gets other data, not every night.
+- **D4 The key of a result** has the digest of the station's files in every month read, in place of one file's. A month that says nothing new of a station computes nothing of it.
+- **D5 Provenance.** An input of the station's record names the version of every month (`months`) and, in the fields of every other input, that of the last one. The index of the analyses lists each version read with its digest, as before, so `store prune` keeps them. A result that is given out has `first_month`, `last_month` and the count.
+- **D6 Stored only.** `analyses compute` refuses these analyses, and they have no options of a person: a request would read hundreds of files.
+- **D7 The files for the programs are written month by month:** the CSV of `series export` with the variables an analysis reads, and `obserwator-profile/1` with the records that have a value.
+- **D8 36 sectors for the wind.** IMGW-PIB gave the direction in tens of degrees until 2005; 16 sectors would hold two or three of them by turns.
+- **D9 Levels every 0.5 m** (`depth_step_m`): a mooring put out again hangs a little deeper or shallower.
+- **D10 Oceanolog is the fourth program,** asked only where a platform's series are held. Without it the wind above the sea is still computed.
+
+**Alternatives rejected.** One more dataset holding a station's whole hourly record: it would copy every month and be written again each night. An input per month in `inputs`: readers take one entry per dataset. The present month included: every rose would be computed every night for one day in sixty years.
+
+**Consequences.** Additive for readers of `obserwator-station-analyses/1`. No stored result is computed again: the digest of every other analysis is as before. A synoptic station since 1966 takes two calls of about 5 s and 400 MB in Meteorolog; a mooring with 600,000 records about as much in Oceanolog. The build first reads the index of every month.
+
+**Tests.** `tests/unit/test_analyses_monthly.py`.

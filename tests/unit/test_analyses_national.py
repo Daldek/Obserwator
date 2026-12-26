@@ -14,9 +14,13 @@ import tempfile
 from dataclasses import replace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from obserwator import analysis_definitions
+from obserwator.api.instance import served_instance
+from obserwator.api.main import app
 from obserwator.attribution import Attribution, attribution
+from obserwator.config import settings
 from obserwator.datasets import get_dataset
 from obserwator.store import analysis_registry as registry
 from obserwator.store import build_analyses, build_series, check_analyses, init_store
@@ -40,6 +44,11 @@ HALF_YEARS = {
     "characteristic.T.half_years",
     "homogeneity.Q.winter",
     "homogeneity.Q.summer",
+}
+
+# The roses of the wind read an hourly series (ADR-077).
+DAILY_METEO = {
+    item.id for item in analysis_definitions(kind="meteo") if not item.stored_only
 }
 
 
@@ -121,7 +130,7 @@ def test_another_providers_dataset_changes_no_digest_of_a_station(monkeypatch):
     changed = {
         name for name, value in digests("IMGW").items() if value != now["IMGW"][name]
     }
-    assert changed == {item.id for item in analysis_definitions(kind="meteo")}
+    assert changed == DAILY_METEO
     assert digests("CHMU") == now["CHMU"]
 
 
@@ -155,7 +164,7 @@ def test_a_hydro_series_without_levels_gets_no_analysis_of_h(dataset):
 
 @pytest.mark.parametrize("dataset", METEO)
 def test_a_daily_meteo_series_gets_every_meteo_analysis_read_alone(dataset):
-    every = {item.id for item in analysis_definitions(kind="meteo")}
+    every = DAILY_METEO
 
     found = planned("meteo", {dataset: {"P", "Tmean", "Tmin", "Tmax", "snow_cover"}})
 
@@ -232,3 +241,49 @@ def test_a_build_stores_smhis_analyses_in_its_slot_with_smhis_lines(smhi_root):
             assert Attribution(summary.attribution, summary.terms_notice) == lines
     (action,) = check_analyses(smhi_root).actions
     assert action.status == "current"
+
+
+def test_no_server_gives_the_analyses_of_a_private_source(
+    smhi_root, tmp_path, monkeypatch
+):
+    station = "SMHI-H2357"
+    build_analyses(smhi_root)
+    (first, *_) = list_analyses(root=smhi_root, station=station)
+    monkeypatch.setattr(settings, "root", smhi_root)
+    one = {"station": station, "analysis": first.analysis}
+    asked = [
+        ("read", one),
+        ("compute", one),
+        ("export", {"station": station}),
+        ("export", {"station": station, "analyses": first.analysis}),
+    ]
+    client = TestClient(app)
+    config = tmp_path / "nogat.toml"
+    turned_on = '[obserwator.instance.providers]\nSMHI = "visible"\n'
+    config.write_text(turned_on, encoding="utf-8")
+
+    def answers():
+        served_instance.cache_clear()
+        listed = client.get("/api/v1/analyses/list", params={"station": station})
+        others = [client.get(f"/api/v1/analyses/{n}", params=p) for n, p in asked]
+        assert listed.status_code == 200, listed.text
+        return listed.json()["page"]["total"], others
+
+    public = answers()
+    config.write_text(
+        f'{turned_on}[obserwator.capture]\n"{HYDRO_DAILY}" = "private"\n',
+        encoding="utf-8",
+    )
+    private = answers()
+    served_instance.cache_clear()
+
+    assert public[0] > 0
+    assert [answer.status_code for answer in public[1]] == [200] * 4
+    assert private[0] == 0
+    for answer in private[1]:
+        assert (answer.status_code, answer.json()["details"]["reason"]) == (
+            404,
+            "private",
+        )
+    # The reader's own computer has them.
+    assert list_analyses(root=smhi_root, station=station)

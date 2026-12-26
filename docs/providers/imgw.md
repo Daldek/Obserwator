@@ -114,3 +114,15 @@ No file description of the telemetry was found that names a code of no value. Al
 ## Times of half-year extremes
 
 31,344 of the 495,788 rows of minima and maxima give the month alone (`1951,09,,`), most of them after 1970; 14 give the year alone in the merged series; `<V>_start_precision` and `<V>_end_precision` say so.
+
+## The synoptic terms
+
+The files `s_t` read for [ADR-074](../DECISIONS.md#adr-074-the-synoptic-terms-as-an-hourly-series) on 2026-12-25: 352200375 (1991–1995, 2023), 350150510 (1966–1970, 1981–1985, 2015), 354150100 (1966–1970, 2005, 2024) and the country's October 2026, 209,326 rows.
+
+- **UTC.** The precipitation of 6 hours has values at 00, 06, 12 and 18 alone (10 other rows in 1991–1995), and in the files of 2024 and 2026 the extremes of 12 hours stand at 06 and 18 alone: the main hours of synoptic reports, which are UTC.
+- **Whole m/s:** every wind speed and gust. The directions are in steps of 10° in the files to 2005 and in whole degrees from 2015.
+- **Hours:** 3-hourly or hourly, changing with the station and the year (352200375: eight terms a day to 1992, every hour from 1993; pressure and humidity at the older hourly stations at every third hour alone).
+- **Direction 0** occurs only with the speed 0. **999** is a variable wind (1,622 of 32,128 rows of 352200375 in 1991–1995, none in 2023).
+- **Known to be wrong:** 350150510, 1966-07-28 13:00, direction 630.
+- **Doubtful, kept as values:** relative humidity 0 % and dew point -50 °C at 350150510 in 1966–1970.
+- **Pressure at sea level** of 350150510 holds the height of the 850 hPa surface, as the daily file does; the hourly series does not have the column.

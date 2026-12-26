@@ -56,14 +56,57 @@ MESSAGES: dict[str, Text] = {
         "CAMELS-PL (Catchment Attributes and Meteorology for Large-sample Studies, "
         "Poland) describes the catchments of IMGW-PIB's gauges: topography from the "
         "GLO-30 and 10 m elevation models, climate and hydrological signatures, land "
-        "cover (CORINE, BDOT10k), soils and how well the LSTM and HBV models simulate "
-        "the discharge. Daily means mm a day; percentages of the catchment's area.",
+        "cover (CORINE, BDOT10k), soils, from release 2.2.0 on geology and human "
+        "influence, and how well the LSTM and HBV models simulate the discharge. Daily means mm a day; percentages of the catchment's area.",
         "CAMELS-PL (Catchment Attributes and Meteorology for Large-sample Studies, "
         "Polska) opisuje zlewnie wodowskazów IMGW-PIB: topografię z modeli wysokości "
         "GLO-30 i 10 m, klimat i sygnatury hydrologiczne, pokrycie terenu (CORINE, "
-        "BDOT10k), gleby i to, jak dobrze modele LSTM i HBV symulują przepływ. "
+        "BDOT10k), gleby, od wydania 2.2.0 geologię i wpływ człowieka, i to, jak "
+        "dobrze modele LSTM i HBV symulują przepływ. "
         "Średnie dobowe w mm na dobę; udziały w procentach powierzchni zlewni.",
     ),
+    # „Atrybuty zlewni CAMELS-CZ” (ADR-073): the attributes of a ČHMÚ gauge
+    "station.camels_cz.title": Text(
+        "CAMELS-CZ catchment attributes", "Atrybuty zlewni CAMELS-CZ"
+    ),
+    "station.camels_cz.release": Text(
+        "CAMELS-CZ, Zenodo record {version}", "CAMELS-CZ, rekord Zenodo {version}"
+    ),
+    "station.camels_cz.note": Text(
+        "The attributes CAMELS-CZ publishes of this gauge's catchment, with the names "
+        "and values of the release's files, for non-commercial use (CC BY-NC 4.0). The "
+        "climate indices derive from ERA5-Land, 1981–2020.",
+        "Atrybuty zlewni tego wodowskazu opublikowane w CAMELS-CZ, z nazwami i "
+        "wartościami z plików wydania, do użytku niekomercyjnego (CC BY-NC 4.0). "
+        "Wskaźniki klimatyczne pochodzą z ERA5-Land, 1981–2020.",
+    ),
+    "station.camels_cz.info": Text(
+        "CAMELS-CZ of ČHMÚ describes the catchments of its gauges in the form of the "
+        "Caravan data set: the area and the place, climate indices, and means of "
+        "HydroATLAS over the catchment (relief, soils, land cover, population). "
+        "HydroATLAS names its attributes by its own code, whose letters give the "
+        "quantity, the unit and the kind of mean. Precipitation in mm a day.",
+        "CAMELS-CZ ČHMÚ opisuje zlewnie jego wodowskazów w postaci zbioru Caravan: "
+        "powierzchnia i położenie, wskaźniki klimatyczne oraz średnie HydroATLAS w "
+        "zlewni (rzeźba, gleby, pokrycie terenu, ludność). HydroATLAS nazywa atrybuty "
+        "własnym kodem, którego litery podają wielkość, jednostkę i rodzaj średniej. "
+        "Opad w mm na dobę.",
+    ),
+    "station.camels.group.other": Text("Area and location", "Powierzchnia i położenie"),
+    "station.camels.group.caravan": Text(
+        "Climate indices (Caravan)", "Wskaźniki klimatyczne (Caravan)"
+    ),
+    "station.camels.group.hydroatlas": Text(
+        "Relief, climate, soils and use (HydroATLAS)",
+        "Rzeźba, klimat, gleby i użytkowanie (HydroATLAS)",
+    ),
+    "station.camels.figure.area": Text(
+        "Catchment area [km²]", "Powierzchnia zlewni [km²]"
+    ),
+    "station.camels.figure.ele_mt_sav": Text(
+        "Mean elevation [m]", "Średnia wysokość [m]"
+    ),
+    "station.camels.figure.for_pc_sse": Text("Forests [%]", "Lasy [%]"),
     "station.camels.attribute": Text("Attribute", "Atrybut"),
     "station.camels.value": Text("Value", "Wartość"),
     "station.camels.group.topographic_glo30": Text(
@@ -84,6 +127,8 @@ MESSAGES: dict[str, Text] = {
     ),
     "station.camels.group.soil": Text("Soils", "Gleby"),
     "station.camels.group.soil_swat": Text("Soils (SWAT)", "Gleby (SWAT)"),
+    "station.camels.group.geologic": Text("Geology", "Geologia"),
+    "station.camels.group.human_influence": Text("Human influence", "Wpływ człowieka"),
     "station.camels.group.simulation_benchmark": Text(
         "Simulation benchmark (LSTM, HBV)", "Ocena symulacji (LSTM, HBV)"
     ),
@@ -101,7 +146,7 @@ MESSAGES: dict[str, Text] = {
     ),
     "station.camels.figure.runoff_ratio": Text("Runoff ratio", "Współczynnik odpływu"),
     "station.camels.figure.baseflow_index": Text(
-        "Baseflow index", "Wskaźnik odpływu podziemnego"
+        "Baseflow index", "Wskaźnik przepływu podstawowego"
     ),
     "station.camels.figure.frac_snow": Text("Share of snowfall", "Udział opadu śniegu"),
     "station.camels.figure.forests_and_seminatural_areas_perc": Text(
@@ -160,9 +205,9 @@ MESSAGES: dict[str, Text] = {
     "station.none.kind.hydro": Text("hydrological", "hydrologiczne"),
     "station.none.kind.meteo": Text("meteorological", "meteorologiczne"),
     # Groundwater objects (ČHMÚ's, ADR-032; PIG-PIB's points, ADR-035)
-    "station.none.kind.groundwater": Text("groundwater", "podziemne"),
+    "station.none.kind.groundwater": Text("hydrogeological", "hydrogeologiczne"),
     # Sea platforms (Copernicus Marine's, ADR-047)
-    "station.none.kind.sea": Text("sea", "morskie"),
+    "station.none.kind.sea": Text("oceanographic", "oceanograficzne"),
     "station.none.catalog_version": Text(
         "catalog {version}, downloaded {when}", "katalog {version}, pobrany {when}"
     ),
@@ -203,16 +248,16 @@ MESSAGES: dict[str, Text] = {
         "The CSV has one row per station (UTF-8, comma as separator, decimal point). "
         "Every file carries the providers' lines: keep them when you use the data "
         "further.\n\n"
-        "Sources: IMGW-PIB, ČHMÚ and PIG-PIB (stations), GUGiK and ČÚZK (the state "
-        "borders the locations are checked against)",
+        "Sources: the providers of the stations, GUGiK and ČÚZK (the state borders the "
+        "locations are checked against)",
         "Stacje bieżących katalogów jako GeoJSON albo CSV, razem ze stacjami bez "
         "współrzędnych: dane katalogowe każdej stacji, jej położenie i zbiory danych, "
         "w których ma szeregi.\n\n"
         "CSV ma wiersz na stację (UTF-8, przecinek jako separator, kropka dziesiętna). "
         "Każdy plik niesie wiersze dostawców: zachowaj je przy dalszym wykorzystaniu "
         "danych.\n\n"
-        "Źródła: IMGW-PIB, ČHMÚ i PIG-PIB (stacje), GUGiK i ČÚZK (granice państw, "
-        "którymi sprawdzane są położenia)",
+        "Źródła: dostawcy stacji, GUGiK i ČÚZK (granice państw, którymi sprawdzane są "
+        "położenia)",
     ),
     "station.none.files_stations": Text("Stations in the file", "Stacje w pliku"),
     # The one provider the list's source type and dataset chips leave, else every one

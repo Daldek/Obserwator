@@ -557,6 +557,12 @@
             },
             {
               "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
               "name": "--root",
               "required": false,
               "type": "string"
@@ -617,6 +623,12 @@
             {
               "default": null,
               "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
               "required": false,
               "type": "string"
             },
@@ -704,6 +716,12 @@
             {
               "default": null,
               "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
               "required": false,
               "type": "string"
             },
@@ -4043,6 +4061,70 @@
               "replaced_by": "--root",
               "required": false,
               "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "store prune",
+          "options": [
+            {
+              "default": false,
+              "name": "--allow-old-list",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--keep",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-pins",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": [],
+              "name": "--slot",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": [],
+              "name": "--version-path",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--yes",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
             }
           ]
         },

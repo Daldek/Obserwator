@@ -8,7 +8,6 @@
     "schema",
     "dataset",
     "provider",
-    "station",
     "series_version",
     "year_type",
     "time_unit",
@@ -17,35 +16,51 @@
     "attribution",
     "columns"
   ],
+  "anyOf": [{"required": ["station_code"]}, {"required": ["station"]}],
   "properties": {
     "schema": {"const": "obserwator-series-export/1"},
     "dataset": {
       "description": "Dataset key of the series",
       "type": "string",
-      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+      "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
     },
     "provider": {
       "description": "Identifier of the dataset's provider, e.g. IMGW or CHMU",
       "type": "string",
       "minLength": 1
     },
+    "station_code": {
+      "description": "The station's code as its provider writes it; with `provider` it names the station (Nogat DAT-2.1)",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
+    },
     "station": {
-      "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
+      "deprecated": true,
+      "description": "The old name of `station_code`. Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
       "type": "string",
       "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
     },
     "series_version": {
-      "description": "The series version exported, its directory relative to the root (the form of --version)",
+      "description": "The series version exported, its directory relative to the root (the form of --version-path); of an hourly series that of its first month",
       "type": "string",
-      "pattern": "^series/versions/[a-z][a-z0-9_]*/[^/]+_[0-9a-f]{8}$"
+      "pattern": "^series/versions/[a-z][a-z0-9_]*/([0-9]{4}-[0-9]{2}/)?[^/]+_[0-9a-f]{8}$"
+    },
+    "series_versions": {
+      "description": "The version of every month exported, in month order (an hourly series only, ADR-031)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^series/versions/[a-z][a-z0-9_]*/[0-9]{4}-[0-9]{2}/[^/]+_[0-9a-f]{8}$"
+      }
     },
     "year_type": {
       "description": "Convention of the year column",
       "enum": ["hydrological", "calendar"]
     },
     "time_unit": {
-      "description": "The unit of a row: a day, a weekly reading at its own date (ADR-032), a month or a half-year (winter, summer, the year)",
-      "enum": ["day", "week", "month", "half_year"]
+      "description": "The unit of a row: a day, a weekly reading at its own date (ADR-032), a month, a half-year (winter, summer, the year) or an hour, by its start (ADR-031)",
+      "enum": ["day", "week", "month", "half_year", "hour"]
     },
     "variables": {
       "description": "The exported variables in column order",
@@ -59,6 +74,10 @@
           "note": {
             "description": "The definition the provider's format description gives, or null",
             "type": ["string", "null"]
+          },
+          "interval": {
+            "description": "When the day of a daily value begins (Nogat DAT-3.3, ADR-070); absent from another series",
+            "$ref": "#/$defs/interval"
           }
         }
       }
@@ -68,15 +87,32 @@
     "terms_notice": {"$ref": "#/$defs/lines"},
     "columns": {
       "type": "object",
-      "required": ["date", "year"],
+      "required": ["year"],
+      "oneOf": [{"required": ["date"]}, {"required": ["time"]}],
       "properties": {
+        "time": {
+          "description": "The start of the row's hour, UTC (an hourly series only)",
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00:00Z$"}
+        },
         "date": {
           "description": "Start date of the row's period",
           "type": "array",
           "minItems": 1,
           "items": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
         },
-        "year": {"type": "array", "items": {"type": "integer"}},
+        "year": {"description": "The year of `year_type`", "type": "array", "items": {"type": "integer"}},
+        "hydro_year": {
+          "description": "The hydrological year, 1 November to 31 October, named after the year it ends in (Nogat DAT-3.4)",
+          "type": "array",
+          "items": {"type": "integer"}
+        },
+        "calendar_year": {
+          "description": "The calendar year; absent from a half-year series, whose winter lies in two",
+          "type": "array",
+          "items": {"type": "integer"}
+        },
         "period": {
           "description": "Half-year of a row (half-year series only)",
           "type": "array",
@@ -87,6 +123,16 @@
         "^(?!.*_source_flag$).*_flag$": {
           "type": "array",
           "items": {"enum": ["value", "missing", "no_phenomenon", "accumulated", "provider_error"]}
+        },
+        "_tier$": {
+          "description": "The tier of an hour's value (ADR-030), null without a value",
+          "type": "array",
+          "items": {"enum": ["verified", "telemetry", "operational", null]}
+        },
+        "_time_zone$": {
+          "description": "`unknown` where a time of a half-year extremum has an hour: the provider does not say its zone; else null",
+          "type": "array",
+          "items": {"enum": ["unknown", null]}
         },
         "_quality$": {
           "description": "ČHMÚ QUALITY as published",
@@ -125,6 +171,28 @@
     }
   },
   "$defs": {
+    "interval": {
+      "type": "object",
+      "anyOf": [
+        {"required": ["zone", "start", "length", "label"]},
+        {"required": ["known"]}
+      ],
+      "properties": {
+        "zone": {"type": "string", "minLength": 1},
+        "start": {"description": "The hour the day begins", "type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$"},
+        "length": {"description": "ISO 8601; PT0H is a reading of one moment", "type": "string", "pattern": "^P([0-9]+D)?(T[0-9]+H)?$"},
+        "label": {"description": "Whether the date is the one the day begins or ends on", "enum": ["start", "end"]},
+        "known": {"const": false},
+        "from": {"description": "The first date of a period", "type": "string", "format": "date"},
+        "to": {"description": "The last date of a period", "type": "string", "format": "date"},
+        "periods": {
+          "description": "The interval of each period, where its meaning changed, beside `known` false",
+          "type": "array",
+          "minItems": 2,
+          "items": {"$ref": "#/$defs/interval"}
+        }
+      }
+    },
     "lines": {
       "type": "array",
       "minItems": 1,

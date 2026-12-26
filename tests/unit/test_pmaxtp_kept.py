@@ -330,7 +330,7 @@ def test_the_gui_tells_an_old_answer_and_asks_again_after_a_minute(imgw, kept_fi
     clock[0] = PMAXTP_RETRY_S - 1
     assert gui.get("POT", *POINT.values()) is first
     assert (first["source"], first["stale"], first["fetched_at"]) == ("kept", True, old)
-    assert imgw.call_count == 2
+    assert imgw.call_count == 1 + 3  # the refused fetch is three requests (ADR-071)
 
     imgw.mock(side_effect=None, return_value=httpx.Response(200, json=ANSWER["json"]))
     clock[0] = PMAXTP_RETRY_S
@@ -364,7 +364,8 @@ def test_a_public_server_serves_kept_answers_and_says_when_they_are_old(
     assert stale.headers["cache-control"] == "public, max-age=0"
     # A point that failed is not asked for again within a minute.
     assert again.json() == stale.json()
-    assert imgw.call_count == asked + 2
+    # The other two were, each a refused fetch of three requests (ADR-071).
+    assert imgw.call_count == asked + 2 * 3
     assert (unknown.status_code, unknown.json()["code"]) == (502, "source_unavailable")
     assert "PMAXTP atlas (1996-2025)" in unknown.json()["detail"]
 

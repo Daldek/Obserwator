@@ -31,7 +31,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, NoReturn, cast
+from typing import TYPE_CHECKING, Any, Final, Literal, NoReturn, cast
 
 from obserwator import current as _current
 from obserwator import fetch as _fetch
@@ -76,6 +76,7 @@ from obserwator.datasets import (
     parse_years,
     provider_files,
     providers,
+    resolve_dataset_key,
 )
 from obserwator.exceptions import (
     ERROR_CODES,
@@ -170,9 +171,12 @@ _RANGE = "^[0-9]{1,4}-[0-9]{1,4}$"
 _YEAR = "(1[7-9][0-9]{2}|2[01][0-9]{2}|2200)"
 _PERIOD = f"^({_YEAR}(-{_YEAR}?)?|-{_YEAR})$"
 _PERIOD_NAMES = ("first_year", "last_year")
-_STATION = STATION_CODE_PATTERN
+# A station: its code, or `<provider>:<code>` (Nogat DAT-2.1).
+_STATION = f"^([A-Z][A-Z0-9]{{1,15}}:)?{STATION_CODE_PATTERN[1:]}"
 # Live IMGW-PIB readings accept only IMGW-PIB codes.
-_IMGW_STATION = "^[0-9]{9}$"
+_IMGW_STATION = "^(IMGW:)?[0-9]{9}$"
+# The gauges with catchments: IMGW-PIB's and ČHMÚ's (ADR-076).
+_CATCHMENT_STATION = "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$"
 _SYNOP_STATION = "^[0-9]{5}$"
 # The end of a harvest's window, local time (ADR-030 D9).
 _PACE_UNTIL = "^([01][0-9]|2[0-3]):[0-5][0-9]$"
@@ -181,6 +185,7 @@ _ASSIGNMENTS = "^[a-z_]+=[^;=]+(;[a-z_]+=[^;=]+)*$"
 _PATTERN_TEXT = {
     _STATION: message("commands.pattern_station"),
     _IMGW_STATION: message("commands.pattern_imgw_station"),
+    _CATCHMENT_STATION: message("commands.pattern_catchment_station"),
     _SYNOP_STATION: message("commands.pattern_synop_station"),
     _PACE_UNTIL: message("commands.pattern_pace_until"),
     _ASSIGNMENTS: message("commands.pattern_assignments"),
@@ -554,6 +559,11 @@ _PROVIDER = _option(
     "choice",
     message("commands.provider_help"),
     choices=_PROVIDERS,
+)
+_CATCHMENTS_OF = replace(
+    _PROVIDER,
+    help=message("commands.catchments_provider_help"),
+    choices=tuple(_reader.CATCHMENTS),
 )
 _VARIABLES = _option(
     "variables",
@@ -1809,6 +1819,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         message("commands.catchments_build_description"),
         (
             _ROOT,
+            replace(
+                _CATCHMENTS_OF,
+                help=message("commands.catchments_build_provider_help"),
+                default="IMGW",
+            ),
             # Kartograf's store: a server reads its own (KARTOGRAF_ROOT).
             _option(
                 "kartograf_root",
@@ -1833,10 +1848,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         (
             _CATCHMENTS_VERSION,
             _CATCHMENTS_ROOT,
+            _CATCHMENTS_OF,
             replace(
                 _STATIONS,
                 help=message("commands.catchments_stations_help"),
-                pattern=_IMGW_STATION,
+                pattern=_CATCHMENT_STATION,
             ),
         ),
         function="list_catchments",
@@ -1861,10 +1877,11 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         (
             _CATCHMENTS_VERSION,
             _CATCHMENTS_ROOT,
+            _CATCHMENTS_OF,
             replace(
                 _STATION_OPTION,
                 help=message("commands.catchments_station_help"),
-                pattern=_IMGW_STATION,
+                pattern=_CATCHMENT_STATION,
             ),
             _option(
                 "format",
@@ -2073,7 +2090,10 @@ def _narrowed(command: DataCommand, owner: ProviderDescriptor) -> DataCommand | 
     """
     if command.function == "read_current":
         return _narrowed_current(command, owner)
-    if _GROUP_PROVIDERS.get(command.name.split(" ", 1)[0], owner.id) != owner.id:
+    group = command.name.split(" ", 1)[0]
+    if _GROUP_PROVIDERS.get(group, owner.id) != owner.id:
+        return None
+    if group == "catchments" and owner.id not in _reader.CATCHMENTS:
         return None
     if command.function == "import_files":
         form = (
@@ -2121,8 +2141,8 @@ def data_commands(*, provider: str | None = None) -> tuple[DataCommand, ...]:
         and ``datasets`` options keep only its datasets, the ``provider``
         option becomes required with that provider as its only choice, and
         commands without any data of the provider are left out (for
-        ``CHMU``: ``current …`` but ``current read``, ``pmaxtp …``,
-        ``catchments …`` and ``store import``; for a provider fed by files:
+        ``CHMU``: ``current …`` but ``current read``, ``pmaxtp …`` and
+        ``store import``; for a provider fed by files:
         ``current …``, ``pmaxtp …``, ``catchments …``, ``datasets
         files|download`` and ``store sync``, ADR-033); ``current read`` keeps
         the provider's kinds (ADR-043). `validate_command` and the other functions
@@ -2429,7 +2449,33 @@ def _text(option: CommandOption, value: object) -> str:
             pattern=option.pattern,
             reason="wrong_type",
         )
+    if option.pattern in (_STATION, _IMGW_STATION, _CATCHMENT_STATION):
+        return _station_code(option, text)
     return text
+
+
+def _station_code(option: CommandOption, text: str) -> str:
+    """The code of a station given as ``<code>`` or ``<provider>:<code>`` (DAT-2.1)."""
+    named, colon, code = text.rpartition(":")
+    if not colon:
+        return text
+    with _named(option):
+        provider = get_provider(named)
+    if not re.fullmatch(provider.station_code_pattern, code):
+        _fail(
+            message(
+                "commands.option_expected",
+                name=option.name,
+                expected=message(
+                    "commands.pattern_default", pattern=provider.station_code_pattern
+                ),
+                text=text,
+            ),
+            option=option.name,
+            value=text,
+            pattern=provider.station_code_pattern,
+        )
+    return code
 
 
 def _date(option: CommandOption, value: object) -> date:
@@ -2458,16 +2504,23 @@ def _path(option: CommandOption, value: object) -> Path:
     return Path(text).expanduser()
 
 
+@contextmanager
+def _named(option: CommandOption) -> Iterator[None]:
+    """Name ``option`` in the error of a lookup in the registry."""
+    try:
+        yield
+    except ObserwatorValidationError as exc:
+        raise ObserwatorValidationError(
+            exc.detail,
+            details={**exc.details, "option": option.name},
+            hint=exc.hint,
+        ) from exc
+
+
 def _choice_text(option: CommandOption, text: str) -> str:
     if option.name in ("dataset", "datasets"):
-        try:
+        with _named(option):
             text = get_dataset(text).key
-        except ObserwatorValidationError as exc:
-            raise ObserwatorValidationError(
-                exc.detail,
-                details={**exc.details, "option": option.name},
-                hint=exc.hint,
-            ) from exc
     elif option.name == "provider":
         # A key prefix (cz.chmu) names its provider, like dataset aliases.
         text = get_provider(text).id
@@ -3573,6 +3626,10 @@ _TREE_KINDS: Mapping[str, RootKind] = {
 }
 # The analyses slot of each provider: ``analyses/versions/<key prefix>/``.
 _ANALYSES_PREFIXES = frozenset(provider.key_prefix for provider in providers())
+# The catchments slot of each directory of ``catchments/versions/``.
+_CATCHMENTS_DIRECTORIES = {
+    item.directory: item.slot for item in _reader.CATCHMENTS.values()
+}
 
 
 def _version_root(version: PathArg, root: PathArg | None) -> tuple[Path, str, Path]:
@@ -3697,8 +3754,9 @@ def _locate_version(base: Path, relative: str, path: Path) -> tuple[str, Path, s
         and where[2] in _ANALYSES_PREFIXES
     ):
         slot, name = f"analyses:{where[2]}.analyses", _reader.ANALYSES_FILE
-    elif where[:3] == tuple(_reader.CATCHMENTS_DIR.split("/")) and len(where) == 4:
-        slot, name = _reader.CATCHMENTS_SLOT, _reader.CATCHMENTS_FILE
+    elif len(where) == 4 and "/".join(where[:3]) in _CATCHMENTS_DIRECTORIES:
+        slot = _CATCHMENTS_DIRECTORIES["/".join(where[:3])]
+        name = _reader.CATCHMENTS_FILE
     else:
         _not_a_version(relative)
     if given is not None and given not in (name, *attachments):
@@ -3989,7 +4047,7 @@ def command_for_version(
             relative, meta, key, f"{server_dir}/{server_path}"
         )
     elif kind == "series":
-        if meta.request.get("dataset", key) != key:
+        if resolve_dataset_key(str(meta.request.get("dataset", key))) != key:
             _mismatch(relative, "request.dataset", meta.request["dataset"], key)
         month = slot.split(":", 2)[2] if slot.count(":") == 2 else None
         if month is not None:
@@ -4014,8 +4072,9 @@ def command_for_version(
         # One build computes the analyses of every provider (ADR-016).
         command, options = "analyses build", {}
     elif kind == "catchments":
-        # One build reads every gauge's catchment from Kartograf's store (ADR-037).
-        command, options = "catchments build", {}
+        # One build reads the catchments of every gauge of a provider (ADR-037, ADR-076).
+        command = "catchments build"
+        options = {} if meta.provider == "IMGW" else {"provider": meta.provider}
     else:
         command, options = _pmaxtp_call(relative, meta, slot)
     given: Options = {"root": base, **options}
@@ -4504,10 +4563,11 @@ def _analyses_lines(options: Options, result: object) -> Attribution:
 
 def _catchments_lines(options: Options, result: object) -> Attribution:
     """
-    The lines of a command building, listing or exporting catchments: S, P, L, LP, RD.
+    The lines of a command building, listing or exporting catchments.
 
-    The version holds them, Kartograf's sidecar's with LP (ADR-037, ECO-088,
-    DEV-20.12; `CatchmentsIndex.lines`); a cancelled build and an empty list have none.
+    The version holds them, Kartograf's sidecar's with the line of the processing
+    (ADR-037, DEV-20.12; `CatchmentsIndex.lines`); a cancelled build and an empty list
+    have none.
     """
     if isinstance(result, _catchments.CatchmentsReport):
         version = result.version
@@ -4515,9 +4575,12 @@ def _catchments_lines(options: Options, result: object) -> Attribution:
         summaries = cast(tuple[_catchments.CatchmentSummary, ...], result)
         version = summaries[0].catchments_version if summaries else None
     else:
-        return _catchments.read_catchments_index(
+        station = options.get("station")
+        return _catchments.choose_index(
             cast("PathArg | None", options.get("version_path")),
             root=cast("PathArg | None", options.get("root")),
+            provider=cast("str | None", options.get("provider")),
+            codes=() if station is None else (str(station),),
         ).lines
     if version is None:
         return Attribution()
@@ -4646,7 +4709,10 @@ def run_command(
     normalized = _validate(spec, given)
     _present(spec, normalized)
     called = dict(normalized)
-    _page(called)  # the function takes no paging: the envelope pages its items
+    # The function takes no paging, but `series_page`, which reads no more than a page.
+    limit, start = _page(called)
+    result: Any
+    total = None
     hooks = {
         "on_progress": on_progress,
         "on_notice": notices,
@@ -4655,14 +4721,36 @@ def run_command(
     }
     try:
         with _named_options(spec):
-            result = _call(spec.function, called, hooks)
+            if spec.function == "read_series":
+                version = called.pop("version_path", None)
+                result, total = _reader.series_page(
+                    version, first=start, limit=limit, **called
+                )
+            else:
+                result = _call(spec.function, called, hooks)
         if spec.function in _DOCUMENTS:
             result = _DOCUMENTS[spec.function](result)
-        if spec.result == "list":
-            result = tuple(result)
+        if spec.result == "list" and total is None:
+            result, total = _window(result, start, limit)
     except ObserwatorCancelledError:
         return CommandResult(spec.name, False, "cancelled", None, notices.collected())
-    return _envelope(spec.name, normalized, result, notices.collected())
+    return _envelope(spec.name, normalized, result, notices.collected(), total=total)
+
+
+def _window(
+    items: Iterable[object], start: int, limit: int | None
+) -> tuple[tuple[object, ...], int]:
+    """
+    The items of a page and how many there are in all.
+
+    Of an iterator only the page is kept: a station's hours are half a million records.
+    """
+    chosen: list[object] = []
+    count = 0
+    for count, item in enumerate(items, start=1):
+        if count > start and (limit is None or count <= start + limit):
+            chosen.append(item)
+    return tuple(chosen), count
 
 
 def _present(spec: DataCommand, options: Options) -> None:
@@ -4696,6 +4784,8 @@ def _envelope(
     options: Mapping[str, object],
     result: object,
     notices: tuple[Notice, ...] = (),
+    *,
+    total: int | None = None,
 ) -> CommandResult[object]:
     """
     The envelope of a function's result, as `run_command` makes it.
@@ -4712,9 +4802,12 @@ def _envelope(
     options : Mapping[str, object]
         The command's normalized options (`validate_command`).
     result : object
-        The function's result: every item of a list command.
+        The function's result: every item of a list command, or with ``total`` those of
+        the page (`_window`).
     notices : tuple of Notice, optional
         The distinct notices of the run.
+    total : int or None, optional
+        How many items there are in all, when ``result`` is the page.
 
     Returns
     -------
@@ -4726,11 +4819,11 @@ def _envelope(
     limit, start = _page(given)
     page = None
     if spec.result == "list":
-        items = tuple(cast("Iterable[object]", result))
-        end = len(items) if limit is None else min(start + limit, len(items))
-        truncated = end < len(items)
-        page = Page(len(items), page_cursor(end) if truncated else None, truncated)
-        result = items[start:end]
+        if total is None:
+            result, total = _window(cast("Iterable[object]", result), start, limit)
+        end = total if limit is None else min(start + limit, total)
+        truncated = end < total
+        page = Page(total, page_cursor(end) if truncated else None, truncated)
     lines = Attribution()
     if result is not None and spec.name in _ATTRIBUTIONS:
         lines = _ATTRIBUTIONS[spec.name](given, result)
@@ -5159,6 +5252,15 @@ def _check_store_sync(options: Options, hooks: Hooks) -> StorePlan:
     return plan
 
 
+# The exports whose CSV gets a PROVENANCE.json (ADR-070), with their default format.
+_PROVENANCE_FORMATS: Final[Mapping[str, str]] = {
+    "analyses export": "json",
+    "series export": "csv",
+    "stations export": "geojson",
+    "store export": "csv",
+}
+
+
 def _export_actions(command: str, what: str, options: Options) -> list[PlanAction]:
     """Plan of an export: the standard output, or the one plain file (DEV-19.10)."""
     output = options.get("output")
@@ -5168,12 +5270,15 @@ def _export_actions(command: str, what: str, options: Options) -> list[PlanActio
                 command, "current", message("commands.export_to_stdout", what=what)
             )
         ]
+    default = _PROVENANCE_FORMATS.get(command)
+    csv = default is not None and options.get("format", default) == "csv"
     return plain_actions(
         command,
         output.parent,
         [(output.name, what)],
         force=bool(options.get("force")),
         single=True,
+        provenance=csv,
     )
 
 
@@ -5389,7 +5494,10 @@ def _check_catchments(command: str) -> Checker:
         stations = options.get("stations") if station is None else (station,)
         try:
             summaries = _catchments.list_catchments(
-                version, root=root, stations=stations
+                version,
+                root=root,
+                provider=options.get("provider"),
+                stations=stations,
             )
         except ObserwatorError as exc:
             missing = exc.code == "not_found" and command != "catchments export"
@@ -5726,6 +5834,14 @@ def _old_input_schemas(lang: Lang) -> list[dict[str, object]]:
 # --- katalog obserwator-commands/1 (Nogat commands-1) -----------------------------------------
 
 _COMMANDS_SCHEMA = f"{_TOOL}-commands/1"
+# The schema of the file of each ``format``: a CSV cannot name its own (Nogat DAT-6.4).
+_FILE_SCHEMAS: Final[Mapping[str, Mapping[str, str]]] = {
+    "series export": {
+        "csv": _export.SERIES_CSV_SCHEMA,
+        "json": _export.SERIES_EXPORT_SCHEMA,
+        "parquet": _export.SERIES_EXPORT_SCHEMA,
+    },
+}
 # Every interface returns the envelope; ``result_type`` names its ``result``.
 _RESULT_SCHEMA = f"{_TOOL}-result/1"
 _CARDINALITY = {"object": "single", "list": "bounded", "stream": "unbounded"}
@@ -5740,6 +5856,66 @@ _JSON_TYPES = {
     "choice": "string",
 }
 _WRITES_ORDER: tuple[Writes, ...] = ("none", "add", "replace")
+# The label of each option: its name for a person, one for every command that takes it.
+_LABELS = {
+    "kind": message("commands.label_kind"),
+    "provider": message("commands.label_provider"),
+    "limit": message("commands.label_limit"),
+    "cursor": message("commands.label_cursor"),
+    "dataset": message("commands.label_dataset"),
+    "datasets": message("commands.label_datasets"),
+    "years": message("commands.label_years"),
+    "last_years": message("commands.label_last_years"),
+    "months": message("commands.label_months"),
+    "params": message("commands.label_params"),
+    "stations": message("commands.label_stations"),
+    "station": message("commands.label_station"),
+    "station_name": message("commands.label_station_name"),
+    "release": message("commands.label_release"),
+    "output_dir": message("commands.label_output_dir"),
+    "output": message("commands.label_output"),
+    "format": message("commands.label_format"),
+    "force": message("commands.label_force"),
+    "root": message("commands.label_root"),
+    "raw_root": message("commands.label_raw_root"),
+    "kartograf_root": message("commands.label_kartograf_root"),
+    "query": message("commands.label_query"),
+    "source": message("commands.label_source"),
+    "bbox": message("commands.label_bbox"),
+    "series": message("commands.label_series"),
+    "user_locations_file": message("commands.label_user_locations_file"),
+    "variables": message("commands.label_variables"),
+    "variable": message("commands.label_variable"),
+    "main_only": message("commands.label_main_only"),
+    "latitude": message("commands.label_latitude"),
+    "longitude": message("commands.label_longitude"),
+    "method": message("commands.label_method"),
+    "ind_x": message("commands.label_ind_x"),
+    "ind_y": message("commands.label_ind_y"),
+    "version_path": message("commands.label_version_path"),
+    "contents": message("commands.label_contents"),
+    "plan": message("commands.label_plan"),
+    "start": message("commands.label_start"),
+    "end": message("commands.label_end"),
+    "pace_until": message("commands.label_pace_until"),
+    "pace_min": message("commands.label_pace_min"),
+    "dns_wait_min": message("commands.label_dns_wait_min"),
+    "provider_file": message("commands.label_provider_file"),
+    "staging_dir": message("commands.label_staging_dir"),
+    "year_type": message("commands.label_year_type"),
+    "program": message("commands.label_program"),
+    "form": message("commands.label_form"),
+    "stage": message("commands.label_stage"),
+    "tz": message("commands.label_tz"),
+    "resolution": message("commands.label_resolution"),
+    "analysis": message("commands.label_analysis"),
+    "analyses": message("commands.label_analyses"),
+    "options": message("commands.label_options"),
+    "workers": message("commands.label_workers"),
+    "lang": message("commands.label_lang"),
+    "command": message("commands.label_command"),
+    "inject": message("commands.label_inject"),
+}
 # Meanings of the values of the fixed enumerations, by option and value; datasets,
 # providers and commands take theirs from the registries (`_meaning`).
 _MEANINGS = {
@@ -5830,6 +6006,7 @@ def _option_entry(
     for key, name in (("min", "minimum"), ("max", "maximum"), ("pattern", "pattern")):
         if (value := getattr(option, name)) is not None:
             entry[key] = value
+    entry["label"] = localize(_LABELS[option.name], lang)
     entry["description"] = localize(option.help, lang)
     group = next((names for names in spec.exclusive if option.name in names), None)
     if group is not None:
@@ -5940,6 +6117,8 @@ def _entry(spec: DataCommand, lang: Lang) -> dict[str, object]:
         "group": group,
         "result_type": _RESULT_TYPES[spec.name],
     }
+    if spec.name in _FILE_SCHEMAS:
+        entry["file_schemas"] = dict(_FILE_SCHEMAS[spec.name])
     if spec.requires:
         entry["requires"] = {key: list(names) for key, names in spec.requires.items()}
     if spec.one_of:
@@ -6011,10 +6190,11 @@ def command_schema(
     ``required``, ``default``, ``enum`` (each value with its meaning; a list of
     datasets names its keys in ``items`` only, their titles are those of
     ``datasets list``), ``min``,
-    ``max``, ``pattern``, ``description``, ``one_of`` (the group of options of
+    ``max``, ``pattern``, ``label`` (its name for a person), ``description``, ``one_of`` (the group of options of
     which at most one may be given) and ``path_role`` (``input``, ``output`` or
     ``root``). Obserwator's extensions: per command ``group``, ``result_type``
-    (the type of the envelope's ``result``), ``requires`` (options required by
+    (the type of the envelope's ``result``), ``file_schemas`` (the schema of the
+    file of each ``format``, Nogat DAT-6.4), ``requires`` (options required by
     another option), ``alternatives`` (groups of options of which exactly one is
     required), ``exclusive``, ``store_only`` (no plain mode) and ``rest`` (the
     route with ``key``, whether a run needs the server's run key, or null); per
@@ -6028,8 +6208,8 @@ def command_schema(
     command : str or None, optional
         Catalog command name; ``None`` describes every command.
     lang : {"en", "pl"}, optional
-        Language of the texts: summaries, descriptions, rules, enumeration
-        meanings and group descriptions. ``i18n.pl`` is Polish in both;
+        Language of the texts: summaries, descriptions, rules, labels of the
+        options, enumeration meanings and group descriptions. ``i18n.pl`` is Polish in both;
         everything else is the same in both languages.
 
     Returns

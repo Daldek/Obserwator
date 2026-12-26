@@ -48,7 +48,7 @@ CMEMS_SAMPLES: list[tuple[str, dict[str, object]]] = [
         "profiles read",
         {
             "root": "/data/obserwator",
-            "dataset": "xx.cmems.mooring_profiles",
+            "dataset": "eu.cmems.mooring_profiles",
             "station": "CMEMS-DrogdenCU",
             "variables": ["T", "salinity"],
             "start": "2026-11-02",
@@ -59,7 +59,7 @@ CMEMS_SAMPLES: list[tuple[str, dict[str, object]]] = [
         "profiles read",
         {
             "root": "/data/obserwator",
-            "dataset": "xx.cmems.adcp_profiles",
+            "dataset": "eu.cmems.adcp_profiles",
             "station": "CMEMS-6600024",
             "variables": "current_speed",
         },
@@ -142,8 +142,9 @@ def _fields(type_: type) -> set[str]:
     """The keys of the JSON form of a result type (``obserwator._jsonable``)."""
     named = {"schema"} if hasattr(type_, "SCHEMA") else set()
     if issubclass(type_, BaseModel):
-        return named | set(type_.model_fields)
+        return named | set(type_.model_fields) | set(type_.model_computed_fields)
     assert dataclasses.is_dataclass(type_), type_
+    named |= set(getattr(type_, "PROPERTIES", ()))
     return named | {field.name for field in dataclasses.fields(type_)}
 
 

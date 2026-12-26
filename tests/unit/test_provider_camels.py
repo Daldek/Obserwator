@@ -56,10 +56,10 @@ def test_the_newest_supported_release_is_the_default_and_others_are_named():
     (newest,) = archive_files(RELEASE)
     (older,) = archive_files(RELEASE, release="2.0.0")
 
-    assert newest.server_path == "api/records/23275336/files/CAMELS_PL_2.1.zip"
+    assert newest.server_path == "api/records/24725254/files/CAMELS_PL_2.2.0.zip"
     assert newest.url == f"https://zenodo.org/{newest.server_path}/content"
     assert older.server_path == "api/records/23102156/files/CAMELS_PL_2.0.zip"
-    assert ADAPTER.release(newest) == "2.1.0" and ADAPTER.release(older) == "2.0.0"
+    assert ADAPTER.release(newest) == "2.2.0" and ADAPTER.release(older) == "2.0.0"
     assert ADAPTER.check_scope(get_dataset(RELEASE)) == "release"
 
 
@@ -67,7 +67,7 @@ def test_the_newest_supported_release_is_the_default_and_others_are_named():
     ("options", "option", "reason"),
     [
         ({"release": "1.0.0"}, "release", "refused"),
-        ({"release": "2.2.0"}, "release", "unknown_release"),
+        ({"release": "2.3.0"}, "release", "unknown_release"),
         ({"years": [2020]}, "years", "release"),
         ({"stations": ["149180010"]}, "stations", "release"),
     ],
@@ -98,7 +98,7 @@ def test_the_release_option_belongs_to_datasets_published_as_releases():
 def test_verify_file_accepts_the_pinned_zip_and_refuses_any_other(tmp_path):
     good = tmp_path / "good.zip"
     release = build_camels_archive(good, gauges=GAUGES)
-    (archive,) = archive_files(RELEASE)
+    (archive,) = archive_files(RELEASE, release="2.1.0")
     # The same length, another byte: the MD5 differs.
     flipped = tmp_path / "flipped.zip"
     data = bytearray(good.read_bytes())
@@ -205,3 +205,33 @@ def test_a_catalog_without_a_release_held_names_the_sync(tmp_path):
         "reason": "missing_source",
         "datasets": [RELEASE],
     }
+
+
+def test_the_files_2_2_0_added_are_attributes_of_that_release_alone(tmp_path):
+    raw = init_store(tmp_path / "raw").root
+    data = init_store(tmp_path / "data", kind="data").root
+    zipped = tmp_path / "CAMELS_PL_2.2.0.zip"
+    release = build_camels_archive(zipped, version="2.2.0", gauges=GAUGES)
+    # A ZIP of 2.1.0's files is no release 2.2.0
+    older = tmp_path / "older.zip"
+    build_camels_archive(older, version="2.1.0", gauges=GAUGES)
+    pinned = build_pin(older, release)
+
+    with camels_releases(pinned), pytest.raises(ObserwatorDataError) as caught:
+        ADAPTER.verify_file(*archive_files(RELEASE), older)
+    with camels_releases(release):
+        ADAPTER.verify_file(*archive_files(RELEASE), zipped)
+        stored_release(raw, zipped, release)
+        report = build_catalog(data, raw_root=raw, provider="CAMELS")
+    (first, _) = read_catalog(report.version)
+
+    assert "CAMELS_PL_geologic_attributes" in caught.value.detail
+    camels = first.properties["camels"]
+    assert camels["release"] == "2.2.0"
+    assert camels["geologic"]["geo_dom_class"] == "consolidated_rock"
+    assert camels["human_influence"] == {
+        "dam_count": 6.0,
+        "dam_main_use": "Water supply",
+    }
+    assert camels["climatic"]["aridity"] == 0.98
+    assert camels["hydrologic"]["stream_elas"] == 1.96

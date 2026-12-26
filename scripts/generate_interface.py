@@ -189,8 +189,8 @@ def _value(value: object) -> str:
 
 
 def stored_calls() -> Mapping[str, Any]:
-    """Return the command line of each analysis definition and variant."""
-    from obserwator._programs import TOOLS, current_options
+    """Return the command line of each analysis definition and variant, as sent."""
+    from obserwator._programs import TOOLS, present_options
     from obserwator.store.analysis_registry import analysis_definitions
 
     commands = []
@@ -201,7 +201,7 @@ def stored_calls() -> Mapping[str, Any]:
             options.update({item.option: "<file>" for item in variant.inputs})
             options.update(dict.fromkeys(picked, "<picked>"))
             words = [definition.program, *definition.command.split()]
-            for name, value in current_options(definition.command, options).items():
+            for name, value in present_options(definition.command, options).items():
                 words += ["--" + name.replace("_", "-"), _value(value)]
             producer = TOOLS[definition.program].name
             commands.append({"producer": producer, "line": shlex.join(words)})

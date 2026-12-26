@@ -4,6 +4,247 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+### Deprecated
+
+- **The old field names of the documents
+  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-10).**
+  Each stands beside its new name with the same value:
+
+  | Old name | Use |
+  |---|---|
+  | `station` | `station_code` |
+  | `gauge_zero_datum` | `gauge_zero_vertical_crs`, the system's key: `EPSG:9651` |
+  | `hydrolog_version`, `hydrolog` | `computed_with` |
+  | `flow_m3s` | `flow_m3_per_s` |
+  | `wind_speed_ms` | `wind_speed_m_per_s` |
+  | `air_temp_c`, `water_temp_c`, `temperature_c` | `air_temp_degc`, `water_temp_degc`, `temperature_degc` |
+  | keys `xx.cmems.*` | `eu.cmems.*` |
+
+### Added
+
+- **Stored wind roses, and analyses of the sea's platforms
+  ([ADR-077](DECISIONS.md#adr-077-stored-analyses-of-the-wind-and-of-the-sea)).**
+  `analyses build` computes eight more: `wind_rose` and `wind_rose.seasons` of the stations
+  with an hourly wind, and at Copernicus Marine's platforms the roses of the wind
+  (`sea_wind_rose`), of the waves (`wave_rose`) and of the currents by depth
+  (`current_rose`) and the monthly profiles of temperature, salinity and density
+  (`profile_monthly`). They read every month that has ended and are stored only: nothing
+  computes them on request. **Before the upgrade:** install Meteorolog with `wind rose` of
+  `computation_version` 7 (without it none of Meteorolog's analyses is computed) and, for the
+  platforms, Oceanolog (`OBSERWATOR_OCEANOLOG_COMMAND`). No stored result is computed again.
+- **The hourly series of IMGW-PIB's synoptic stations, `pl.imgw.meteo_subdaily`
+  ([ADR-074](DECISIONS.md#adr-074-the-synoptic-terms-as-an-hourly-series)),** since 1966:
+  wind speed, direction and gust, air temperature, dew point, humidity, pressure at the
+  station and the precipitation of 6 hours (`P_6h`). `wind_variable` is 1 where the wind had
+  no one direction; a calm has the flag `no_phenomenon` in its direction. Its files,
+  `pl.imgw.meteo_synop_terms`, are no longer download-only: `store sync` keeps them, then
+  `series build --dataset pl.imgw.meteo_subdaily --start … --end …` builds one version per
+  month. `meteorolog wind rose` reads its export.
+- **The hourly wind of Copernicus Marine's fixed platforms, `eu.cmems.wind_hourly`
+  ([ADR-075](DECISIONS.md#adr-075-the-wind-of-the-seas-platforms)):** `wind_speed`,
+  `wind_direction` and `wind_height`, the metres above the sea at which the wind was
+  measured, built from the monthly files and records the raw root already holds.
+- **ČHMÚ's CAMELS-CZ, the catchments of 248 ČHMÚ gauges: the provider `CAMELSCHMU`
+  ([ADR-073](DECISIONS.md#adr-073-the-camels-family-and-chmús-camels-cz)).**
+  `cz.camelschmu.release` keeps the ZIP of Zenodo record 17769325 (707 MB) in the raw root;
+  `cz.camelschmu.forcing_era5land_daily` (39 variables) and
+  `cz.camelschmu.forcing_chmu_daily` (5) are daily catchment means from 1978-06-30 to
+  2025-01-01; `stations build --provider CAMELSCHMU` joins the attributes to ČHMÚ's
+  stations. The licence is CC BY-NC 4.0, so the servers leave all of it out until
+  `[obserwator.instance.providers]` says `CAMELSCHMU = "visible"`. The discharge of the
+  release is ČHMÚ's daily one, which `cz.chmu.hydro_daily` has, so it is no series here.
+- **The catchments of ČHMÚ's gauges
+  ([ADR-076](DECISIONS.md#adr-076-the-catchments-of-čhmús-gauges)):** `catchments build
+  --provider CHMU` builds `catchments:cz.chmu.catchments` from CAMELS-CZ's boundaries in
+  Kartograf's store (`kartograf hydro download --product camels --country cz
+  --whole-country`). `catchments list`, `read` and `export` take a ČHMÚ gauge like one of
+  IMGW-PIB and have the option `--provider`; the card „Zlewnia” and the map show its
+  catchment. The licence is CC BY-NC 4.0: the servers give none of it until `CAMELSCHMU`
+  is turned on. `store info --contents` has the versions of both providers in
+  `catchments_by_provider`; `catchments` stays IMGW-PIB's.
+- **CAMELS-PL 2.2.0** (Zenodo record 24725254, 1.55 GB) is the default of
+  `pl.camels.release`: geologic and human-influence attributes, three climatic and five
+  hydrologic ones more; its series and boundaries are those of 2.1.0
+  ([ADR-036](DECISIONS.md#adr-036-camels-pl-a-published-dataset-of-catchments)). 2.0.0 and
+  2.1.0 stay supported by `--release`.
+- **`program_options` of every analysis** (`analyses list`, `read`, `compute` and the JSON of
+  `analyses export`): the options by the names Hydrolog, Statystyk and Meteorolog have today
+  (`years`, `return_periods_years`), so that the call can be run again after they drop the old
+  ones. `options` keeps its names; stored results stay as they are. The hand-offs give the names
+  of today.
+- **`commands schema` gives each option a `label`**, its name for a person, in the language of
+  the texts: `datasets` is „Zbiory danych” with `lang="pl"` and "Datasets" in English. A form
+  shows it in place of the name, which stays the key of the option.
+- **JSON Schemas of two more documents** in `schemas/`, each with an example:
+  `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
+  `pmaxtp read`). The documents did not change.
+- **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
+  family of a provider's files: which hours a day has and in which zone, the codes of gaps
+  and flags, the sums, means and factors, and which source wins. Each has a control case, a
+  piece of the provider's real file with its expected result
+  (`tests/fixtures/control/`). No stored value changes.
+- **`obserwator store prune` deletes superseded versions of the slots you name**
+  (`--slot`, `--version-path`;
+  [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).
+  `--check` shows what would go, what stays and why; the deletion needs `--yes`. A version
+  that is current, that a project pins (`--keep` with Archiwista's list, or `--no-pins`) or
+  that stored analyses were computed from stays. A list made of no project is refused, one
+  older than a day needs `--allow-old-list`, and a running build or download stops the
+  deletion. Nothing else deletes a version, and neither
+  the REST server nor the MCP server has the command. Its report is `obserwator-prune/1`
+  (`schemas/obserwator-prune-1.schema.json`).
+- **Every request to a provider names the program:** `User-Agent: obserwator/<version>
+  (+https://github.com/Daldek/Obserwator)`, IMGW-PIB's archives and current data too, which
+  went out under the HTTP library's name
+  ([ADR-071](DECISIONS.md#adr-071-one-way-to-ask-a-provider), Nogat DAT-9.3).
+- **A failed request is sent again (Nogat DEV-13.2):** no answer, `408`, `429` and `5xx`, three
+  attempts in all, after 2 and 4 seconds or what `Retry-After` asks; a provider that asks for
+  more than a minute is not asked again. A file lost on the way is downloaded again from its
+  start. An error of a source that is down comes up to 6 seconds later, and after three
+  timeouts instead of one. The paced harvests keep their steps of 1, 2 and 4 minutes.
+- **When the day of a daily value begins
+  ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv), Nogat
+  DAT-3.3).** `intervals` in `datasets list` and in a newly built `series.json`, `interval` of
+  each variable in the JSON of `series export`: `{"zone", "start", "length", "label"}`, or
+  `{"known": false}` where the provider does not say (IMGW-PIB's discharge and temperature,
+  ČHMÚ's hydrology, Syke). IMGW-PIB's daily level has two `periods`, before and from 2009-11-01.
+  No stored series is built again for it.
+- **`hydro_year` and `calendar_year` beside `year` in every `series export`** (CSV, JSON,
+  Parquet; Nogat DAT-3.4); a half-year series has `hydro_year` alone, since a winter lies in two
+  calendar years. A program that reads the columns by position must read them by name.
+- **`<V>_time_zone` beside the times of a half-year extremum:** `unknown` where such a time has
+  an hour, because IMGW-PIB does not name its zone (Nogat DAT-3.2).
+- **`PROVENANCE.json` beside an exported CSV** (`series export`, `stations export`,
+  `store export`, `analyses export`): the versions and SHA-256 the file comes from
+  (`nogat-provenance/1`, Nogat DAT-7.1). The entries of other files in it stay; a file of that
+  name in another form is a `conflict` before anything is written. It is the second of `files`.
+- **The CSV of `series export` has a schema,** `obserwator-series-csv/1`
+  (`schemas/obserwator-series-csv-1.schema.json`), named with that of the other formats in
+  `file_schemas` of `commands schema`; `obserwator.testing.build_series_csv` writes a small one.
+- **The new field names of Nogat's data model in every document, beside the old ones**
+  (the table under Deprecated;
+  [ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones)). In Python
+  they are properties of the same objects. `computed_with` of a result gives its tool,
+  version, command, `computation_version` and `formula_versions`. The CSV of
+  `analyses export` has the column `station_code` first.
+- **The field names of Nogat's data model are read beside the old ones
+  ([ADR-068](DECISIONS.md#adr-068-the-new-names-of-fields-are-read-the-old-ones-written), Nogat DAT-1.1).**
+  - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
+    (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
+    `exceedances_percent`) are read as before. **A release of theirs that only renamed the
+    fields of a command computes no stored analysis again;** one that changed its results does.
+  - A station file of a provider may give `gauge_zero_vertical_crs`, a key as `EPSG:9651`,
+    in place of `gauge_zero_datum`, and a series file the columns `hydro_year` and
+    `calendar_year`.
+  - `--station` and `--stations` take `<provider>:<code>`: `IMGW:149180010`.
+  - Copernicus Marine's datasets, slots and stored versions are found by `eu.cmems.*` as by
+    `xx.cmems.*`.
+  - The schemas in `schemas/` and the OpenAPI document name both, the old name
+    `deprecated`; a document needs one of the two.
+
+### Changed
+
+- **Each variable of `variables list` has a `label`,** its short name in English or Polish
+  („średni stan wody”), beside the definition: in Python (`Variable.label`), the CLI, REST
+  and MCP, an addition to `obserwator-variables/1`. A page that shows the data reads the
+  names here and keeps no table of its own.
+- The result a command prints for a person has its texts in the language of `--lang` (the
+  names and definitions of `variables list`); they were in English. `--json` stays English.
+- **The kinds of stations are named by their field:** hydrological, meteorological,
+  hydrogeological and oceanographic, in the GUI, the messages and the help; it said
+  „podziemne” and „morskie”. The values of `kind` stay (`groundwater`, `sea`).
+- The help, the descriptions and the first window tell what Obserwator covers, measuring
+  stations of several countries, in place of IMGW-PIB and ČHMÚ alone.
+- The Polish name of baseflow is „przepływ podstawowy”.
+- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
+  the old ones or those of the same convention; no stored result is computed again.
+- **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
+  `xx.cmems.*` and `XX`
+  ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-2.2).**
+  The old keys are still taken wherever a key is given. A stored version keeps its key and
+  stays the current one; nothing is built again for the name. The next `stations build`
+  writes a new version of the catalog of each provider but ČHMÚ, for the new field of the
+  gauge zero.
+
+### Fixed
+
+- **`store sync` cancelled before its files are known says so** (`cancelled`), not that it is
+  done. After a cancelled station list the datasets it names are not asked.
+- `store sync` with `output_dir` refuses the files of SMHI, Syke and FMI as stored only; it asked for `years`, given or not.
+  `stations` may be an iterator that is read once. A station list whose listing fails gives the notice `archive_failed`.
+- `analyses build` takes the old leftovers of an interrupted build of every provider: the first provider's build removed those
+  over 24 hours old of the others. A leftover that names another version of a month is computed again; the build could end with
+  `ObserwatorDataError` when `store prune` had removed that version.
+- The notice `provider_errors` is also of an analysis that reads the values through another one, such as a trend of annual
+  extremes.
+- `list_catchments` with `keep` refuses a named gauge that the instance does not serve (`not_served`), as the export does. An
+  export of a copy of a version outside a store names it by its directory alone, not by the path of the computer; `..` in the
+  path of a version changes nothing. A streamed export polls `cancel`.
+- Parsers: UTF-8 text without a byte order mark is not read as cp1250; an infinite coordinate or value, a flag of Syke that is
+  no number and a station of FMI without a valid `fmisid` are no data; an error of a damaged gzip of SMHI names the file; times
+  before 1970 are read on Windows.
+- **`series build` of an hourly series ends after a change of the bounds or of the known
+  errors.** A month with a value beyond them was written again, found equal and thrown away at
+  every build, and `--check` called it outdated for ever. Now it gets one new version. 3.14.0
+  and earlier are affected; no value changes.
+- A month whose every value of a variable lies beyond the bounds keeps the column
+  `<V>_provider_error` that says so. A value that follows the code 999 of the same hour in
+  IMGW-PIB's telemetry stays; 999 could replace it. The live hours of a station's chart leave
+  out the water temperatures a month leaves out.
+- `series build --check` of an hourly series whose inputs hold no value says so, as the build
+  does; the plan was empty.
+- **A stray file beside the archives, such as `.DS_Store`, hides none of them.** `store list`
+  gave one unknown entry for the whole folder and a list of current versions left the dataset
+  out without a word. The file is a problem of its own now, and beside the versions of an
+  archive it stops the list of current versions, as it stopped the read of that archive.
+- A sidecar that is no text is the problem `invalid_json` of its version, not the end of the
+  scan. The problem of a symbolic link names no slot.
+- The metadata of a Parquet export have `variable_intervals`, when the day of a daily value
+  begins, which only the JSON export had. `PROVENANCE.json` names a renamed dataset by its
+  present key and an archive outside a store by its directory alone, not by its full path.
+- **A file of semi-annual extrema whose extrema all began in the hydrological year is read
+  by its own columns.** Such a file of 2023 was taken for one of 1997, which repeats the
+  year: its dates came out wrong or its rows were refused.
+- A build of the Baltic's hourly series asks a month's records for its own hours alone: a
+  record of 23:30 to 00:30 of the next month no longer adds a variable without values.
+- `nan`, `inf` and a number too large in IMGW-PIB's files are no values: a build refuses the
+  row, a reader counts it as unread. A damaged ZIP member, bytes that are no text and an
+  impossible date in Copernicus Marine's `TIME` are errors of the data, not of the program;
+  a time of SMHI's without a clock is refused.
+- `stations build` of ČHMÚ's lists refuses the kind `sea`, which has none, as an invalid
+  option. `parse_gdanskiewody_month` refuses a file named by an unknown quantity, which gave
+  nothing without a word.
+- `summarize_coverage` without the known periods takes a month of Gdańskie Wody without a
+  record for unknown, not for a gap.
+- On the day summer time starts a row of PIG-PIB's stored hour 02 answered before that hour
+  is a future one, as on any other day.
+- **A climate normal is „norma” and the baseflow „przepływ podstawowy”** in the GUI, its guide and
+  the names of the analyses, as in Hydrolog's handbook; they were „normalna” and „przepływ
+  podziemny”.
+- **A page of `series read` of an hourly series reads the months of the page alone.** The others
+  are counted from their indexes: about 2 s for any page of sixty years of a synoptic station,
+  where each page took 22 s; the answers are the same byte for byte. The files of the other
+  months are no longer checked against their SHA-256 on each page.
+- **The analyses of a source set `private` are not served.** `[obserwator.capture]` left its
+  series out of REST and the GUI, but not their analyses: `analyses list`, `read`, `export` and
+  `compute`, the page and its files. They are `not_found`, `details.reason` `private`, as the
+  series; the command line, Python and MCP on stdio give them.
+- **A page shows CAMELS-PL's citation („Źródło: CAMELS-PL …”) for the release its data come from.** `screen_lines` of the GUI's
+  session and of `GET /api/v1/server` named only the release of the catchments, so attributes or series of another release, or of a data
+  root without catchments, had the citation in the dialog „Źródła i warunki” alone.
+- **An hourly record of sixty years is read in a fraction of the memory.** `series export`
+  held every hour as an object: 1.4 GB for one synoptic station, and `series read` as much for
+  a page of ten rows, more than a small server has. Now 0.3 GB for CSV and for a page, 0.6 GB
+  for JSON; the files are the same byte for byte.
+- `POST /api/v1/analyses/build` of a server with a provider that is off, as every server has by
+  default, was refused as an invalid slot since the analyses of the wind and of the sea.
+- The GUI has its own words, Polish and English, for Statystyk's new notice
+  `short_months_left_out`; it would have shown the program's English.
+- **A build that runs longer than 24 hours keeps its files.** Another write took them for
+  abandoned ones and removed them, even while the build still wrote.
+
 ## [3.14.0] - 2026-12-26
 
 ### Deprecated

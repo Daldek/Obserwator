@@ -256,12 +256,17 @@ def tree(command, path=("obserwator",)):
 
 
 def test_cli_catalog_registers_every_group_and_command_of_the_catalog():
+    # The one command of a group that the catalog must not have: it deletes (ADR-072).
+    beside = {"store": ["prune"]}
     for group, description in CATALOG["groups"].items():
         commands = click_command(group).commands
         assert [name for name, found in commands.items() if not found.hidden] == [
-            spec.name.split(" ", 1)[1]
-            for spec in data_commands()
-            if spec.name.split()[0] == group
+            *(
+                spec.name.split(" ", 1)[1]
+                for spec in data_commands()
+                if spec.name.split()[0] == group
+            ),
+            *beside.get(group, ()),
         ]
         assert description in shown(invoke(group, "--help").output)
     listed = shown(invoke("--help").output)
@@ -629,6 +634,7 @@ def test_cli_catalog_streams_print_only_the_data_lines(
         )
     )
     wanted = "".join(store.export_archive(version)).encode()
+    beside = (tmp_path / "PROVENANCE.json").read_bytes()
     assert printed["result"] == {
         "schema": "obserwator-output/1",
         "output": str(target),
@@ -638,7 +644,13 @@ def test_cli_catalog_streams_print_only_the_data_lines(
                 "size_bytes": len(wanted),
                 "sha256": hashlib.sha256(wanted).hexdigest(),
                 "status": "written",
-            }
+            },
+            {
+                "path": str(tmp_path / "PROVENANCE.json"),
+                "size_bytes": len(beside),
+                "sha256": hashlib.sha256(beside).hexdigest(),
+                "status": "written",
+            },
         ],
     }
     assert target.read_bytes() == wanted
@@ -767,15 +779,16 @@ def test_cli_without_json_prints_the_main_fields_of_a_document(
         "problems": "—",
     }
     # The id column is as wide as the longest id.
-    assert lines[6:8] == ["providers: 9", "  id" + " " * 12 + "country  name"]
+    assert lines[6:8] == ["providers: 10", "  id" + " " * 12 + "country  name"]
     assert [line.split()[:2] for line in lines[8:]] == [
         ["IMGW", "PL"],
         ["CHMU", "CZ"],
         ["GDANSKIEWODY", "PL"],
         ["PIG", "PL"],
         ["CAMELS", "PL"],
+        ["CAMELSCHMU", "CZ"],
         # ADR-047: Copernicus Marine, no country of its own.
-        ["CMEMS", "XX"],
+        ["CMEMS", "EU"],
         ["SMHI", "SE"],
         ["SYKE", "FI"],
         ["FMI", "FI"],
@@ -1278,6 +1291,16 @@ def test_cli_catalog_installed_obserwator_prints_the_envelope_of_run_command():
     assert result.returncode == 0, result.stderr
     expected = run_command("datasets list", options={"kind": "meteo", "limit": 2})
     assert json.loads(result.stdout) == expected.to_json()
+
+
+def test_a_result_for_a_person_has_its_texts_in_their_language():
+    polish = invoke("variables", "list", "--lang", "pl").stdout
+    english = invoke("variables", "list", "--lang", "en").stdout
+
+    assert "najwyższy stan wody" in polish and "highest water level" not in polish
+    assert "highest water level" in english
+    machine = envelope(invoke("variables", "list", "--lang", "pl", "--json"))
+    assert machine["result"]["variables"][0]["label"] == "water level"
 
 
 def test_cli_catalog_installed_obserwator_writes_utf8_whatever_the_locale(monkeypatch):

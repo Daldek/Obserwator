@@ -11,6 +11,15 @@ import zipfile
 import httpx
 import pytest
 
+from obserwator import (
+    __version__,
+    archive_files,
+    download_archives,
+    fetch_hydro_current,
+    fetch_hydro_current_async,
+    fetch_hydro_states,
+)
+from obserwator._client import BEFORE_RETRY, Client
 from obserwator.exceptions import (
     ObserwatorConnectionError,
     ObserwatorDataError,
@@ -18,11 +27,13 @@ from obserwator.exceptions import (
 )
 from obserwator.fetch import (
     DownloadResult,
+    _spool,
     download_hydro_data,
     download_hydro_data_async,
     download_meteo_data,
     download_meteo_data_async,
 )
+from obserwator.store import init_store, sync_store
 
 ARCHIVE = "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne"
 HYDRO = f"{ARCHIVE}/dane_hydrologiczne"
@@ -193,3 +204,178 @@ def test_corrupt_download_is_data_error(respx_mock, response, message):
     with pytest.raises(ObserwatorDataError, match=message) as error:
         download_hydro_data("dobowe", 2020, 3)
     assert error.value.code == "data_error"
+
+
+# --------------------------------------------------------------------------
+# One way to ask a provider (Nogat DAT-9.3, DEV-13.2; ADR-071)
+# --------------------------------------------------------------------------
+
+NAME = f"obserwator/{__version__} (+https://github.com/Daldek/Obserwator)"
+API = "https://danepubliczne.imgw.pl/api/data/hydro"
+STATE = [{"id_stacji": "149180010", "stacja": "A"}]
+
+
+def _archive_file():
+    (file,) = archive_files("pl.imgw.hydro_monthly", years=2024)
+    return file
+
+
+def _listing_of(respx_mock):
+    """What a sync asks before the file: its directory and its size."""
+    respx_mock.head(url__regex=r"https://.*").mock(return_value=httpx.Response(200))
+    respx_mock.get(url__regex=r"https://.*/$").mock(
+        return_value=httpx.Response(200, text='<a href="mies_2024.zip">')
+    )
+
+
+def _plain(tmp_path):
+    return download_archives(
+        "pl.imgw.hydro_monthly", years=2024, output_dir=tmp_path / "out"
+    ).items[0]
+
+
+def _stored(tmp_path):
+    root = init_store(tmp_path / "raw").root
+    return sync_store(root, datasets=["pl.imgw.hydro_monthly"], years=2024).items[0]
+
+
+# Each kind of request: what asks it, the answer of a success and what says it did.
+KINDS = {
+    "interactive": (
+        lambda tmp_path: fetch_hydro_current(),
+        lambda: httpx.Response(200, json=STATE),
+        lambda found: [item.station_code for item in found] == ["149180010"],
+    ),
+    "archive in memory": (
+        lambda tmp_path: download_hydro_data("miesieczne", 2024),
+        lambda: httpx.Response(200, content=_zip_bytes()),
+        lambda found: found.data[:2] == b"PK",
+    ),
+    "plain file": (
+        _plain,
+        lambda: httpx.Response(200, content=_zip_bytes()),
+        lambda found: found.status == "downloaded",
+    ),
+    "store sync": (
+        _stored,
+        lambda: httpx.Response(200, content=_zip_bytes()),
+        lambda found: found.status == "new",
+    ),
+    "station map": (
+        lambda tmp_path: fetch_hydro_states(),
+        lambda: httpx.Response(200, json=[]),
+        lambda found: found == [],
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", list(KINDS))
+def test_every_kind_of_request_names_the_program_and_is_sent_again(
+    respx_mock, pauses, tmp_path, kind
+):
+    ask, success, right = KINDS[kind]
+    _listing_of(respx_mock)
+    route = respx_mock.get(url__regex=r"https://.*").mock(
+        side_effect=[httpx.ConnectError("lost"), httpx.Response(503), success()]
+        + [success() for _ in range(3)]
+    )
+
+    assert right(ask(tmp_path))
+    assert pauses == [2.0, 4.0]
+    assert {call.request.headers["User-Agent"] for call in route.calls} == {NAME}
+
+
+@pytest.mark.parametrize(
+    ("answer", "attempts", "waited"),
+    [
+        (httpx.Response(503), 3, [2.0, 4.0]),
+        (httpx.Response(408), 3, [2.0, 4.0]),
+        (httpx.Response(429, headers={"Retry-After": "30"}), 3, [30.0, 30.0]),
+        (httpx.Response(429, headers={"Retry-After": "3600"}), 1, []),
+        (httpx.Response(404), 1, []),
+        (httpx.Response(403), 1, []),
+        (httpx.TooManyRedirects("loop"), 1, []),
+        (httpx.ConnectTimeout("lost"), 3, [2.0, 4.0]),
+    ],
+)
+async def test_a_request_is_given_up_as_nogat_says_sync_and_async(
+    respx_mock, pauses, answer, attempts, waited
+):
+    route = respx_mock.get(API).mock(
+        side_effect=answer if isinstance(answer, Exception) else [answer] * attempts
+    )
+
+    with pytest.raises(ObserwatorConnectionError):
+        fetch_hydro_current()
+    assert (route.call_count, pauses) == (attempts, waited)
+
+    pauses.clear()
+    route.reset()
+    route.side_effect = answer if isinstance(answer, Exception) else [answer] * attempts
+    with pytest.raises(ObserwatorConnectionError):
+        await fetch_hydro_current_async()
+    assert (route.call_count, pauses) == (attempts, waited)
+
+
+class _Broken(httpx.SyncByteStream):
+    """A body lost after its first bytes."""
+
+    def __iter__(self):
+        yield b"PK"
+        raise httpx.ReadError("lost")
+
+
+@pytest.mark.parametrize("ask", [_plain, _stored])
+def test_a_file_lost_on_the_way_is_asked_again_whole(respx_mock, pauses, tmp_path, ask):
+    content = _zip_bytes()
+    _listing_of(respx_mock)
+    respx_mock.get(url__regex=r"https://.*").mock(
+        side_effect=[
+            httpx.Response(200, stream=_Broken()),
+            httpx.Response(200, content=content),
+        ]
+    )
+
+    assert ask(tmp_path).error is None
+    assert pauses == [2.0]
+    (saved,) = tmp_path.rglob("*.zip")
+    assert saved.read_bytes() == content
+
+
+def test_a_spooled_file_starts_from_nothing_after_a_loss(respx_mock, pauses, tmp_path):
+    content = _zip_bytes()
+    respx_mock.get(url__regex=r"https://.*").mock(
+        side_effect=[
+            httpx.Response(200, stream=_Broken()),
+            httpx.Response(200, content=content),
+        ]
+    )
+    target = tmp_path / "file"
+
+    with Client() as client:
+        found = _spool(client, _archive_file(), target, source="IMGW", cancel=None)
+
+    assert (found.file, target.read_bytes(), pauses) == (target, content, [2.0])
+
+
+def test_a_post_and_a_paced_run_are_not_repeated_by_the_client(respx_mock, pauses):
+    route = respx_mock.route(url=API).mock(return_value=httpx.Response(503))
+
+    with Client() as client:
+        client.post(API, data={"f": "json"})
+    with Client(retries=False) as client:
+        client.get(API)
+
+    assert (route.call_count, pauses) == (2, [])
+
+
+def test_a_providers_floor_holds_before_a_retry_too(respx_mock, pauses):
+    order = []
+    respx_mock.get(API).mock(
+        side_effect=[httpx.Response(503), httpx.Response(200, json=[])]
+    )
+
+    with Client() as client:
+        client.get(API, extensions={BEFORE_RETRY: lambda: order.append(len(pauses))})
+
+    assert order == [1]  # after the pause, once

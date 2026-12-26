@@ -5,7 +5,7 @@ Stored analyses of the stations: the programs' results kept in the data root (AD
 export``; for the half-year characteristics of a ČHMÚ station, which ČHMÚ does
 not publish, the file Obserwator computes of its daily series, `AnalysisInput`
 ``derived``), runs the calls of the registry (`analysis_definitions`) in batches
-through the programs of Hydrolog, Statystyk and Meteorolog, each its own
+through the programs of Hydrolog, Statystyk, Meteorolog and Oceanolog, each its own
 (`obserwator._programs`, ADR-064), and stores each answer line verbatim, one
 slot per provider::
 
@@ -55,6 +55,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, ClassVar, Final, Literal, cast, overload
 
+from obserwator._field_names import (
+    computed_as,
+    computed_with,
+    own_names,
+    program_names,
+)
 from obserwator._jsonable import jsonable
 from obserwator._programs import (
     RESULTS,
@@ -64,6 +70,7 @@ from obserwator._programs import (
     Program,
     known_program,
     open_program,
+    present_options,
 )
 from obserwator._provider_errors import LEVEL_CHANGE, LEVEL_DATASET
 from obserwator._version import __version__
@@ -118,11 +125,19 @@ from obserwator.store.export import (
     _format,
     _Lines,
     _number,
+    _series_export,
     _target,
     _with_lines,
-    export_series,
 )
 from obserwator.store.level_steps import LevelStep, level_steps
+from obserwator.store.monthly_inputs import (
+    HeldStation,
+    MonthVersion,
+    ended_months,
+    export_hours,
+    export_profile,
+    held_by_month,
+)
 from obserwator.store.reader import (
     ANALYSES_DIR,
     ANALYSES_FILE,
@@ -134,6 +149,7 @@ from obserwator.store.reader import (
     read_catalog,
     read_meta,
 )
+from obserwator.store.root_lock import reading
 from obserwator.store.series import _hydro_year
 from obserwator.store.types import (
     Cancel,
@@ -144,7 +160,6 @@ from obserwator.store.types import (
     PlanAction,
     Progress,
     ProgressHook,
-    SeriesIndex,
     StoreHandle,
     StorePlan,
 )
@@ -192,11 +207,18 @@ _FORMATS = ("json", "csv")
 _CHUNK_STATIONS = 16
 _DEFAULT_TIMEOUT = 30.0
 # What an input of a station's record names of the series it read (`_Station.sources`).
-_SOURCE_KEYS = ("dataset", "series_version", "series_sha256", "station_sha256")
+_SOURCE_KEYS = (
+    "dataset",
+    "series_version",
+    "series_sha256",
+    "station_sha256",
+    "months",
+)
 # The fields of a result entry that hold its own provenance where it differs from its
 # record's (ADR-046): a result carried into a record written later.
 _PROVENANCE = ("computed_at", "hydrolog", "program", "inputs")
 _CSV_HEADER = (
+    "station_code",
     "station",
     "analysis",
     "command",
@@ -226,7 +248,7 @@ class AnalysisProgram:
 
     Attributes
     ----------
-    name : {"hydrolog", "statystyk", "meteorolog"}
+    name : {"hydrolog", "statystyk", "meteorolog", "oceanolog"}
         The tool.
     version : str
         The version of its package.
@@ -239,6 +261,19 @@ class AnalysisProgram:
     name: str
     version: str
     computation_version: int | None = None
+
+
+def _made_by(
+    program: AnalysisProgram, command: str, formula_versions: Mapping[str, int]
+) -> dict[str, Any] | None:
+    """What computed a result, as ``computed_with`` says it (Nogat DAT-7.3)."""
+    return computed_with(
+        program.name,
+        program.version,
+        command=command,
+        computation_version=program.computation_version,
+        formula_versions=formula_versions,
+    )
 
 
 @dataclass(frozen=True)
@@ -261,6 +296,13 @@ class AnalysisSource:
         SHA-256 of the file of the series the program read: its ``series export``
         CSV, or the half-year characteristics Obserwator computed of it
         (``derived``) when the station's analyses read only these.
+    first_month, last_month : str or None, optional
+        Of an hourly series or of a platform's profiles, which have a version per
+        month (ADR-077): the first and the last month read (``YYYY-MM``). The version
+        above is then that of the last month, and ``station_sha256`` the SHA-256 of
+        the station's file in every month read. None for any other series.
+    months : int or None, optional
+        How many months were read.
     """
 
     dataset: str
@@ -268,6 +310,9 @@ class AnalysisSource:
     series_sha256: str
     station_sha256: str
     export_sha256: str
+    first_month: str | None = None
+    last_month: str | None = None
+    months: int | None = None
 
 
 @dataclass(frozen=True)
@@ -281,7 +326,7 @@ class AnalysisSummary:
         Station code.
     provider : str
         ``ProviderDescriptor.id`` of the station.
-    kind : {"hydro", "meteo"}
+    kind : {"hydro", "meteo", "sea"}
         Kind of the station.
     analysis : str
         Id of the analysis (`analysis_definitions`).
@@ -289,7 +334,9 @@ class AnalysisSummary:
         The command of ``program``.
     options : Mapping of str to object
         The options given to it, file names relative to the directory of the
-        series files.
+        series files, by the names in the registry of analyses: a key of the stored
+        result. ``program_options`` (a property, in the JSON too) has the same options
+        by the names the command has today, for a call to run again (ADR-067 D5).
     inputs : tuple of AnalysisSource
         The series the analysis read (also those of the analyses whose
         results gave its options).
@@ -340,10 +387,15 @@ class AnalysisSummary:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis-summary/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = (
+        "station_code",
+        "program_options",
+        "computed_with",
+    )
 
     station: str
     provider: str
-    kind: Literal["hydro", "meteo"]
+    kind: Kind
     analysis: str
     command: str
     options: Mapping[str, Any]
@@ -364,6 +416,23 @@ class AnalysisSummary:
     program: AnalysisProgram | None = None
     overridable: Mapping[str, Mapping[str, object]] = field(default_factory=dict)
 
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
+
+    @property
+    def program_options(self) -> dict[str, Any]:
+        """``options`` by the names ``command`` has today: the call to run again."""
+        return present_options(self.command, self.options)
+
+    @property
+    def computed_with(self) -> dict[str, Any] | None:
+        """The program, its version and those of its command and formulas."""
+        if self.program is None:
+            return None
+        return _made_by(self.program, self.command, self.formula_versions)
+
 
 @dataclass(frozen=True)
 class AnalysisResult:
@@ -381,10 +450,15 @@ class AnalysisResult:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analysis/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = (
+        "station_code",
+        "program_options",
+        "computed_with",
+    )
 
     station: str
     provider: str
-    kind: Literal["hydro", "meteo"]
+    kind: Kind
     analysis: str
     command: str
     options: Mapping[str, Any]
@@ -405,6 +479,23 @@ class AnalysisResult:
         default=None, metadata={"omit_none": True}
     )
     program: AnalysisProgram | None = None
+
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
+
+    @property
+    def program_options(self) -> dict[str, Any]:
+        """``options`` by the names ``command`` has today: the call to run again."""
+        return present_options(self.command, self.options)
+
+    @property
+    def computed_with(self) -> dict[str, Any] | None:
+        """The program, its version and those of its command and formulas."""
+        if self.program is None:
+            return None
+        return _made_by(self.program, self.command, self.formula_versions)
 
 
 @dataclass(frozen=True)
@@ -475,7 +566,7 @@ class ProgramState:
 
     Attributes
     ----------
-    name : {"hydrolog", "statystyk", "meteorolog"}
+    name : {"hydrolog", "statystyk", "meteorolog", "oceanolog"}
         The tool.
     status : {"ok", "unavailable"}
         ``unavailable`` when it is missing, lacks a command the registry calls
@@ -518,6 +609,7 @@ class AnalysesReport:
     """
 
     SCHEMA: ClassVar[str] = "obserwator-analyses-report/1"
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("computed_with",)
 
     status: Literal["new", "unchanged", "cancelled", "failed"]
     hydrolog_version: str | None
@@ -525,6 +617,11 @@ class AnalysesReport:
     problems: tuple[str, ...] = ()
     files: tuple[FileResult, ...] = ()
     programs: tuple[ProgramState, ...] = ()
+
+    @property
+    def computed_with(self) -> dict[str, Any] | None:
+        """The build's Hydrolog; None when no analysis needed it (read ``programs``)."""
+        return computed_with("hydrolog", self.hydrolog_version)
 
 
 # --------------------------------------------------------------------------
@@ -551,13 +648,53 @@ def _write_root(root: RootArg | None) -> PathArg | StoreHandle:
 
 @dataclass(frozen=True)
 class _Series:
-    """The current series version of a dataset."""
+    """
+    The current series version of a dataset, or that of each of its ended months.
+
+    ``versions`` are in time order, one with an empty ``month`` for a series that is not
+    kept by months; ``stations`` is what the dataset holds of each station: its file, or
+    the digest of its file in every month, and its variables with a value.
+    """
 
     key: str
-    path: Path
-    version: str
-    sha256: str
-    index: SeriesIndex
+    versions: tuple[MonthVersion, ...]
+    stations: Mapping[str, HeldStation]
+
+    @property
+    def path(self) -> Path:
+        """The index of its one version."""
+        (version,) = self.versions
+        return version.path
+
+    @property
+    def monthly(self) -> bool:
+        """Whether it has a version per month."""
+        return bool(self.versions[0].month)
+
+    def holding(self, code: str) -> tuple[MonthVersion, ...]:
+        """The versions that hold a station."""
+        return tuple(item for item in self.versions if code in item.stations)
+
+    def source(self, code: str) -> dict[str, Any]:
+        """
+        The series of a station as its record names it (``inputs`` without the export).
+
+        Of a series kept by months ``series_version`` is the last month's, and
+        ``months`` names the version of every one by its directory.
+        """
+        held = self.holding(code)
+        last = held[-1]
+        return {
+            "dataset": self.key,
+            "series_version": last.version,
+            "series_sha256": last.sha256,
+            "station_sha256": self.stations[code].sha256,
+            **(
+                {"months": {item.month: item.path.parent.name for item in held}}
+                if self.monthly
+                else {}
+            ),
+        }
 
 
 @dataclass(frozen=True)
@@ -576,17 +713,59 @@ def _current_series(
     """The current series of datasets; with ``station`` their indexes hold it alone."""
     found: dict[str, _Series] = {}
     for key in dict.fromkeys(keys):
+        if held_by_month(get_dataset(key)):
+            months = ended_months(root, key)
+            if months:
+                found[key] = _Series(key, months, _month_stations(months, station))
+            continue
         entry = current_version(root, slot=f"series:{key}")
         if entry is None or entry.version is None or entry.meta is None:
             continue
-        found[key] = _Series(
-            key,
+        index = _series_index(entry.version, station)
+        stations = {
+            code: HeldStation(
+                held.sha256,
+                frozenset(
+                    name.split("@", 1)[0]  # half-years without their period
+                    for name, coverage in held.variables.items()
+                    if coverage.with_value > 0
+                ),
+            )
+            for code, held in index.stations.items()
+        }
+        version = MonthVersion(
+            "",
             entry.version,
             _relative(root, entry.version.parent),
             entry.meta.sha256,
-            _series_index(entry.version, station),
+            stations,
         )
+        found[key] = _Series(key, (version,), stations)
     return found
+
+
+def _month_stations(
+    months: Iterable[MonthVersion], station: str | None = None
+) -> dict[str, HeldStation]:
+    """
+    What the months hold of each station: the digest of its files, every variable.
+
+    With ``station`` of it alone.
+    """
+    files: dict[str, list[list[str]]] = {}
+    variables: dict[str, set[str]] = {}
+    for item in months:
+        for code, held in item.stations.items():
+            if station is not None and code != station:
+                continue
+            files.setdefault(code, []).append([item.month, held.sha256])
+            variables.setdefault(code, set()).update(held.variables)
+    return {
+        code: HeldStation(
+            hashlib.sha256(_canonical(listed)).hexdigest(), frozenset(variables[code])
+        )
+        for code, listed in files.items()
+    }
 
 
 def _current_catalog(root: Path, provider: ProviderDescriptor) -> _Catalog | None:
@@ -600,6 +779,12 @@ def _current_catalog(root: Path, provider: ProviderDescriptor) -> _Catalog | Non
         entry.meta.sha256,
         {
             feature.station_code: feature.properties
+            if feature.geometry is None
+            else {
+                **feature.properties,
+                "longitude": feature.geometry[0],
+                "latitude": feature.geometry[1],
+            }
             for feature in read_catalog(entry.version)
         },
     )
@@ -700,17 +885,20 @@ class _Station:
         )
         return self.properties.get("thresholds") if uses else None
 
-    def sources(self) -> list[dict[str, str]]:
+    def variables(self, key: str) -> tuple[str, ...]:
+        """The variables its analyses read of a dataset, in the dataset's order."""
+        named = {
+            name
+            for planned in self.planned
+            for item in planned.variant.inputs
+            if key in item.datasets
+            for name in (*item.variables, *item.also)
+        }
+        return tuple(name for name in get_dataset(key).variables if name in named)
+
+    def sources(self) -> list[dict[str, Any]]:
         """The series of the station's analyses (``inputs`` without the export)."""
-        return [
-            {
-                "dataset": key,
-                "series_version": self.series[key].version,
-                "series_sha256": self.series[key].sha256,
-                "station_sha256": self.series[key].index.stations[self.code].sha256,
-            }
-            for key in self.datasets()
-        ]
+        return [self.series[key].source(self.code) for key in self.datasets()]
 
 
 class _Programs:
@@ -801,7 +989,8 @@ def _fingerprints(
     digest of its definition with those it depends on (`definition_digest`),
     the variant chosen and its files, the SHA-256 of the station's Parquet of
     each dataset these read, the catalog values its picks read, the program,
-    the command and its ``computation_version`` (Nogat ECO-107) and the
+    the command and its ``computation_version`` (Nogat ECO-107; one that only
+    renamed fields counts as the one before, `computed_as`) and the
     fingerprints of the analyses whose results its picks read, so that an
     analysis computed again computes its dependents again.
     """
@@ -818,7 +1007,7 @@ def _fingerprints(
                 [option, list(keys), derived] for option, keys, derived in planned.files
             ],
             "inputs": [
-                [key, station.series[key].index.stations[station.code].sha256]
+                [key, station.series[key].stations[station.code].sha256]
                 for key in datasets
             ],
             "thresholds": {
@@ -829,7 +1018,10 @@ def _fingerprints(
             "program": [
                 definition.program,
                 definition.command,
-                programs[definition.program].commands[definition.command],
+                computed_as(
+                    definition.command,
+                    programs[definition.program].commands[definition.command],
+                ),
             ],
             "depends_on": {name: found[name] for name in definition.depends_on},
         }
@@ -902,15 +1094,6 @@ def _formula_versions(document: Mapping[str, Any]) -> dict[str, int]:
     return dict(sorted(found.items())) if isinstance(found, Mapping) else {}
 
 
-def _holdings(index: SeriesIndex, code: str) -> frozenset[str]:
-    """The variables of the station with a value in a series (half-years without ``@``)."""
-    return frozenset(
-        name.split("@", 1)[0]
-        for name, coverage in index.stations[code].variables.items()
-        if coverage.with_value > 0
-    )
-
-
 def _plan(
     kind: Kind,
     holdings: Mapping[str, frozenset[str]],
@@ -969,13 +1152,13 @@ def _provider_stations(
 ) -> dict[str, _Station]:
     """Every station of the provider's series with an analysis to compute, by code."""
     keys = [key for key in series if get_dataset(key).provider == provider.id]
-    codes = sorted({code for key in keys for code in series[key].index.stations})
+    codes = sorted({code for key in keys for code in series[key].stations})
     stations: dict[str, _Station] = {}
     for code in codes:
         held = {
-            key: _holdings(series[key].index, code)
+            key: series[key].stations[code].variables
             for key in keys
-            if code in series[key].index.stations
+            if code in series[key].stations
         }
         kind = cast(Kind, get_dataset(next(iter(held))).kind)
         properties = (catalog.properties.get(code) if catalog else None) or {}
@@ -1216,7 +1399,8 @@ def _own_notices(
         )
 
     definition = planned.definition
-    datasets = _datasets_of(station, planned)
+    read = _read_of(station, planned)
+    datasets = tuple(read)
     if (
         definition.command in _OF_TIME
         and "H" in definition.id.split(".")
@@ -1230,8 +1414,7 @@ def _own_notices(
                 message("analyses.level_definition_changed", day=LEVEL_CHANGE),
                 {"date": LEVEL_CHANGE.isoformat()},
             )
-    variables = {name for item in planned.variant.inputs for name in item.variables}
-    for key in datasets:
+    for key, variables in read.items():
         if "H" in definition.id.split(".") and key in _HYDRO_DAILY:
             told = _step_notice(station, key, options)
             if told is not None:
@@ -1242,7 +1425,11 @@ def _own_notices(
                     {"steps": told.params["steps"]},
                 )
         wrong = sorted(
-            variables & _wrong_variables(station.series[key].path, station.code)
+            variables.intersection(
+                name
+                for version in station.series[key].holding(station.code)
+                for name in _wrong_variables(version.path, station.code)
+            )
         )
         if wrong:
             names = ", ".join(wrong)
@@ -1255,17 +1442,20 @@ def _own_notices(
     return found
 
 
-def _datasets_of(station: _Station, planned: _Planned) -> tuple[str, ...]:
-    """The datasets an analysis reads, with those of the analyses it depends on."""
+def _read_of(station: _Station, planned: _Planned) -> dict[str, set[str]]:
+    """The datasets an analysis and those it depends on read, each with the variables."""
     by_id = {item.definition.id: item for item in station.planned}
-    found: dict[str, None] = {}
+    found: dict[str, set[str]] = {}
     pending = [planned]
     while pending:
         current = pending.pop()
-        for _, keys, _ in current.files:
-            found.update(dict.fromkeys(keys))
+        for item, (_, keys, _) in zip(
+            current.variant.inputs, current.files, strict=True
+        ):
+            for key in keys:
+                found.setdefault(key, set()).update(item.variables, item.also)
         pending += [by_id[name] for name in current.definition.depends_on]
-    return tuple(key for key in station.datasets() if key in found)
+    return {key: found[key] for key in station.datasets() if key in found}
 
 
 def _export_name(code: str, keys: tuple[str, ...], derived: str | None) -> str:
@@ -1276,8 +1466,44 @@ def _export_name(code: str, keys: tuple[str, ...], derived: str | None) -> str:
     (``<code>_chmu_hydro_daily_half_years.csv``), so it never meets the
     series export of the same dataset.
     """
-    name = f"{code}_{'+'.join(get_dataset(key).slug for key in keys)}"
+    datasets = [get_dataset(key) for key in keys]
+    name = f"{code}_{'+'.join(item.slug for item in datasets)}"
+    if datasets[0].time_unit == "profile":
+        return f"{name}.json"
     return f"{name}.csv" if derived is None else f"{name}_{derived}.csv"
+
+
+def _station_file(
+    station: _Station, keys: tuple[str, ...], derived: str | None, target: Path
+) -> str:
+    """Write a series file of a station for a program; its SHA-256."""
+    series = station.series[keys[0]]
+    if series.monthly:
+        profile = get_dataset(series.key).time_unit == "profile"
+        return (export_profile if profile else export_hours)(
+            series.holding(station.code),
+            dataset=series.key,
+            station=station.code,
+            variables=station.variables(series.key),
+            output=target,
+        )
+    if derived is not None:
+        report = _DERIVED[derived](series.path, station=station.code, output=target)
+    elif len(keys) == 1:
+        # With a target it is always a report, never the lines.
+        report = cast(
+            OutputReport,
+            _series_export(
+                series.path, station=station.code, output=target, beside=False
+            ),
+        )
+    else:
+        report = _export_joined(
+            [station.series[key].path for key in keys],
+            station=station.code,
+            output=target,
+        )
+    return report.files[0].sha256
 
 
 # The writers of the derived series files (`AnalysisInput.derived`), by kind.
@@ -1337,19 +1563,9 @@ def _compute(
             if cancel is not None and cancel():
                 raise ObserwatorCancelledError(message("common.cancelled"))
             target = scratch / _export_name(station.code, keys, derived)
-            series = station.series[keys[0]].path
-            if derived is not None:
-                report = _DERIVED[derived](series, station=station.code, output=target)
-            elif len(keys) == 1:
-                report = export_series(series, station=station.code, output=target)
-            else:
-                report = _export_joined(
-                    [station.series[key].path for key in keys],
-                    station=station.code,
-                    output=target,
-                )
+            digest = _station_file(station, keys, derived, target)
             for key in keys:
-                hashes.setdefault(key, report.files[0].sha256)
+                hashes.setdefault(key, digest)
         exports[station.code] = hashes
     answers = {job.station.code: dict(job.known) for job in jobs}
     outcomes: dict[str, dict[str, _Outcome]] = {job.station.code: {} for job in jobs}
@@ -1390,13 +1606,13 @@ def _compute(
         number += 1
         for (station, planned, options), written in zip(owners, lines, strict=True):
             line = _without_scratch(written)
-            document = cast(Mapping[str, Any], json.loads(line))
+            document = program_names(planned.definition.command, json.loads(line))
             outcome = _Outcome(
                 planned,
                 options,
                 line,
                 document,
-                _datasets_of(station, planned),
+                tuple(_read_of(station, planned)),
                 AnalysisProgram(
                     tool,
                     version,
@@ -1434,7 +1650,7 @@ def _dataset_lines(keys: Iterable[str]) -> Attribution:
     return attribution(*dict.fromkeys(dataset_origin(key) for key in keys))
 
 
-def _sources(computed: _Computed) -> dict[str, dict[str, str]]:
+def _sources(computed: _Computed) -> dict[str, dict[str, Any]]:
     """The series a computation exported, with the SHA-256 of its file, by dataset."""
     return {
         item["dataset"]: {**item, "export_sha256": computed.exports[item["dataset"]]}
@@ -1581,7 +1797,7 @@ def _record(version: _Version, code: str) -> dict[str, Any]:
         raise _broken(path, reason(exc)) from exc
     if not isinstance(record, dict) or record.get("schema") != STATION_SCHEMA:
         raise _broken(path, message("analyses.unknown_schema"))
-    return record
+    return own_names(record)
 
 
 def _is_withheld(entry: Mapping[str, Any]) -> bool:
@@ -1632,14 +1848,16 @@ def _line(version: _Version, entry: Mapping[str, Any]) -> bytes:
     return content
 
 
-def _document(version: _Version, entry: Mapping[str, Any]) -> dict[str, Any]:
+def _document(version: _Version, entry: Mapping[str, Any]) -> Mapping[str, Any]:
     """
     The stored answer of ``entry`` as it is given out.
 
     A version built before 3.13.0 has the directory of its build in the lines
-    (`_without_scratch`); its files stay as they are.
+    (`_without_scratch`), and a program of today renamed fields (`program_names`); the
+    files stay as they are.
     """
-    return cast(dict[str, Any], json.loads(_without_scratch(_line(version, entry))))
+    line = _without_scratch(_line(version, entry))
+    return program_names(str(entry["command"]), json.loads(line))
 
 
 def _document_lines(
@@ -1673,7 +1891,7 @@ def _record_lines(record: Mapping[str, Any]) -> Attribution:
 
 def _entry_inputs(
     record: Mapping[str, Any], entry: Mapping[str, Any]
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     """
     The series a stored result read: its own ``inputs``, else its record's.
 
@@ -1688,6 +1906,27 @@ def _entry_inputs(
         else [item for item in record["inputs"] if item["dataset"] in entry["datasets"]]
     )
     return [dict(item) for item in found]
+
+
+def _source(item: Mapping[str, Any]) -> AnalysisSource:
+    """An input of a record as a result names it: of months, their span and count."""
+    months = sorted(item.get("months") or ())
+    told = {name: value for name, value in item.items() if name != "months"}
+    if not months:
+        return AnalysisSource(**told)
+    return AnalysisSource(
+        **told, first_month=months[0], last_month=months[-1], months=len(months)
+    )
+
+
+def _input_versions(item: Mapping[str, Any]) -> list[str]:
+    """The version directories an input of a record was read from, by month."""
+    version = str(item["series_version"])
+    months = item.get("months")
+    if not months:
+        return [version]
+    slot = version.rsplit("/", 2)[0]
+    return [f"{slot}/{month}/{name}" for month, name in sorted(months.items())]
 
 
 def _entry_program(
@@ -1731,7 +1970,7 @@ def _summary(
         entry["analysis"],
         entry["command"],
         entry["options"],
-        tuple(AnalysisSource(**item) for item in _entry_inputs(record, entry)),
+        tuple(_source(item) for item in _entry_inputs(record, entry)),
         _of_hydrolog(program),
         dict(entry.get("formula_versions") or {}),
         datetime.fromisoformat(_entry_computed_at(record, entry)),
@@ -1805,6 +2044,7 @@ class _ProviderPlan:
     works: list[_Work] = field(default_factory=list)
     carried: dict[str, dict[str, Any]] = field(default_factory=dict)
     catalog: _Catalog | None = None
+    digests: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def unchanged(self) -> bool:
@@ -1843,7 +2083,10 @@ def _selection(stations: Iterable[str] | None) -> tuple[str, ...] | None:
                 invalid.append(code)
     if not codes or invalid:
         raise ObserwatorValidationError(
-            message("analyses.invalid_stations", stations=", ".join(map(str, invalid))),
+            message(
+                "analyses.invalid_stations",
+                stations=", ".join(map(str, invalid)) or message("common.none"),
+            ),
             details={"option": "stations", "value": [str(code) for code in invalid]},
         )
     return codes
@@ -1964,7 +2207,16 @@ def _plans(
             if selected is not None
             else []
         )
-        plan = _ProviderPlan(provider, current, catalog=catalog)
+        plan = _ProviderPlan(
+            provider,
+            current,
+            catalog=catalog,
+            digests={
+                version.version: version.sha256
+                for item in series.values()
+                for version in item.versions
+            },
+        )
         # Each input names the provider's own datasets only: another provider's
         # dataset added to the registry changes none of its fingerprints.
         digests = (
@@ -2044,7 +2296,7 @@ class _Entry:
     fields: Mapping[str, Any]
     computed_at: str
     program: AnalysisProgram
-    inputs: tuple[Mapping[str, str], ...]
+    inputs: tuple[Mapping[str, Any], ...]
 
 
 def _stored_entry(record: Mapping[str, Any], entry: Mapping[str, Any]) -> _Entry:
@@ -2073,14 +2325,14 @@ def _moment(text: str) -> datetime:
 
 def _record_inputs(
     station: _Station, entries: Sequence[_Entry]
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     """
     The ``inputs`` of a record: per dataset of its results, what its newest result read.
 
     Of equally new results the first in registry order gives it; the
     datasets come in the station's order.
     """
-    chosen: dict[str, tuple[datetime, Mapping[str, str]]] = {}
+    chosen: dict[str, tuple[datetime, Mapping[str, Any]]] = {}
     for entry in entries:
         moment = _moment(entry.computed_at)
         for item in entry.inputs:
@@ -2123,6 +2375,9 @@ def _record_document(
         if _moment(entry.computed_at) != _moment(computed_at):
             result["computed_at"] = entry.computed_at
         result["program"] = asdict(entry.program)
+        result["computed_with"] = _made_by(
+            entry.program, result["command"], result.get("formula_versions") or {}
+        )
         own = [dict(item) for item in entry.inputs]
         if own != [item for item in inputs if item["dataset"] in result["datasets"]]:
             result["inputs"] = own
@@ -2130,6 +2385,7 @@ def _record_document(
     found = _dataset_lines(item["dataset"] for item in inputs) | lines
     return {
         "schema": STATION_SCHEMA,
+        "station_code": station.code,
         "station": station.code,
         "provider": station.provider.id,
         "kind": station.kind,
@@ -2146,7 +2402,7 @@ def _record_document(
 
 def _dependency_source(
     found: Mapping[str, _Entry], definition: AnalysisDefinition, key: str
-) -> Mapping[str, str] | None:
+) -> Mapping[str, Any] | None:
     """The series of ``key`` a result read through an analysis it depends on."""
     for name in definition.depends_on:
         entry = found.get(name)
@@ -2293,13 +2549,16 @@ def _known(
     kept = {str(entry["analysis"]): entry for entry in work.kept}
     found: dict[str, Mapping[str, Any]] = {}
     for name in sorted(needed - names):
+        entry: Mapping[str, Any]
         if name in taken.entries:
-            content = _read_bytes(staging / str(taken.entries[name].fields["file"]))
+            entry = taken.entries[name].fields
+            content = _read_bytes(staging / str(entry["file"]))
         elif name in kept:
-            content = _line(cast(_Version, current), kept[name])
+            entry = kept[name]
+            content = _line(cast(_Version, current), entry)
         else:
             continue
-        found[name] = cast(Mapping[str, Any], json.loads(content))
+        found[name] = program_names(str(entry["command"]), json.loads(content))
     return found
 
 
@@ -2344,9 +2603,11 @@ def _leftover_record(leftover: Path, station: _Station) -> dict[str, Any] | None
         record = json.loads(content)
     except (OSError, ValueError):
         return None
+    if not isinstance(record, dict):
+        return None
+    record = own_names(record)
     if (
         not content.endswith(b"\n")
-        or not isinstance(record, dict)
         or record.get("schema") != STATION_SCHEMA
         or record.get("station") != code
         or record.get("provider") != station.provider.id
@@ -2384,7 +2645,7 @@ def _offer(leftover: Path, work: _Work) -> _Offer | None:
         return None
     code = work.station.code
     now = {
-        item["dataset"]: tuple(item[key] for key in _SOURCE_KEYS)
+        item["dataset"]: tuple(item.get(key) for key in _SOURCE_KEYS)
         for item in work.station.sources()
     }
     wanted = {item.definition.id for item in work.compute}
@@ -2403,7 +2664,7 @@ def _offer(leftover: Path, work: _Work) -> _Offer | None:
                 continue
             found = _stored_entry(record, entry)
             if any(
-                tuple(item[key] for key in _SOURCE_KEYS) != now.get(item["dataset"])
+                tuple(item.get(key) for key in _SOURCE_KEYS) != now.get(item["dataset"])
                 for item in found.inputs
             ):
                 continue
@@ -2524,6 +2785,14 @@ def _resumable(leftovers: Sequence[Path], work: _Work) -> bool:
     return bool(wanted) and found >= wanted
 
 
+def _version_digest(directory: Path) -> str:
+    """The SHA-256 a version's sidecar gives its index: of a month that is not current."""
+    sidecar = next(directory.glob("*.meta.json"), None)
+    if sidecar is None:
+        raise _broken(directory, message("analyses.no_month_version"))
+    return read_meta(sidecar).sha256
+
+
 def _publish(
     root: Path,
     staging: Path,
@@ -2539,6 +2808,7 @@ def _publish(
     lines = Attribution()
     series: dict[tuple[str, str, str], None] = {}
     versions: dict[str, set[str]] = {}
+    monthly: dict[str, set[str]] = {}
     for code in plan.stations:
         record = records[code]
         lines |= _record_lines(record)
@@ -2553,9 +2823,17 @@ def _publish(
                 for source in result.get("inputs") or ()
             ),
         ):
+            if item.get("months"):
+                monthly.setdefault(item["dataset"], set()).update(_input_versions(item))
+                continue
             series.setdefault(
                 (item["dataset"], item["series_version"], item["series_sha256"])
             )
+    # Every month read, so that `store prune` keeps it (ADR-077).
+    for key, months in monthly.items():
+        for path in months:
+            sha = plan.digests.get(path) or _version_digest(root / path)
+            series.setdefault((key, path, sha))
     built_at = datetime.now(UTC)
     catalog = plan.catalog
     programs = {tool: sorted(versions[tool]) for tool in TOOLS if tool in versions}
@@ -2604,6 +2882,7 @@ def _publish(
             "derived": "analyses",
             "analyses_schema": ANALYSES_SCHEMA,
             "provider": provider.id,
+            "computed_with": computed_with("hydrolog", hydrolog),
             "hydrolog_version": hydrolog,
             "programs": programs,
             "definitions_digest": document["definitions"],
@@ -2702,14 +2981,12 @@ def _build_provider(
     collapsed: tuple[int, int] | None = None
     try:
         digest = definitions_digest()
-        # Before the cleanup, which removes the leftovers older than 24 hours.
         leftovers = _leftovers(incoming, staging)
         taken = {
             work.station.code: _take(staging, leftovers, work)
             for work in plan.works
             if work.compute
         }
-        _cleanup(incoming, on_notice=on_notice)
         for code, record in plan.carried.items():
             entries[code] = _carry(staging, cast(_Version, plan.current), code, record)
             records[code] = record
@@ -3003,6 +3280,20 @@ def build_analyses(
     named = _named(analyses)
     refuse_root(_write_root(root), kind="data")
     path = _data_root(root)
+    with reading(path):
+        return _build(path, count, selected, named, on_progress, on_notice, cancel)
+
+
+def _build(
+    path: Path,
+    count: int,
+    selected: tuple[str, ...] | None,
+    named: tuple[str, ...] | None,
+    on_progress: ProgressHook | None,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> AnalysesReport:
+    """`build_analyses` once its arguments are checked and its root opened and held."""
     programs = _Programs()
     if cancel is not None and cancel():
         return AnalysesReport("cancelled", None, ())
@@ -3061,6 +3352,9 @@ def build_analyses(
         outcomes.append(outcome)
         if outcome.status == "cancelled":
             break
+    else:
+        # After every provider took its own of the leftovers, whatever their age.
+        _cleanup(path / ".incoming", on_notice=on_notice)
     files = tuple(
         version_file(outcome.version, outcome.status)
         for outcome in outcomes
@@ -3491,7 +3785,7 @@ def export_analyses(
     ``attribution`` and ``terms_notice``; then the station's ``attribution``
     and ``terms_notice``. ``csv`` (UTF-8, comma, CRLF) is long: one row per
     scalar leaf of the ``result`` of every ``ok`` analysis,
-    ``station,analysis,command,series_version,hydrolog_version,formula_versions,path,value,derived,program,program_version,computation_version``
+    ``station_code,station,analysis,command,series_version,hydrolog_version,formula_versions,path,value,derived,program,program_version,computation_version``
     with ``formula_versions`` as ``name=version`` pairs joined by ``;``,
     ``path`` a JSON Pointer (RFC 6901) into ``result`` and ``derived`` as in
     ``json`` (empty for null), followed by the attribution columns of
@@ -3585,8 +3879,14 @@ def export_analyses(
                     "command": entry["command"],
                     "program": asdict(program),
                     "options": entry["options"],
+                    "program_options": present_options(
+                        entry["command"], entry["options"]
+                    ),
                     "status": entry["status"],
                     "computed_at": _entry_computed_at(record, entry),
+                    "computed_with": _made_by(
+                        program, entry["command"], _formula_versions(document)
+                    ),
                     "hydrolog_version": _of_hydrolog(program).get("version"),
                     "series_versions": _series_versions(record, entry),
                     "formula_versions": _formula_versions(document),
@@ -3605,11 +3905,13 @@ def export_analyses(
             )
         export = {
             "schema": EXPORT_SCHEMA,
+            "station_code": code,
             "station": code,
             "provider": provider.id,
             "kind": record["kind"],
             "analyses_version": found.directory.name,
             "series_versions": _record_series(record),
+            "computed_with": computed_with("hydrolog", record["hydrolog"]["version"]),
             "hydrolog_version": record["hydrolog"]["version"],
             "results": results,
             **(
@@ -3643,6 +3945,7 @@ def export_analyses(
                 for path, value in _leaves(document.get("result")):
                     yield [
                         code,
+                        code,
                         str(entry["analysis"]),
                         str(entry["command"]),
                         series,
@@ -3670,6 +3973,17 @@ def export_analyses(
         target=target,
         cancel=cancel,
         done=message("analyses.exported", station=code),
+        inputs=[
+            {
+                "provider": provider.id,
+                "station_code": code,
+                "dataset": f"{provider.key_prefix}.analyses",
+                "version": f"{ANALYSES_DIR}/{provider.key_prefix}/{found.directory.name}",
+                "sha256": read_meta(found.directory / ANALYSES_FILE).sha256,
+            }
+        ]
+        if format == "csv" and target is not None
+        else None,
     )
 
 
@@ -3818,7 +4132,8 @@ def compute_analysis(
     Raises
     ------
     ObserwatorValidationError
-        If ``analysis`` is unknown, ``station`` is no station code, an
+        If ``analysis`` is unknown or is stored only (it reads an hourly series
+        or a platform's profiles, ADR-077), ``station`` is no station code, an
         option may not be changed or is of the wrong type or outside its
         bounds, or ``timeout`` is not positive.
     ObserwatorStoreError
@@ -3837,6 +4152,16 @@ def compute_analysis(
     """
     definition = get_definition(analysis)
     code, provider = _code(station)
+    if definition.stored_only:
+        raise ObserwatorValidationError(
+            message("analyses.stored_only", analysis=definition.id),
+            details={
+                "option": "analysis",
+                "value": definition.id,
+                "reason": "stored_only",
+            },
+            hint=message("analyses.hint_stored_only"),
+        )
     overrides = _overrides(definition, options)
     seconds = _timeout(timeout)
     path = _data_root(root)
@@ -3908,7 +4233,7 @@ def compute_analysis(
         definition.id,
         definition.command,
         dict(outcome.options),
-        tuple(AnalysisSource(**sources[key]) for key in outcome.datasets),
+        tuple(_source(sources[key]) for key in outcome.datasets),
         _of_hydrolog(outcome.program),
         outcome.formula_versions,
         computed[0].computed_at,

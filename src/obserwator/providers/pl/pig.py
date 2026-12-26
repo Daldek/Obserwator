@@ -98,7 +98,6 @@ from obserwator.exceptions import (
     io_error,
 )
 from obserwator.fetch import (
-    _IDENTIFY,
     ARCGIS_PAGE,
     DOWNLOAD_TIMEOUT,
     ArcgisAnswer,
@@ -203,6 +202,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -492,7 +492,6 @@ class PigAdapter(ProviderAdapter):
     origin: Origin = "pig"
     origins: tuple[Origin, ...] = ("pig",)
     border = POLAND
-    identifies = True
     harvested = frozenset({OPERATIONAL, LOGGER})
     watermarked = frozenset({OPERATIONAL, LOGGER})
     staged = True
@@ -561,7 +560,7 @@ class PigAdapter(ProviderAdapter):
             }
             for field_, name in (("TIME", "LAST"), ("OBJECTID", "NEWEST"))
         ]
-        with Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout) as client:
             answer, payload = self._current_query(
                 client,
                 url,
@@ -940,7 +939,6 @@ class PigAdapter(ProviderAdapter):
                 answer_seconds=None,
                 timeout=DOWNLOAD_TIMEOUT,
                 follow_redirects=True,
-                headers=_IDENTIFY,
             ) as own:
                 return self.download(archive, client=own, cancel=cancel)
         answers = arcgis_pages(
@@ -1023,7 +1021,7 @@ class PigAdapter(ProviderAdapter):
         if kind != "groundwater":
             return []
         descriptor = get_dataset(STATIONS)
-        with Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout) as client:
             answers = arcgis_pages(
                 client, _query_url(descriptor), geometry=True, source=self.server_name
             )
@@ -1550,11 +1548,9 @@ class PigAdapter(ProviderAdapter):
             since = session.clock.now().astimezone(UTC).date()
             since -= timedelta(days=_WINDOW_DAYS)
             window = since, _window_rows(raw, since)
-        headers = dict(_IDENTIFY)
         points = PacedRequest(
             _auto_url(_AUTO_POINTS),
             _STATION,
-            headers,
             data={
                 "where": "1=1",
                 "outFields": "*",
@@ -1582,7 +1578,7 @@ class PigAdapter(ProviderAdapter):
             def follow(_response: httpx.Response) -> PacedRequest | None:
                 return dst_page(rest[0], rest[1:]) if rest else None
 
-            return PacedRequest(_auto_url(table), _STATION, headers, form, follow)
+            return PacedRequest(_auto_url(table), _STATION, data=form, follow=follow)
 
         def page(after: int) -> PacedRequest:
             form = {
@@ -1622,7 +1618,7 @@ class PigAdapter(ProviderAdapter):
                 ordered = sorted(days)
                 return dst_page(ordered[0], ordered[1:]) if ordered else None
 
-            return PacedRequest(_auto_url(table), _STATION, headers, form, follow)
+            return PacedRequest(_auto_url(table), _STATION, data=form, follow=follow)
 
         def counted(response: httpx.Response) -> PacedRequest | None:
             payload = _json(response)
@@ -1647,7 +1643,6 @@ class PigAdapter(ProviderAdapter):
         count = PacedRequest(
             _auto_url(table),
             _STATION,
-            headers,
             data={"where": "1=1", "returnCountOnly": "true", "f": "json"},
             follow=counted,
         )
@@ -1918,6 +1913,7 @@ def _feature(
         "established_year": point.established_year if point else None,
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
+        "gauge_zero_vertical_crs": None,
         "river_km": None,
         "catchment_area_km2": None,
         "elevation_m": point.elevation_m if point else None,

@@ -27,20 +27,24 @@ steps of this module, written once:
 No sidecar, no hard link and no ``versions/`` directory: the output works on
 FAT, exFAT and SMB. A store is recognised by its marker file name alone, so
 nothing is imported from another tool (DEV-19.11, DEV-19.12). The one file
-beside the data is ``ATTRIBUTION.txt`` (`plan_attribution`, `write_attribution`):
+beside the archives is ``ATTRIBUTION.txt`` (`plan_attribution`, `write_attribution`):
 the lines the providers' terms require for the files of the directory
 (ADR-012, Nogat DEV-20.5), merged with the lines it already holds, so a later
 write into the same directory never conflicts with it.
 
 An export writes exactly one file (``output``, DEV-19.1): the directory that
 holds it plays the role of ``output_dir`` for the staging directory and the
-store check, and the result is an `OutputReport`; it carries its lines inside.
+store check, and the result is an `OutputReport`; it carries its lines inside. A CSV
+has no place for where it comes from, so ``PROVENANCE.json`` beside it says so
+(`plan_provenance`, `write_provenance`; Nogat DAT-7.1), merged with the entries of the
+other files of the directory.
 """
 
 from __future__ import annotations
 
 import contextlib
 import hashlib
+import json
 import os
 import secrets
 import shutil
@@ -48,12 +52,13 @@ import signal
 import socket
 import threading
 import time
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType, TracebackType
-from typing import ClassVar, Literal
+from typing import Any, ClassVar, Final, Literal
 
+from obserwator._version import __version__
 from obserwator.attribution import Attribution
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.messages import message
@@ -61,6 +66,7 @@ from obserwator.messages import message
 __all__ = [
     "ATTRIBUTION_FILE",
     "DATA_MARKER",
+    "PROVENANCE_FILE",
     "REPLICA_MARKER",
     "STAGING",
     "STORE_MARKER",
@@ -72,6 +78,8 @@ __all__ = [
     "Target",
     "plan_attribution",
     "plan_plain",
+    "plan_provenance",
+    "provenance",
     "refuse",
     "refuse_directory",
     "chunks_of",
@@ -79,6 +87,7 @@ __all__ = [
     "store_around",
     "store_below",
     "write_attribution",
+    "write_provenance",
 ]
 
 STORE_MARKER = "obserwator-store.json"
@@ -93,6 +102,9 @@ STORE_MARKERS = ("kartograf-store.json", STORE_MARKER, DATA_MARKER, "koga-store.
 """File names that mark the root of a store of any Nogat tool (DEV-19.12)."""
 STAGING = ".obserwator-incoming"
 """Name of the staging directory inside the output directory (DEV-19.7)."""
+PROVENANCE_FILE: Final = "PROVENANCE.json"
+"""Name of the file that says where the CSV files of a directory come from (DAT-7.1)."""
+_PROVENANCE_SCHEMA: Final = "nogat-provenance/1"
 ATTRIBUTION_FILE = "ATTRIBUTION.txt"
 """File of a plain write with the lines of the providers' terms (Nogat DEV-20.5)."""
 _STALE_SECONDS = 24 * 60 * 60
@@ -142,7 +154,8 @@ class OutputReport:
         Absolute path of the file that was written.
     files : tuple of FileResult
         The written file as ``files[]``: ``written`` for a new file or
-        ``replaced`` for an existing one (with ``force``).
+        ``replaced`` for an existing one (with ``force``); of a CSV then the
+        ``PROVENANCE.json`` beside it.
     """
 
     SCHEMA: ClassVar[str] = "obserwator-output/1"
@@ -673,4 +686,90 @@ def write_attribution(directory: Path, lines: Attribution) -> FileResult | None:
         return None
     with Staging(directory) as staging:
         staged, size, sha256 = staging.write(chunks_of(content))
+        return staging.commit(staged, entry.path, size, sha256)
+
+
+def provenance(inputs: Iterable[Mapping[str, object]]) -> dict[str, object]:
+    """The block of a file Obserwator writes, made from ``inputs`` (Nogat DAT-7.1)."""
+    return {
+        "producer": {"tool": "obserwator", "version": __version__},
+        "inputs": [dict(item) for item in inputs],
+    }
+
+
+def _provenance_files(path: Path) -> dict[str, Any]:
+    """
+    The entries of a ``PROVENANCE.json``; empty without the file.
+
+    Raises
+    ------
+    OSError
+        If the file cannot be read.
+    ValueError
+        If it is no ``nogat-provenance/1``: a file of someone else is never joined.
+    """
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    files = document.get("files") if isinstance(document, dict) else None
+    if not isinstance(files, dict) or document.get("schema") != _PROVENANCE_SCHEMA:
+        raise ValueError(PROVENANCE_FILE)
+    return files
+
+
+def plan_provenance(target: Path) -> PlanEntry:
+    """
+    The entry of ``PROVENANCE.json`` beside ``target`` in the plan of an export.
+
+    Parameters
+    ----------
+    target : pathlib.Path
+        Absolute path of the file it will say something of.
+
+    Returns
+    -------
+    PlanEntry
+        ``write`` for a missing file and ``replace`` for one of Nogat's form, whose
+        other entries stay, so ``force`` does not matter; ``conflict``
+        (``output_exists``) for any other file, or when ``target`` itself has its name.
+    """
+    path = target.with_name(PROVENANCE_FILE)
+    if target == path:
+        return PlanEntry(path, "conflict", "output_exists")
+    try:
+        _provenance_files(path)
+    except (OSError, ValueError):
+        return PlanEntry(path, "conflict", "output_exists")
+    return PlanEntry(path, "replace" if path.exists() else "write")
+
+
+def write_provenance(target: Path, block: Mapping[str, object]) -> FileResult:
+    """
+    Set the entry of ``target`` in the ``PROVENANCE.json`` beside it.
+
+    Parameters
+    ----------
+    target : pathlib.Path
+        Absolute path of the file, written before.
+    block : Mapping
+        What to say of it (`provenance`).
+
+    Returns
+    -------
+    FileResult
+        The ``PROVENANCE.json`` as ``files[]``.
+
+    Raises
+    ------
+    ObserwatorError
+        Code ``conflict``: a file of that name is there and is not Nogat's.
+    """
+    entry = plan_provenance(target)
+    refuse([entry])
+    files = {**_provenance_files(entry.path), target.name: dict(block)}
+    document = {"schema": _PROVENANCE_SCHEMA, "files": dict(sorted(files.items()))}
+    text = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
+    with Staging(target.parent) as staging:
+        staged, size, sha256 = staging.write(chunks_of(text.encode("utf-8")))
         return staging.commit(staged, entry.path, size, sha256)

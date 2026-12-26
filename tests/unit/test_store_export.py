@@ -3,6 +3,7 @@
 import dataclasses
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -58,7 +59,7 @@ def test_lines_and_file_equal_the_former_store_read_output(
 
     target = tmp_path / f"out.{format}"
     assert report.output == target and target.read_bytes() == golden
-    assert [(f.path, f.size_bytes, f.sha256, f.status) for f in report.files] == [
+    assert [(f.path, f.size_bytes, f.sha256, f.status) for f in report.files[:1]] == [
         (target, len(golden), hashlib.sha256(golden).hexdigest(), "written")
     ]
 
@@ -109,11 +110,12 @@ def test_an_existing_output_is_a_conflict_that_force_replaces(root, tmp_path):
 
     report = export_archive(version, output=target, force=True)
 
-    assert [file.status for file in report.files] == ["replaced"]
+    assert [file.status for file in report.files] == ["replaced", "written"]
     assert target.read_bytes() == "".join(export_archive(version)).encode("utf-8")
     assert neighbour.read_bytes() == b"mine"
     # No staging directory is left beside the output.
     assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "PROVENANCE.json",
         "other.csv",
         "out.csv",
         "store",
@@ -194,3 +196,15 @@ def test_cancel_leaves_the_target_untouched_without_staging_files(root, tmp_path
     assert sorted(path.name for path in tmp_path.iterdir()) == ["out.csv", "store"]
     with pytest.raises(ObserwatorCancelledError):
         export_archive(version, cancel=lambda: True)
+
+
+def test_a_version_outside_a_store_is_named_by_its_directory(root, tmp_path):
+    version = stored(root, "hydro_daily_2024")
+    alone = tmp_path / version.name
+    shutil.copytree(version, alone)
+
+    export_archive(alone, output=tmp_path / "out.csv")
+
+    text = (tmp_path / "PROVENANCE.json").read_text(encoding="utf-8")
+    entry = json.loads(text)["files"]["out.csv"]
+    assert [item["version"] for item in entry["inputs"]] == [alone.name]

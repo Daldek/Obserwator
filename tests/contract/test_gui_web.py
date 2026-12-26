@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from obserwator.datasets import get_provider
 from obserwator.gui import WEB_DIR
 from obserwator.messages.gui import MESSAGES
 
@@ -229,8 +230,8 @@ def test_nogat_copies_keep_the_bytes_of_their_manifests():
     assert beside == {*files, "nogat.json", "nogat-kit.json"}
     assert identity["files"]["og-image.png"] == {
         "from": "design/social/obserwator/og-image.png",
-        "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
-        "sha256": "3e553fa47d5fb7f13c5e401b85c01cc43e1065ebe4204f97156687f102a49722",
+        "commit": "59a644bfec815fd7ca7d57f057710ffb79875985",
+        "sha256": "fd3c8b59b1f1a7cabd3c08456c879e407237203634bd39c245262059336c433d",
     }
 
 
@@ -331,6 +332,16 @@ def test_every_text_the_page_names_is_an_entry_of_the_catalog():
             elif key not in KEYS:
                 missing.append(f"{where}: {function}({key!r})")
     assert missing == []
+
+
+def test_the_page_names_no_country_of_a_source_of_several():
+    """`NO_COUNTRY` is the registry's scope of Copernicus Marine, so no heading has it."""
+    script = (SRC / "words.js").read_text(encoding="utf-8")
+
+    found = re.search(r'NO_COUNTRY = "([A-Z]{2})"', script)
+
+    assert found is not None
+    assert found[1] == get_provider("CMEMS").country
 
 
 def test_the_page_scripts_hold_no_polish_text():

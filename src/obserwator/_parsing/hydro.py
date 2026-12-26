@@ -17,6 +17,7 @@ from obserwator._parsing.common import (
     _check_column_order,
     _decode_content,
     _detect_delimiter,
+    _finite,
     _is_header_row,
     _iter_rows,
     _safe_float,
@@ -59,7 +60,7 @@ class _Left:
         value = _safe_float(raw, missing_value)
         if value is None and raw.strip():
             try:
-                float(raw)
+                _finite(raw)
             except ValueError:
                 self.values += 1
         return value
@@ -124,7 +125,8 @@ _SEMI_ANNUAL_LAYOUTS = {
     19: _SemiAnnualLayout(8, 14, 5, (13,)),  # 2023 Q: extra field after the start
     20: _SemiAnnualLayout(8, 14, 5, (13, 19)),  # 2023 H: extra field after each time
 }
-# 1997 (17 columns): the hydrological year repeated in field 9, then Y,M,D,HH twice.
+# 1997 (17 columns): the hydrological year repeated in field 9, then Y,M,D,HH twice. A
+# file of 2023 whose extrema all began in 2023 has the same year there, and the month next.
 _SEMI_ANNUAL_1997 = _SemiAnnualLayout(9, 13, 4)
 
 
@@ -144,7 +146,9 @@ def _semi_annual_layout(rows: list[list[str]], filename: str) -> _SemiAnnualLayo
             )
         )
     width = widths[0] if widths else 8
-    if width == 17 and all(_text(row[8]) == _text(row[3]) for row in rows):
+    if width == 17 and all(
+        _text(row[8]) == _text(row[3]) and len(_text(row[9])) != 2 for row in rows
+    ):
         return _SEMI_ANNUAL_1997
     layout = _SEMI_ANNUAL_LAYOUTS.get(width)
     if layout is None:
@@ -250,7 +254,7 @@ def _parse_semi_annual(
                 for offset in (layout.start, layout.end)
             )
             if strict and row[7].strip():
-                float(row[7])
+                _finite(row[7])
             value = (
                 None if row[7].strip() == "99999.999" else left.number(row[7], sentinel)
             )
@@ -411,7 +415,7 @@ def _parse(
             if strict:
                 for raw in row[6:9]:
                     if raw.strip():
-                        float(raw)
+                        _finite(raw)
             kwargs: dict[str, Any] = {
                 "station_code": code,
                 "hydro_year": year,

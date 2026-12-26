@@ -125,6 +125,34 @@
       "producer": "Meteorolog"
     },
     {
+      "line": "meteorolog wind rose --by period --sectors 36 --input-file '<file>'",
+      "producer": "Meteorolog"
+    },
+    {
+      "line": "meteorolog wind rose --by season --sectors 36 --input-file '<file>'",
+      "producer": "Meteorolog"
+    },
+    {
+      "line": "oceanolog current rose --periods record --depth-step-m 0.5 --profile-file '<file>'",
+      "producer": "Oceanolog"
+    },
+    {
+      "line": "oceanolog current rose --periods record --input-file '<file>'",
+      "producer": "Oceanolog"
+    },
+    {
+      "line": "oceanolog profile monthly --periods month --depth-step-m 0.5 --input-file '<file>' --longitude '<picked>' --latitude '<picked>'",
+      "producer": "Oceanolog"
+    },
+    {
+      "line": "oceanolog wave rose --periods record --input-file '<file>'",
+      "producer": "Oceanolog"
+    },
+    {
+      "line": "oceanolog wave rose --periods season --input-file '<file>'",
+      "producer": "Oceanolog"
+    },
+    {
       "line": "statystyk aggregate daily --value-column H --date-column date --input-file '<file>'",
       "producer": "Statystyk"
     },

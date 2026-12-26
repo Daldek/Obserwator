@@ -1,0 +1,51 @@
+{
+  "spec": "camels_cz_daily",
+  "function": "obserwator._parsing.camels_cz.parse_camels_cz_series",
+  "source": {
+    "url": "https://zenodo.org/records/17769325/files/CAMELS-CZ.zip",
+    "retrieved": "2026-12-25",
+    "sha256": "a7e96ad2ef79ed956e93ad9523eea6f9acde353535288b4956eba6eed4c8102f",
+    "piece": "the header and the first day of H4001000's daily file; the SHA-256 is that file's",
+    "attribution": [
+      "Źródło danych: Český hydrometeorologický ústav (ČHMÚ), https://opendata.chmi.cz, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane ČHMÚ zostały przetworzone",
+      "Źródło danych: Krejči, J. & Nearing, G. (2025). CAMELS-CZ: A catchment attributes and meteorology dataset for large-sample studies in Czechia [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.17769325, licencja CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)",
+      "Dane CAMELS-CZ zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "file": "camelscz_H4001000.csv"
+    },
+    "filename": "camelscz_H4001000.csv",
+    "dataset": "cz.camelschmu.forcing_chmu_daily",
+    "station": "0-203-1-001000"
+  },
+  "expected": [
+    {
+      "station": "0-203-1-001000",
+      "date": "1980-01-01",
+      "hydro_year": 1980,
+      "Tmax": [
+        3.5,
+        "value"
+      ],
+      "Tmin": [
+        -1.1,
+        "value"
+      ],
+      "Tmean": [
+        0.8,
+        "value"
+      ],
+      "P": [
+        3.18,
+        "value"
+      ],
+      "PET_penman": [
+        0.6132778065985223,
+        "value"
+      ]
+    }
+  ]
+}

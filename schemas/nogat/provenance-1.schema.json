@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Nogat/schemas/exchange/provenance-1.schema.json",
+  "title": "nogat-provenance/1",
+  "description": "The file `PROVENANCE.json` beside the CSV files or the plain files of a directory (DAT-7.1): for each file who made it and from what. A program that writes into a directory with such a file adds its entries and keeps the others; it never joins a file of another schema. A file without an entry is of unknown provenance, not an error. Projects copy this schema like schemas/agent/ (ECO-050). Unknown fields are allowed: adding optional fields keeps the version (AGI-4.1).",
+  "type": "object",
+  "required": [
+    "schema",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "const": "nogat-provenance/1"
+    },
+    "files": {
+      "description": "The block of each file, by the file's name in this directory, never a path",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "^[^/\\\\]+$",
+        "not": {
+          "const": "PROVENANCE.json"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "$defs": {
+    "block": {
+      "description": "The block `provenance` of one file (DAT-7.1)",
+      "type": "object",
+      "required": [
+        "producer",
+        "inputs"
+      ],
+      "properties": {
+        "producer": {
+          "description": "The program that wrote the file",
+          "type": "object",
+          "required": [
+            "tool",
+            "version"
+          ],
+          "properties": {
+            "tool": {
+              "description": "Lowercase project name of the registry (`oceanolog`, `koga`)",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*$"
+            },
+            "version": {
+              "description": "The version of its package",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "computation": {
+          "description": "What computed the file; absent where nothing was computed, as for a file kept as the provider gave it",
+          "type": "object",
+          "required": [
+            "command",
+            "computation_version"
+          ],
+          "properties": {
+            "command": {
+              "description": "The command of the producer (`sealevel datum`)",
+              "type": "string",
+              "minLength": 1
+            },
+            "computation_version": {
+              "description": "Its version (CMP-2.9)",
+              "type": "integer",
+              "minimum": 1
+            },
+            "formula_versions": {
+              "description": "The version of each formula used, by its id (CMP-2.8)",
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "inputs": {
+          "description": "One entry per input, as far as it is known; empty for values a person typed",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          }
+        },
+        "attribution": {
+          "$ref": "#/$defs/lines",
+          "description": "The lines of the data's providers, verbatim and in the order of DEV-20.4 (DAT-7.2), for a file that has no place for them"
+        },
+        "terms_notice": {
+          "$ref": "#/$defs/lines",
+          "description": "The lines with the terms of the data (DEV-20.7), likewise"
+        }
+      }
+    },
+    "input": {
+      "description": "Where one input came from: never only a path (DAT-7.1)",
+      "type": "object",
+      "anyOf": [
+        {
+          "required": [
+            "provider"
+          ]
+        },
+        {
+          "required": [
+            "dataset"
+          ]
+        },
+        {
+          "required": [
+            "version"
+          ]
+        },
+        {
+          "required": [
+            "sha256"
+          ]
+        }
+      ],
+      "properties": {
+        "option": {
+          "description": "The option of the command that gave it (`input_file`)",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "provider": {
+          "description": "The provider's id in capitals (DAT-2.3)",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9-]*$"
+        },
+        "station_code": {
+          "description": "The provider's code of the station, beside `provider` (DAT-2.1)",
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset": {
+          "description": "The dataset key (DAT-2.2)",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "The version of the data in its store (DAT-2.4)",
+          "type": "string",
+          "minLength": 1
+        },
+        "variable": {
+          "description": "The provider's name of the variable (DAT-4.2)",
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "description": "The unit of its values",
+          "type": "string",
+          "minLength": 1
+        },
+        "downloaded_at": {
+          "description": "When the data were downloaded: RFC 3339, written in UTC with `Z` (DAT-3.1)",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "sha256": {
+          "description": "The SHA-256 of the input file",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "nogat-provenance/1",
+      "files": {
+        "msl.csv": {
+          "producer": {
+            "tool": "oceanolog",
+            "version": "0.5.0"
+          },
+          "computation": {
+            "command": "sealevel datum",
+            "computation_version": 3,
+            "formula_versions": {
+              "monthly_and_annual_mean_sea_level": 1
+            }
+          },
+          "inputs": [
+            {
+              "option": "input_file",
+              "provider": "CMEMS",
+              "station_code": "CMEMS-WarnemuendeTG",
+              "dataset": "eu.cmems.tide_gauge_hourly",
+              "variable": "sea_level",
+              "unit": "m",
+              "sha256": "3b76cb232d4741a90a3b90d1a671ef0153e24048e4da78464509d521d3ffdd6d"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "schema": "nogat-provenance/1",
+      "files": {
+        "koga_cmems-mdt.nc": {
+          "producer": {
+            "tool": "koga",
+            "version": "0.1.0"
+          },
+          "inputs": [
+            {
+              "provider": "CMEMS",
+              "dataset": "eu.cmems.bal_phy_mdt",
+              "downloaded_at": "2026-12-24T10:15:00Z",
+              "sha256": "bccbcc053c501dca7de3d1adb1b4dba08d10b21f77841fd6c3de5c06631506da"
+            }
+          ],
+          "attribution": [
+            "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00013"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -68,8 +68,8 @@ MESSAGES = {
         "Identyfikatory analiz: analysis_definitions() albo obserwator analyses list",
     ),
     "unknown_kind": Text(
-        "Unknown kind of station {kind}; allowed: hydro, meteo",
-        "Nieznany rodzaj stacji {kind}; dozwolone: hydro, meteo",
+        "Unknown kind of station {kind}; allowed: hydro, meteo, sea",
+        "Nieznany rodzaj stacji {kind}; dozwolone: hydro, meteo, sea",
     ),
     "option_value_invalid": Text(
         "Invalid value {value} of the option {option}: {reason}",
@@ -236,6 +236,26 @@ MESSAGES = {
     "not_applicable": Text(
         "The series of the station {station} do not allow the analysis {analysis}",
         "Szeregi stacji {station} nie pozwalają na analizę {analysis}",
+    ),
+    "private": Text(
+        "The analysis {analysis} is not served by this server: it reads {dataset}, "
+        "whose data are private ([obserwator.capture]); the command line gives it",
+        "Ten serwer nie udostępnia analizy {analysis}: czyta ona {dataset}, a te dane są "
+        "prywatne ([obserwator.capture]); podaje ją wiersz poleceń",
+    ),
+    "stored_only": Text(
+        "The analysis {analysis} is not computed on request: it reads every month of an "
+        "hourly series or of a platform's profiles",
+        "Analizy {analysis} nie liczymy na żądanie: czyta wszystkie miesiące szeregu "
+        "godzinowego albo profili platformy",
+    ),
+    "hint_stored_only": Text(
+        "Read the stored result: obserwator analyses read",
+        "Odczytaj zapisany wynik: obserwator analyses read",
+    ),
+    "no_month_version": Text(
+        "a month that an analysis was computed from is not there",
+        "brakuje miesiąca, z którego policzono analizę",
     ),
     "dependency_without_result": Text(
         "The analysis {analysis} takes a number of another analysis, which gave none: {reason}",
@@ -433,7 +453,7 @@ MESSAGES = {
     ),
     "title_runoff_volume": Text("Runoff volumes", "Objętości odpływu"),
     "title_baseflow": Text(
-        "Baseflow and the baseflow index", "Przepływ podziemny i wskaźnik BFI"
+        "Baseflow and the baseflow index", "Przepływ podstawowy i wskaźnik BFI"
     ),
     "title_trend_q_max": Text("Trend of WQ", "Trend WQ"),
     "title_trend_q_mean": Text("Trend of SQ", "Trend SQ"),
@@ -496,7 +516,7 @@ MESSAGES = {
         "Trend of NW of the summer half-year (V–X)", "Trend NW półrocza letniego (V–X)"
     ),
     "title_precipitation_sums": Text(
-        "Precipitation sums, normal and anomaly", "Sumy opadów, normalna i anomalia"
+        "Precipitation sums, normal and anomaly", "Sumy opadów, norma i anomalia"
     ),
     "title_precipitation_maxima": Text(
         "Maximum precipitation of 1 to 10 days", "Maksymalne opady 1–10 dni"
@@ -540,7 +560,7 @@ MESSAGES = {
     ),
     "title_temperature_means": Text(
         "Air temperature: means, extremes, normal and anomaly",
-        "Temperatura powietrza: średnie, ekstrema, normalna i anomalia",
+        "Temperatura powietrza: średnie, ekstrema, norma i anomalia",
     ),
     "title_temperature_days": Text(
         "Characteristic days of air temperature",
@@ -561,6 +581,24 @@ MESSAGES = {
         "Współczynnik hydrotermiczny Sielianinowa",
     ),
     "title_snow": Text("Snow cover", "Pokrywa śnieżna"),
+    "title_wind_rose": Text("Wind rose", "Róża wiatrów"),
+    "title_wind_rose_seasons": Text(
+        "Wind roses by season", "Róże wiatrów według pór roku"
+    ),
+    "title_sea_wind_rose": Text("Wind rose above the sea", "Róża wiatrów nad morzem"),
+    "title_sea_wind_rose_seasons": Text(
+        "Wind roses above the sea by season",
+        "Róże wiatrów nad morzem według pór roku",
+    ),
+    "title_wave_rose": Text("Wave rose", "Róża fal"),
+    "title_wave_rose_seasons": Text("Wave roses by season", "Róże fal według pór roku"),
+    "title_current_rose": Text(
+        "Current roses by depth", "Róże prądów według głębokości"
+    ),
+    "title_profile_monthly": Text(
+        "Monthly depth profiles of temperature, salinity and density",
+        "Miesięczne profile temperatury, zasolenia i gęstości",
+    ),
     "title_trend_precipitation_sums": Text(
         "Trend of the annual precipitation sums", "Trend rocznych sum opadów"
     ),

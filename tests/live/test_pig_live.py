@@ -13,8 +13,9 @@ reached.
 import httpx
 import pytest
 
+from obserwator._client import USER_AGENT
 from obserwator.exceptions import ObserwatorConnectionError
-from obserwator.fetch import _IDENTIFY, arcgis_query
+from obserwator.fetch import arcgis_query
 from obserwator.providers.pl.pig import ADAPTER
 
 pytestmark = pytest.mark.live
@@ -51,7 +52,7 @@ def test_a_page_after_a_recent_objectid_has_the_fields_of_the_plan():
         "returnGeometry": "false",
         "f": "json",
     }
-    with httpx.Client(timeout=60.0, headers=_IDENTIFY) as client:
+    with httpx.Client(timeout=60.0, headers={"User-Agent": USER_AGENT}) as client:
         try:
             _, payload = arcgis_query(client, TABLE, form, source=ADAPTER.server_name)
         except ObserwatorConnectionError as exc:

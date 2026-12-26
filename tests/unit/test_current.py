@@ -166,6 +166,7 @@ def test_imgw_hydro_gives_the_values_current_hydro_reads_of_the_same_answer(serv
     assert jsonable(reading)["rows"][3] == {
         "provider": "IMGW",
         "station": "151160060",
+        "station_code": "151160060",
         "variable": "Q",
         "value": 81.2,
         "unit": "m3/s",
@@ -650,6 +651,6 @@ def test_a_refused_kind_is_named_in_words():
         read_current(provider="CHMU", kind="groundwater")
 
     assert localize(error.value.detail, "pl") == (
-        "ČHMÚ nie ma danych bieżących tego rodzaju: wody podziemne"
+        "ČHMÚ nie ma danych bieżących tego rodzaju: hydrogeologiczne"
     )
     assert error.value.details["allowed"] == ["hydro", "meteo"]

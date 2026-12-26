@@ -14,7 +14,7 @@ import io
 import json
 from datetime import UTC, date, datetime, timedelta
 from pathlib import PurePosixPath
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlencode
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -22,6 +22,7 @@ import pyarrow.parquet as pq
 import pytest
 import respx
 
+from obserwator._parsing import pig
 from obserwator.attribution import attribution
 from obserwator.messages import message
 from obserwator.store import (
@@ -609,3 +610,26 @@ def test_the_hourly_series_of_an_automatic_bore_is_operational_and_apart_from_re
         "archives/versions/mwp/MapServer/0/MWP_points",
         "archives/versions/mwp/MapServer/1/MWP_2026-10",
     ]
+
+
+def test_a_row_of_the_shared_hour_after_its_answer_is_a_future_one():
+    """02:00 comes back as 01:00, which had passed at 01:30."""
+    stored = epoch(datetime(2026, 3, 29, 1, 0, 1))
+    layer = (
+        "https://cbdgmapa.pgi.gov.pl/arcgis/rest/services/mwp_auto/MapServer/2/query"
+    )
+    where = (
+        "TIME >= TIMESTAMP '2026-03-29 02:00:00' AND "
+        "TIME < TIMESTAMP '2026-03-29 03:00:00'"
+    )
+    row = {"PSH_MONITORING_ID": 7, "TIME": stored, "OBJECTID": 5, "VALUE": 1.5}
+    page = pig.Page(
+        "2026-03-29T01:30:00.000000Z",
+        f"{layer}?{urlencode({'where': where})}",
+        200,
+        {"features": [{"attributes": row}]},
+    )
+    state = pig.AutoHours()
+
+    assert pig.auto_hours([page], state, filename="capture") == set()
+    assert state.future == 1

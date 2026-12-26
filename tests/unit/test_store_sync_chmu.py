@@ -16,6 +16,7 @@ import httpx
 import pytest
 import respx
 
+from obserwator._client import USER_AGENT
 from obserwator._parsing.chmu import parse_listing
 from obserwator._version import __version__
 from obserwator.datasets import archive_files, get_provider
@@ -383,9 +384,7 @@ def test_first_publication_heads_then_gets_and_writes_chmu_sidecars(root, server
         for H in (H1_2023, H1_2024)
         for method in ("HEAD", "GET")
     ]
-    assert {call.request.headers["User-Agent"] for call in server.calls} == {
-        f"obserwator/{__version__}"
-    }
+    assert {call.request.headers["User-Agent"] for call in server.calls} == {USER_AGENT}
     assert [(item.slot, item.status) for item in report.items] == [
         (f"archive:{HYDRO}:H_{S1}_DQ_2023.json", "new"),
         (f"archive:{HYDRO}:H_{S1}_DQ_2024.json", "new"),
@@ -575,7 +574,9 @@ def test_unusable_listing_fails_every_item_of_its_directory(
     assert [(item.status, item.error_code) for item in report.items] == [
         ("failed", code)
     ] * 4
-    assert traffic(server) == [("GET", f"{DAILY}/")]
+    # One listing for all four files; an answer 5xx is asked three times (ADR-071).
+    asked = 3 if code == "source_unavailable" else 1
+    assert traffic(server) == [("GET", f"{DAILY}/")] * asked
 
     # Without years the files are unknown: one check_failed action per station.
     unknown = check_store(root, datasets=[HYDRO], stations=[S1, S2])
@@ -956,3 +957,40 @@ def test_every_station_is_refused_where_no_listing_names_the_files(
 
     assert error.value.details["option"] == option
     assert not server.calls
+
+
+def test_a_run_cancelled_before_its_files_are_known_says_so(tmp_path):
+    root = init_store(tmp_path / "raw").root
+
+    report = sync_store(root, datasets=[HYDRO], cancel=lambda: True)
+
+    assert (report.items, report.cancelled) == ((), True)
+
+
+def test_the_stations_may_be_given_once(tmp_path):
+    """An iterator is read by the check of the selectors, then by the plan."""
+    root = init_store(tmp_path / "raw").root
+    chosen = {"datasets": [HYDRO], "years": [2023], "cancel": lambda: True}
+
+    plans = [
+        check_store(root, stations=stations, **chosen)
+        for stations in ([S1], iter([S1]))
+    ]
+    reports = [
+        sync_store(root, stations=stations, **chosen) for stations in ([S1], iter([S1]))
+    ]
+
+    assert plans[0].items == plans[1].items
+    assert reports[0].items == reports[1].items and reports[0].cancelled
+
+
+@pytest.mark.parametrize(
+    ("dataset", "options"),
+    [("se.smhi.meteo_daily_archive", {}), ("fi.syke.level_daily", {"years": 2024})],
+)
+def test_files_checked_by_their_period_are_stored_only(tmp_path, dataset, options):
+    """The refusal asked for the years, which were given or are refused in turn."""
+    with pytest.raises(ObserwatorValidationError) as caught:
+        sync_store(output_dir=tmp_path / "plain", datasets=[dataset], **options)
+
+    assert caught.value.details["reason"] == "store_only_dataset"

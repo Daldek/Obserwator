@@ -179,13 +179,15 @@ MESSAGES = {
     ),
     # Help of the commands outside the catalog.
     "app_help": Text(
-        "Obserwator downloads, keeps and reads public hydrological and meteorological "
-        "data: IMGW-PIB, ČHMÚ and other providers. With --json the "
+        "Obserwator downloads, keeps and reads public hydrological, meteorological, "
+        "hydrogeological and oceanographic data of several countries; "
+        "`obserwator datasets providers` lists the providers. With --json the "
         "result of a catalog command is the JSON envelope obserwator-result/1 on the "
         "standard output, without it a summary for a person; an error is JSON on the "
         "last line of the standard error.",
-        "Obserwator pobiera, przechowuje i odczytuje publiczne dane hydrologiczne i "
-        "meteorologiczne: IMGW-PIB, ČHMÚ i innych dostawców. Z --json wynik "
+        "Obserwator pobiera, przechowuje i odczytuje publiczne dane hydrologiczne, "
+        "meteorologiczne, hydrogeologiczne i oceanograficzne z kilku krajów; dostawców "
+        "wypisuje `obserwator datasets providers`. Z --json wynik "
         "komendy katalogu to koperta JSON obserwator-result/1 na standardowym wyjściu, "
         "bez niej podsumowanie dla człowieka; błąd to JSON w ostatniej linii "
         "standardowego wyjścia błędów.",
@@ -338,6 +340,51 @@ MESSAGES = {
     "admin_column_requests": Text("Requests", "Zapytania"),
     "admin_active": Text("Active", "Aktywny"),
     "admin_inactive": Text("Inactive", "Nieaktywny"),
+    # obserwator store prune
+    "prune_help": Text(
+        "Delete superseded versions of a slot for good. A version that is current, that "
+        "a project pins or that an analysis was computed from stays. Nothing else "
+        "deletes a version.",
+        "Usuń na zawsze zastąpione wersje slotu. Zostaje wersja bieżąca, przypięta "
+        "przez projekt i ta, z której policzono analizę. Nic innego nie usuwa wersji.",
+    ),
+    "prune_metavar_version": Text("DIRECTORY", "KATALOG"),
+    "prune_slot_help": Text(
+        "The slot, as store versions shows it; repeat the flag for more",
+        "Slot, tak jak pokazuje go store versions; dla kolejnych powtórz flagę",
+    ),
+    "prune_version_help": Text(
+        "Only this version of the slot: its directory relative to the root; repeat the "
+        "flag for more. Without it every superseded version of the slot",
+        "Tylko ta wersja slotu: jej katalog względem katalogu głównego; dla kolejnych "
+        "powtórz flagę. Bez niej każda zastąpiona wersja slotu",
+    ),
+    "prune_keep_help": Text(
+        "The list of the versions projects pin, which archiwista version list-pinned "
+        "--json prints",
+        "Lista wersji przypiętych przez projekty, którą wypisuje archiwista version "
+        "list-pinned --json",
+    ),
+    "prune_old_list_help": Text(
+        "Take a list of --keep older than a day; what was pinned since is not in it",
+        "Przyjmij listę z --keep starszą niż dzień; nie ma w niej tego, co przypięto "
+        "później",
+    ),
+    "prune_no_pins_help": Text(
+        "Instead of --keep: no project pins any version",
+        "Zamiast --keep: żaden projekt nie przypina żadnej wersji",
+    ),
+    "prune_root_help": Text(
+        "Root of the slot, by default the configured one",
+        "Katalog główny slotu, domyślnie ten z ustawień",
+    ),
+    "prune_check_help": Text(
+        "Show what would go and what stays and why; delete nothing",
+        "Pokaż, co zniknie, a co zostanie i dlaczego; niczego nie usuwaj",
+    ),
+    "prune_yes_help": Text(
+        "Delete; without it nothing goes", "Usuń; bez tej flagi nic nie zniknie"
+    ),
     # obserwator config
     "config_help": Text(
         "User settings: nogat.toml and environment variables",

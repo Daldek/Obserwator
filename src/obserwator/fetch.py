@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from io import BytesIO
+from itertools import count
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
@@ -35,13 +36,15 @@ from zipfile import BadZipFile, ZipFile
 import httpx
 from pydantic import ValidationError
 
+from obserwator import _client
 from obserwator._client import (
     ARCHIVE_MAX_BYTES,
+    BEFORE_RETRY,
     AnswerTooLargeError,
     AsyncClient,
     Client,
+    again_after,
 )
-from obserwator._version import __version__
 from obserwator.attribution import (
     attribution,
     dataset_origins,
@@ -112,9 +115,6 @@ DOWNLOAD_TIMEOUT = 120.0
 UNPUBLISHED = message("common.unpublished")
 """Error text of a candidate file the provider does not publish (HTTP 404/410)."""
 
-# Requests for per-station files (ČHMÚ) identify the library; IMGW-PIB archive
-# traffic keeps the default headers of 3.0.0.
-_IDENTIFY = {"User-Agent": f"obserwator/{__version__}"}
 _NOT_PUBLISHED = (404, 410)
 
 
@@ -269,11 +269,14 @@ async def _get_async(
     timeout: float,
     headers: Mapping[str, str] | None = None,
     source: str = "IMGW",
+    before_retry: Callable[[], None] | None = None,
 ) -> httpx.Response:
-    """Async twin of `_get`."""
+    """Async twin of `_get`; ``before_retry`` is a provider's pause before a retry."""
     try:
         async with AsyncClient(timeout=timeout) as client:
-            response = await client.get(url, headers=headers)
+            response = await client.get(
+                url, headers=headers, extensions={BEFORE_RETRY: before_retry}
+            )
             await asyncio.to_thread(_keep, response)
             response.raise_for_status()
     except httpx.HTTPError as exc:
@@ -1347,6 +1350,33 @@ def _download_files(
     )
 
 
+def _whole[T](attempt: Callable[[], T], *, cancel: Cancel | None = None) -> T:
+    """
+    What ``attempt`` makes of a streamed file, asked for again from its start.
+
+    A stream lost on the way is a request that failed: it is sent again as every other
+    (`obserwator._client.again_after`). ``attempt`` leaves nothing of a lost one.
+
+    Raises
+    ------
+    httpx.HTTPError
+        The failure of the last attempt.
+    ObserwatorCancelledError
+        If ``cancel`` returned True during the pause.
+    """
+    for number in count(1):
+        try:
+            return attempt()
+        except httpx.HTTPError as exc:
+            pause = again_after(exc, number)
+            if pause is None:
+                raise
+        _client._pause(pause)
+        if cancel is not None and cancel():
+            raise ObserwatorCancelledError(message("common.cancelled"))
+    raise AssertionError("unreachable")
+
+
 def _stage(
     client: httpx.Client,
     archive: ArchiveFile,
@@ -1378,10 +1408,14 @@ def _stage(
     ObserwatorValidationError
         If the adapter knows no such file (CAMELS-PL: no supported release).
     """
-    try:
+
+    def attempt() -> tuple[Path, int, str]:
         with client.stream("GET", archive.url) as response:
             response.raise_for_status()
-            staged, size, sha256 = staging.write(response.iter_bytes(_STREAM_CHUNK))
+            return staging.write(response.iter_bytes(_STREAM_CHUNK))
+
+    try:
+        staged, size, sha256 = _whole(attempt)
     except httpx.HTTPError as exc:
         raise _source_error(exc, archive.url, source=source) from exc
     try:
@@ -1450,17 +1484,26 @@ def _spool(
     ObserwatorCancelledError
         If ``cancel`` stops the download.
     """
-    try:
+
+    def attempt() -> tuple[httpx.Response, int | None]:
         with client.stream("GET", archive.url) as response:
             response.raise_for_status()
             length = _content_length(response)
-            with target.open("xb") as stream:
-                for chunk in response.iter_bytes(_STREAM_CHUNK):
-                    if cancel is not None and cancel():
-                        raise ObserwatorCancelledError(message("common.cancelled"))
-                    stream.write(chunk)
-                stream.flush()
-                os.fsync(stream.fileno())
+            try:
+                with target.open("xb") as stream:
+                    for chunk in response.iter_bytes(_STREAM_CHUNK):
+                        if cancel is not None and cancel():
+                            raise ObserwatorCancelledError(message("common.cancelled"))
+                        stream.write(chunk)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            except httpx.HTTPError:
+                target.unlink()  # the next attempt writes it from the start
+                raise
+        return response, length
+
+    try:
+        response, length = _whole(attempt, cancel=cancel)
     except httpx.HTTPError as exc:
         raise _source_error(exc, archive.url, source=source) from exc
     return DownloadResult(
@@ -1560,16 +1603,11 @@ def _download_loop(
     items: list[DownloadItem] = []
     written: list[FileResult] = []
     licensed: set[str] = set()
-    listed = any(
-        _origin(archive)[1] or _origin(archive)[0].adapter.identifies
-        for archive in files
-    )
     with Client(
         answer_max_bytes=ARCHIVE_MAX_BYTES,
         answer_seconds=None,
         timeout=timeout,
         follow_redirects=True,
-        headers=_IDENTIFY if listed else None,
     ) as client:
         for index, archive in enumerate(files):
             if cancel is not None and cancel():
@@ -2351,6 +2389,7 @@ class PacedSession:
             headers=dict(_GZIP),
             answer_max_bytes=ARCHIVE_MAX_BYTES,
             answer_seconds=None,
+            retries=False,  # `BACKOFF` and the deadline are its own
         )
         return self
 
@@ -2793,7 +2832,7 @@ def arcgis_query(
     Parameters
     ----------
     client : httpx.Client
-        The client of the run (``obserwator/<version>``, gzip).
+        The client of the run.
     url : str
         The ``…/MapServer/<layer>/query`` URL.
     form : Mapping of str to str

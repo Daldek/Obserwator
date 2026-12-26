@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-variables-1.schema.json",
   "title": "obserwator-variables/1",
-  "description": "The registry of variables returned by `obserwator variables list` (ADR-043): every variable a provider's data hold, in registry order, with its unit, its UCUM unit and CF standard name where they exist, the kinds of station that measure it, its definition in the chosen language and, per provider, the provider's own codes of it with the datasets that use each code. Unknown fields are allowed: adding optional fields keeps the version.",
+  "description": "The registry of variables returned by `obserwator variables list` (ADR-043): every variable a provider's data hold, in registry order, with its unit, its UCUM unit and CF standard name where they exist, the kinds of station that measure it, its label and definition in the chosen language and, per provider, the provider's own codes of it with the datasets that use each code. Unknown fields are allowed: adding optional fields keeps the version.",
   "type": "object",
   "required": ["schema", "variables"],
   "properties": {
@@ -17,7 +17,7 @@
   "$defs": {
     "dataset": {
       "type": "string",
-      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+      "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
     },
     "source_code": {
       "description": "One code of the provider for the variable and the datasets that use it",
@@ -66,6 +66,11 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {"enum": ["hydro", "meteo", "groundwater", "sea"]}
+        },
+        "label": {
+          "description": "Its short name without the unit, in the chosen language, for a heading, a legend or a list (Obserwator 3.15 and later)",
+          "type": "string",
+          "minLength": 1
         },
         "definition": {
           "description": "What the variable is, in the chosen language",

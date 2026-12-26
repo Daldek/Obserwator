@@ -377,7 +377,7 @@ def current_analyses(root: Path) -> Path:
 # Copernicus Marine (ADR-047): the profiles of a mooring, off by default
 # --------------------------------------------------------------------------
 
-MOORINGS = "xx.cmems.mooring_profiles"
+MOORINGS = "eu.cmems.mooring_profiles"
 # GEOMETOC's mooring of tests/fixtures/cmems: temperature, salinity and currents at
 # two or more depths on 2026-11-02 (tests/unit/test_profiles.py describes them).
 DROGDEN = "CMEMS-DrogdenCU"

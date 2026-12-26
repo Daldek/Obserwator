@@ -15,8 +15,8 @@ MESSAGES = {
     ),
     "kind_hydro": Text("hydrological", "hydrologiczne"),
     "kind_meteo": Text("meteorological", "meteorologiczne"),
-    "kind_groundwater": Text("groundwater", "wody podziemne"),
-    "kind_sea": Text("sea", "morskie"),
+    "kind_groundwater": Text("hydrogeological", "hydrogeologiczne"),
+    "kind_sea": Text("oceanographic", "oceanograficzne"),
     "station_not_of_provider": Text(
         "{station} is no station code of {provider} (its codes match {pattern})",
         "{station} nie jest kodem stacji {provider} (jego kody pasują do {pattern})",

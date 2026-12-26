@@ -39,10 +39,16 @@
     },
     "row": {
       "type": "object",
-      "required": ["provider", "station", "variable", "value", "unit", "time", "flag", "tier"],
+      "required": ["provider", "variable", "value", "unit", "time", "flag", "tier"],
+      "anyOf": [{"required": ["station_code"]}, {"required": ["station"]}],
       "properties": {
         "provider": {"$ref": "#/$defs/provider"},
-        "station": {"$ref": "#/$defs/station_code"},
+        "station_code": {"$ref": "#/$defs/station_code"},
+        "station": {
+          "deprecated": true,
+          "description": "The old name of `station_code`",
+          "$ref": "#/$defs/station_code"
+        },
         "variable": {
           "description": "The variable's id of `obserwator variables list`",
           "type": "string",

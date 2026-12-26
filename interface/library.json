@@ -6,11 +6,11 @@
     },
     {
       "name": "AnalysisDefinition",
-      "signature": "class (id: str, kind: Literal['hydro', 'meteo'], title: str, command: str, options: collections.abc.Mapping[str, Any], variants: tuple[obserwator.store.analysis_registry.AnalysisVariant, ...], picks: tuple[obserwator.store.analysis_registry.AnalysisPick, ...] = (), overridable: tuple[obserwator.store.analysis_registry.AnalysisOption, ...] = (), depends_on: tuple[str, ...] = (), level: int = 0, locked: tuple[str, ...] = (), program: str = 'hydrolog')"
+      "signature": "class (id: str, kind: Literal['hydro', 'meteo', 'sea'], title: str, command: str, options: collections.abc.Mapping[str, Any], variants: tuple[obserwator.store.analysis_registry.AnalysisVariant, ...], picks: tuple[obserwator.store.analysis_registry.AnalysisPick, ...] = (), overridable: tuple[obserwator.store.analysis_registry.AnalysisOption, ...] = (), depends_on: tuple[str, ...] = (), level: int = 0, locked: tuple[str, ...] = (), program: str = 'hydrolog')"
     },
     {
       "name": "AnalysisInput",
-      "signature": "class (option: str, datasets: tuple[str, ...], variables: tuple[str, ...], joined: tuple[str, ...] = (), derived: str | None = None, partial: tuple[str, ...] = ())"
+      "signature": "class (option: str, datasets: tuple[str, ...], variables: tuple[str, ...], joined: tuple[str, ...] = (), derived: str | None = None, partial: tuple[str, ...] = (), also: tuple[str, ...] = ())"
     },
     {
       "name": "AnalysisOption",
@@ -26,15 +26,15 @@
     },
     {
       "name": "AnalysisResult",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None, program: obserwator.store.analyses.AnalysisProgram | None = None)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo', 'sea'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, envelope: collections.abc.Mapping[str, Any] | None, error: collections.abc.Mapping[str, Any] | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None, program: obserwator.store.analyses.AnalysisProgram | None = None)"
     },
     {
       "name": "AnalysisSource",
-      "signature": "class (dataset: str, series_version: str, series_sha256: str, station_sha256: str, export_sha256: str)"
+      "signature": "class (dataset: str, series_version: str, series_sha256: str, station_sha256: str, export_sha256: str, first_month: str | None = None, last_month: str | None = None, months: int | None = None)"
     },
     {
       "name": "AnalysisSummary",
-      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None, program: obserwator.store.analyses.AnalysisProgram | None = None, overridable: collections.abc.Mapping[str, collections.abc.Mapping[str, object]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (station: str, provider: str, kind: Literal['hydro', 'meteo', 'sea'], analysis: str, command: str, options: collections.abc.Mapping[str, Any], inputs: tuple[obserwator.store.analyses.AnalysisSource, ...], hydrolog: collections.abc.Mapping[str, str], formula_versions: collections.abc.Mapping[str, int], computed_at: datetime.datetime, stored: bool, status: Literal['ok', 'failed'], error_code: str | None, attribution: tuple[str, ...], terms_notice: tuple[str, ...], analyses_version: str | None, derived: str | None = None, own_notices: tuple[collections.abc.Mapping[str, Any], ...] | None = None, program: obserwator.store.analyses.AnalysisProgram | None = None, overridable: collections.abc.Mapping[str, collections.abc.Mapping[str, object]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "AnalysisVariant",
@@ -62,7 +62,7 @@
     },
     {
       "name": "CatchmentsReport",
-      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, release: str | None, catchments: int, gauges: int, repaired: tuple[str, ...], upstream_pairs: int, files: tuple[obserwator.output.FileResult, ...] = ())"
+      "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, release: str | None, catchments: int, gauges: int, repaired: tuple[str, ...], upstream_pairs: int, files: tuple[obserwator.output.FileResult, ...] = (), provider: str = 'IMGW')"
     },
     {
       "name": "CommandCall",
@@ -406,7 +406,7 @@
     },
     {
       "name": "Variable",
-      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
+      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], label: str, definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
     },
     {
       "name": "VariablesDocument",
@@ -434,7 +434,7 @@
     },
     {
       "name": "analysis_definitions",
-      "signature": "(kind: Literal['hydro', 'meteo'] | None = None) -> tuple[obserwator.store.analysis_registry.AnalysisDefinition, ...]"
+      "signature": "(kind: Literal['hydro', 'meteo', 'sea'] | None = None) -> tuple[obserwator.store.analysis_registry.AnalysisDefinition, ...]"
     },
     {
       "name": "archive_files",
@@ -458,7 +458,7 @@
     },
     {
       "name": "build_catchments",
-      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, kartograf_root: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.catchments.CatchmentsReport"
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, provider: str = 'IMGW', kartograf_root: str | os.PathLike[str] | None = None, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.store.catchments.CatchmentsReport"
     },
     {
       "name": "build_pmaxtp_url",
@@ -478,7 +478,7 @@
     },
     {
       "name": "check_catchments",
-      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, kartograf_root: str | os.PathLike[str] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None) -> obserwator.store.types.StorePlan"
+      "signature": "(root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, /, *, provider: str = 'IMGW', kartograf_root: str | os.PathLike[str] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None) -> obserwator.store.types.StorePlan"
     },
     {
       "name": "check_command",
@@ -566,7 +566,7 @@
     },
     {
       "name": "export_catchments",
-      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, station: str | None = None, format: Literal['geojson', 'gpkg'] = 'geojson', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, provider: str | None = None, station: str | None = None, format: Literal['geojson', 'gpkg'] = 'geojson', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
     },
     {
       "name": "export_hec",
@@ -670,7 +670,7 @@
     },
     {
       "name": "list_catchments",
-      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, stations: collections.abc.Iterable[str] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> tuple[obserwator.store.catchments.CatchmentSummary, ...]"
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, provider: str | None = None, stations: collections.abc.Iterable[str] | None = None, keep: collections.abc.Callable[[obserwator.store.types.StationFeature], bool] | None = None) -> tuple[obserwator.store.catchments.CatchmentSummary, ...]"
     },
     {
       "name": "list_commands",
@@ -895,6 +895,10 @@
         {
           "name": "build_fixture_store",
           "signature": "(root: str | os.PathLike[str], *, data_root: str | os.PathLike[str], variant: Literal['complete', 'corrupt', 'unknown_schema', 'complete_pl_cz', 'groundwater', 'groundwater_pl'] = 'complete') -> obserwator.testing.FixtureRoots"
+        },
+        {
+          "name": "build_series_csv",
+          "signature": "(path: str | os.PathLike[str], /, *, dataset: str = 'pl.imgw.hydro_daily', station: str = '149180010', first: datetime.date = <datetime.date>, rows: int = 4) -> pathlib.Path"
         },
         {
           "name": "camels_releases",

@@ -1,6 +1,6 @@
 # Obserwator
 
-Hydrological and meteorological station data of Poland, Czechia and the Baltic Sea region, for hydrology, GIS and AI agents.
+Hydrological, meteorological, hydrogeological and oceanographic station data of Poland, Czechia and the Baltic Sea region, for hydrology, GIS and AI agents.
 
 ## What it is
 

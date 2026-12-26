@@ -351,8 +351,23 @@ def _stale_incoming(root):
     (old / "partial").mkdir(parents=True)
     new.mkdir()
     elapsed = time.time() - 25 * 3600
-    os.utime(old, (elapsed, elapsed))
+    for path in (old / "partial", old):
+        os.utime(path, (elapsed, elapsed))
     return old, new
+
+
+def test_the_staging_of_a_build_that_still_writes_is_left_alone(tmp_path):
+    root = init_store(tmp_path / "store")
+    old, _ = _stale_incoming(root)
+    (old / "partial" / "station.json").write_text("{}", encoding="utf-8")
+    elapsed = time.time() - 25 * 3600
+    for path in (old / "partial", old):  # the file alone is young
+        os.utime(path, (elapsed, elapsed))
+
+    write_archive(root, archive=ARCHIVE, response=response())
+
+    assert (old / "partial" / "station.json").is_file()
+    assert [e for e in iter_store(root) if e.problem_code == "stale_incoming"] == []
 
 
 def test_stale_staging_removed_with_notice(tmp_path):

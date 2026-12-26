@@ -1,0 +1,41 @@
+{
+  "spec": "chmu_groundwater",
+  "function": "obserwator._parsing.chmu.parse_chmu_groundwater",
+  "source": {
+    "url": "https://opendata.chmi.cz/hydrology/groundwater/historical/data/H_0-203-1-VP0624_W_2012.json",
+    "retrieved": "2026-11-23",
+    "piece": "the store's fixture: the week values of borehole VP0624 of 2012",
+    "attribution": [
+      "Źródło danych: Český hydrometeorologický ústav (ČHMÚ), https://opendata.chmi.cz, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane ČHMÚ zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "file": "../../store/archives/hydrology/groundwater/historical/data/H_0-203-1-VP0624_W_2012.json"
+    },
+    "filename": "H_0-203-1-VP0624_W_2012.json"
+  },
+  "expected": {
+    "head": [
+      {
+        "station": "0-203-1-VP0624",
+        "date": "2012-01-01",
+        "hydro_year": 2012,
+        "H_asl": [
+          257.91,
+          "value"
+        ]
+      },
+      {
+        "station": "0-203-1-VP0624",
+        "date": "2012-01-08",
+        "hydro_year": 2012,
+        "H_asl": [
+          258.25,
+          "value"
+        ]
+      }
+    ]
+  }
+}
