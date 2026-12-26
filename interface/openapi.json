@@ -692,7 +692,7 @@
         "type": "object"
       },
       "AnalysisProgram": {
-        "description": "The program that computed an analysis (Nogat ECO-107).\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\"}\n    The tool.\nversion : str\n    The version of its package.\ncomputation_version : int or None\n    The version of its command: while it holds, the command gives the same\n    result for the same input, whatever the package's version. None for a\n    result of a Hydrolog before 0.13.0, which had none.",
+        "description": "The program that computed an analysis (Nogat ECO-107).\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\", \"oceanolog\"}\n    The tool.\nversion : str\n    The version of its package.\ncomputation_version : int or None\n    The version of its command: while it holds, the command gives the same\n    result for the same input, whatever the package's version. None for a\n    result of a Hydrolog before 0.13.0, which had none.",
         "properties": {
           "computation_version": {
             "anyOf": [
@@ -6944,7 +6944,7 @@
         "type": "object"
       },
       "ProgramState": {
-        "description": "A program the analyses of a build need, as the build found it.\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\"}\n    The tool.\nstatus : {\"ok\", \"unavailable\"}\n    ``unavailable`` when it is missing, lacks a command the registry calls\n    or does not answer: the analyses that need it stay as they are.\nversion : str or None\n    The version of its package, where it is ``ok``.\nreason : str or None, optional\n    Why it is unavailable: ``<name>_missing``, ``<name>_unsupported`` or\n    ``<name>_failed``.",
+        "description": "A program the analyses of a build need, as the build found it.\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\", \"oceanolog\"}\n    The tool.\nstatus : {\"ok\", \"unavailable\"}\n    ``unavailable`` when it is missing, lacks a command the registry calls\n    or does not answer: the analyses that need it stay as they are.\nversion : str or None\n    The version of its package, where it is ``ok``.\nreason : str or None, optional\n    Why it is unavailable: ``<name>_missing``, ``<name>_unsupported`` or\n    ``<name>_failed``.",
         "properties": {
           "name": {
             "title": "Name",

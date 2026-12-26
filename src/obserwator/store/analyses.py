@@ -207,7 +207,13 @@ _FORMATS = ("json", "csv")
 _CHUNK_STATIONS = 16
 _DEFAULT_TIMEOUT = 30.0
 # What an input of a station's record names of the series it read (`_Station.sources`).
-_SOURCE_KEYS = ("dataset", "series_version", "series_sha256", "station_sha256")
+_SOURCE_KEYS = (
+    "dataset",
+    "series_version",
+    "series_sha256",
+    "station_sha256",
+    "months",
+)
 # The fields of a result entry that hold its own provenance where it differs from its
 # record's (ADR-046): a result carried into a record written later.
 _PROVENANCE = ("computed_at", "hydrolog", "program", "inputs")
@@ -242,7 +248,7 @@ class AnalysisProgram:
 
     Attributes
     ----------
-    name : {"hydrolog", "statystyk", "meteorolog"}
+    name : {"hydrolog", "statystyk", "meteorolog", "oceanolog"}
         The tool.
     version : str
         The version of its package.
@@ -560,7 +566,7 @@ class ProgramState:
 
     Attributes
     ----------
-    name : {"hydrolog", "statystyk", "meteorolog"}
+    name : {"hydrolog", "statystyk", "meteorolog", "oceanolog"}
         The tool.
     status : {"ok", "unavailable"}
         ``unavailable`` when it is missing, lacks a command the registry calls
@@ -1393,7 +1399,8 @@ def _own_notices(
         )
 
     definition = planned.definition
-    datasets = _datasets_of(station, planned)
+    read = _read_of(station, planned)
+    datasets = tuple(read)
     if (
         definition.command in _OF_TIME
         and "H" in definition.id.split(".")
@@ -1407,8 +1414,7 @@ def _own_notices(
                 message("analyses.level_definition_changed", day=LEVEL_CHANGE),
                 {"date": LEVEL_CHANGE.isoformat()},
             )
-    variables = {name for item in planned.variant.inputs for name in item.variables}
-    for key in datasets:
+    for key, variables in read.items():
         if "H" in definition.id.split(".") and key in _HYDRO_DAILY:
             told = _step_notice(station, key, options)
             if told is not None:
@@ -1436,17 +1442,20 @@ def _own_notices(
     return found
 
 
-def _datasets_of(station: _Station, planned: _Planned) -> tuple[str, ...]:
-    """The datasets an analysis reads, with those of the analyses it depends on."""
+def _read_of(station: _Station, planned: _Planned) -> dict[str, set[str]]:
+    """The datasets an analysis and those it depends on read, each with the variables."""
     by_id = {item.definition.id: item for item in station.planned}
-    found: dict[str, None] = {}
+    found: dict[str, set[str]] = {}
     pending = [planned]
     while pending:
         current = pending.pop()
-        for _, keys, _ in current.files:
-            found.update(dict.fromkeys(keys))
+        for item, (_, keys, _) in zip(
+            current.variant.inputs, current.files, strict=True
+        ):
+            for key in keys:
+                found.setdefault(key, set()).update(item.variables, item.also)
         pending += [by_id[name] for name in current.definition.depends_on]
-    return tuple(key for key in station.datasets() if key in found)
+    return {key: found[key] for key in station.datasets() if key in found}
 
 
 def _export_name(code: str, keys: tuple[str, ...], derived: str | None) -> str:
@@ -1603,7 +1612,7 @@ def _compute(
                 options,
                 line,
                 document,
-                _datasets_of(station, planned),
+                tuple(_read_of(station, planned)),
                 AnalysisProgram(
                     tool,
                     version,
@@ -2074,7 +2083,10 @@ def _selection(stations: Iterable[str] | None) -> tuple[str, ...] | None:
                 invalid.append(code)
     if not codes or invalid:
         raise ObserwatorValidationError(
-            message("analyses.invalid_stations", stations=", ".join(map(str, invalid))),
+            message(
+                "analyses.invalid_stations",
+                stations=", ".join(map(str, invalid)) or message("common.none"),
+            ),
             details={"option": "stations", "value": [str(code) for code in invalid]},
         )
     return codes
@@ -2633,7 +2645,7 @@ def _offer(leftover: Path, work: _Work) -> _Offer | None:
         return None
     code = work.station.code
     now = {
-        item["dataset"]: tuple(item[key] for key in _SOURCE_KEYS)
+        item["dataset"]: tuple(item.get(key) for key in _SOURCE_KEYS)
         for item in work.station.sources()
     }
     wanted = {item.definition.id for item in work.compute}
@@ -2652,7 +2664,7 @@ def _offer(leftover: Path, work: _Work) -> _Offer | None:
                 continue
             found = _stored_entry(record, entry)
             if any(
-                tuple(item[key] for key in _SOURCE_KEYS) != now.get(item["dataset"])
+                tuple(item.get(key) for key in _SOURCE_KEYS) != now.get(item["dataset"])
                 for item in found.inputs
             ):
                 continue
@@ -2969,14 +2981,12 @@ def _build_provider(
     collapsed: tuple[int, int] | None = None
     try:
         digest = definitions_digest()
-        # Before the cleanup, which removes the leftovers older than 24 hours.
         leftovers = _leftovers(incoming, staging)
         taken = {
             work.station.code: _take(staging, leftovers, work)
             for work in plan.works
             if work.compute
         }
-        _cleanup(incoming, on_notice=on_notice)
         for code, record in plan.carried.items():
             entries[code] = _carry(staging, cast(_Version, plan.current), code, record)
             records[code] = record
@@ -3342,6 +3352,9 @@ def _build(
         outcomes.append(outcome)
         if outcome.status == "cancelled":
             break
+    else:
+        # After every provider took its own of the leftovers, whatever their age.
+        _cleanup(path / ".incoming", on_notice=on_notice)
     files = tuple(
         version_file(outcome.version, outcome.status)
         for outcome in outcomes
