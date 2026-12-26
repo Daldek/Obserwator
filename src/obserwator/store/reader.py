@@ -660,7 +660,7 @@ def _load_meta(sidecar: Path) -> Meta:
             message("reader.symbolic_link_instead_sidecar", name=sidecar.name),
         )
     try:
-        text = sidecar.read_text(encoding="utf-8")
+        content = sidecar.read_bytes()
     except FileNotFoundError as exc:
         raise _Invalid(
             "missing_sidecar", message("reader.missing_sidecar", name=sidecar.name)
@@ -671,7 +671,7 @@ def _load_meta(sidecar: Path) -> Meta:
             message("reader.unreadable_sidecar", name=sidecar.name, exc=reason(exc)),
         ) from exc
     try:
-        payload = json.loads(text)
+        payload = json.loads(content.decode("utf-8"))
     except ValueError as exc:
         raise _Invalid(
             "invalid_json",
@@ -1368,7 +1368,7 @@ def _directories(root: Path, path: Path) -> Iterator[Path | StoreEntry]:
     for child in sorted(path.iterdir()):
         if child.is_symlink():
             yield _problem(
-                _relative(root, child),
+                None,
                 child,
                 "symlink",
                 message("reader.symbolic_link_store", relative=_relative(root, child)),
@@ -1388,6 +1388,17 @@ def _versions_dir(root: Path, top: Path) -> Iterator[Path | StoreEntry]:
             yield _unknown(root, child)
         else:
             yield child
+
+
+def _holds_files(directory: Path) -> bool:
+    """
+    Whether a directory holds files and no directory, as an archive version does.
+
+    A stray file beside directories (what a file manager leaves) makes theirs no
+    version: it is a problem of its own.
+    """
+    folders = [item.is_dir() and not item.is_symlink() for item in directory.iterdir()]
+    return bool(folders) and not any(folders)
 
 
 def _scan_archives(
@@ -1414,10 +1425,7 @@ def _scan_archives(
             register = child
             continue
         files = _known_files(root, child, known)
-        has_files = files is not None or any(
-            not item.is_dir() or item.is_symlink() for item in child.iterdir()
-        )
-        if has_files or _VERSION_DIR.match(child.name):
+        if files is not None or _VERSION_DIR.match(child.name) or _holds_files(child):
             deep = len(child.relative_to(base).parts) >= 3
             found = _scanned_archive_slot(base, child, files) if deep else None
             if files is not None and (
