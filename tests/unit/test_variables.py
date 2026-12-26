@@ -110,6 +110,20 @@ def test_every_definition_reads_in_english_and_in_polish(variable):
     assert variable.definition == english
 
 
+def test_every_variable_has_a_label_of_its_own_in_both_languages():
+    labels = {
+        lang: [localize(variable.label, lang) for variable in variables()]
+        for lang in ("en", "pl")
+    }
+
+    for lang, found in labels.items():
+        assert all(label.strip() for label in found), lang
+        assert len(set(found)) == len(found), lang  # two of one name read as one
+        assert not [label for label in found if "_" in label]  # words, not an id
+    assert not [en for en, pl in zip(*labels.values(), strict=True) if en == pl]
+    assert localize(get_variable("H_mean").label, "pl") == "średni stan wody"
+
+
 def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_name():
     document = jsonable(list_variables())
 
@@ -122,6 +136,7 @@ def test_the_document_names_every_variable_and_leaves_out_a_missing_standard_nam
         "ucum": "cm",
         "standard_name": "water_surface_height_above_reference_datum",
         "kinds": ["hydro"],
+        "label": "water level",
         "definition": localize(get_variable("H").definition, "en"),
         "providers": {
             "IMGW": [
@@ -165,6 +180,7 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
         "ucum": "m/s",
         "standard_name": "wind_speed_of_gust",
         "kinds": ["meteo"],
+        "label": "wind gust",
         "definition": localize(get_variable("wind_gust").definition, "en"),
         "providers": {
             "IMGW": [{"code": "PORW", "datasets": ["pl.imgw.meteo_synop_terms"]}],
@@ -182,6 +198,7 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
         "ucum": "Cel",
         "standard_name": "dew_point_temperature",
         "kinds": ["meteo"],
+        "label": "dew point temperature",
         "definition": localize(get_variable("dew_point").definition, "en"),
         "providers": {
             "IMGW": [{"code": "TPTR", "datasets": ["pl.imgw.meteo_synop_terms"]}],
@@ -213,6 +230,9 @@ def test_variables_list_gives_the_definitions_in_the_language_asked():
     assert [row["id"] for row in polish["variables"]] == list(REGISTRY)
     assert {row["id"]: row["definition"] for row in polish["variables"]} == {
         variable.id: localize(variable.definition, "pl") for variable in variables()
+    }
+    assert {row["id"]: row["label"] for row in polish["variables"]} == {
+        variable.id: localize(variable.label, "pl") for variable in variables()
     }
     # The registry is no provider's data: the envelope carries no lines.
     assert "attribution" not in envelope and "terms_notice" not in envelope

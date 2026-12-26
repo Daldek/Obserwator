@@ -4,7 +4,7 @@
 
 ## What Obserwator is
 
-Obserwator serves public hydrological and meteorological data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, catalogs and analyses built from them go into a data root, read offline.
+Obserwator serves public hydrological, meteorological, hydrogeological and oceanographic data. Archives go into a versioned raw root (immutable SHA-256 versions) or plain files; series, catalogs and analyses built from them go into a data root, read offline.
 
 Not supported: forecasts, ČHMÚ's climate `now` and `recent`, PMAXTP outside Poland. Install from a release's Git tag, not PyPI: `uv tool install "obserwator[cli] @ git+https://github.com/Daldek/Obserwator.git@v<version>"` (the version above; `[mcp]`: MCP server, `[store]`: Parquet series).
 

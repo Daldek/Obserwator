@@ -1293,6 +1293,16 @@ def test_cli_catalog_installed_obserwator_prints_the_envelope_of_run_command():
     assert json.loads(result.stdout) == expected.to_json()
 
 
+def test_a_result_for_a_person_has_its_texts_in_their_language():
+    polish = invoke("variables", "list", "--lang", "pl").stdout
+    english = invoke("variables", "list", "--lang", "en").stdout
+
+    assert "najwyższy stan wody" in polish and "highest water level" not in polish
+    assert "highest water level" in english
+    machine = envelope(invoke("variables", "list", "--lang", "pl", "--json"))
+    assert machine["result"]["variables"][0]["label"] == "water level"
+
+
 def test_cli_catalog_installed_obserwator_writes_utf8_whatever_the_locale(monkeypatch):
     # cp1252 is the encoding of a pipe on Windows; it has no "ł", and its "–"
     # is another byte than in UTF-8.

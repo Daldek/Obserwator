@@ -5,7 +5,7 @@ One `Variable` per id the datasets hold (``DatasetDescriptor.variables``): its
 ``unit``, the string every file of Obserwator already carries (the CSV header
 ``Q [m3/s]``, the Parquet metadata, ``obserwator-series-export/1``, ``series.json``),
 the UCUM code of that unit (None where UCUM has none), the CF standard name where one
-fits, the kinds of station that measure it, its definition (a catalog message in
+fits, the kinds of station that measure it, its label and definition (messages in
 English and Polish, ADR-006) and each provider's own codes of it, by the datasets
 whose files or answers carry them. The parsers read their tables of a provider's
 codes from here (`source_codes`) instead of writing them a second time.
@@ -81,6 +81,8 @@ class Variable:
     kinds : tuple of str
         The kinds of station that measure it, in ``hydro``, ``meteo``,
         ``groundwater`` order (a water temperature: ``hydro`` and ``groundwater``).
+    label : str
+        Its short name for a heading, a legend or a list, without the unit (``sea level``): a catalog message in both languages, as the definition.
     definition : str
         What the variable is: a catalog message, English by default, Polish with
         ``lang="pl"`` (ADR-006).
@@ -95,6 +97,7 @@ class Variable:
     ucum: str | None
     standard_name: str | None = field(default=None, metadata={"omit_none": True})
     kinds: tuple[Kind, ...]
+    label: str
     definition: str
     providers: Mapping[str, tuple[SourceCode, ...]]
 
@@ -191,6 +194,7 @@ def _variable(
     unit: str,
     ucum: str | None,
     kinds: tuple[Kind, ...],
+    label: str,
     definition: str,
     *,
     standard_name: str | None = None,
@@ -203,6 +207,7 @@ def _variable(
         ucum=ucum,
         standard_name=standard_name,
         kinds=kinds,
+        label=label,
         definition=definition,
         providers=MappingProxyType(
             {
@@ -231,6 +236,7 @@ def _statistics(
     unit: str,
     ucum: str,
     field_: str,
+    labels: tuple[str, str, str],
     definitions: tuple[str, str, str],
     standard_name: str | None,
 ) -> tuple[Variable, ...]:
@@ -241,6 +247,7 @@ def _statistics(
             unit,
             ucum,
             _HYDRO,
+            label,
             definition,
             standard_name=standard_name,
             providers={
@@ -250,23 +257,29 @@ def _statistics(
                 )
             },
         )
-        for statistic, indicator, definition in zip(
-            ("min", "mean", "max"), (1, 2, 3), definitions, strict=True
+        for statistic, indicator, label, definition in zip(
+            ("min", "mean", "max"), (1, 2, 3), labels, definitions, strict=True
         )
     )
 
 
 def _synop(
-    id_: str, unit: str, ucum: str | None, code: str, definition: str
+    id_: str, unit: str, ucum: str | None, code: str, label: str, definition: str
 ) -> Variable:
     """A variable of IMGW-PIB's daily synoptic data alone, by its code."""
     return _variable(
-        id_, unit, ucum, _METEO, definition, providers={"IMGW": ((code, _IMGW_SYNOP),)}
+        id_,
+        unit,
+        ucum,
+        _METEO,
+        label,
+        definition,
+        providers={"IMGW": ((code, _IMGW_SYNOP),)},
     )
 
 
 def _of_the_day(
-    id_: str, unit: str, quantity: str, standard_name: str, column: str
+    id_: str, unit: str, label: str, quantity: str, standard_name: str, column: str
 ) -> tuple[Variable, ...]:
     """The mean, the least and the greatest hour of a day of a quantity of ERA5-Land."""
     return tuple(
@@ -275,16 +288,27 @@ def _of_the_day(
             unit,
             unit if unit != "degC" else "Cel",
             _METEO,
+            named,
             message("variables.of_the_day", quantity=quantity, statistic=statistic),
             standard_name=standard_name,
             providers={
                 "CAMELSCHMU": ((f"{column}_{name}_ERA5_LAND", _ERA5_LAND),),
             },
         )
-        for suffix, name, statistic in (
-            ("", "mean", message("variables.day_mean")),
-            ("_min", "min", message("variables.day_least")),
-            ("_max", "max", message("variables.day_greatest")),
+        for suffix, name, named, statistic in (
+            ("", "mean", label, message("variables.day_mean")),
+            (
+                "_min",
+                "min",
+                message("variable_labels.day_least", quantity=label),
+                message("variables.day_least"),
+            ),
+            (
+                "_max",
+                "max",
+                message("variable_labels.day_greatest", quantity=label),
+                message("variables.day_greatest"),
+            ),
         )
     )
 
@@ -296,6 +320,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "cm",
         "cm",
         _HYDRO,
+        message("variable_labels.water_level"),
         message("variables.water_level"),
         standard_name=_LEVEL,
         providers={
@@ -319,6 +344,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m3/s",
         "m3/s",
         _HYDRO,
+        message("variable_labels.discharge"),
         message("variables.discharge"),
         standard_name=_DISCHARGE,
         providers={
@@ -343,6 +369,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         ("hydro", "groundwater", "sea"),
+        message("variable_labels.water_temperature"),
         message("variables.water_temperature"),
         providers={
             "IMGW": (
@@ -369,6 +396,11 @@ _REGISTRY: tuple[Variable, ...] = (
         "cm",
         "MCSTAN",
         (
+            message("variable_labels.water_level_min"),
+            message("variable_labels.water_level_mean"),
+            message("variable_labels.water_level_max"),
+        ),
+        (
             message("variables.water_level_min"),
             message("variables.water_level_mean"),
             message("variables.water_level_max"),
@@ -380,6 +412,11 @@ _REGISTRY: tuple[Variable, ...] = (
         "m3/s",
         "m3/s",
         "MCPRZP",
+        (
+            message("variable_labels.discharge_min"),
+            message("variable_labels.discharge_mean"),
+            message("variable_labels.discharge_max"),
+        ),
         (
             message("variables.discharge_min"),
             message("variables.discharge_mean"),
@@ -393,6 +430,11 @@ _REGISTRY: tuple[Variable, ...] = (
         "Cel",
         "MCPTMP",
         (
+            message("variable_labels.water_temperature_min"),
+            message("variable_labels.water_temperature_mean"),
+            message("variable_labels.water_temperature_max"),
+        ),
+        (
             message("variables.water_temperature_min"),
             message("variables.water_temperature_mean"),
             message("variables.water_temperature_max"),
@@ -404,6 +446,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m",
         "m",
         _WATER,
+        message("variable_labels.water_level_asl"),
         message("variables.water_level_asl"),
         providers={
             "CHMU": (
@@ -418,6 +461,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "l/s",
         "L/s",
         _GROUNDWATER,
+        message("variable_labels.spring_yield"),
         message("variables.spring_yield"),
         providers={
             "CHMU": (
@@ -432,6 +476,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m",
         "m",
         _GROUNDWATER,
+        message("variable_labels.depth_to_water"),
         message("variables.depth_to_water"),
         standard_name="water_table_depth",
         providers={
@@ -447,6 +492,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         _METEO,
+        message("variable_labels.air_temperature"),
         message("variables.air_temperature"),
         standard_name=_AIR_TEMPERATURE,
         providers={
@@ -464,6 +510,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         _METEO,
+        message("variable_labels.air_temperature_max"),
         message("variables.air_temperature_max"),
         standard_name=_AIR_TEMPERATURE,
         providers={
@@ -483,6 +530,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         _METEO,
+        message("variable_labels.air_temperature_min"),
         message("variables.air_temperature_min"),
         standard_name=_AIR_TEMPERATURE,
         providers={
@@ -502,6 +550,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         _METEO,
+        message("variable_labels.air_temperature_mean"),
         message("variables.air_temperature_mean"),
         standard_name=_AIR_TEMPERATURE,
         providers={
@@ -521,6 +570,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         _METEO,
+        message("variable_labels.ground_temperature_min"),
         message("variables.ground_temperature_min"),
         standard_name=_AIR_TEMPERATURE,
         providers={"IMGW": (("TMNG", _SYNOP_DAILY),)},
@@ -530,6 +580,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation"),
         message("variables.precipitation"),
         standard_name=_PRECIPITATION,
         providers={
@@ -556,6 +607,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation_day"),
         message("variables.precipitation_day"),
         standard_name=_PRECIPITATION,
         providers={"IMGW": (("WODZ", _IMGW_SYNOP),)},
@@ -565,6 +617,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation_night"),
         message("variables.precipitation_night"),
         standard_name=_PRECIPITATION,
         providers={"IMGW": (("WONO", _IMGW_SYNOP),)},
@@ -574,6 +627,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation_6h"),
         message("variables.precipitation_6h"),
         standard_name=_PRECIPITATION,
         providers={"IMGW": (("WO6G", _IMGW_SYNOP_TERMS),)},
@@ -583,6 +637,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "cm",
         "cm",
         _METEO,
+        message("variable_labels.snow_cover"),
         message("variables.snow_cover"),
         standard_name="surface_snow_thickness",
         providers={
@@ -597,6 +652,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "cm",
         "cm",
         _METEO,
+        message("variable_labels.fresh_snow"),
         message("variables.fresh_snow"),
         standard_name="thickness_of_snowfall_amount",
         providers={
@@ -609,6 +665,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm/cm",
         "mm/cm",
         "RWSN",
+        message("variable_labels.snow_water_equivalent"),
         message("variables.snow_water_equivalent"),
     ),
     _variable(
@@ -616,6 +673,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "h",
         "h",
         _METEO,
+        message("variable_labels.sunshine"),
         message("variables.sunshine"),
         standard_name="duration_of_sunshine",
         providers={
@@ -623,21 +681,76 @@ _REGISTRY: tuple[Variable, ...] = (
             "SMHI": (("10", _SMHI_HOURS),),
         },
     ),
-    _synop("rain_duration", "h", "h", "DESZ", message("variables.rain_duration")),
     _synop(
-        "snowfall_duration", "h", "h", "SNEG", message("variables.snowfall_duration")
+        "rain_duration",
+        "h",
+        "h",
+        "DESZ",
+        message("variable_labels.rain_duration"),
+        message("variables.rain_duration"),
     ),
-    _synop("sleet_duration", "h", "h", "DISN", message("variables.sleet_duration")),
-    _synop("hail_duration", "h", "h", "GRAD", message("variables.hail_duration")),
-    _synop("fog_duration", "h", "h", "MGLA", message("variables.fog_duration")),
-    _synop("mist_duration", "h", "h", "ZMGL", message("variables.mist_duration")),
-    _synop("rime_duration", "h", "h", "SADZ", message("variables.rime_duration")),
-    _synop("glaze_duration", "h", "h", "GOLO", message("variables.glaze_duration")),
+    _synop(
+        "snowfall_duration",
+        "h",
+        "h",
+        "SNEG",
+        message("variable_labels.snowfall_duration"),
+        message("variables.snowfall_duration"),
+    ),
+    _synop(
+        "sleet_duration",
+        "h",
+        "h",
+        "DISN",
+        message("variable_labels.sleet_duration"),
+        message("variables.sleet_duration"),
+    ),
+    _synop(
+        "hail_duration",
+        "h",
+        "h",
+        "GRAD",
+        message("variable_labels.hail_duration"),
+        message("variables.hail_duration"),
+    ),
+    _synop(
+        "fog_duration",
+        "h",
+        "h",
+        "MGLA",
+        message("variable_labels.fog_duration"),
+        message("variables.fog_duration"),
+    ),
+    _synop(
+        "mist_duration",
+        "h",
+        "h",
+        "ZMGL",
+        message("variable_labels.mist_duration"),
+        message("variables.mist_duration"),
+    ),
+    _synop(
+        "rime_duration",
+        "h",
+        "h",
+        "SADZ",
+        message("variable_labels.rime_duration"),
+        message("variables.rime_duration"),
+    ),
+    _synop(
+        "glaze_duration",
+        "h",
+        "h",
+        "GOLO",
+        message("variable_labels.glaze_duration"),
+        message("variables.glaze_duration"),
+    ),
     _synop(
         "drifting_snow_duration",
         "h",
         "h",
         "ZMNI",
+        message("variable_labels.drifting_snow_duration"),
         message("variables.drifting_snow_duration"),
     ),
     _synop(
@@ -645,27 +758,63 @@ _REGISTRY: tuple[Variable, ...] = (
         "h",
         "h",
         "ZMWS",
+        message("variable_labels.blowing_snow_duration"),
         message("variables.blowing_snow_duration"),
     ),
-    _synop("haze_duration", "h", "h", "ZMET", message("variables.haze_duration")),
-    _synop("wind_10_duration", "h", "h", "FF10", message("variables.wind_10_duration")),
-    _synop("wind_15_duration", "h", "h", "FF15", message("variables.wind_15_duration")),
+    _synop(
+        "haze_duration",
+        "h",
+        "h",
+        "ZMET",
+        message("variable_labels.haze_duration"),
+        message("variables.haze_duration"),
+    ),
+    _synop(
+        "wind_10_duration",
+        "h",
+        "h",
+        "FF10",
+        message("variable_labels.wind_10_duration"),
+        message("variables.wind_10_duration"),
+    ),
+    _synop(
+        "wind_15_duration",
+        "h",
+        "h",
+        "FF15",
+        message("variable_labels.wind_15_duration"),
+        message("variables.wind_15_duration"),
+    ),
     _synop(
         "thunderstorm_duration",
         "h",
         "h",
         "BRZA",
+        message("variable_labels.thunderstorm_duration"),
         message("variables.thunderstorm_duration"),
     ),
-    _synop("dew_duration", "h", "h", "ROSA", message("variables.dew_duration")),
     _synop(
-        "hoarfrost_duration", "h", "h", "SZRO", message("variables.hoarfrost_duration")
+        "dew_duration",
+        "h",
+        "h",
+        "ROSA",
+        message("variable_labels.dew_duration"),
+        message("variables.dew_duration"),
+    ),
+    _synop(
+        "hoarfrost_duration",
+        "h",
+        "h",
+        "SZRO",
+        message("variable_labels.hoarfrost_duration"),
+        message("variables.hoarfrost_duration"),
     ),
     _synop(
         "snow_cover_occurrence",
         "0/1",
         None,
         "DZPS",
+        message("variable_labels.snow_cover_occurrence"),
         message("variables.snow_cover_occurrence"),
     ),
     _synop(
@@ -673,17 +822,47 @@ _REGISTRY: tuple[Variable, ...] = (
         "0/1",
         None,
         "DZBL",
+        message("variable_labels.lightning_occurrence"),
         message("variables.lightning_occurrence"),
     ),
-    _synop("isotherm_lower", "cm", "cm", "IZD", message("variables.isotherm_lower")),
-    _synop("isotherm_upper", "cm", "cm", "IZG", message("variables.isotherm_upper")),
-    _synop("actinometry", "J/cm2", "J/cm2", "AKTN", message("variables.actinometry")),
-    _synop("cloud_cover", "okta", None, "NOS", message("variables.cloud_cover")),
+    _synop(
+        "isotherm_lower",
+        "cm",
+        "cm",
+        "IZD",
+        message("variable_labels.isotherm_lower"),
+        message("variables.isotherm_lower"),
+    ),
+    _synop(
+        "isotherm_upper",
+        "cm",
+        "cm",
+        "IZG",
+        message("variable_labels.isotherm_upper"),
+        message("variables.isotherm_upper"),
+    ),
+    _synop(
+        "actinometry",
+        "J/cm2",
+        "J/cm2",
+        "AKTN",
+        message("variable_labels.actinometry"),
+        message("variables.actinometry"),
+    ),
+    _synop(
+        "cloud_cover",
+        "okta",
+        None,
+        "NOS",
+        message("variable_labels.cloud_cover"),
+        message("variables.cloud_cover"),
+    ),
     _variable(
         "wind_speed",
         "m/s",
         "m/s",
         _AIR,
+        message("variable_labels.wind_speed"),
         message("variables.wind_speed"),
         standard_name="wind_speed",
         providers={
@@ -704,6 +883,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "deg",
         "deg",
         _AIR,
+        message("variable_labels.wind_direction"),
         message("variables.wind_direction"),
         standard_name="wind_from_direction",
         providers={
@@ -722,6 +902,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "0/1",
         None,
         _METEO,
+        message("variable_labels.wind_variable"),
         message("variables.wind_variable"),
         providers={"IMGW": (("KRWR=999", _IMGW_SYNOP_TERMS),)},
     ),
@@ -731,6 +912,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m",
         "m",
         _SEA,
+        message("variable_labels.wind_height"),
         message("variables.wind_height"),
         standard_name="height",
         providers={"CMEMS": (("DEPH[WSPD]", _CMEMS_SERIES),)},
@@ -741,6 +923,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m/s",
         "m/s",
         _METEO,
+        message("variable_labels.wind_gust"),
         message("variables.wind_gust"),
         standard_name="wind_speed_of_gust",
         providers={
@@ -753,6 +936,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "hPa",
         "hPa",
         _METEO,
+        message("variable_labels.vapour_pressure"),
         message("variables.vapour_pressure"),
         standard_name="water_vapor_partial_pressure_in_air",
         providers={"IMGW": (("CPW", _IMGW_SYNOP),)},
@@ -762,6 +946,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "%",
         "%",
         _METEO,
+        message("variable_labels.humidity"),
         message("variables.humidity"),
         standard_name="relative_humidity",
         providers={
@@ -782,6 +967,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "degC",
         "Cel",
         _METEO,
+        message("variable_labels.dew_point"),
         message("variables.dew_point"),
         standard_name="dew_point_temperature",
         providers={
@@ -795,6 +981,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "hPa",
         "hPa",
         _METEO,
+        message("variable_labels.pressure_station"),
         message("variables.pressure_station"),
         standard_name="surface_air_pressure",
         providers={
@@ -807,6 +994,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "hPa",
         "hPa",
         _METEO,
+        message("variable_labels.pressure_sea"),
         message("variables.pressure_sea"),
         standard_name="air_pressure_at_mean_sea_level",
         providers={
@@ -820,6 +1008,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "hPa",
         "hPa",
         _METEO,
+        message("variable_labels.air_pressure"),
         message("variables.air_pressure"),
         standard_name="air_pressure",
         providers={"GDANSKIEWODY": (("pressure", _GDANSKIEWODY),)},
@@ -829,6 +1018,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "W/m2",
         "W/m2",
         _METEO,
+        message("variable_labels.irradiance"),
         message("variables.irradiance"),
         standard_name="surface_downwelling_shortwave_flux_in_air",
         providers={
@@ -842,6 +1032,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.pmaxtp_ks"),
         message("variables.pmaxtp_ks"),
         providers={"IMGW": (("ks", _IMGW_PMAXTP),)},
     ),
@@ -850,6 +1041,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.pmaxtp_sg"),
         message("variables.pmaxtp_sg"),
         providers={"IMGW": (("sg", _IMGW_PMAXTP),)},
     ),
@@ -858,6 +1050,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.pmaxtp_rb"),
         message("variables.pmaxtp_rb"),
         providers={"IMGW": (("rb", _IMGW_PMAXTP),)},
     ),
@@ -867,6 +1060,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation_min"),
         message("variables.precipitation_min"),
         standard_name=_PRECIPITATION,
         providers={"CAMELS": (("precipitation_min", _FORCINGS),)},
@@ -876,6 +1070,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation_max"),
         message("variables.precipitation_max"),
         standard_name=_PRECIPITATION,
         providers={"CAMELS": (("precipitation_max", _FORCINGS),)},
@@ -885,6 +1080,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.precipitation_sd"),
         message("variables.precipitation_sd"),
         providers={"CAMELS": (("precipitation_stdev", _FORCINGS),)},
     ),
@@ -893,6 +1089,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _HYDRO,
+        message("variable_labels.specific_discharge_lstm"),
         message("variables.specific_discharge_lstm"),
         providers={"CAMELS": (("discharge_spec_sim_lstm", _SIMULATIONS),)},
     ),
@@ -901,6 +1098,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m3/s",
         "m3/s",
         _HYDRO,
+        message("variable_labels.discharge_lstm"),
         message("variables.discharge_lstm"),
         standard_name=_DISCHARGE,
         providers={"CAMELS": (("discharge_vol_sim_lstm", _SIMULATIONS),)},
@@ -910,6 +1108,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _HYDRO,
+        message("variable_labels.specific_discharge_lstm_sd"),
         message("variables.specific_discharge_lstm_sd"),
         providers={"CAMELS": (("discharge_spec_sim_lstm_ensemble_std", _SIMULATIONS),)},
     ),
@@ -918,6 +1117,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _HYDRO,
+        message("variable_labels.specific_discharge_hbv"),
         message("variables.specific_discharge_hbv"),
         providers={"CAMELS": (("discharge_spec_sim_hbv", _SIMULATIONS),)},
     ),
@@ -926,6 +1126,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m3/s",
         "m3/s",
         _HYDRO,
+        message("variable_labels.discharge_hbv"),
         message("variables.discharge_hbv"),
         standard_name=_DISCHARGE,
         providers={"CAMELS": (("discharge_vol_sim_hbv", _SIMULATIONS),)},
@@ -935,6 +1136,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _HYDRO,
+        message("variable_labels.specific_discharge_hbv_sd"),
         message("variables.specific_discharge_hbv_sd"),
         providers={"CAMELS": (("discharge_spec_sim_hbv_ensemble_std", _SIMULATIONS),)},
     ),
@@ -943,6 +1145,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.pet_hargreaves"),
         message("variables.pet_hargreaves"),
         providers={"CAMELS": (("pet_hargreaves", _SIMULATIONS),)},
     ),
@@ -951,6 +1154,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.pet_penman"),
         message("variables.pet_penman"),
         providers={
             "CAMELS": (("pet_penman", _SIMULATIONS),),
@@ -969,6 +1173,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "mm",
         "mm",
         _METEO,
+        message("variable_labels.pet_era5_land"),
         message("variables.pet_era5_land"),
         providers={
             "CAMELSCHMU": (("potential_evaporation_sum_ERA5_LAND", _ERA5_LAND),)
@@ -977,6 +1182,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "SWE",
         "mm",
+        message("variable_labels.snow_water"),
         message("variables.snow_water"),
         "lwe_thickness_of_surface_snow_amount",
         "snow_depth_water_equivalent",
@@ -984,6 +1190,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "net_shortwave",
         "W/m2",
+        message("variable_labels.net_shortwave"),
         message("variables.net_shortwave"),
         "surface_net_downward_shortwave_flux",
         "surface_net_solar_radiation",
@@ -991,6 +1198,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "net_longwave",
         "W/m2",
+        message("variable_labels.net_longwave"),
         message("variables.net_longwave"),
         "surface_net_downward_longwave_flux",
         "surface_net_thermal_radiation",
@@ -998,6 +1206,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "surface_pressure",
         "kPa",
+        message("variable_labels.surface_pressure"),
         message("variables.surface_pressure"),
         "surface_air_pressure",
         "surface_pressure",
@@ -1005,6 +1214,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "dew_point",
         "degC",
+        message("variable_labels.dew_point"),
         message("variables.dew_point_2m"),
         "dew_point_temperature",
         "dewpoint_temperature_2m",
@@ -1012,6 +1222,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "wind_east",
         "m/s",
+        message("variable_labels.wind_east"),
         message("variables.wind_east"),
         "eastward_wind",
         "u_component_of_wind_10m",
@@ -1019,6 +1230,7 @@ _REGISTRY: tuple[Variable, ...] = (
     *_of_the_day(
         "wind_north",
         "m/s",
+        message("variable_labels.wind_north"),
         message("variables.wind_north"),
         "northward_wind",
         "v_component_of_wind_10m",
@@ -1029,6 +1241,7 @@ _REGISTRY: tuple[Variable, ...] = (
         for variable in _of_the_day(
             f"soil_water_{layer}",
             "m3/m3",
+            message("variable_labels.soil_water", depth=depth),
             message("variables.soil_water", depth=depth),
             "volume_fraction_of_condensed_water_in_soil",
             f"volumetric_soil_water_layer_{layer}",
@@ -1042,6 +1255,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m",
         "m",
         _SEA,
+        message("variable_labels.sea_level"),
         message("variables.sea_level"),
         standard_name=_LEVEL,
         providers={"CMEMS": (("SLEV", _CMEMS),)},
@@ -1051,6 +1265,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "PSU",
         None,
         _SEA,
+        message("variable_labels.salinity"),
         message("variables.salinity"),
         standard_name="sea_water_practical_salinity",
         providers={"CMEMS": (("PSAL", _CMEMS),)},
@@ -1060,6 +1275,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m/s",
         "m/s",
         _SEA,
+        message("variable_labels.current_speed"),
         message("variables.current_speed"),
         standard_name="sea_water_speed",
         providers={"CMEMS": (("HCSP", _CMEMS),)},
@@ -1069,6 +1285,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "deg",
         "deg",
         _SEA,
+        message("variable_labels.current_direction"),
         message("variables.current_direction"),
         standard_name="direction_of_sea_water_velocity",
         providers={"CMEMS": (("HCDT", _CMEMS),)},
@@ -1078,6 +1295,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m/s",
         "m/s",
         _SEA,
+        message("variable_labels.current_east"),
         message("variables.current_east"),
         standard_name="eastward_sea_water_velocity",
         providers={"CMEMS": (("EWCT", _CMEMS),)},
@@ -1087,6 +1305,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m/s",
         "m/s",
         _SEA,
+        message("variable_labels.current_north"),
         message("variables.current_north"),
         standard_name="northward_sea_water_velocity",
         providers={"CMEMS": (("NSCT", _CMEMS),)},
@@ -1096,6 +1315,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m",
         "m",
         _SEA,
+        message("variable_labels.wave_height"),
         message("variables.wave_height"),
         standard_name="sea_surface_wave_significant_height",
         providers={"CMEMS": (("VHM0", _CMEMS),)},
@@ -1105,6 +1325,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "m",
         "m",
         _SEA,
+        message("variable_labels.wave_height_max"),
         message("variables.wave_height_max"),
         standard_name="sea_surface_wave_maximum_height",
         providers={"CMEMS": (("VZMX", _CMEMS),)},
@@ -1114,6 +1335,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "s",
         "s",
         _SEA,
+        message("variable_labels.wave_period_peak"),
         message("variables.wave_period_peak"),
         standard_name="sea_surface_wave_period_at_variance_spectral_density_maximum",
         providers={"CMEMS": (("VTPK", _CMEMS),)},
@@ -1123,6 +1345,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "s",
         "s",
         _SEA,
+        message("variable_labels.wave_period_mean"),
         message("variables.wave_period_mean"),
         standard_name=(
             "sea_surface_wave_mean_period_from_variance_spectral_density_second_"
@@ -1135,6 +1358,7 @@ _REGISTRY: tuple[Variable, ...] = (
         "deg",
         "deg",
         _SEA,
+        message("variable_labels.wave_direction"),
         message("variables.wave_direction"),
         standard_name="sea_surface_wave_from_direction",
         providers={"CMEMS": (("VMDR", _CMEMS),)},
@@ -1221,13 +1445,13 @@ def list_variables() -> VariablesDocument:
     The command ``variables list`` (``GET /api/v1/variables/list``, MCP
     ``obserwator_variables_list``, ADR-043): every variable with its unit as the files
     carry it, its UCUM code, its CF standard name where one fits, the kinds of station
-    that measure it, its definition and each provider's own codes of it.
+    that measure it, its label and definition, and each provider's own codes of it.
 
     Returns
     -------
     VariablesDocument
         ``{"schema": "obserwator-variables/1", "variables": [...]}`` in JSON; the
-        definitions in the language of the caller (``lang``, English by default).
+        labels and definitions in the language of the caller (``lang``, English by default).
 
     Examples
     --------

@@ -4273,11 +4273,11 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
@@ -5412,11 +5412,11 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
@@ -9284,7 +9284,7 @@
           "type": "string"
         },
         {
-          "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+          "description": "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); none = all providers",
           "enum": [
             {
               "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
@@ -9347,11 +9347,11 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
@@ -9450,7 +9450,7 @@
     },
     {
       "check": "stations find",
-      "description": "Find stations by name, river, code prefix or area. It searches the stations of IMGW-PIB, of ČHMÚ and of the providers fed by files.",
+      "description": "Find stations by name, river, code prefix or area. It searches the station lists of the providers, live, or the station catalogs of a data root.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -9501,7 +9501,7 @@
       "group": "stations",
       "i18n": {
         "pl": {
-          "description": "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje stacje IMGW-PIB, ČHMÚ i dostawców zasilanych plikami.",
+          "description": "Znajdź stacje po nazwie, rzece, prefiksie kodu albo obszarze. Przeszukuje listy stacji dostawców na żywo albo katalogi stacji katalogu danych.",
           "rules": [
             "root jest wymagany przy source=store i niedozwolony przy source=live",
             "source=store bez provider pomija dostawców bez katalogu stacji; przy jawnym provider brak katalogu to błąd not_found",
@@ -9525,11 +9525,11 @@
               "value": "meteo"
             },
             {
-              "meaning": "Groundwater: levels of boreholes, yields of springs, water temperatures (ČHMÚ)",
+              "meaning": "Hydrogeological data: groundwater levels of boreholes, yields of springs, water temperatures",
               "value": "groundwater"
             },
             {
-              "meaning": "Sea: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
+              "meaning": "Oceanographic data: tide gauges, moorings, buoys and ADCPs of the Baltic (Copernicus Marine): sea level, temperature, salinity, currents, waves",
               "value": "sea"
             }
           ],
@@ -9584,7 +9584,7 @@
           "type": "string"
         },
         {
-          "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+          "description": "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); none = all providers",
           "enum": [
             {
               "meaning": "Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
@@ -11077,7 +11077,7 @@
     },
     {
       "check": null,
-      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+      "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a label, a definition and each provider's own codes.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -11131,7 +11131,7 @@
       "group": "variables",
       "i18n": {
         "pl": {
-          "description": "Wypisz rejestr zmiennych. Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, definicję i własne kody każdego dostawcy.",
+          "description": "Wypisz rejestr zmiennych. Każda podaje jednostkę, jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje stacji, nazwę, definicję i własne kody każdego dostawcy.",
           "rules": [],
           "summary": "Wypisz rejestr zmiennych."
         }

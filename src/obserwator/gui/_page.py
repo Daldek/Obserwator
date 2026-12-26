@@ -59,7 +59,7 @@ PREVIEW_MARKER = "<!-- og:address -->"
 """The line of ``index.html`` that the server replaces with `preview_tags`."""
 PREVIEW_IMAGE = "nogat/og-image.png"
 """The social preview image, Nogat's ``design/social/obserwator/og-image.png``."""
-PREVIEW_TAGLINE = "Hydro-meteo data of IMGW-PIB and ČHMÚ, with PMAXTP"
+PREVIEW_TAGLINE = "River, weather, groundwater and sea stations, with PMAXTP"
 """The image's tagline, which the page's ``description`` repeats (DEV-15.18)."""
 
 

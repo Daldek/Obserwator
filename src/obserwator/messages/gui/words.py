@@ -25,12 +25,12 @@ MESSAGES: dict[str, Text] = {
     "words.kind.meteo": Text("meteorological", "meteorologiczna"),
     # Groundwater objects, ČHMÚ's (ADR-032) and PIG-PIB's points (ADR-035): their family,
     # and what an object is (``groundwater_kind`` of the catalog)
-    "words.kind.groundwater": Text("groundwater", "wód podziemnych"),
+    "words.kind.groundwater": Text("hydrogeological", "hydrogeologiczna"),
     "words.groundwater_kind.bore": Text("borehole", "otwór obserwacyjny"),
     "words.groundwater_kind.spring": Text("spring", "źródło"),
     # Copernicus Marine's sea platforms (ADR-047): their family, what a platform is (the
     # In Situ TAC's types of the catalog's ``platform``) and their datasets
-    "words.kind.sea": Text("sea", "morska"),
+    "words.kind.sea": Text("oceanographic", "oceanograficzna"),
     "words.platform_type.tg": Text("tide gauge", "mareograf"),
     "words.platform_type.mo": Text("mooring or buoy", "boja lub stacja kotwiczona"),
     "words.platform_type.ad": Text("ADCP current profiler", "profilomierz prądów ADCP"),

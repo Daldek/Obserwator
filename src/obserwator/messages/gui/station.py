@@ -205,9 +205,9 @@ MESSAGES: dict[str, Text] = {
     "station.none.kind.hydro": Text("hydrological", "hydrologiczne"),
     "station.none.kind.meteo": Text("meteorological", "meteorologiczne"),
     # Groundwater objects (ČHMÚ's, ADR-032; PIG-PIB's points, ADR-035)
-    "station.none.kind.groundwater": Text("groundwater", "podziemne"),
+    "station.none.kind.groundwater": Text("hydrogeological", "hydrogeologiczne"),
     # Sea platforms (Copernicus Marine's, ADR-047)
-    "station.none.kind.sea": Text("sea", "morskie"),
+    "station.none.kind.sea": Text("oceanographic", "oceanograficzne"),
     "station.none.catalog_version": Text(
         "catalog {version}, downloaded {when}", "katalog {version}, pobrany {when}"
     ),
@@ -248,16 +248,16 @@ MESSAGES: dict[str, Text] = {
         "The CSV has one row per station (UTF-8, comma as separator, decimal point). "
         "Every file carries the providers' lines: keep them when you use the data "
         "further.\n\n"
-        "Sources: IMGW-PIB, ČHMÚ and PIG-PIB (stations), GUGiK and ČÚZK (the state "
-        "borders the locations are checked against)",
+        "Sources: the providers of the stations, GUGiK and ČÚZK (the state borders the "
+        "locations are checked against)",
         "Stacje bieżących katalogów jako GeoJSON albo CSV, razem ze stacjami bez "
         "współrzędnych: dane katalogowe każdej stacji, jej położenie i zbiory danych, "
         "w których ma szeregi.\n\n"
         "CSV ma wiersz na stację (UTF-8, przecinek jako separator, kropka dziesiętna). "
         "Każdy plik niesie wiersze dostawców: zachowaj je przy dalszym wykorzystaniu "
         "danych.\n\n"
-        "Źródła: IMGW-PIB, ČHMÚ i PIG-PIB (stacje), GUGiK i ČÚZK (granice państw, "
-        "którymi sprawdzane są położenia)",
+        "Źródła: dostawcy stacji, GUGiK i ČÚZK (granice państw, którymi sprawdzane są "
+        "położenia)",
     ),
     "station.none.files_stations": Text("Stations in the file", "Stacje w pliku"),
     # The one provider the list's source type and dataset chips leave, else every one
