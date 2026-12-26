@@ -47,15 +47,15 @@ def test_the_session_names_the_catchments_and_their_line_for_the_strip(
     session = make_client(catchments_root).get("/api/session").json()
 
     catchments = session["root"]["catchments"]
-    assert (catchments["release"], catchments["provider"]) == ("2.1.0", "IMGW")
+    assert (catchments["release"], catchments["provider"]) == ("2.2.0", "IMGW")
     assert catchments["version"].startswith("2026-10-07_")
     (line,) = [
         item
         for item in session["attribution"]["screen_lines"]
-        if item.get("short") == "Źródło: CAMELS-PL 2.1.0, CC BY 4.0"
+        if item.get("short") == "Źródło: CAMELS-PL 2.2.0, CC BY 4.0"
     ]
     assert line["text"].startswith("Źródło danych: Brzezińska, W.,")
-    assert ["CAMELS-PL 2.1.0", "https://doi.org/10.5281/zenodo.23275336"] in line[
+    assert ["CAMELS-PL 2.2.0", "https://doi.org/10.5281/zenodo.24725254"] in line[
         "links"
     ]
 
@@ -80,12 +80,12 @@ def test_a_gauge_has_its_area_the_gauges_upstream_and_their_outlines(
     drawn = [feature["id"] for feature in doc["map"]["upstream"]["features"]]
     assert drawn == [USTRON, GORKI, WISLA]
     assert (doc["map"]["tolerance_m"], doc["map"]["upstream_tolerance_m"]) == (20, 20)
-    assert doc["release"]["version"] == "2.1.0"
+    assert doc["release"]["version"] == "2.2.0"
     assert doc["files"]["gpkg"] == {
         "file": f"obserwator_catchment_{SKOCZOW}.gpkg",
         "url": f"api/files/catchment/{SKOCZOW}?format=gpkg",
     }
-    assert release_line("2.1.0") in doc["attribution"]
+    assert release_line("2.2.0") in doc["attribution"]
     assert doc["terms_notice"] == [
         "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
     ]
@@ -105,7 +105,7 @@ def test_a_station_camels_pl_has_no_catchment_of_has_none_and_no_file(
     assert (doc["station"], doc["held"], doc["release"]["version"]) == (
         HYDRO,
         False,
-        "2.1.0",
+        "2.2.0",
     )
     assert "map" not in doc
     answer = client.get(f"/api/files/catchment/{HYDRO}")
@@ -115,7 +115,7 @@ def test_a_station_camels_pl_has_no_catchment_of_has_none_and_no_file(
         "value": HYDRO,
         "reason": "no_catchment",
     }
-    assert "CAMELS-PL 2.1.0" in answer.json()["message"]
+    assert "CAMELS-PL 2.2.0" in answer.json()["message"]
 
 
 def test_a_root_without_catchments_names_none_and_answers_not_found(client):

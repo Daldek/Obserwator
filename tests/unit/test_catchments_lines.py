@@ -30,14 +30,14 @@ from obserwator.store import build_catchments, export_catchments, read_meta
 
 USTRON = "149180110"
 S, P = attribution("imgw").attribution
-L = release_line("2.1.0")
+L = release_line("2.2.0")
 LP = get_provider("CAMELS").processed_attribution
 RD = "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
 LINES = [S, P, L, LP]
 """The catchments' lines in the order of DEV-20.4."""
 OLD_L = (
-    "Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), "
-    "https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 "
+    "Źródło danych: CAMELS-PL 2.2.0 (Brzezińska i in., 2026), "
+    "https://doi.org/10.5281/zenodo.24725254, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 """L of standards 1.2 to 1.5, as Kartograf 0.9 and Obserwator 3.4 wrote it."""

@@ -26,7 +26,7 @@ from tests.unit.gui.catchments import SKOCZOW, add_catchments
 from tests.unit.gui.conftest import read_only
 
 S, P = attribution("imgw").attribution
-L = release_line("2.1.0")
+L = release_line("2.2.0")
 LP = get_provider("CAMELS").processed_attribution
 RD = "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
 LINES = [S, P, L, LP]
@@ -81,9 +81,9 @@ def test_the_strip_shows_l_as_lk_and_lp_while_a_catchment_is_drawn(
     assert declared == [
         {
             "text": L,
-            "short": "Źródło: CAMELS-PL 2.1.0, CC BY 4.0",
+            "short": "Źródło: CAMELS-PL 2.2.0, CC BY 4.0",
             "links": [
-                ["CAMELS-PL 2.1.0", "https://doi.org/10.5281/zenodo.23275336"],
+                ["CAMELS-PL 2.2.0", "https://doi.org/10.5281/zenodo.24725254"],
                 ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"],
             ],
         },
@@ -132,7 +132,7 @@ def test_the_guide_cites_camels_pl_as_l_and_lp_in_full():
         )
     ]
 
-    # The citation the data description of 2.1.0 asks for, as every product carries it
+    # The citation the data description of 2.2.0 asks for, as every product carries it
     assert L in legal
     assert LP in legal
     assert not [line for line in legal if "Brzezińska i in." in line]

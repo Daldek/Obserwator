@@ -2,7 +2,7 @@
 CAMELS-PL catchments in a GUI test root (ADR-037), offline.
 
 `add_catchments` builds the catchments of ``kartograf.testing.build_camels_store`` into a
-data root: six gauges of CAMELS-PL 2.1.0, nested as published (Wisła `WISLA` in
+data root: six gauges of CAMELS-PL 2.2.0, nested as published (Wisła `WISLA` in
 Ustroń-Obłaziec `USTRON` in Skoczów `SKOCZOW`, Górki Wielkie `GORKI` in Skoczów beside
 Ustroń-Obłaziec), Wampierzów and Okuninka. The fixture root's IMGW-PIB catalog holds none
 of them, so it then publishes a newer catalog version with each gauge as a hydrological
