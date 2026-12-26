@@ -85,14 +85,6 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - **`commands schema` gives each option a `label`**, its name for a person, in the language of
   the texts: `datasets` is „Zbiory danych” with `lang="pl"` and "Datasets" in English. A form
   shows it in place of the name, which stays the key of the option.
-- **JSON Schemas of two more documents** in `schemas/`, each with an example:
-  `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
-  `pmaxtp read`). The documents did not change.
-- **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
-  family of a provider's files: which hours a day has and in which zone, the codes of gaps
-  and flags, the sums, means and factors, and which source wins. Each has a control case, a
-  piece of the provider's real file with its expected result
-  (`tests/fixtures/control/`). No stored value changes.
 - **`obserwator store prune` deletes superseded versions of the slots you name**
   (`--slot`, `--version-path`;
   [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions), Nogat DAT-8.3).
@@ -137,35 +129,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   they are properties of the same objects. `computed_with` of a result gives its tool,
   version, command, `computation_version` and `formula_versions`. The CSV of
   `analyses export` has the column `station_code` first.
-- **The field names of Nogat's data model are read beside the old ones
-  ([ADR-068](DECISIONS.md#adr-068-the-new-names-of-fields-are-read-the-old-ones-written), Nogat DAT-1.1).**
-  - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
-    (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
-    `exceedances_percent`) are read as before. **A release of theirs that only renamed the
-    fields of a command computes no stored analysis again;** one that changed its results does.
-  - A station file of a provider may give `gauge_zero_vertical_crs`, a key as `EPSG:9651`,
-    in place of `gauge_zero_datum`, and a series file the columns `hydro_year` and
-    `calendar_year`.
-  - `--station` and `--stations` take `<provider>:<code>`: `IMGW:149180010`.
-  - Copernicus Marine's datasets, slots and stored versions are found by `eu.cmems.*` as by
-    `xx.cmems.*`.
-  - The schemas in `schemas/` and the OpenAPI document name both, the old name
-    `deprecated`; a document needs one of the two.
-
 ### Changed
 
-- **Each variable of `variables list` has a `label`,** its short name in English or Polish
-  („średni stan wody”), beside the definition: in Python (`Variable.label`), the CLI, REST
-  and MCP, an addition to `obserwator-variables/1`. A page that shows the data reads the
-  names here and keeps no table of its own.
-- The result a command prints for a person has its texts in the language of `--lang` (the
-  names and definitions of `variables list`); they were in English. `--json` stays English.
-- **The kinds of stations are named by their field:** hydrological, meteorological,
-  hydrogeological and oceanographic, in the GUI, the messages and the help; it said
-  „podziemne” and „morskie”. The values of `kind` stay (`groundwater`, `sea`).
-- The help, the descriptions and the first window tell what Obserwator covers, measuring
-  stations of several countries, in place of IMGW-PIB and ČHMÚ alone.
-- The Polish name of baseflow is „przepływ podstawowy”.
 - **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
   the old ones or those of the same convention; no stored result is computed again.
 - **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
@@ -252,6 +217,52 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `short_months_left_out`; it would have shown the program's English.
 - **A build that runs longer than 24 hours keeps its files.** Another write took them for
   abandoned ones and removed them, even while the build still wrote.
+
+## [3.15.0] - 2026-12-26
+
+### Added
+
+- **JSON Schemas of two more documents** in `schemas/`, each with an example:
+  `obserwator-hec-1` (`series hec`) and `obserwator-pmaxtp-result-1` (`pmaxtp fetch`,
+  `pmaxtp read`). The documents did not change.
+- **`docs/FORMULAS.md`: the conventions of the providers' data (Nogat CMP-1.8).** For each
+  family of a provider's files: which hours a day has and in which zone, the codes of gaps
+  and flags, the sums, means and factors, and which source wins. Each has a control case, a
+  piece of the provider's real file with its expected result
+  (`tests/fixtures/control/`). No stored value changes.
+- **The field names of Nogat's data model are read beside the old ones
+  ([ADR-068](DECISIONS.md#adr-068-the-new-names-of-fields-are-read-the-old-ones-written), Nogat DAT-1.1).**
+  Obserwator still writes and answers with the old names.
+  - The results of a Hydrolog, Statystyk or Meteorolog that renamed its fields
+    (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
+    `exceedances_percent`) are read as before. **A release of theirs that only renamed the
+    fields of a command computes no stored analysis again;** one that changed its results does.
+    Hydrolog 0.19.0 is an exception: it raised the version of 20 commands without a change of a
+    result, so with it the next `analyses build` computes 13 of the 101 analyses, and those that
+    use them, once more and gets the same values.
+  - A station file of a provider may give `gauge_zero_vertical_crs`, a key as `EPSG:9651`,
+    in place of `gauge_zero_datum`, and a series file the columns `hydro_year` and
+    `calendar_year`.
+  - `--station` and `--stations` take `<provider>:<code>`: `IMGW:149180010`.
+  - Copernicus Marine's datasets, slots and stored versions are found by `eu.cmems.*` as by
+    `xx.cmems.*`.
+  - The schemas in `schemas/` and the OpenAPI document name both, the old name
+    `deprecated`; a document needs one of the two.
+
+### Changed
+
+- **Each variable of `variables list` has a `label`,** its short name in English or Polish
+  („średni stan wody”), beside the definition: in Python (`Variable.label`), the CLI, REST
+  and MCP, an addition to `obserwator-variables/1`. A page that shows the data reads the
+  names here and keeps no table of its own.
+- The result a command prints for a person has its texts in the language of `--lang` (the
+  names and definitions of `variables list`); they were in English. `--json` stays English.
+- **The kinds of stations are named by their field:** hydrological, meteorological,
+  hydrogeological and oceanographic, in the GUI, the messages and the help; it said
+  „podziemne” and „morskie”. The values of `kind` stay (`groundwater`, `sea`).
+- The help, the descriptions and the first window tell what Obserwator covers, measuring
+  stations of several countries, in place of IMGW-PIB and ČHMÚ alone.
+- The Polish name of baseflow is „przepływ podstawowy”.
 
 ## [3.14.0] - 2026-12-26
 

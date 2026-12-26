@@ -1429,8 +1429,8 @@ requires-dist = [
     { name = "shapely", marker = "extra == 'full'", specifier = ">=2.2" },
     { name = "starlette", marker = "extra == 'full'", specifier = ">=1.9,<2" },
     { name = "starlette", marker = "extra == 'gui'", specifier = ">=1.9,<2" },
-    { name = "tuga", marker = "extra == 'api'", git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9" },
-    { name = "tuga", marker = "extra == 'full'", git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9" },
+    { name = "tuga", marker = "extra == 'api'", git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
+    { name = "tuga", marker = "extra == 'full'", git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
     { name = "typer", marker = "extra == 'cli'", specifier = ">=0.15.4" },
     { name = "typer", marker = "extra == 'full'", specifier = ">=0.15.4" },
     { name = "typer", marker = "extra == 'mcp'", specifier = ">=0.15.4" },
@@ -1453,7 +1453,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=6" },
     { name = "respx", specifier = ">=0.20" },
     { name = "ruff", specifier = ">=0.15" },
-    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9" },
+    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
 ]
 
 [[package]]
@@ -2477,7 +2477,7 @@ wheels = [
 [[package]]
 name = "tuga"
 version = "0.1.0"
-source = { git = "https://github.com/Daldek/Tuga.git?rev=f8d81baa920f53b2eea13e48db4d48c263012cc9#f8d81baa920f53b2eea13e48db4d48c263012cc9" }
+source = { git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0#4700b11f5179b33f2e338448f2077a20f72fc1aa" }
 
 [package.optional-dependencies]
 testing = [
