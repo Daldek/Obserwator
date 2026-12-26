@@ -23,6 +23,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
     (`tmean_degc`, `discharge_at_reference_m3_per_s`, `duration_percent`,
     `exceedances_percent`) are read as before. **A release of theirs that only renamed the
     fields of a command computes no stored analysis again;** one that changed its results does.
+    Hydrolog 0.19.0 is an exception: it raised the version of 20 commands without a change of a
+    result, so with it the next `analyses build` computes 13 of the 101 analyses, and those that
+    use them, once more and gets the same values.
   - A station file of a provider may give `gauge_zero_vertical_crs`, a key as `EPSG:9651`,
     in place of `gauge_zero_datum`, and a series file the columns `hydro_year` and
     `calendar_year`.
@@ -46,8 +49,6 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - The help, the descriptions and the first window tell what Obserwator covers, measuring
   stations of several countries, in place of IMGW-PIB and ČHMÚ alone.
 - The Polish name of baseflow is „przepływ podstawowy”.
-- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
-  the old ones or those of the same convention; no stored result is computed again.
 
 ## [3.14.0] - 2026-12-26
 
