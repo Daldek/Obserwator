@@ -31,9 +31,12 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   (`sea_wind_rose`), of the waves (`wave_rose`) and of the currents by depth
   (`current_rose`) and the monthly profiles of temperature, salinity and density
   (`profile_monthly`). They read every month that has ended and are stored only: nothing
-  computes them on request. **Before the upgrade:** install Meteorolog with `wind rose` of
-  `computation_version` 7 (without it none of Meteorolog's analyses is computed) and, for the
-  platforms, Oceanolog (`OBSERWATOR_OCEANOLOG_COMMAND`). No stored result is computed again.
+  computes them on request. **The upgrade, in this order:** stop the timer of `analyses build`;
+  replace Obserwator and its four programs together, Hydrolog 0.20, Statystyk 0.6, Meteorolog
+  0.5 (without its `wind rose` of `computation_version` 7 none of Meteorolog's analyses is
+  computed) and, for the platforms, Oceanolog 0.5 (`OBSERWATOR_OCEANOLOG_COMMAND`); then build.
+  Obserwator 3.14.0 with the new programs loses an analysis without a word. A stored
+  result is computed again where its program's `computation_version` rose for more than names.
 - **The hourly series of IMGW-PIB's synoptic stations, `pl.imgw.meteo_subdaily`
   ([ADR-074](DECISIONS.md#adr-074-the-synoptic-terms-as-an-hourly-series)),** since 1966:
   wind speed, direction and gust, air temperature, dew point, humidity, pressure at the
