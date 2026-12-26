@@ -145,9 +145,10 @@ def test_bytes_of_no_station_list_are_a_data_error(content):
     assert caught.value.details["file"] == "ef-stations.xml"
 
 
-def test_a_station_without_its_fmisid_is_a_data_error():
+@pytest.mark.parametrize("fmisid", ["Kaisaniemi", "²", "0"])
+def test_a_station_without_its_fmisid_is_a_data_error(fmisid):
     content = fixture("ef-stations.xml").replace(
-        b'fmisid">100971<', b'fmisid">Kaisaniemi<'
+        b'fmisid">100971<', f'fmisid">{fmisid}<'.encode()
     )
 
     with pytest.raises(ObserwatorDataError, match="fmisid"):

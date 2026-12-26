@@ -1456,12 +1456,14 @@ def _folder_request(
     selected = parse_years(years, option="years") if years is not None else ()
     if months is not None:
         parse_months(months, option="months")
-    codes = (
-        _parse_stations(stations, get_provider(descriptors[0].provider))
-        if stations is not None
-        else ()
-    )
+    codes: tuple[str, ...] = ()
+    provided = stations
     for descriptor in descriptors:
+        if provided is not None:
+            # Every dataset validates the codes by its provider's grammar.
+            codes = provided = _parse_stations(
+                provided, get_provider(descriptor.provider)
+            )
         if descriptor.first_year is not None:
             _minimum_year(selected, descriptor)
     return codes, dict.fromkeys(descriptor.key for descriptor in descriptors)
@@ -1584,6 +1586,13 @@ class _Selection(NamedTuple):
     days: tuple[date, date] | None = None
     """The first and last UTC day a harvest asks (``pace_until`` or ``pace_minutes``;
     by default its last day alone); None without one."""
+
+
+def _several(stations: Iterable[str] | None) -> Iterable[str] | None:
+    """The station codes given, read once: a call passes them on more than once."""
+    if isinstance(stations, str) or not isinstance(stations, Iterable):
+        return stations
+    return tuple(stations)
 
 
 def _selection(
@@ -2004,7 +2013,7 @@ def check_store(
         Called after each archive with its plan status.
     on_notice : NoticeHook or None, optional
         Receives a ``source_unverifiable`` warning for every ``unverifiable``
-        item or action, an ``archive_failed`` error for every ``check_failed``
+        item or action, an ``archive_failed`` warning for every ``check_failed``
         item or action, the notices of a release's adapter (CAMELS-PL's
         ``newer_release`` and ``concept_failed`` warnings), the DNS wait's
         ``dns_resolved`` and ``dns_unresolved`` and a harvest's ``harvest_reach``
@@ -2035,13 +2044,18 @@ def check_store(
         lie in the data root, whose state ``series build --check``
         (`check_series`) reports (ADR-017). ``requests`` counts the requests
         made by the check (``"made"``) and the HEAD and GET of every ``newer``
-        and ``missing`` item (``"planned"``; for a month file of Gdańskie Wody
+        and ``missing`` item (``"planned"``; the GET alone where the listing or the
+        period is the signal: the telemetry, SMHI, Syke and FMI; for a month file of
+        Gdańskie Wody
         the GET of each of its days up to today; for a file of the scope
         ``publication`` to download, ``missing`` or ``unverifiable``, the three
         requests of a run of one page: the counts before and after and the page).
 
     Raises
     ------
+    ObserwatorCancelledError
+        If ``cancel`` returns ``True`` while the check waits for the hosts
+        (``dns_wait_minutes``).
     ObserwatorStoreError
         If ``root`` is not a supported raw root (code ``store_unavailable``;
         ``details.reason`` ``wrong_root`` for a data root) or a root path
@@ -2073,6 +2087,7 @@ def check_store(
     """
     if not isinstance(datasets, str):
         datasets = tuple(datasets)
+    stations = _several(stations)
     years = _last_years(last_years, years)
     descriptors, codes, candidates, archives, days = _selection(
         datasets,
@@ -2101,26 +2116,28 @@ def check_store(
             cancel=cancel,
             on_notice=on_notice,
         )
-        joined = _joined_plans(
-            check_store(
-                path,
-                datasets=parts[0],
-                on_progress=on_progress,
-                on_notice=on_notice,
-                cancel=cancel,
-            ),
-            check_store(
-                path,
-                datasets=parts[1],
-                years=years,
-                months=months,
-                stations=stations,
-                release=release,
-                on_progress=on_progress,
-                on_notice=on_notice,
-                cancel=cancel,
-            ),
+        joined = check_store(
+            path,
+            datasets=parts[0],
+            on_progress=on_progress,
+            on_notice=on_notice,
+            cancel=cancel,
         )
+        if not joined.cancelled:
+            joined = _joined_plans(
+                joined,
+                check_store(
+                    path,
+                    datasets=parts[1],
+                    years=years,
+                    months=months,
+                    stations=stations,
+                    release=release,
+                    on_progress=on_progress,
+                    on_notice=on_notice,
+                    cancel=cancel,
+                ),
+            )
         if target is not None:
             joined.to_json(target)
         return joined
@@ -2918,9 +2935,13 @@ def _check_sources(
     """
     targets: list[ArchiveFile] = []
     actions: list[PlanAction] = []
+    cancelled = False
     for descriptor in descriptors:
         targets.extend(_station_files(descriptor.key))
         if descriptor.update_signal != "listing":
+            continue
+        cancelled = cancelled or (cancel is not None and cancel())
+        if cancelled:
             continue
         listing_url = (
             f"{get_provider(descriptor.provider).base_url}{descriptor.server_dir}/"
@@ -2947,8 +2968,8 @@ def _check_sources(
         archive = _station_file(descriptor, newest[-1])
         assert archive is not None
         targets.append(archive)
+    _announce_actions(actions, on_notice=on_notice)
     items: list[PlanItem] = []
-    cancelled = False
     for index, archive in enumerate(targets, start=1):
         cancelled = cancelled or (cancel is not None and cancel())
         if cancelled:
@@ -3554,6 +3575,7 @@ def sync_store(
                 details={"option": "datasets", "value": None},
             )
         # Every selector is checked before a run waits for its hosts or the lock.
+        stations = _several(stations)
         selection = _selection(
             datasets,
             years,
@@ -3573,15 +3595,18 @@ def sync_store(
                 cancel=cancel,
                 on_notice=on_notice,
             )
+            sources = sync_store(
+                path,
+                force=force,
+                datasets=parts[0],
+                on_progress=on_progress,
+                on_notice=on_notice,
+                cancel=cancel,
+            )
+            if sources.cancelled:
+                return sources
             return _joined_reports(
-                sync_store(
-                    path,
-                    force=force,
-                    datasets=parts[0],
-                    on_progress=on_progress,
-                    on_notice=on_notice,
-                    cancel=cancel,
-                ),
+                sources,
                 sync_store(
                     path,
                     force=force,
@@ -3864,6 +3889,7 @@ def _sync_plan(
 
     was_cancelled = (
         stop
+        or plan.cancelled
         or any(result.status == "cancelled" for result in results)
         or (harvest is not None and harvest.cancelled)
     )
@@ -3973,7 +3999,9 @@ def _plain_archives(
     ObserwatorValidationError
         If the selectors are invalid (see `_selection`), name station sources,
         the month files of Gdańskie Wody (stored only: the station list of a raw
-        root names them; ``details.reason`` ``store_only_dataset``) or PIG-PIB's
+        root names them; ``details.reason`` ``store_only_dataset``), the files
+        checked by their period (SMHI, Syke, FMI: stored only for the same reason)
+        or PIG-PIB's
         tables (stored only: the check names the file the service publishes now;
         ``datasets download`` writes them as plain files), a ČHMÚ dataset of
         station-year or station-month files has no ``years`` (the store reads
@@ -3982,6 +4010,7 @@ def _plain_archives(
     """
     if not isinstance(datasets, str):
         datasets = tuple(datasets)
+    stations = _several(stations)
     descriptors, _, candidates, archives, _ = _selection(
         datasets, years, months, stations, release=release
     )
@@ -4007,6 +4036,14 @@ def _plain_archives(
         raise ObserwatorValidationError(
             message(
                 "sync.publication_store_only",
+                keys=", ".join(descriptor.key for descriptor in descriptors),
+            ),
+            details={"option": "datasets", "reason": "store_only_dataset"},
+        )
+    if _scope(descriptors[0]) == "periods":
+        raise ObserwatorValidationError(
+            message(
+                "sync.periods_store_only",
                 keys=", ".join(descriptor.key for descriptor in descriptors),
             ),
             details={"option": "datasets", "reason": "store_only_dataset"},

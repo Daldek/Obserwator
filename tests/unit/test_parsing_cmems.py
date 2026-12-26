@@ -719,6 +719,7 @@ def _changed(old, new, count=1):
         (fixture(PLATFORMS).replace(b"# platform_code", b"# platform"), "(#)"),
         (_changed(",DMI,469,", ",DMI,"), "(row 7): 10 fields instead of 11"),
         (_changed(",55.5358,", ",north,"), "(row 7): north is no number"),
+        (_changed(",55.5358,", ",nan,"), "(row 7): nan is no number"),
         (_changed("Drogden,2023", "Drogden_1,2023"), "(row 7): Drogden_1 is no"),
         (fixture(PLATFORMS) + "Ä".encode("latin-1"), "($)"),
     ],
@@ -727,6 +728,7 @@ def _changed(old, new, count=1):
         "no_header",
         "field_count",
         "bad_number",
+        "no_finite_number",
         "bad_code",
         "latin1",
     ],
@@ -854,3 +856,15 @@ def test_an_impossible_date_of_the_time_axis_is_a_data_error(tmp_path):
 
     with pytest.raises(ObserwatorDataError, match="TIME"):
         read_month(path.read_bytes(), filename="axis.nc")
+
+
+def test_describe_counts_a_nan_as_no_value(tmp_path):
+    values = {"TEMP": ([[10.0, float("nan")]], [[1, 1]])}
+    content = netcdf(
+        tmp_path / "x.nc",
+        [datetime(2026, 11, 3, tzinfo=UTC)],
+        values,
+        depths=[1.0, 5.0],
+    )
+
+    assert describe(content, filename="x.nc").levels == {"T": (1.0,)}

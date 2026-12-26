@@ -308,7 +308,9 @@ def test_a_trend_of_the_level_across_november_2009_is_told(
 def test_an_analysis_of_a_series_with_wrong_values_says_so(august):
     _, _, report = august
     for code, codes in ((OKUNINKA, ["provider_errors"]), ("149180020", [])):
-        station, source, _ = planned_station("Q", DAILY, code, report.version)
+        station, source, trend = planned_station("Q", DAILY, code, report.version)
+        # The trend reads no file: it is of the values its source took.
+        assert _own_notices(station, trend, {}) == _own_notices(station, source, {})
         found = _own_notices(station, source, {})
         assert [item["code"] for item in found] == codes
         assert all(item["details"]["variables"] == "Q" for item in found)

@@ -318,3 +318,23 @@ def test_a_program_without_renamed_options_is_not_asked_for_them(monkeypatch):
     monkeypatch.setattr(Program, "batch", refused)
 
     assert open_program(TOOLS["oceanolog"]).options == {}
+
+
+def test_a_leftover_of_an_older_version_of_a_month_is_not_taken(sea):
+    """Its record names a month version the root may not hold any more."""
+    done = []
+    build_analyses(
+        sea,
+        on_progress=lambda update: done.append(update.status),
+        cancel=lambda: "computed" in done,
+    )
+    (leftover,) = (sea / ".incoming").iterdir()
+    for path in leftover.glob("stations/*.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        for item in record["inputs"]:
+            item["months"] = dict.fromkeys(item["months"], "2026-11_00000000")
+        path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+
+    (report,) = build_analyses(sea).providers
+
+    assert (report.status, report.resumed) == ("new", 0)

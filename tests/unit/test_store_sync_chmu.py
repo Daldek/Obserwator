@@ -957,3 +957,40 @@ def test_every_station_is_refused_where_no_listing_names_the_files(
 
     assert error.value.details["option"] == option
     assert not server.calls
+
+
+def test_a_run_cancelled_before_its_files_are_known_says_so(tmp_path):
+    root = init_store(tmp_path / "raw").root
+
+    report = sync_store(root, datasets=[HYDRO], cancel=lambda: True)
+
+    assert (report.items, report.cancelled) == ((), True)
+
+
+def test_the_stations_may_be_given_once(tmp_path):
+    """An iterator is read by the check of the selectors, then by the plan."""
+    root = init_store(tmp_path / "raw").root
+    chosen = {"datasets": [HYDRO], "years": [2023], "cancel": lambda: True}
+
+    plans = [
+        check_store(root, stations=stations, **chosen)
+        for stations in ([S1], iter([S1]))
+    ]
+    reports = [
+        sync_store(root, stations=stations, **chosen) for stations in ([S1], iter([S1]))
+    ]
+
+    assert plans[0].items == plans[1].items
+    assert reports[0].items == reports[1].items and reports[0].cancelled
+
+
+@pytest.mark.parametrize(
+    ("dataset", "options"),
+    [("se.smhi.meteo_daily_archive", {}), ("fi.syke.level_daily", {"years": 2024})],
+)
+def test_files_checked_by_their_period_are_stored_only(tmp_path, dataset, options):
+    """The refusal asked for the years, which were given or are refused in turn."""
+    with pytest.raises(ObserwatorValidationError) as caught:
+        sync_store(output_dir=tmp_path / "plain", datasets=[dataset], **options)
+
+    assert caught.value.details["reason"] == "store_only_dataset"
