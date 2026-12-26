@@ -1,0 +1,26 @@
+{
+  "spec": "chmu_hydro_hours",
+  "function": "obserwator.store.subdaily._chmu_hourly",
+  "source": {
+    "url": "https://opendata.chmi.cz/hydrology/historical/data/hourly/H_0-203-1-001000_HQ_2003.json",
+    "retrieved": "2026-12-17",
+    "sha256": "1c926bd16f6ffa345a49e07dfc37eb44a46e37ea490aa0b365470f519d00162b",
+    "piece": "the first two hours of the file",
+    "attribution": [
+      "Źródło danych: Český hydrometeorologický ústav (ČHMÚ), https://opendata.chmi.cz, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane ČHMÚ zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "month": "2003-11",
+    "dataset": "cz.chmu.hydro_hourly",
+    "station": "0-203-1-001000",
+    "data": {
+      "file": "H_0-203-1-001000_HQ_2003.json"
+    }
+  },
+  "expected": {
+    "0-203-1-001000 Q 2003-11-01T00:00:00Z": 0.734,
+    "0-203-1-001000 Q 2003-11-01T01:00:00Z": 0.734
+  }
+}

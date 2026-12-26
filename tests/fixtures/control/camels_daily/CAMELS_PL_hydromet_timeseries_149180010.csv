@@ -1,0 +1,2 @@
+date,discharge_vol_obs,discharge_spec_obs,water_level_obs,precipitation_min,precipitation_mean,precipitation_max,precipitation_stdev,temperature_mean,maximum_temperature_mean,minimum_temperature_mean,wind_speed_mean,relative_humidity_mean,radiation_global_mean,sea_level_air_pressure_mean
+1951-01-01,,,,0.0,0.0,0.0,0.0,-3.73,-1.27,-6.93,,87.38,25.71,1012.8

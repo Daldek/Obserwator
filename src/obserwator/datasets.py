@@ -53,14 +53,37 @@ Station code of any provider: nine IMGW-PIB digits, a WIGOS identifier (ČHMÚ),
 are IMGW-PIB's (ADR-036), so its codes are IMGW-PIB's and name IMGW-PIB's stations.
 """
 
-DATASET_KEY_PATTERN = r"^[a-z]{2}\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
-"""Dataset key ``<country>.<key prefix>.<name>[_<variant>]`` of any provider (IMGW-20)."""
+DATASET_KEY_PATTERN = r"^([a-z]{2}|eu|global)\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
+"""
+Dataset key ``<scope>.<key prefix>.<name>[_<variant>]`` of any provider (IMGW-20).
+
+The scope is the area of the data: a country's code, ``eu`` for several countries of
+Europe and its seas, ``global`` for more (Nogat DAT-2.2).
+"""
 
 CATALOG_DATASET = "pl.imgw.stations"
 """Derived dataset key of the IMGW-PIB station catalog ``stations.geojson`` (no descriptor)."""
 
+RENAMED_KEYS: Mapping[str, str] = MappingProxyType(
+    {
+        f"eu.cmems.{name}": f"xx.cmems.{name}"
+        for name in (
+            *("platforms", "latest", "monthly", "history", "stations"),
+            *("tide_gauge_hourly", "mooring_hourly", "mooring_profiles"),
+            "adcp_profiles",
+        )
+    }
+)
+"""
+Dataset keys of Nogat's data model → the keys Obserwator writes (DAT-2.2, ADR-068).
+
+Copernicus Marine's data cover a sea of several countries, so their scope is ``eu``.
+The new key is taken wherever a key is: as an option, in a slot, in a stored sidecar.
+"""
+
 DATASET_KEY_ALIASES: Mapping[str, str] = MappingProxyType(
     {
+        **RENAMED_KEYS,
         "cz.chmi.hydro_daily": "cz.chmu.hydro_daily",
         "cz.chmi.meteo_daily": "cz.chmu.meteo_daily",
         "cz.chmi.hydro_stations": "cz.chmu.hydro_stations",
@@ -76,7 +99,8 @@ Sidecars keep their raw ``dataset`` forever; a renamed dataset adds its old key
 here, and the entry is recorded in the changelog. The entries are the reading of
 stored history, not input: `read_meta` resolves them into ``Meta.dataset_key``,
 so a raw root written before a rename is read under the current keys, while
-`get_dataset` and every option take the current keys only. Since 3.1.0 the ČHMÚ
+`get_dataset` and every option take the current keys and those of `RENAMED_KEYS`
+only. Since 3.1.0 the ČHMÚ
 archive datasets of 3.0.x (``cz.chmi.*``). Unlike ``legacy_alias`` (pre-3.0 input
 words), entries are stored keys.
 """
@@ -3314,6 +3338,7 @@ _PROVIDER_BY_NAME = {
     for provider in _PROVIDERS
     for name in (provider.key_prefix, provider.id)
 }
+_PROVIDER_BY_NAME["eu.cmems"] = _PROVIDER_BY_NAME["xx.cmems"]
 # The last part of a provider's catalog key and of its directory where it is not
 # ``stations``: CAMELS-PL's catalog holds the attributes of its gauges, which are
 # IMGW-PIB's stations (ADR-036).
@@ -3353,6 +3378,7 @@ _BY_NAME = {
     for name in (descriptor.legacy_alias, descriptor.slug, descriptor.key)
     if name is not None
 }
+_BY_NAME |= {new: _BY_NAME[key] for new, key in RENAMED_KEYS.items() if key in _BY_NAME}
 _ALLOWED = [descriptor.key for descriptor in _DATASETS]
 _UNSUPPORTED = {
     "meteo/terminowe/opad": (
@@ -3604,9 +3630,10 @@ def get_dataset(dataset: str, /) -> DatasetDescriptor:
     ----------
     dataset : str
         Full key (``"pl.imgw.hydro_daily"``), slug (``"imgw_hydro_daily"``) or
-        legacy alias (``"hydro/dobowe"``), tried in this order. A renamed key
-        of ``DATASET_KEY_ALIASES`` and a slug of 3.0.x without its provider's
-        acronym (``"hydro_daily"``) are no input (ADR-028).
+        legacy alias (``"hydro/dobowe"``), tried in this order, or a key of
+        `RENAMED_KEYS`. Another renamed key of ``DATASET_KEY_ALIASES`` and a slug
+        of 3.0.x without its provider's acronym (``"hydro_daily"``) are no input
+        (ADR-028).
 
     Returns
     -------

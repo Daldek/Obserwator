@@ -503,16 +503,16 @@ MESSAGES: dict[str, Text] = {
         "Test Manna–Kendalla sprawdza, czy roczne maksima, średnie i minima albo te z "
         "półrocza zimowego (XI–IV) i letniego (V–X) rosną albo maleją; nachylenie Sena "
         "podaje zmianę na 10 lat. Objętość odpływu roku i miesiąca sumuje przepływy "
-        "dobowe, a filtr Lyne’a i Hollicka wydziela z przepływu przepływ podziemny.\n\n"
+        "dobowe, a filtr Lyne’a i Hollicka wydziela z przepływu przepływ podstawowy.\n\n"
         "β = mediana (xⱼ − xᵢ) / (j − i) dla wszystkich par lat i < j\n"
         "V = Σ Q · 86 400 s\n"
         "BFI = Σ Qb / Σ Q\n"
         "gdzie: xᵢ – wartość roku i albo jego półrocza, β – nachylenie Sena [jednostka "
         "na rok; na stronie na 10 lat], V – objętość odpływu [m³], Q – przepływ dobowy "
-        "[m³/s], Qb – przepływ podziemny [m³/s]\n\n"
+        "[m³/s], Qb – przepływ podstawowy [m³/s]\n\n"
         "Trend jest rosnący albo malejący, gdy p < α = 0,05, inaczej „brak”; poniżej "
         "10 lat p jest dokładne, a przedziału Sena nie ma. BFI bliski 1 oznacza, że "
-        "prawie cały odpływ to przepływ podziemny.\n\n"
+        "prawie cały odpływ to przepływ podstawowy.\n\n"
         "Źródła: Kendall 1975; Sen 1968; Gilbert 1987; Conover 1980; Lyne i Hollick "
         "1979; Nathan i McMahon 1990; Ladson i in. 2013; WMO-No. 1029 2009; dane "
         "dobowe IMGW-PIB albo ČHMÚ",
@@ -578,7 +578,7 @@ MESSAGES: dict[str, Text] = {
     "hydro.trends.incomplete_option": Text("{year} (incomplete)", "{year} (niepełny)"),
     "hydro.trends.cumulative_title": Text("Cumulative runoff", "Krzywa sumowa odpływu"),
     "hydro.trends.cumulative_mean": Text("mean of {years}", "średnio ({years})"),
-    "hydro.trends.baseflow_title": Text("Baseflow", "Przepływ podziemny"),
+    "hydro.trends.baseflow_title": Text("Baseflow", "Przepływ podstawowy"),
     "hydro.trends.recession": Text("Recession constant k", "Stała recesji k"),
     "hydro.trends.segments.one": Text("{n} recession segment", "{n} odcinek opadania"),
     "hydro.trends.segments.few": Text("{n} recession segments", "{n} odcinki opadania"),
@@ -594,14 +594,14 @@ MESSAGES: dict[str, Text] = {
         "Lyne and Hollick, passes: {passes}", "Lyne i Hollick, przejścia: {passes}"
     ),
     "hydro.trends.bfi_title": Text(
-        "Baseflow index by year", "Wskaźnik przepływu podziemnego w latach"
+        "Baseflow index by year", "Wskaźnik przepływu podstawowego w latach"
     ),
     "hydro.trends.bfi_mark": Text("{value} over the period", "{value} w okresie"),
     "hydro.trends.separation_title": Text(
         "Hydrograph separation, year {year}", "Rozdział hydrogramu, rok {year}"
     ),
     "hydro.trends.flow": Text("discharge", "przepływ"),
-    "hydro.trends.baseflow": Text("baseflow", "przepływ podziemny"),
+    "hydro.trends.baseflow": Text("baseflow", "przepływ podstawowy"),
     "hydro.trends.year_loading": Text(
         "Loading the year {year}…", "Wczytuję rok {year}…"
     ),

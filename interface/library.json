@@ -406,7 +406,7 @@
     },
     {
       "name": "Variable",
-      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
+      "signature": "class (*, id: str, unit: str, ucum: str | None, standard_name: str | None = None, kinds: tuple[Literal['hydro', 'meteo', 'groundwater', 'sea'], ...], label: str, definition: str, providers: collections.abc.Mapping[str, tuple[obserwator.variables.SourceCode, ...]])"
     },
     {
       "name": "VariablesDocument",

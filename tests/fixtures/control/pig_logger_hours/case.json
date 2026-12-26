@@ -1,0 +1,25 @@
+{
+  "spec": "pig_logger_hours",
+  "function": "obserwator._parsing.pig.logger_hours",
+  "source": {
+    "url": "https://cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/mwp_auto/MapServer/1/query?where=OBJECTID+%3E+0&outFields=%2A&orderByFields=OBJECTID&resultRecordCount=1000&returnGeometry=false&f=json",
+    "retrieved": "2026-11-27",
+    "sha256": "1ace8dbee992c5b36f51b8071e261cf548c2b329418ab18e90db30d1a6917f17",
+    "piece": "three rows of the first page: a pressure 999999999 and an air pressure of point 2410, a temperature of point 6474; the sha256 is of the capture",
+    "attribution": [
+      "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono 2015–2026, pozyskano 2026-11-27), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane PIG-PIB zostały przetworzone",
+      "Dane pochodzą z monitoringu wód podziemnych państwowej służby geologicznej (PIG-PIB), nie od państwowej służby hydrologiczno-meteorologicznej",
+      "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html"
+    ]
+  },
+  "arguments": {
+    "found": {
+      "gzip": "capture.jsonl"
+    },
+    "filename": "capture.jsonl"
+  },
+  "expected": {
+    "6474 2026-10-27T00:00:00Z": 9.94458
+  }
+}

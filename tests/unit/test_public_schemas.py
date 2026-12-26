@@ -1,7 +1,8 @@
 """The public JSON Schemas of ``schemas/``: variables, current values, exports' codes.
 
 ``obserwator-variables/1`` and ``obserwator-current/1`` hold the documents the library
-writes (ADR-043); the station code of both export schemas is opaque, its grammar the
+writes (ADR-043), ``obserwator-hec/1`` and ``obserwator-pmaxtp-result/1`` too, each with
+an example; the station code of both export schemas is opaque, its grammar the
 provider's ``station_code_pattern`` (ADR-003 D1, ADR-043), so the codes of every
 provider, Gdańskie Wody's ``GDANSKIEWODY-<no>`` among them, validate. The catalog of a
 provider whose border is not packaged marks its stations ``border_check`` (ADR-048 D9).
@@ -9,23 +10,28 @@ provider whose border is not packaged marks its stations ``border_check`` (ADR-0
 
 import json
 import re
+from dataclasses import fields
 from datetime import UTC, date, datetime
 
+import jsonschema
 import pytest
 
-from obserwator import export_series, export_stations
+from obserwator import export_hec, export_series, export_stations
 from obserwator._jsonable import jsonable
 from obserwator._parsing.gdanskiewody import encode_month
 from obserwator.current import CurrentReading, CurrentRow
 from obserwator.datasets import _archive_from_path, get_dataset
 from obserwator.fetch import DownloadResult
+from obserwator.models import PMaXTPData, PMaXTPResult
 from obserwator.providers.pl.gdanskiewody import ADAPTER
 from obserwator.store import build_catalog, build_series, init_store, write_archive
+from obserwator.store.hec import HecExport
 from obserwator.store.writer import _canonical
 from obserwator.testing import _interactions
 from obserwator.variables import list_variables
 from tests.contract.support import schema_errors as contract_errors
 from tests.unit.test_exports import SCHEMAS, schema_errors
+from tests.unit.test_hec import DAILY, HOURLY, RABA, hec_roots
 
 EXPORTS = ("obserwator-series-export-1", "obserwator-stations-export-1")
 # The station code of both export schemas before ADR-043: IMGW-PIB, WIGOS, PIG-PIB.
@@ -43,8 +49,14 @@ CODES = (
     "GDANSKIEWODY-1",
 )
 GDANSK = "GDANSKIEWODY-1"
+GAUGE_NAMES = (
+    ("station", "station_code"),
+    ("gauge_zero_datum", "gauge_zero_vertical_crs"),
+)
 METEO_DAILY = "pl.gdanskiewody.meteo_daily"
 RAIN_DAYS = (date(2026, 11, 1), date(2026, 11, 2), date(2026, 11, 3))
+
+SEPTEMBER = {"start": date(2024, 9, 7), "end": date(2024, 9, 10)}
 
 
 def code_patterns():
@@ -110,6 +122,33 @@ def test_a_variable_without_a_kind_or_with_a_bad_dataset_key_breaks_the_schema()
 
     assert schema_errors(no_kind, "obserwator-variables-1")
     assert schema_errors(bad_dataset, "obserwator-variables-1")
+
+
+@pytest.mark.parametrize(
+    "names, accepted",
+    [
+        (("station",), True),
+        (("station_code",), True),
+        (("station", "station_code"), True),
+        ((), False),
+    ],
+)
+@pytest.mark.parametrize(
+    "name", ["obserwator-current-1", "obserwator-profile-1", *EXPORTS[:1]]
+)
+def test_a_station_goes_by_either_name_and_never_by_none(name, names, accepted):
+    schema = json.loads((SCHEMAS / f"{name}.schema.json").read_text("utf-8"))
+    if name == "obserwator-current-1":
+        schema = {**schema["$defs"]["row"], "$defs": schema["$defs"]}
+    assert schema["properties"]["station"]["deprecated"] is True
+    only = {key: schema[key] for key in ("anyOf", "$defs") if key in schema}
+    only["properties"] = {
+        key: schema["properties"][key] for key in ("station", "station_code")
+    }
+    document = dict.fromkeys(names, GDANSK)
+
+    assert jsonschema.Draft202012Validator(only).is_valid(document) is accepted
+    assert not {"station", "station_code"} & set(schema["required"])
 
 
 def test_a_reading_with_and_without_a_period_follows_its_schema():
@@ -288,3 +327,104 @@ def test_a_border_check_other_than_unchecked_breaks_both_schemas(tmp_path, monke
 
     assert contract_errors(catalog, "stations.geojson")
     assert schema_errors(stations, "obserwator-stations-export-1")
+
+
+# --------------------------------------------------------------------------
+# obserwator-hec/1 and obserwator-pmaxtp-result/1
+# --------------------------------------------------------------------------
+
+
+def example(name):
+    schema = json.loads((SCHEMAS / f"{name}.schema.json").read_text("utf-8"))
+    (found,) = schema["examples"]
+    return found
+
+
+@pytest.fixture(scope="module")
+def hec_root(tmp_path_factory, fixture_roots):
+    data, _ = hec_roots(
+        tmp_path_factory.mktemp("hec-schema"),
+        fixture_roots.raw.root,
+        fixture_roots.data.root,
+    )
+    return data
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"variables": ["H", "Q"], "program": "ras"} | SEPTEMBER,
+        {"variables": ["Q"], "program": "hms"} | SEPTEMBER,
+        {"dataset": HOURLY, "variables": ["Q"], "program": "hms", "tz": "UTC+01:00"},
+        {"variables": ["Q"], "program": "ras", "form": "dss", "output": "hec.zip"}
+        | SEPTEMBER,
+    ],
+    ids=["ras", "hms", "hourly", "dss"],
+)
+def test_what_series_hec_gives_follows_the_schema(hec_root, tmp_path, options):
+    if "output" in options:
+        pytest.importorskip("hecdss")
+        options = {**options, "output": tmp_path / options["output"]}
+    options = {"dataset": DAILY, "station": RABA} | options
+    document = jsonable(export_hec(root=hec_root, **options))
+
+    assert schema_errors(document, "obserwator-hec-1") == []
+
+
+@pytest.mark.parametrize("source", ["live", "kept", "store", None])
+def test_a_pmaxtp_result_follows_the_schema(source, pmaxtp_api_response):
+    known = {"edition": "1996-2025", "fetched_at": "2026-12-01T08:15:00Z"}
+    result = PMaXTPResult(
+        method="AMP",
+        latitude=52.23,
+        longitude=21.01,
+        data=PMaXTPData.from_api_response(pmaxtp_api_response),
+        source=source,
+        **(known if source else {}),
+    )
+
+    assert schema_errors(jsonable(result), "obserwator-pmaxtp-result-1") == []
+
+
+@pytest.mark.parametrize(
+    "name, model",
+    [
+        ("obserwator-hec-1", {field.name for field in fields(HecExport)}),
+        ("obserwator-pmaxtp-result-1", set(PMaXTPResult.model_fields)),
+    ],
+)
+def test_the_example_is_valid_and_has_every_field_of_the_document(name, model):
+    assert schema_errors(example(name), name) == []
+    assert model | {"schema"} <= set(example(name))
+
+
+@pytest.mark.parametrize("old, new", GAUGE_NAMES)
+def test_a_hec_document_has_either_name_of_a_renamed_field(old, new):
+    document = example("obserwator-hec-1")
+    without_old, without_new, without = (
+        {key: value for key, value in document.items() if key not in names}
+        for names in ((old,), (new,), (old, new))
+    )
+
+    assert schema_errors(without_old, "obserwator-hec-1") == []
+    assert schema_errors(without_new, "obserwator-hec-1") == []
+    assert schema_errors(without, "obserwator-hec-1")
+
+
+@pytest.mark.parametrize(
+    "name, changed",
+    [
+        ("obserwator-hec-1", {"form": "dss"}),
+        ("obserwator-hec-1", {"table": None}),
+        ("obserwator-hec-1", {"start_date": "2024-09-07"}),
+        ("obserwator-hec-1", {"stage": "depth"}),
+        ("obserwator-pmaxtp-result-1", {"method": "KS"}),
+        ("obserwator-pmaxtp-result-1", {"fetched_at": "2026-12-01T09:15:00+01:00"}),
+        (
+            "obserwator-pmaxtp-result-1",
+            {"data": {"ks": {"15": {"50.0": 5.1}}, "sg": {}, "rb": {}}},
+        ),
+    ],
+)
+def test_a_document_out_of_its_schema_is_refused(name, changed):
+    assert schema_errors({**example(name), **changed}, name)

@@ -2,7 +2,7 @@
 ČHMÚ's groundwater objects in the browser (ADR-032) on the fixture variant ``groundwater``.
 
 The map and the list draw them as the GUI's own brown diamond, the kind switch offers
-„Podziemne” two by two with the other choices and keeps only them, and the panel of an
+„Hydrogeologiczne” two by two with the other choices and keeps only them, and the panel of an
 object names it a bore („otwór obserwacyjny”) or a spring („źródło”), has no „Pomiary
 bieżące” and shows first the bore's level H_asl or the spring's yield; a weekly series
 counts its rows as readings (``groundwater_url``).
@@ -105,9 +105,9 @@ def test_podziemne_keeps_the_groundwater_objects_drawn_as_brown_diamonds(
     group = page.get_by_role("radiogroup", name="Rodzaj stacji")
     radios = group.get_by_role("radio")
     expect(radios).to_have_text(
-        ["Hydrologiczne", "Meteorologiczne", "Podziemne", "Wszystkie"]
+        ["Hydrologiczne", "Meteorologiczne", "Hydrogeologiczne", "Wszystkie"]
     )
-    # two by two: Podziemne under Hydrologiczne, Wszystkie beside it
+    # two by two: Hydrogeologiczne under Hydrologiczne, Wszystkie beside it
     hydro, meteo, groundwater, every = radios.evaluate_all(
         "(items) => items.map((item) => { const box = item.getBoundingClientRect();"
         " return { x: box.x, y: box.y }; })"
@@ -133,7 +133,7 @@ def test_podziemne_keeps_the_groundwater_objects_drawn_as_brown_diamonds(
         "st-groundwater-1-state",
     }
     legend = page.locator("nogat-map-legend")
-    diamond = legend.locator("li", has_text="wód podziemnych").locator("svg.sym")
+    diamond = legend.locator("li", has_text="hydrogeologiczna").locator("svg.sym")
     expect(diamond).to_have_class(re.compile(r"\bgroundwater\b"))
     fill = diamond.locator(".body").evaluate("(path) => getComputedStyle(path).fill")
     assert fill == "rgb(160, 97, 42)"

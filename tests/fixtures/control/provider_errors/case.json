@@ -1,0 +1,27 @@
+{
+  "spec": "provider_errors",
+  "function": "obserwator._provider_errors.provider_errors",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/dobowe/1993/codz_1993_10.zip",
+    "retrieved": "2026-11-12",
+    "sha256": "d6fe7ecdb2a51146bbeb9204ed133c5b2011636d79ff0b30e3d3c934ee0a3117",
+    "piece": "Okuninka (151239994), 17 and 18 August 1993",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "dataset": "pl.imgw.hydro_daily",
+    "archive_name": "codz_1993_10.zip",
+    "data": {
+      "zip": {
+        "codz_1993_10.csv": "codz_1993_10.csv"
+      }
+    }
+  },
+  "expected": [
+    "151239994 Q 1993-08-18"
+  ]
+}

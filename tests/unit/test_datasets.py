@@ -348,14 +348,18 @@ def test_get_dataset_unknown_lists_allowed_keys():
 
 def test_every_dataset_key_follows_the_key_convention():
     # IMGW-20 criterion 1: the consumer's pattern, checked on the whole registry.
-    assert DATASET_KEY_PATTERN == r"^[a-z]{2}\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
+    assert (
+        DATASET_KEY_PATTERN
+        == r"^([a-z]{2}|eu|global)\.[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$"
+    )
     keys = [d.key for d in datasets()] + [CATALOG_DATASET]
     for key in keys:
         assert re.fullmatch(DATASET_KEY_PATTERN, key), key
         assert resolve_dataset_key(key) == key
     for old, current in DATASET_KEY_ALIASES.items():
         assert re.fullmatch(DATASET_KEY_PATTERN, old), old
-        assert old not in keys and current in keys, (old, current)
+        assert old not in keys, old
+        assert resolve_dataset_key(old) == resolve_dataset_key(current) == current
 
 
 def test_a_renamed_key_is_read_from_the_store_but_no_input_takes_it():

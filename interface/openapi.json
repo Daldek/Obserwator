@@ -120,7 +120,7 @@
             "description": "Compute only these stations (comma-separated codes); the others are carried forward as they are",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -569,8 +569,27 @@
         "type": "object"
       },
       "AnalysesReport": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "computed_with"
+                ]
+              },
+              {
+                "required": [
+                  "hydrolog_version"
+                ]
+              }
+            ]
+          }
+        ],
         "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse or when no provider got a\n    new version and one failed.\nhydrolog_version : str or None\n    Deprecated, removed in 4.0.0: read ``programs``. The version of the\n    Hydrolog that computed the results, None when no analysis needed it.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built, or which program was not there and what to do.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).\nprograms : tuple of ProgramState, optional\n    The programs the analyses of the stations need.",
         "properties": {
+          "computed_with": {
+            "description": "The tool that computed, its version and its command's"
+          },
           "files": {
             "default": [],
             "items": {
@@ -588,6 +607,8 @@
                 "type": "null"
               }
             ],
+            "deprecated": true,
+            "description": "The old name of `computed_with`",
             "title": "Hydrolog Version"
           },
           "problems": {
@@ -626,7 +647,6 @@
         },
         "required": [
           "status",
-          "hydrolog_version",
           "providers"
         ],
         "title": "AnalysesReport",
@@ -663,6 +683,22 @@
         "type": "object"
       },
       "AnalysisResult": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "station_code"
+                ]
+              },
+              {
+                "required": [
+                  "station"
+                ]
+              }
+            ]
+          }
+        ],
         "description": "One analysis of a station with the program's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and the document of ``program``: ``envelope``\n(its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``\none. ``inputs`` names the series files the program read, without the\ndirectory of the computer that computed. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are the program's.",
         "properties": {
           "analyses_version": {
@@ -806,6 +842,12 @@
             "type": "string"
           },
           "station": {
+            "deprecated": true,
+            "description": "The old name of `station_code`",
+            "title": "Station",
+            "type": "string"
+          },
+          "station_code": {
             "title": "Station",
             "type": "string"
           },
@@ -830,7 +872,6 @@
           }
         },
         "required": [
-          "station",
           "provider",
           "kind",
           "analysis",
@@ -887,6 +928,22 @@
         "type": "object"
       },
       "AnalysisSummary": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "station_code"
+                ]
+              },
+              {
+                "required": [
+                  "station"
+                ]
+              }
+            ]
+          }
+        ],
         "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
         "properties": {
           "analyses_version": {
@@ -1014,6 +1071,12 @@
             "type": "string"
           },
           "station": {
+            "deprecated": true,
+            "description": "The old name of `station_code`",
+            "title": "Station",
+            "type": "string"
+          },
+          "station_code": {
             "title": "Station",
             "type": "string"
           },
@@ -1038,7 +1101,6 @@
           }
         },
         "required": [
-          "station",
           "provider",
           "kind",
           "analysis",
@@ -2491,6 +2553,22 @@
         "type": "object"
       },
       "CurrentRow": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "station_code"
+                ]
+              },
+              {
+                "required": [
+                  "station"
+                ]
+              }
+            ]
+          }
+        ],
         "description": "One current value of a station: a row of ``obserwator-current/1`` (ADR-043).\n\nAttributes\n----------\nprovider : str\n    The provider's id (`obserwator.datasets.providers`).\nstation : str\n    The station's code, of the provider's ``station_code_pattern``.\nvariable : str\n    The id of the registry's variable (`obserwator.variables`).\nvalue : float\n    The value as the provider publishes it.\nunit : str\n    The variable's unit, as every file of Obserwator writes it (``cm``,\n    ``m3/s``, ``degC``).\ntime : datetime.datetime\n    When the provider says the value holds, UTC: a measurement's time, or the\n    start of the hour or ten minutes of a value the provider labels so.\nflag : {\"value\", \"missing\", \"no_phenomenon\", \"accumulated\"}\n    The series' flag of the value (`obserwator.models.Flag`): ``value`` for every\n    current value read so far.\ntier : {\"verified\", \"telemetry\", \"operational\"}\n    The tier of the source (ADR-030 D1): ``operational`` for every source of\n    current data.\nperiod : str or None\n    Of a sum, the ISO 8601 duration it covers (precipitation: ``PT10M`` of\n    IMGW-PIB and ČHMÚ, ``PT1H`` of Gdańskie Wody); None (left out of the\n    document) for a value of its instant.",
         "properties": {
           "flag": {
@@ -2519,6 +2597,12 @@
             "type": "string"
           },
           "station": {
+            "deprecated": true,
+            "description": "The old name of `station_code`",
+            "title": "Station",
+            "type": "string"
+          },
+          "station_code": {
             "title": "Station",
             "type": "string"
           },
@@ -2551,7 +2635,6 @@
         },
         "required": [
           "provider",
-          "station",
           "variable",
           "value",
           "unit",
@@ -3736,6 +3819,36 @@
         "type": "object"
       },
       "HecExport": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "station_code"
+                ]
+              },
+              {
+                "required": [
+                  "station"
+                ]
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "gauge_zero_vertical_crs"
+                ]
+              },
+              {
+                "required": [
+                  "gauge_zero_datum"
+                ]
+              }
+            ]
+          }
+        ],
         "description": "A station's series in a form of HEC-RAS or HEC-HMS (``obserwator-hec/1``, ADR-045).\n\nAttributes\n----------\ndataset : str\n    The dataset's key.\nstation : str\n    The station's code.\nname, river : str or None\n    The station's name and river in the station catalog; None outside it.\nseries_versions : tuple of str\n    The series versions read, as ``version`` names them (an hourly series: the\n    version of each month).\nprogram : {\"ras\", \"hms\"}\n    HEC-RAS or HEC-HMS.\nform : {\"table\", \"dss\"}\n    A table to paste, or a HEC-DSS file in a ZIP.\nhec_type : {\"PER-AVER\", \"INST-VAL\"}\n    HEC's data type of the values: a daily mean stamped at the end of its day, or\n    an hourly value stamped at its hour.\ninterval : {\"1DAY\", \"1HOUR\"}\n    The interval of the rows and records.\ntime_zone : {\"UTC\", \"UTC+01:00\"}\n    The zone of every stamp.\nstart, end : str\n    The stamps of the first and last row, ISO 8601 in ``time_zone`` (a daily\n    value's stamp is the end of its day).\nstart_date, start_time, end_date, end_time : str\n    ``start`` and ``end`` in the program's form: HEC-RAS's date ``05Jan2000`` and\n    military time ``1300`` (the end of a day ``2400``), HEC-HMS's ``02Oct1955`` and\n    ``18:20`` (the end of a day ``00:00`` of the next).\ncount : int\n    The number of rows (of intervals from ``start`` to ``end``).\ncolumns : tuple of HecColumn\n    The variables, the stage first.\ntiers : tuple of {\"verified\", \"telemetry\", \"operational\"}\n    The tiers of the values, highest first; any but ``verified`` is operational\n    data, unverified (Nogat DEV-20.8).\nstage : {\"elevation\", \"gauge\"} or None\n    The form of the stage: metres in the datum of the gauge zero, or metres above\n    the zero (no elevation); None without H.\ngauge_zero_m : float or None\n    The gauge zero added to H for an elevation, as the station catalog has it.\ngauge_zero_datum : str or None\n    Its datum, as the station page names it.\ngauge_zero_date : date or None\n    The day the station page with the zero was fetched: Obserwator knows no\n    earlier zero, so a period before a change of the zero is shifted by it.\ntable : str or None\n    Form ``table``: the rows, tab-separated cells joined by CRLF; a blank cell or\n    line is a missing value (HEC-HMS) or the stage after its end (HEC-RAS).\noutput : Path or None\n    Form ``dss``: the ZIP written.\nfiles : tuple of FileResult\n    Form ``dss``: the ZIP as ``files[]`` (``written`` or ``replaced``).",
         "properties": {
           "columns": {
@@ -3802,6 +3915,8 @@
                 "type": "null"
               }
             ],
+            "deprecated": true,
+            "description": "The old name of `gauge_zero_vertical_crs`",
             "title": "Gauge Zero Datum"
           },
           "gauge_zero_m": {
@@ -3814,6 +3929,17 @@
               }
             ],
             "title": "Gauge Zero M"
+          },
+          "gauge_zero_vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gauge Zero Datum"
           },
           "hec_type": {
             "enum": [
@@ -3908,6 +4034,12 @@
             "type": "string"
           },
           "station": {
+            "deprecated": true,
+            "description": "The old name of `station_code`",
+            "title": "Station",
+            "type": "string"
+          },
+          "station_code": {
             "title": "Station",
             "type": "string"
           },
@@ -3945,7 +4077,6 @@
         },
         "required": [
           "dataset",
-          "station",
           "name",
           "river",
           "series_versions",
@@ -3965,7 +4096,6 @@
           "tiers",
           "stage",
           "gauge_zero_m",
-          "gauge_zero_datum",
           "gauge_zero_date"
         ],
         "title": "HecExport",
@@ -3986,7 +4116,7 @@
             "description": "Date of the flow measurement (UTC)",
             "title": "Flow Date"
           },
-          "flow_m3s": {
+          "flow_m3_per_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -3996,6 +4126,19 @@
               }
             ],
             "description": "Flow [m³/s]",
+            "title": "Flow M3S"
+          },
+          "flow_m3s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "The old name of `flow_m3_per_s`",
             "title": "Flow M3S"
           },
           "flow_stale": {
@@ -4150,7 +4293,8 @@
                 "type": "null"
               }
             ],
-            "description": "Water temperature [°C]",
+            "deprecated": true,
+            "description": "The old name of `water_temp_degc`",
             "title": "Water Temp C"
           },
           "water_temp_date": {
@@ -4164,6 +4308,18 @@
             ],
             "description": "Date of the water temperature measurement (UTC)",
             "title": "Water Temp Date"
+          },
+          "water_temp_degc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Water temperature [°C]",
+            "title": "Water Temp C"
           }
         },
         "required": [
@@ -4661,7 +4817,8 @@
                 "type": "null"
               }
             ],
-            "description": "Air temperature [°C]",
+            "deprecated": true,
+            "description": "The old name of `air_temp_degc`",
             "title": "Air Temp C"
           },
           "air_temp_date": {
@@ -4675,6 +4832,18 @@
             ],
             "description": "Date of the air temperature measurement (UTC)",
             "title": "Air Temp Date"
+          },
+          "air_temp_degc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Air temperature [°C]",
+            "title": "Air Temp C"
           },
           "humidity_date": {
             "anyOf": [
@@ -4770,7 +4939,7 @@
             "description": "Date of the wind speed measurement (UTC)",
             "title": "Wind Speed Date"
           },
-          "wind_speed_ms": {
+          "wind_speed_m_per_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -4780,6 +4949,19 @@
               }
             ],
             "description": "Mean wind speed [m/s]",
+            "title": "Wind Speed Ms"
+          },
+          "wind_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "The old name of `wind_speed_m_per_s`",
             "title": "Wind Speed Ms"
           }
         },
@@ -6327,6 +6509,22 @@
         "type": "object"
       },
       "ProfileReading": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "station_code"
+                ]
+              },
+              {
+                "required": [
+                  "station"
+                ]
+              }
+            ]
+          }
+        ],
         "description": "One station's profiles of a dataset: ``obserwator-profile/1`` (ADR-047).\n\nAttributes\n----------\ndataset : str\n    The profile dataset's key.\nstation : str\n    The station's code.\nvariables : Mapping of str to str\n    The variables read and their units.\nmonths : tuple of str\n    The months read (``YYYY-MM``), each its current version.\nrows : tuple of ProfileRow\n    The records by time, variable and depth.\nattribution : tuple of str\n    The lines of the data read (Nogat DEV §20; Copernicus Marine's CM).\nterms_notice : tuple of str\n    Their terms lines (none for Copernicus Marine).",
         "properties": {
           "attribution": {
@@ -6356,6 +6554,12 @@
             "type": "array"
           },
           "station": {
+            "deprecated": true,
+            "description": "The old name of `station_code`",
+            "title": "Station",
+            "type": "string"
+          },
+          "station_code": {
             "title": "Station",
             "type": "string"
           },
@@ -6377,7 +6581,6 @@
         },
         "required": [
           "dataset",
-          "station",
           "variables",
           "months",
           "rows"
@@ -6824,7 +7027,7 @@
             "description": "Build only these stations: comma-separated codes of the dataset's provider (default: every station); a subset",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -9416,7 +9619,7 @@
             "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
             "items": {
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             },
             "minItems": 1,
@@ -9805,6 +10008,19 @@
                 "type": "null"
               }
             ],
+            "deprecated": true,
+            "description": "The old name of `temperature_degc`",
+            "title": "Temperature C"
+          },
+          "temperature_degc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "Air temperature [°C]",
             "title": "Temperature C"
           },
@@ -9832,7 +10048,7 @@
             "description": "Wind direction [°]",
             "title": "Wind Direction"
           },
-          "wind_speed_ms": {
+          "wind_speed_m_per_s": {
             "anyOf": [
               {
                 "type": "number"
@@ -9842,6 +10058,19 @@
               }
             ],
             "description": "Wind speed [m/s]",
+            "title": "Wind Speed Ms"
+          },
+          "wind_speed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "The old name of `wind_speed_m_per_s`",
             "title": "Wind Speed Ms"
           }
         },
@@ -9853,7 +10082,7 @@
         "type": "object"
       },
       "Variable": {
-        "description": "One variable of the registry (an entry of ``obserwator-variables/1``).\n\nAttributes\n----------\nid : str\n    Its id in every dataset, series and file (``H``, ``Q``, ``snow_cover``).\nunit : str\n    The unit string the files carry, unchanged (``degC``, ``m3/s``, ``l/s``).\nucum : str or None\n    The UCUM code of that unit (``Cel`` for ``degC``, ``L/s`` for ``l/s``); None\n    where UCUM has none (``okta``, an occurrence ``0/1``).\nstandard_name : str or None\n    The CF standard name (CF standard name table, version 95) of the quantity,\n    where one fits; None (left out of the document) where none does.\nkinds : tuple of str\n    The kinds of station that measure it, in ``hydro``, ``meteo``,\n    ``groundwater`` order (a water temperature: ``hydro`` and ``groundwater``).\ndefinition : str\n    What the variable is: a catalog message, English by default, Polish with\n    ``lang=\"pl\"`` (ADR-006).\nproviders : Mapping of str to tuple of SourceCode\n    Each provider's own codes of it, by provider id (`obserwator.datasets.\n    providers`); a provider whose files carry the id itself, or a value Obserwator\n    derives (PIG-PIB's ``H_asl``), has none.",
+        "description": "One variable of the registry (an entry of ``obserwator-variables/1``).\n\nAttributes\n----------\nid : str\n    Its id in every dataset, series and file (``H``, ``Q``, ``snow_cover``).\nunit : str\n    The unit string the files carry, unchanged (``degC``, ``m3/s``, ``l/s``).\nucum : str or None\n    The UCUM code of that unit (``Cel`` for ``degC``, ``L/s`` for ``l/s``); None\n    where UCUM has none (``okta``, an occurrence ``0/1``).\nstandard_name : str or None\n    The CF standard name (CF standard name table, version 95) of the quantity,\n    where one fits; None (left out of the document) where none does.\nkinds : tuple of str\n    The kinds of station that measure it, in ``hydro``, ``meteo``,\n    ``groundwater`` order (a water temperature: ``hydro`` and ``groundwater``).\nlabel : str\n    Its short name for a heading, a legend or a list, without the unit (``sea level``): a catalog message in both languages, as the definition.\ndefinition : str\n    What the variable is: a catalog message, English by default, Polish with\n    ``lang=\"pl\"`` (ADR-006).\nproviders : Mapping of str to tuple of SourceCode\n    Each provider's own codes of it, by provider id (`obserwator.datasets.\n    providers`); a provider whose files carry the id itself, or a value Obserwator\n    derives (PIG-PIB's ``H_asl``), has none.",
         "properties": {
           "definition": {
             "title": "Definition",
@@ -9875,6 +10104,10 @@
             },
             "title": "Kinds",
             "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
           },
           "providers": {
             "additionalProperties": {
@@ -9918,6 +10151,7 @@
           "unit",
           "ucum",
           "kinds",
+          "label",
           "definition",
           "providers"
         ],
@@ -10169,9 +10403,9 @@
     }
   },
   "info": {
-    "description": "\nAPI of the public data of IMGW-PIB and ČHMÚ, generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /health` — the uptime path: `status`, `app` and `version`, without a key.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n* Current data, PMAXTP and `stations find` with `source=live` come from the server's own\n  cache, which asks a provider once for all clients: current data again after 600 s and,\n  while the provider fails, the last ones for an hour at most, with the notice\n  `current_data_kept`; a point of PMAXTP and a list of stations after a day.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nIMGW-PIB and ČHMÚ servers and reads the current data from them. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
+    "description": "\nAPI of public station data of several countries (hydrological, meteorological,\nhydrogeological and oceanographic), generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /health` — the uptime path: `status`, `app` and `version`, without a key.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n* Current data, PMAXTP and `stations find` with `source=live` come from the server's own\n  cache, which asks a provider once for all clients: current data again after 600 s and,\n  while the provider fails, the last ones for an hour at most, with the notice\n  `current_data_kept`; a point of PMAXTP and a list of stations after a day.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nproviders' servers and reads the current data from them. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
     "title": "Obserwator API",
-    "version": "3.14.0"
+    "version": "3.15.0.dev0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -10432,9 +10666,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -10828,9 +11062,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -11246,9 +11480,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -11542,9 +11776,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -12176,7 +12410,7 @@
             "schema": {
               "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
               "minLength": 1,
-              "pattern": "^[0-9]{9}$",
+              "pattern": "^(IMGW:)?[0-9]{9}$",
               "type": "string"
             }
           },
@@ -12480,7 +12714,7 @@
               "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
               "items": {
                 "minLength": 1,
-                "pattern": "^[0-9]{9}$",
+                "pattern": "^(IMGW:)?[0-9]{9}$",
                 "type": "string"
               },
               "minItems": 1,
@@ -12754,9 +12988,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           }
@@ -13844,7 +14078,7 @@
             "schema": {
               "description": "Station code (9 digits); none = all stations",
               "minLength": 1,
-              "pattern": "^[0-9]{9}$",
+              "pattern": "^(IMGW:)?[0-9]{9}$",
               "type": "string"
             }
           },
@@ -14387,7 +14621,7 @@
             "schema": {
               "description": "Station code (9 digits); none = all stations",
               "minLength": 1,
-              "pattern": "^[0-9]{9}$",
+              "pattern": "^(IMGW:)?[0-9]{9}$",
               "type": "string"
             }
           },
@@ -14688,7 +14922,7 @@
             "schema": {
               "description": "One station's code, of the provider's station_code_pattern (datasets providers); none = all its stations",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -15622,7 +15856,7 @@
               "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
               "items": {
                 "minLength": 1,
-                "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+                "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
                 "type": "string"
               },
               "minItems": 1,
@@ -18099,7 +18333,7 @@
             "schema": {
               "description": "Station code of the platform, e.g. CMEMS-DrogdenCU",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -18692,9 +18926,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -19024,9 +19258,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -19493,9 +19727,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -19906,9 +20140,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -20253,10 +20487,10 @@
             "name": "stations",
             "required": true,
             "schema": {
-              "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers)",
+              "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers), each also as <provider>:<code>",
               "items": {
                 "minLength": 1,
-                "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+                "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
                 "type": "string"
               },
               "minItems": 1,
@@ -20561,9 +20795,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           },
@@ -20887,7 +21121,7 @@
               "description": "Comma-separated station codes (9 digits of IMGW-PIB or WIGOS identifiers; default: all)",
               "items": {
                 "minLength": 1,
-                "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+                "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
                 "type": "string"
               },
               "minItems": 1,
@@ -21462,7 +21696,7 @@
             "name": "provider",
             "required": false,
             "schema": {
-              "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+              "description": "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); none = all providers",
               "enum": [
                 "IMGW",
                 "CHMU",
@@ -21763,7 +21997,7 @@
     },
     "/stations/find": {
       "get": {
-        "description": "Find stations by name, river, code prefix or area. It searches the stations of IMGW-PIB, of ČHMÚ and of the providers fed by files.\n\nRules:\n- root is required with source=store and not allowed with source=live\n- source=store without provider skips the providers without a station catalog; with an explicit provider a missing catalog is a not_found error\n- bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search\n\nThe server sets root (OBSERWATOR_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden) unless source=store. Any other keeps the answer of source=live a day.",
+        "description": "Find stations by name, river, code prefix or area. It searches the station lists of the providers, live, or the station catalogs of a data root.\n\nRules:\n- root is required with source=store and not allowed with source=live\n- source=store without provider skips the providers without a station catalog; with an explicit provider a missing catalog is a not_found error\n- bbox is west,south,east,north in WGS84 degrees, bounds included; a station without coordinates (live: an IMGW-PIB station absent from the current-data API; store: a catalog station with geometry null) is left out of an area search\n\nThe server sets root (OBSERWATOR_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden) unless source=store. Any other keeps the answer of source=live a day.",
         "operationId": "obserwator_stations_find",
         "parameters": [
           {
@@ -21808,7 +22042,7 @@
             "name": "provider",
             "required": false,
             "schema": {
-              "description": "Station provider: IMGW (IMGW-PIB), CHMU (ČHMÚ) or the ID of a provider file; none = all providers",
+              "description": "Station provider, an id of datasets providers (e.g. IMGW, CHMU, PIG); none = all providers",
               "enum": [
                 "IMGW",
                 "CHMU",
@@ -22105,9 +22339,9 @@
             "name": "station",
             "required": true,
             "schema": {
-              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier)",
+              "description": "Station code (9 digits of IMGW-PIB or a WIGOS identifier), also as <provider>:<code>, e.g. IMGW:149180010",
               "minLength": 1,
-              "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
               "type": "string"
             }
           }
@@ -22740,7 +22974,7 @@
               "description": "Comma-separated station codes: ČHMÚ WIGOS identifiers (e.g. 0-203-1-001000) for cz.chmu.* datasets, none for every station the dataset's listing names (required for cz.chmu.meteo_daily and in plain mode); 9-digit IMGW-PIB codes for the per-station synop archives of IMGW-PIB; not allowed for other pl.imgw.* datasets",
               "items": {
                 "minLength": 1,
-                "pattern": "^([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+                "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
                 "type": "string"
               },
               "minItems": 1,
@@ -24941,7 +25175,7 @@
     },
     "/variables/list": {
       "get": {
-        "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+        "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a label, a definition and each provider's own codes.",
         "operationId": "obserwator_variables_list",
         "parameters": [],
         "responses": {

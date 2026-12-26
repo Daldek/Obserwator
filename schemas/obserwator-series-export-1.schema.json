@@ -8,7 +8,6 @@
     "schema",
     "dataset",
     "provider",
-    "station",
     "series_version",
     "year_type",
     "time_unit",
@@ -17,20 +16,27 @@
     "attribution",
     "columns"
   ],
+  "anyOf": [{"required": ["station_code"]}, {"required": ["station"]}],
   "properties": {
     "schema": {"const": "obserwator-series-export/1"},
     "dataset": {
       "description": "Dataset key of the series",
       "type": "string",
-      "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+      "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
     },
     "provider": {
       "description": "Identifier of the dataset's provider, e.g. IMGW or CHMU",
       "type": "string",
       "minLength": 1
     },
+    "station_code": {
+      "description": "The station's code as its provider writes it; with `provider` it names the station (Nogat DAT-2.1)",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
+    },
     "station": {
-      "description": "Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
+      "deprecated": true,
+      "description": "The old name of `station_code`. Station code, opaque: its grammar is the provider's station_code_pattern of `obserwator datasets providers`; a station is identified by provider and code together (ADR-003 D1, ADR-043)",
       "type": "string",
       "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$"
     },

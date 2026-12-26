@@ -22,6 +22,7 @@ from itertools import chain
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, Literal, cast
 
+from obserwator._field_names import gauge_zero_datum
 from obserwator._parsing import normalize_archive
 from obserwator._readers import Readers
 from obserwator.datasets import (
@@ -29,6 +30,7 @@ from obserwator.datasets import (
     CAPTURE_SCOPE,
     DATASET_KEY_PATTERN,
     PROVIDER_ID_ALIASES,
+    RENAMED_KEYS,
     STATION_CODE_PATTERN,
     ArchiveFile,
     DatasetDescriptor,
@@ -488,6 +490,8 @@ def _parse_meta(payload: object) -> Meta:
     provider = _text(payload, "provider")
     provider = PROVIDER_ID_ALIASES.get(provider, provider)
     origin = _registry_origin(dataset)
+    if dataset.startswith("eu.cmems.") and country == "EU" and origin is not None:
+        country = origin[0]  # of the renamed key (DAT-2.2)
     if origin is not None and (country, provider) != origin:
         raise _Invalid(
             "invalid_meta",
@@ -923,7 +927,7 @@ def _entry(
                 )
         if kind == "profiles":
             if (
-                meta.dataset != slot.split(":")[1]
+                meta.dataset_key != slot.split(":")[1]
                 or meta.extra.get("derived") != "profiles"
             ):
                 raise _Invalid(
@@ -1939,7 +1943,8 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         ``catchments:pl.imgw.catchments`` (CAMELS-PL's catchments of IMGW-PIB's
         gauges, ADR-037) or, of a profile dataset, ``profiles:<key>:<YYYY-MM>``
         (one slot per calendar month, ADR-047; e.g.
-        ``profiles:xx.cmems.mooring_profiles:2026-11``). Station
+        ``profiles:xx.cmems.mooring_profiles:2026-11``). A key of
+        ``datasets.RENAMED_KEYS`` names the same slot. Station
         selectors of series slots (``series:<key>:<station_code>``) are
         rejected, so is the bare ``series:<key>`` of a sub-daily series or
         ``profiles:<key>`` (the message names its month form).
@@ -1968,7 +1973,9 @@ def current_version(root: RootArg, /, *, slot: str) -> StoreEntry | None:
         silently selected instead); with code ``io_error``
         (``details.path``) if the system cannot read one.
     """
-    word = slot.partition(":")[0] if isinstance(slot, str) else ""
+    word, key = [*slot.split(":"), ""][:2] if isinstance(slot, str) else ("", "")
+    if key in RENAMED_KEYS:
+        slot = slot.replace(key, RENAMED_KEYS[key], 1)
     return _current(_open(root, kind=_SLOT_ROOTS.get(word)), slot)
 
 
@@ -2571,7 +2578,12 @@ def _catalog_features(path: Path) -> tuple[StationFeature, ...]:
                         message("reader.geometry_station_must_point_lon", code=code)
                     )
                 point = (_number(coordinates[0]), _number(coordinates[1]))
-            result.append(StationFeature(code, point, properties, provider))
+            source = properties.get("location_source")
+            if isinstance(source, str) and source in RENAMED_KEYS:
+                properties["location_source"] = RENAMED_KEYS[source]
+            result.append(
+                StationFeature(code, point, gauge_zero_datum(properties), provider)
+            )
     except (KeyError, TypeError, ValueError) as exc:
         raise ObserwatorDataError(
             message("reader.invalid_station_catalog", path=path, exc=reason(exc))

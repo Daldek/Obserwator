@@ -5,9 +5,9 @@
   "files": {
     "tokens.css": {
       "from": "design/tokens.css",
-      "commit": "4b96261eb6cf2b0295990bdf387543e3826f1a65",
+      "commit": "b7114f38802ae464b3d10031cc0e2bc704bbaa16",
       "from_sha256": "a96e277c8b0e492b671231c4369c45ee0adb75447d671610d2ad16dce4d84787",
-      "sha256": "49447c994e6b65f5b78d98fba993ea0a3c485ee4e02c8174c6ffb143e8b5e517",
+      "sha256": "28e003e17ba45c542d895bb0269ab6381d4f031a250091b074c0dcb8c552fc3d",
       "modified": "two comment lines at the top name the commit (DEV-15.3); the rest is the source unchanged"
     },
     "marks/archiwista.svg": {
@@ -32,8 +32,8 @@
     },
     "og-image.png": {
       "from": "design/social/obserwator/og-image.png",
-      "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
-      "sha256": "3e553fa47d5fb7f13c5e401b85c01cc43e1065ebe4204f97156687f102a49722"
+      "commit": "59a644bfec815fd7ca7d57f057710ffb79875985",
+      "sha256": "fd3c8b59b1f1a7cabd3c08456c879e407237203634bd39c245262059336c433d"
     }
   }
 }

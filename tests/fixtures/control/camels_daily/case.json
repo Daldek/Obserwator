@@ -1,0 +1,76 @@
+{
+  "spec": "camels_daily",
+  "function": "obserwator._parsing.camels.parse_camels_series",
+  "source": {
+    "url": "https://zenodo.org/records/23275336/files/CAMELS_PL_2.1.zip",
+    "retrieved": "2026-12-06",
+    "sha256": "7e8425dd6e078150c98ad26ed4903a52052da1481f393a52f4ac936bbb15cf4e",
+    "piece": "the header and the first day of 149180010's hydrometeorological series",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Źródło danych: CAMELS-PL (Version 2.1) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane CAMELS-PL zostały przetworzone",
+      "We acknowledge the E-OBS dataset and the data providers in the ECA&D project (https://www.ecad.eu). Cornes, R., G. van der Schrier, E.J.M. van den Besselaar, and P.D. Jones. 2018: An Ensemble Version of the E-OBS Temperature and Precipitation Datasets, J. Geophys. Res. Atmos., 123. doi:10.1029/2017JD028200",
+      "Regulamin danych E-OBS: https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
+    ]
+  },
+  "arguments": {
+    "content": {
+      "file": "CAMELS_PL_hydromet_timeseries_149180010.csv"
+    },
+    "filename": "CAMELS_PL_hydromet_timeseries_149180010.csv",
+    "dataset": "pl.camels.forcing_eobs_daily",
+    "station": "149180010"
+  },
+  "expected": [
+    {
+      "station": "149180010",
+      "date": "1951-01-01",
+      "hydro_year": 1951,
+      "P": [
+        0.0,
+        "value"
+      ],
+      "P_min": [
+        0.0,
+        "value"
+      ],
+      "P_max": [
+        0.0,
+        "value"
+      ],
+      "P_sd": [
+        0.0,
+        "value"
+      ],
+      "Tmean": [
+        -3.73,
+        "value"
+      ],
+      "Tmax": [
+        -1.27,
+        "value"
+      ],
+      "Tmin": [
+        -6.93,
+        "value"
+      ],
+      "wind_speed": [
+        null,
+        "missing"
+      ],
+      "humidity": [
+        87.38,
+        "value"
+      ],
+      "irradiance": [
+        25.71,
+        "value"
+      ],
+      "pressure_sea": [
+        1012.8,
+        "value"
+      ]
+    }
+  ]
+}

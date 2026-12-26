@@ -1,0 +1,61 @@
+{
+  "spec": "syke_daily",
+  "function": "obserwator._parsing.syke.daily_records",
+  "source": {
+    "url": "https://rajapinnat.ymparisto.fi/api/Hydrologiarajapinta/1.2/odata/Virtaama",
+    "retrieved": "2026-12-08",
+    "piece": "the reader's fixtures: the discharge of site 1426 in 2026 and the table of flags",
+    "attribution": [
+      "Źródło danych: Suomen ympäristökeskus (Syke), Hydrologiarajapinta, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "Dane Syke zostały przetworzone"
+    ]
+  },
+  "arguments": {
+    "values": {
+      "file": "../../syke/Virtaama-1426-2026.json"
+    },
+    "flags": {
+      "file": "../../syke/Lippu.json"
+    },
+    "quantity": "Q",
+    "year": 2026,
+    "dataset": "fi.syke.hydro_daily",
+    "station": "1426",
+    "variable": "Q"
+  },
+  "expected": {
+    "records": [
+      {
+        "station": "1426",
+        "date": "2026-01-01",
+        "hydro_year": 2026,
+        "Q": [
+          11.84,
+          "value",
+          null,
+          "="
+        ]
+      },
+      {
+        "station": "1426",
+        "date": "2026-12-05",
+        "hydro_year": 2027,
+        "Q": [
+          18.91,
+          "value"
+        ]
+      },
+      {
+        "station": "1426",
+        "date": "2026-12-07",
+        "hydro_year": 2027,
+        "Q": [
+          18.94,
+          "value",
+          null,
+          "?"
+        ]
+      }
+    ]
+  }
+}

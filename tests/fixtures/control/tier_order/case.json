@@ -1,0 +1,44 @@
+{
+  "spec": "tier_order",
+  "function": "obserwator.store.subdaily._merge",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/datastore/getfiledown/Arch/Telemetria/Hydro/2026/Hydro_2026-11.zip",
+    "retrieved": "2026-12-15",
+    "sha256": "2762de30acb9867c6488e2d5240048234365b031e747ee800cd417c9396862e9",
+    "piece": "the discharge of 149190090 from 20:00 to 23:50 on 28 November 2026, and hydro-back's answer of 2026-11-29 for the same hours",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin serwisu hydrologicznego IMGW-PIB: https://hydro.imgw.pl/#/regulamin"
+    ]
+  },
+  "arguments": {
+    "month": "2026-11",
+    "telemetry": {
+      "zip": {
+        "B00050S_2026_11.csv": "B00050S_2026_11.csv"
+      }
+    },
+    "answer": {
+      "json": "answer.json"
+    }
+  },
+  "expected": {
+    "149190090 Q 2026-11-28T20:00:00Z": [
+      0.14,
+      "telemetry"
+    ],
+    "149190090 Q 2026-11-28T21:00:00Z": [
+      0.14,
+      "telemetry"
+    ],
+    "149190090 Q 2026-11-28T22:00:00Z": [
+      0.18,
+      "operational"
+    ],
+    "149190090 Q 2026-11-28T23:00:00Z": [
+      0.22,
+      "operational"
+    ]
+  }
+}

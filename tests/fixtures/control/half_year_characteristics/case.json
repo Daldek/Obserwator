@@ -1,0 +1,83 @@
+{
+  "spec": "half_year_characteristics",
+  "function": "obserwator.store.export._half_year_table",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_hydrologiczne/dobowe/2020/codz_2020_01.zip",
+    "retrieved": "2026-11-12",
+    "piece": "Niwka (150190100), every row of the twelve files codz_2020_01 to codz_2020_12; IMGW-PIB's own half-year file gives the means 4.960, 5.480 and 5.220",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "days": {
+      "zip": {
+        "codz_2020_01.csv": "codz_2020_01.csv",
+        "codz_2020_02.csv": "codz_2020_02.csv",
+        "codz_2020_03.csv": "codz_2020_03.csv",
+        "codz_2020_04.csv": "codz_2020_04.csv",
+        "codz_2020_05.csv": "codz_2020_05.csv",
+        "codz_2020_06.csv": "codz_2020_06.csv",
+        "codz_2020_07.csv": "codz_2020_07.csv",
+        "codz_2020_08.csv": "codz_2020_08.csv",
+        "codz_2020_09.csv": "codz_2020_09.csv",
+        "codz_2020_10.csv": "codz_2020_10.csv",
+        "codz_2020_11.csv": "codz_2020_11.csv",
+        "codz_2020_12.csv": "codz_2020_12.csv"
+      }
+    },
+    "units": {
+      "Q": "m³/s"
+    }
+  },
+  "expected": {
+    "rows": [
+      {
+        "date": "2019-11-01",
+        "year": "2020",
+        "period": "winter",
+        "min": 4.02,
+        "min_when": [
+          "2020-04-28",
+          "2020-04-28",
+          1
+        ],
+        "mean": 4.959065934065934,
+        "max": 9.13,
+        "max_when": [
+          "2020-02-24",
+          "2020-02-24",
+          1
+        ]
+      },
+      {
+        "date": "2020-05-01",
+        "year": "2020",
+        "period": "summer",
+        "min": 4.23,
+        "min_when": [
+          "2020-09-22",
+          "2020-09-22",
+          1
+        ],
+        "mean": 5.483586956521739,
+        "max": 13.6,
+        "max_when": [
+          "2020-10-15",
+          "2020-10-15",
+          1
+        ]
+      },
+      {
+        "date": "2019-11-01",
+        "year": "2020",
+        "period": "annual",
+        "min": null,
+        "mean": 5.22275956284153,
+        "max": null
+      }
+    ]
+  }
+}

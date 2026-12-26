@@ -92,7 +92,7 @@
         },
         "dataset": {
           "type": "string",
-          "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+          "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
         },
         "country": {
           "type": "string",
@@ -261,7 +261,7 @@
         },
         "dataset": {
           "type": "string",
-          "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+          "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
         },
         "year_type": {
           "enum": [
@@ -585,6 +585,7 @@
                           "cz.chmu.groundwater_now",
                           "cz.chmu.groundwater_stations",
                           "xx.cmems.platforms",
+                          "eu.cmems.platforms",
                           "se.smhi.meteo_stations",
                           "se.smhi.hydro_stations",
                           "fi.syke.sites",
@@ -639,7 +640,14 @@
                       "null"
                     ]
                   },
+                  "gauge_zero_vertical_crs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "gauge_zero_datum": {
+                    "deprecated": true,
                     "type": [
                       "string",
                       "null"
@@ -1054,7 +1062,7 @@
         },
         "dataset": {
           "type": "string",
-          "pattern": "^[a-z]{2}\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+          "pattern": "^([a-z]{2}|eu|global)\\.[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
         },
         "seen_at": {
           "type": "string",

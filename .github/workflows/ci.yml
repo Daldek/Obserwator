@@ -32,7 +32,7 @@ jobs:
     name: gate (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.experimental || matrix.os == 'windows-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

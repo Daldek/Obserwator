@@ -1,0 +1,96 @@
+{
+  "spec": "imgw_synop_daily",
+  "function": "obserwator._parsing.meteo.normalize_synop_archive",
+  "source": {
+    "url": "https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/dane_meteorologiczne/dobowe/synop/2024/2024_120_s.zip",
+    "retrieved": "2026-11-14",
+    "sha256": "068794bbe06fb9ff80f21d7f079a80e76c5fe0ebb4d5027b1be8d78dfa3791eb",
+    "piece": "Łeba (354170120), 1 and 2 January 2024, of both files",
+    "attribution": [
+      "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+      "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
+  },
+  "arguments": {
+    "filename": "2024_120_s.zip",
+    "data": {
+      "zip": {
+        "s_d_120_2024.csv": "s_d_120_2024.csv",
+        "s_d_t_120_2024.csv": "s_d_t_120_2024.csv"
+      }
+    },
+    "start": {
+      "date": "2024-01-01"
+    },
+    "end": {
+      "date": "2024-01-02"
+    }
+  },
+  "expected": {
+    "count": 2,
+    "records": [
+      {
+        "station": "354170120",
+        "date": "2024-01-01",
+        "hydro_year": 2024,
+        "Tmax": [
+          4.0,
+          "value"
+        ],
+        "Tmin": [
+          2.6,
+          "value"
+        ],
+        "Tmean": [
+          3.4,
+          "value"
+        ],
+        "Tground": [
+          1.9,
+          "value"
+        ],
+        "P": [
+          3.4,
+          "value"
+        ],
+        "snow_cover": [
+          0.0,
+          "no_phenomenon"
+        ],
+        "cloud_cover": [
+          8.0,
+          "value"
+        ],
+        "wind_speed": [
+          2.6,
+          "value"
+        ],
+        "vapour_pressure": [
+          7.4,
+          "value"
+        ],
+        "humidity": [
+          95.3,
+          "value"
+        ],
+        "pressure_station": [
+          1004.9,
+          "value"
+        ],
+        "pressure_sea": [
+          1005.4,
+          "value"
+        ],
+        "P_day": [
+          0.2,
+          "value"
+        ],
+        "P_night": [
+          3.2,
+          "value"
+        ]
+      }
+    ]
+  }
+}

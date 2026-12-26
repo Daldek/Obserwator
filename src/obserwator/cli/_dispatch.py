@@ -855,12 +855,11 @@ def _run(
                 _write_lines(outcome.result)
             else:
                 base = root if isinstance(root, Path) else None
-                envelope = outcome.to_json(root=base)
-                text = (
-                    _json(envelope)
-                    if output.json
-                    else render(envelope, outcome.notices, output.lang)
-                )
+                if output.json:
+                    text = _json(outcome.to_json(root=base))
+                else:
+                    envelope = outcome.to_json(root=base, lang=output.lang)
+                    text = render(envelope, outcome.notices, output.lang)
                 _to_stdout(typer.echo, text)
         except BrokenPipeError:
             _silence_stdout()
