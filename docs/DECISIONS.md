@@ -1954,6 +1954,8 @@ Additive within `/1` under ECO-085: two new documents and their schemas (`obserw
 - **To decide:** ČHMÚ's meteorological current data are served per station only; a bulk source, or a paced read of every station, is a later decision.
 - **Gdańskie Wody's terms** ([ADR-034](#adr-034-gdańskie-wody-the-first-provider-of-the-class-other)): until they are known its rows stay behind its key, off in the servers and `private` by default.
 
+**Erratum of 2026-12-26 (the label).** A variable also has a `label`, its short name in both languages without the unit. The definition was the only text of an entry, too long for a heading or a legend, so each page kept a table of names of its own and they differed. The labels stand in `obserwator.messages.variable_labels`; `tests/unit/test_variables.py` asks that every variable has one, of its own.
+
 ---
 
 ## ADR-044: The public read-only server: OGC API, caching and the server document

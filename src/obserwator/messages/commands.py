@@ -607,10 +607,10 @@ MESSAGES = {
     "variables_list_description": Text(
         "List the registry of variables. Each gives its unit "
         "as the files write it, its UCUM code, its CF standard name where one fits, "
-        "the kinds of station, a definition and each provider's own codes.",
+        "the kinds of station, a label, a definition and each provider's own codes.",
         "Wypisz rejestr zmiennych. Każda podaje jednostkę, "
         "jak zapisują ją pliki, kod UCUM, nazwę standardową CF, gdzie pasuje, rodzaje "
-        "stacji, definicję i własne kody każdego dostawcy.",
+        "stacji, nazwę, definicję i własne kody każdego dostawcy.",
     ),
     "variables_registry": Text(
         "Variable registry (offline): {count}",

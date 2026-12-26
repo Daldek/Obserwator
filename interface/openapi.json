@@ -10082,7 +10082,7 @@
         "type": "object"
       },
       "Variable": {
-        "description": "One variable of the registry (an entry of ``obserwator-variables/1``).\n\nAttributes\n----------\nid : str\n    Its id in every dataset, series and file (``H``, ``Q``, ``snow_cover``).\nunit : str\n    The unit string the files carry, unchanged (``degC``, ``m3/s``, ``l/s``).\nucum : str or None\n    The UCUM code of that unit (``Cel`` for ``degC``, ``L/s`` for ``l/s``); None\n    where UCUM has none (``okta``, an occurrence ``0/1``).\nstandard_name : str or None\n    The CF standard name (CF standard name table, version 95) of the quantity,\n    where one fits; None (left out of the document) where none does.\nkinds : tuple of str\n    The kinds of station that measure it, in ``hydro``, ``meteo``,\n    ``groundwater`` order (a water temperature: ``hydro`` and ``groundwater``).\ndefinition : str\n    What the variable is: a catalog message, English by default, Polish with\n    ``lang=\"pl\"`` (ADR-006).\nproviders : Mapping of str to tuple of SourceCode\n    Each provider's own codes of it, by provider id (`obserwator.datasets.\n    providers`); a provider whose files carry the id itself, or a value Obserwator\n    derives (PIG-PIB's ``H_asl``), has none.",
+        "description": "One variable of the registry (an entry of ``obserwator-variables/1``).\n\nAttributes\n----------\nid : str\n    Its id in every dataset, series and file (``H``, ``Q``, ``snow_cover``).\nunit : str\n    The unit string the files carry, unchanged (``degC``, ``m3/s``, ``l/s``).\nucum : str or None\n    The UCUM code of that unit (``Cel`` for ``degC``, ``L/s`` for ``l/s``); None\n    where UCUM has none (``okta``, an occurrence ``0/1``).\nstandard_name : str or None\n    The CF standard name (CF standard name table, version 95) of the quantity,\n    where one fits; None (left out of the document) where none does.\nkinds : tuple of str\n    The kinds of station that measure it, in ``hydro``, ``meteo``,\n    ``groundwater`` order (a water temperature: ``hydro`` and ``groundwater``).\nlabel : str\n    Its short name for a heading, a legend or a list, without the unit (``sea level``): a catalog message in both languages, as the definition.\ndefinition : str\n    What the variable is: a catalog message, English by default, Polish with\n    ``lang=\"pl\"`` (ADR-006).\nproviders : Mapping of str to tuple of SourceCode\n    Each provider's own codes of it, by provider id (`obserwator.datasets.\n    providers`); a provider whose files carry the id itself, or a value Obserwator\n    derives (PIG-PIB's ``H_asl``), has none.",
         "properties": {
           "definition": {
             "title": "Definition",
@@ -10104,6 +10104,10 @@
             },
             "title": "Kinds",
             "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
           },
           "providers": {
             "additionalProperties": {
@@ -10147,6 +10151,7 @@
           "unit",
           "ucum",
           "kinds",
+          "label",
           "definition",
           "providers"
         ],
@@ -25170,7 +25175,7 @@
     },
     "/variables/list": {
       "get": {
-        "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a definition and each provider's own codes.",
+        "description": "List the registry of variables. Each gives its unit as the files write it, its UCUM code, its CF standard name where one fits, the kinds of station, a label, a definition and each provider's own codes.",
         "operationId": "obserwator_variables_list",
         "parameters": [],
         "responses": {
