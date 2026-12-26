@@ -132,7 +132,8 @@ def test_the_guide_cites_camels_pl_as_l_and_lp_in_full():
         )
     ]
 
-    # The citation the data description of 2.2.0 asks for, as every product carries it
-    assert L in legal
+    # The citation the data description of 2.1.0 asks for, the release of the stations'
+    # attributes, as every product carries it
+    assert release_line("2.1.0") in legal
     assert LP in legal
     assert not [line for line in legal if "Brzezińska i in." in line]
