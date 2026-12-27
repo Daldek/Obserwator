@@ -89,9 +89,9 @@ from obserwator.store.types import (
 from obserwator.store.writer import _canonical_text, _fsync_dir
 
 SERIES_EXPORT_SCHEMA = "obserwator-series-export/1"
+"""Schema of the JSON export of one station's series (Parquet: ``obserwator_schema``)."""
 SERIES_EXPORT_SCHEMA_2 = "obserwator-series-export/2"
 """That of `BOTH_YEARS`: no column ``year``."""
-"""Schema of the JSON export of one station's series (Parquet: ``obserwator_schema``)."""
 SERIES_CSV_SCHEMA = "obserwator-series-csv/1"
 STATIONS_EXPORT_SCHEMA = "obserwator-stations-export/1"
 """Schema of the GeoJSON export of the station catalogs."""
