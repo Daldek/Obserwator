@@ -8,7 +8,10 @@ answer is kept, counted from the request to the provider:
 
 - ``current *`` and ``current read``: a snapshot of the whole answer of their source,
   asked again after `CURRENT_TTL_S`, an older one served while its refresh runs and, with
-  the notice `KEPT_NOTICE`, while the provider fails, for an hour at most. It is narrowed
+  the notice `KEPT_NOTICE`, while the provider fails, for an hour at most. A request that
+  finds none, the first of a server or after an hour without one, waits `FIRST_WAIT_S`,
+  then is ``store_unavailable`` (``details.reason`` ``reading``) with ``Retry-After``
+  while the reading goes on: ČHMÚ's is a file per station. It is narrowed
   to the request's options as the provider would narrow it. The OGC API's ``latest-*``
   collections read the same snapshots (`obserwator.api.ogcapi`);
 - one station of them, or one kind of warnings, asked for by name: the provider's own
@@ -61,7 +64,7 @@ from obserwator.api.errors import problem_response
 from obserwator.api.front import front_keys, serves_public
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
-from obserwator.current import no_values
+from obserwator.current import STATIONS_FAILED, no_values, of_station
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
     CURRENT_RETRY_S,
@@ -346,6 +349,10 @@ PMAXTP = "pmaxtp fetch"
 """The command answered from the day's cache of points."""
 KEPT_NOTICE = "current_data_kept"
 """The notice of a snapshot served although the last request to its provider failed."""
+FIRST_WAIT_S = 5.0
+"""How long a request waits for a snapshot nobody has asked for yet [s]."""
+FIRST_RETRY_S = 5
+"""The ``Retry-After`` of a request that the first reading of a source outlasts."""
 KEPT_S: Final[Mapping[str, float]] = {
     "whole": 3600.0,
     "station": CURRENT_TTL_S,
@@ -443,7 +450,9 @@ class LiveCache:
         Raises
         ------
         ObserwatorError
-            The provider's error when it does not answer and nothing is kept. On a server
+            The provider's error when it does not answer and nothing is kept;
+            ``store_unavailable`` (``details.reason`` ``reading``) while the first reading
+            of a whole answer lasts. On a server
             for the public also ``forbidden`` (``public_live``) for ``current read`` of a
             pair read per station only and ``rate_limited`` for a new point of PMAXTP
             past the bounds.
@@ -510,7 +519,12 @@ class LiveCache:
     async def _snapshot(
         self, command: str, options: Mapping[str, object]
     ) -> Provided[CommandResult[object]]:
-        """The whole answer of a source, with `KEPT_NOTICE` while its provider fails."""
+        """
+        The whole answer of a source, with `KEPT_NOTICE` while its provider fails.
+
+        A failure is kept for `CURRENT_RETRY_S`, longer than `FIRST_RETRY_S`, so a client
+        told to ask again learns of it.
+        """
         source, whole = _LIVE[command].source(options)
 
         async def run() -> CommandResult[object]:
@@ -522,9 +536,24 @@ class LiveCache:
             self._failing.discard(source)
             return envelope
 
-        given = await self._cache.snapshot(
-            "whole", command, whole, run, refresh=CURRENT_TTL_S, retry=CURRENT_RETRY_S
-        )
+        try:
+            async with asyncio.timeout(FIRST_WAIT_S) as limit:
+                given = await self._cache.snapshot(
+                    "whole",
+                    command,
+                    whole,
+                    run,
+                    refresh=CURRENT_TTL_S,
+                    retry=CURRENT_RETRY_S,
+                )
+        except TimeoutError:
+            if not limit.expired():
+                raise
+            raise ObserwatorError(
+                message("api.current_reading", seconds=FIRST_RETRY_S),
+                code="store_unavailable",
+                details={"reason": "reading", "retry_after": FIRST_RETRY_S},
+            ) from None
         if source not in self._failing:
             return given
         kept = Notice(
@@ -617,10 +646,13 @@ class LiveCache:
         if live is not None:
             result = live.narrow(options, result)
             station = options.get("station")
-            if command == _current.COMMAND and station is not None and not result.rows:
+            if command == _current.COMMAND and station is not None:
+                notices = tuple(of_station(notices, result.provider, str(station)))
                 note = no_values(result.provider, str(station))
-                # A station asked of its provider by its code has it already.
-                if all(item.code != note.code for item in notices):
+                # A station asked of its provider by its code has it already, and one
+                # whose file failed has its reason.
+                known = {note.code, STATIONS_FAILED}
+                if not result.rows and all(item.code not in known for item in notices):
                     notices = (*notices, note)
         return _envelope(command, options, result, notices)
 

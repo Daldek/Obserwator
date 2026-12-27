@@ -1438,6 +1438,7 @@ class ImgwAdapter(ProviderAdapter):
         station: str | None,
         variables: frozenset[str],
         timeout: float,
+        on_notice: NoticeHook | None = None,
     ) -> list[CurrentValue]:
         """
         The values of the current-data API's answer, as ``current hydro|meteo`` reads it.

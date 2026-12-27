@@ -43,6 +43,16 @@ MESSAGES = {
         "Dane bieżące {provider} nie mają wartości stacji {station}: teraz tego nie mierzy "
         "albo żadna stacja nie ma tego kodu (szuka go stations find)",
     ),
+    "stations_failed": Text(
+        "The current data of {provider} lack {count} station(s), whose files could not be "
+        "read now: {stations}",
+        "W danych bieżących {provider} brakuje stacji ({count}), których plików nie "
+        "udało się teraz odczytać: {stations}",
+    ),
+    "station_failed": Text(
+        "The file of station {station} of {provider} could not be read now",
+        "Pliku stacji {station} ({provider}) nie udało się teraz odczytać",
+    ),
     "unreadable_answer": Text(
         "The answer of {url} cannot be read as current data: {reason}",
         "Odpowiedzi {url} nie da się odczytać jako danych bieżących: {reason}",

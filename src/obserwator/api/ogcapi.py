@@ -1,9 +1,9 @@
 """
 OGC API – Features of ``obserwator server`` at ``/ogcapi/`` (ADR-044).
 
-Part 1, Core, in GeoJSON with an OpenAPI 3.0 definition, every coordinate in CRS84 (WGS 84
+Part 1, Core, with the queryables of Part 3, in GeoJSON with an OpenAPI 3.0 definition, every coordinate in CRS84 (WGS 84
 longitude and latitude): the landing page ``/ogcapi/``, ``conformance``, ``api``,
-``collections``, ``collections/{collectionId}``, its ``items`` and
+``collections``, ``collections/{collectionId}``, its ``queryables``, ``items`` and
 ``items/{featureId}``. The links are absolute, made from the request's scheme and
 ``Host`` (QGIS takes an ``href`` as it is); behind a proxy the scheme of
 ``X-Forwarded-Proto`` from the local proxy only, as uvicorn takes it, and never
@@ -30,9 +30,14 @@ Collections, each only as the instance serves it (ADR-025 D3):
   sources is ``private`` (ADR-030 D5) and whose catalog the data root holds; from the
   server's snapshot of the whole reading, at most 600 s old, in either mode
   (`obserwator.api.public.LiveCache`, one code path for every provider): a feature per
-  station of the catalog with a reading, at its point, with ``name``, per variable its
+  station of the catalog with a reading, at its point, with ``name``, ``river`` where
+  the catalog knows rivers, per variable its
   value, ``<variable>_unit``, ``<variable>_time`` (UTC) and, of a sum,
-  ``<variable>_period`` (its ISO 8601 duration, null for a station without it), one
+  ``<variable>_period`` (its ISO 8601 duration, null for a station without it), of
+  IMGW-PIB's gauges ``water_state`` as ``current hydro-states`` gives it and
+  ``water_state_fetched_at`` (null: hydro.imgw.pl's map did not answer), of its
+  meteorological stations ``precipitation_class``
+  (`obserwator.api._current.precipitation_class`), one
   ``tier`` (every row of ``current read`` is ``operational``) and ``fetched_at``, the
   time of the server's snapshot.
 
@@ -43,7 +48,8 @@ links the provider's licence and terms; each ``items`` answer and each feature c
 ``limit`` (default 1,000, at most 10,000, a larger one being the maximum) and ``offset``,
 with ``numberMatched``, ``numberReturned`` and a ``next`` link; ``bbox`` keeps the
 features inside and those without a location, as the standard asks; ``datetime`` is
-checked and matches every feature, none having a temporal geometry. A parameter the
+checked and matches every feature, none having a temporal geometry; ``kind`` keeps the
+features of one kind (Part 1, 7.15.5), the one queryable of every collection. A parameter the
 definition does not name, or a value it does not allow, is ``400`` ``validation_error``;
 an unknown collection or feature ``404``, its hint naming where the collections or the
 features are listed. Ready for WFS: one feature source per collection, flat properties
@@ -77,13 +83,15 @@ from obserwator.api.errors import accept_language
 from obserwator.api.front import link_to
 from obserwator.api.instance import served_instance
 from obserwator.api.public import LiveCache
-from obserwator.attribution import Attribution
+from obserwator.attribution import Attribution, attribution
 from obserwator.config import settings
 from obserwator.current import CurrentReading, CurrentRow
-from obserwator.datasets import ProviderDescriptor, providers
+from obserwator.datasets import KINDS, ProviderDescriptor, providers
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
+from obserwator.gui._live import CURRENT_RETRY_S
 from obserwator.instance import Instance
 from obserwator.messages import Lang, message
+from obserwator.models import HydroState
 from obserwator.store import store_info
 from obserwator.store.export import _STATION_COLUMNS, _catalogs, _compact
 from obserwator.store.snapshot import Snapshot, record_years
@@ -104,8 +112,11 @@ CONFORMANCE = (
     "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
     "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson",
     "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30",
+    "http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/queryables",
+    "http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/queryables-query-parameters",
 )
-"""The conformance classes: Part 1's Core, GeoJSON and OpenAPI 3.0."""
+"""The conformance classes: Part 1's Core, GeoJSON and OpenAPI 3.0, Part 3's queryables
+as parameters of ``items`` (not its ``filter``)."""
 CRS84 = "http://www.opengis.net/def/crs/OGC/1.3/CRS84"
 DEFAULT_LIMIT = 1000
 """The features of a page without ``limit``: a provider's stations in one page or two."""
@@ -114,16 +125,26 @@ MAX_LIMIT = 10000
 JSON = "application/json"
 GEOJSON = "application/geo+json"
 OPENAPI = "application/vnd.oai.openapi+json;version=3.0"
+SCHEMA = "application/schema+json"
+QUERYABLES = "http://www.opengis.net/def/rel/ogc/1.0/queryables"
+"""The relation of a link to a collection's queryables."""
 STATIONS = "stations"
 LATEST = "latest"
-KINDS = ("hydro", "meteo", "groundwater")
 _LAYERS_KEPT = 32
 """How many collections' features stay in memory, the least recently served going."""
 _DATE_TIME = re.compile(
     r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})"
 )
-_ITEMS = ("limit", "offset", "bbox", "datetime", "f")
-"""The parameters of ``items``: Part 1's, ``offset`` of the ``next`` links and ``f``."""
+_ITEMS = ("limit", "offset", "bbox", "datetime", "kind", "f")
+"""The parameters of ``items``: Part 1's, ``offset`` of the ``next`` links, the
+queryable ``kind`` and ``f``."""
+_KIND_SCHEMA = {
+    "title": "Kind",
+    "description": "The station's kind",
+    "type": "string",
+    "enum": list(KINDS),
+}
+"""The schema of the queryable ``kind``, the same as of its parameter (Part 3, Req. 4)."""
 
 
 # --------------------------------------------------------------------------
@@ -322,20 +343,53 @@ def _iso(moment: datetime) -> str:
     return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
+@dataclass(frozen=True)
+class _States:
+    """Water states by station, and when they were read; None: the map did not answer."""
+
+    of: Mapping[str, str | None]
+    fetched_at: datetime | None
+    remaining: float
+
+
+def _water_states(live: LiveCache) -> _States:
+    """
+    The states of ``current hydro-states``; without the map the readings stand alone.
+
+    Its first reading that outlasts the server's wait is told as that of the readings is:
+    the client asks again (`obserwator.api.public.FIRST_WAIT_S`).
+    """
+    try:
+        given = live.answer("current hydro-states", {})
+    except ObserwatorError as exc:
+        if exc.details.get("reason") == "reading":
+            raise
+        return _States({}, None, CURRENT_RETRY_S)
+    states = cast("tuple[HydroState, ...]", given.value.result)
+    return _States(
+        {state.station_code: state.water_state for state in states},
+        given.fetched_at,
+        given.remaining,
+    )
+
+
 def _latest(
     stations: _Layer,
     owner: ProviderDescriptor,
     kind: str,
     fresh: Provided[CommandResult[object]],
+    states: _States | None,
     instance: Instance | None,
 ) -> _Layer:
     """The latest readings of a provider's stations of one kind, at their points."""
+    read = (fresh.fetched_at, None if states is None else states.fetched_at)
     key = (
         LATEST,
         owner.id,
         kind,
         stations.inputs,
-        fresh.fetched_at,
+        read,
+        states is not None,
         _instance_key(instance),
     )
 
@@ -351,6 +405,9 @@ def _latest(
         for each in reading.rows:
             rows.setdefault(each.station, []).append(each)
         variables = _current.variables(owner.id, kind)
+        # One schema per collection: a river only where the catalog knows any
+        rivers = any(each["properties"].get("river") for each in located.values())
+        classed = _current.has_precipitation_class(owner.id, kind)
         # A sum names its period; one schema per collection: every feature has its field.
         summed = {each.variable for each in reading.rows if each.period is not None}
         features = []
@@ -365,6 +422,8 @@ def _latest(
                 "provider": owner.id,
                 "kind": kind,
             }
+            if rivers:
+                properties["river"] = station["properties"].get("river")
             for variable in variables:
                 row = by_variable.get(variable)
                 properties[variable] = None if row is None else row.value
@@ -374,6 +433,15 @@ def _latest(
                     properties[f"{variable}_period"] = (
                         None if row is None else row.period
                     )
+            if states is not None:
+                properties["water_state"] = states.of.get(code)
+                properties["water_state_fetched_at"] = (
+                    None if states.fetched_at is None else iso_utc(states.fetched_at)
+                )
+            if classed:
+                properties["precipitation_class"] = _current.precipitation_class(
+                    by_variable.get("P"), fresh.fetched_at
+                )
             properties["tier"] = ";".join(dict.fromkeys(each.tier for each in found))
             properties["fetched_at"] = iso_utc(fresh.fetched_at)
             features.append(
@@ -384,13 +452,16 @@ def _latest(
                     "properties": properties,
                 }
             )
-        lines = Attribution(reading.attribution, reading.terms_notice) | stations.lines
+        lines = Attribution(reading.attribution, reading.terms_notice)
+        if states is not None:
+            lines |= attribution("imgw_hydro")
+        lines |= stations.lines
         return _Layer(
             tuple(features),
             {str(feature["id"]): place for place, feature in enumerate(features)},
             _bbox(features),
             lines,
-            (stations.inputs, fresh.fetched_at),
+            (stations.inputs, read),
         )
 
     made = _layer(key, build)
@@ -499,16 +570,24 @@ def _description(collection: _Collection, lang: Lang) -> str:
     """Its text, then its lines, one a line: QGIS's abstract of the layer."""
     name = collection.owner.short_name
     if collection.kind is None:
-        text = message("ogcapi.stations_description", lang=lang, provider=name)
+        texts = [message("ogcapi.stations_description", lang=lang, provider=name)]
     else:
-        text = message(
-            "ogcapi.latest_description",
-            lang=lang,
-            provider=name,
-            kind=_kind_word(collection.kind, lang),
-        )
+        texts = [
+            message(
+                "ogcapi.latest_description",
+                lang=lang,
+                provider=name,
+                kind=_kind_word(collection.kind, lang),
+            )
+        ]
+        pair = (collection.owner.id, collection.kind)
+        if _current.water_states(*pair) is not None:
+            texts.append(message("ogcapi.latest_states", lang=lang))
+        if _current.has_precipitation_class(*pair):
+            texts.append(message("ogcapi.latest_precipitation", lang=lang))
+    text = " ".join(texts)
     lines = collection.metadata_lines()
-    return "\n\n".join((str(text), "\n".join(lines.lines))) if lines else str(text)
+    return "\n\n".join((text, "\n".join(lines.lines))) if lines else text
 
 
 def _title(collection: _Collection, lang: Lang) -> str:
@@ -544,6 +623,7 @@ def _metadata(collection: _Collection, base: str, lang: Lang) -> dict[str, Any]:
     links = [
         _link(href, "self", JSON),
         _link(f"{href}/items", "items", GEOJSON),
+        _link(f"{href}/queryables", QUERYABLES, SCHEMA),
         _link(license_.url, "license", "text/html", license_.id),
     ]
     if license_.terms_url:
@@ -611,6 +691,18 @@ def _whole_number(given: Mapping[str, str], name: str, low: int) -> int | None:
         key = "ogcapi.bad_limit" if name == "limit" else "ogcapi.bad_offset"
         raise _invalid(message(key, value=text[:100]), name, text[:100])
     return number
+
+
+def _kind(given: Mapping[str, str]) -> str | None:
+    """``kind``: one of the station families; one a collection lacks matches nothing."""
+    kind = given.get("kind")
+    if kind is not None and kind not in KINDS:
+        raise _invalid(
+            message("ogcapi.bad_kind", value=kind[:100], allowed=", ".join(KINDS)),
+            "kind",
+            kind[:100],
+        )
+    return kind
 
 
 def _box(given: Mapping[str, str]) -> tuple[float, float, float, float] | None:
@@ -719,14 +811,19 @@ def _features(request: Request, collection: _Collection) -> tuple[_Layer, Cachin
     fresh = live.answer(
         _current.COMMAND, {"provider": collection.owner.id, "kind": collection.kind}
     )
+    states = None
+    if _current.water_states(collection.owner.id, collection.kind) is not None:
+        states = _water_states(live)
     layer = _latest(
         collection.stations,
         collection.owner,
         collection.kind,
         fresh,
+        states,
         served_instance(),
     )
-    return layer, Caching("current_data", (key, layer.inputs), int(fresh.remaining))
+    left = fresh.remaining if states is None else min(fresh.remaining, states.remaining)
+    return layer, Caching("current_data", (key, layer.inputs), int(left))
 
 
 @router.api_route("", methods=["GET", "HEAD"])
@@ -772,10 +869,13 @@ def conformance(request: Request) -> Response:
 def definition(request: Request) -> Response:
     """The API's definition in OpenAPI 3.0 (English, AGI-9.2)."""
     _only(request, ("f",))
+    instance = served_instance()
+    found = _collections(data_root(), instance, request.app.state.computing)
+    stations = [collection.id for collection in found if collection.kind is None]
     return _answer(
         request,
-        openapi(_base(request)),
-        Caching("catalog"),
+        openapi(_base(request), stations),
+        Caching("catalog", (_instance_key(instance), tuple(stations))),
         lang="en",
         media_type=OPENAPI,
     )
@@ -815,6 +915,23 @@ def collection(request: Request, collection_id: str) -> Response:
     )
 
 
+@router.api_route("/collections/{collection_id}/queryables", methods=["GET", "HEAD"])
+def queryables(request: Request, collection_id: str) -> Response:
+    """The properties ``items`` filters by, as a JSON Schema (Part 3): ``kind``."""
+    _only(request, ("f",))
+    lang = _lang(request)
+    found = _collection(collection_id, request.app.state.computing)
+    document = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": f"{_base(request)}/collections/{found.id}/queryables",
+        "type": "object",
+        "title": _title(found, lang),
+        "properties": {"kind": _KIND_SCHEMA},
+        "additionalProperties": False,
+    }
+    return _answer(request, document, Caching("catalog"), lang=lang, media_type=SCHEMA)
+
+
 @router.api_route("/collections/{collection_id}/items", methods=["GET", "HEAD"])
 def items(request: Request, collection_id: str) -> Response:
     """A page of a collection's features, with their lines (DEV-20.5)."""
@@ -822,16 +939,23 @@ def items(request: Request, collection_id: str) -> Response:
     limit = min(_whole_number(given, "limit", 1) or DEFAULT_LIMIT, MAX_LIMIT)
     offset = _whole_number(given, "offset", 0) or 0
     box = _box(given)
+    kind = _kind(given)
     _check_datetime(given)
     found = _collection(collection_id, request.app.state.computing)
     layer, caching = _features(request, found)
-    matched = [f for f in layer.features if box is None or _inside(f, box)]
+    matched = [
+        f
+        for f in layer.features
+        if (kind is None or f["properties"].get("kind") == kind)
+        and (box is None or _inside(f, box))
+    ]
     page = matched[offset : offset + limit]
     href = f"{_base(request)}/collections/{found.id}"
     this = URL(f"{href}/items").replace(query=request.url.query)
     links = [
         _link(str(this), "self", GEOJSON),
         _link(href, "collection", JSON),
+        _link(f"{href}/queryables", QUERYABLES, SCHEMA),
     ]
     if offset + limit < len(matched):
         following = this.include_query_params(offset=offset + limit)
@@ -844,7 +968,7 @@ def items(request: Request, collection_id: str) -> Response:
         "links": links,
         **layer.lines.fields(),
     }
-    return _answer(
+    response = _answer(
         request,
         document,
         caching,
@@ -852,6 +976,9 @@ def items(request: Request, collection_id: str) -> Response:
         media_type=GEOJSON,
         lines=layer.lines,
     )
+    # In a header too, where Part 3's conformance test looks for it
+    response.headers["Link"] = f'<{href}/queryables>; rel="{QUERYABLES}"'
+    return response
 
 
 @router.api_route(
@@ -933,7 +1060,7 @@ def _operation(
     }
 
 
-def openapi(base: str) -> dict[str, Any]:
+def openapi(base: str, stations: Sequence[str] = ()) -> dict[str, Any]:
     """
     The API's definition: OpenAPI 3.0.3 of every path and parameter it serves.
 
@@ -941,6 +1068,10 @@ def openapi(base: str) -> dict[str, Any]:
     ----------
     base : str
         The absolute address of the API's root, ``…/ogcapi``: its ``servers``.
+    stations : sequence of str, optional
+        The ``stations-*`` collections served, each with a path of its own for ``items``:
+        QGIS sends a layer's filter ``"kind" = 'hydro'`` to the server only when the
+        definition names ``kind`` at the collection's own path.
 
     Returns
     -------
@@ -988,6 +1119,25 @@ def openapi(base: str) -> dict[str, Any]:
             "terms_notice": lines,
         },
     }
+    items = _operation(
+        "getFeatures",
+        "A page of a collection's features",
+        _ok(
+            "The features of the page, with their lines",
+            GEOJSON,
+            "featureCollectionGeoJSON",
+        ),
+        ("collectionId", "limit", "offset", "bbox", "datetime", "kind"),
+    )
+    own = {
+        f"/collections/{name}/items": _operation(
+            f"getFeatures_{name.replace('-', '_')}",
+            f"A page of the features of {name}",
+            items["get"]["responses"]["200"],
+            ("limit", "offset", "bbox", "datetime", "kind"),
+        )
+        for name in stations
+    }
     return {
         "openapi": "3.0.3",
         "info": {
@@ -995,7 +1145,7 @@ def openapi(base: str) -> dict[str, Any]:
             "version": _version.__version__,
             "description": "The stations of the data providers an Obserwator server "
             "serves and their latest readings, as OGC API – Features, Part 1: Core, "
-            "GeoJSON and OpenAPI 3.0, every coordinate in CRS84. Each collection's "
+            "GeoJSON and OpenAPI 3.0, and the queryables of Part 3, every coordinate in CRS84. Each collection's "
             "description carries its provider's attribution and terms lines, and every "
             "answer of features carries them as attribution and terms_notice.",
             "license": {"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
@@ -1035,16 +1185,17 @@ def openapi(base: str) -> dict[str, Any]:
                 _ok("The collection's description", JSON, "collection"),
                 ("collectionId",),
             ),
-            "/collections/{collectionId}/items": _operation(
-                "getFeatures",
-                "A page of a collection's features",
-                _ok(
-                    "The features of the page, with their lines",
-                    GEOJSON,
-                    "featureCollectionGeoJSON",
-                ),
-                ("collectionId", "limit", "offset", "bbox", "datetime"),
+            "/collections/{collectionId}/queryables": _operation(
+                "getQueryables",
+                "The properties items filters by",
+                {
+                    "description": "A JSON Schema of the queryables",
+                    "content": {SCHEMA: {"schema": {"type": "object"}}},
+                },
+                ("collectionId",),
             ),
+            "/collections/{collectionId}/items": items,
+            **own,
             "/collections/{collectionId}/items/{featureId}": _operation(
                 "getFeature",
                 "One feature",
@@ -1115,6 +1266,16 @@ def openapi(base: str) -> dict[str, Any]:
                     "description": "An RFC 3339 date-time or interval; no feature has "
                     "a temporal geometry, so every feature matches",
                     "schema": {"type": "string"},
+                    "style": "form",
+                    "explode": False,
+                },
+                "kind": {
+                    "name": "kind",
+                    "in": "query",
+                    "required": False,
+                    "description": "Only the features of this kind (the queryable "
+                    "kind); one the collection does not hold matches nothing",
+                    "schema": _KIND_SCHEMA,
                     "style": "form",
                     "explode": False,
                 },

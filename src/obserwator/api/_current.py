@@ -15,7 +15,11 @@ the capability ``current`` (`obserwator.api.discovery`); the public mode caches
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import math
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
+from types import MappingProxyType
+from typing import Final
 
 from obserwator.attribution import Attribution
 from obserwator.captures import publication
@@ -23,15 +27,36 @@ from obserwator.current import (
     CURRENT_BY_STATION,
     CURRENT_SOURCES,
     CURRENT_VARIABLES,
+    CurrentRow,
     _lines,
 )
 from obserwator.datasets import Kind
 from obserwator.instance import Instance
 
-__all__ = ["COMMAND", "by_station", "lines", "served_pairs", "sources", "variables"]
+__all__ = [
+    "COMMAND",
+    "by_station",
+    "has_precipitation_class",
+    "lines",
+    "precipitation_class",
+    "served_pairs",
+    "sources",
+    "variables",
+    "water_states",
+]
 
 COMMAND = "current read"
 """The neutral command of current data (ADR-043)."""
+_WATER_STATES: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {("IMGW", "hydro"): "pl.imgw.hydro_states_current"}
+)
+"""The pairs whose provider publishes water states, and the dataset that gives them."""
+_PRECIPITATION_CLASSES: Final = frozenset({("IMGW", "meteo")})
+"""The pairs whose stations have a class of precipitation, as hydro.imgw.pl draws them."""
+_HEAVY_10_MIN: Final = math.sqrt(10)
+"""Heavy rain on Chomicz's scale in ten minutes [mm]: P ≥ √t of t minutes."""
+_CLASS_KEPT: Final = timedelta(hours=26)
+"""The oldest precipitation that gives a class, as hydro.imgw.pl keeps a water state."""
 
 
 def _pair(provider: str, kind: str) -> tuple[str, Kind] | None:
@@ -89,6 +114,43 @@ def lines(provider: str, kind: str) -> Attribution:
     """
     today = datetime.now(UTC).date()
     found = Attribution()
-    for key in sources(provider, kind):
+    states = water_states(provider, kind)
+    for key in (*sources(provider, kind), *(() if states is None else (states,))):
         found |= _lines(key, (), today)
     return found
+
+
+def water_states(provider: str, kind: str) -> str | None:
+    """The dataset of a pair's water states; None without one, or while it is private."""
+    key = _WATER_STATES.get((provider, kind))
+    return None if key is None or publication(key) == "private" else key
+
+
+def has_precipitation_class(provider: str, kind: str) -> bool:
+    """Whether a pair's stations have a class of precipitation (`precipitation_class`)."""
+    return (provider, kind) in _PRECIPITATION_CLASSES
+
+
+def precipitation_class(row: CurrentRow | None, now: datetime) -> str:
+    """
+    The class of a station by its precipitation of the last ten minutes, as the pages' map.
+
+    Parameters
+    ----------
+    row : CurrentRow or None
+        The station's row of ``P``, a sum of ten minutes; None without one.
+    now : datetime
+        When the reading was made.
+
+    Returns
+    -------
+    {"high-precip", "precip", "no-precip", "no-precip-data"}
+        At least heavy rain on Chomicz's scale (√10 mm), some, none; no data also when
+        the sum is older than 26 hours, since IMGW-PIB goes on publishing the last value
+        of a gauge that stopped.
+    """
+    if row is None or now - row.time > _CLASS_KEPT:
+        return "no-precip-data"
+    if row.value >= _HEAVY_10_MIN:
+        return "high-precip"
+    return "precip" if row.value > 0 else "no-precip"

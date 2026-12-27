@@ -28,14 +28,36 @@ MESSAGES = {
     "latest_description": Text(
         "operational data, unverified: the latest readings of the {provider} stations "
         "(kind: {kind}) from the server's snapshot of its current data, at most 10 "
-        "minutes old; a point per station of the catalog with a reading, the value, "
+        "minutes old; a point per station of the catalog with a reading, its river where "
+        "known, the value, "
         "unit and time (UTC) of each variable and, of a sum, its period (ISO 8601), the "
         "tier and fetched_at, the time of the snapshot.",
         "dane operacyjne, niezweryfikowane: ostatnie odczyty stacji {provider} "
         "(rodzaj: {kind}) z migawki danych bieżących serwera, najwyżej "
-        "dziesięciominutowej; punkt każdej stacji katalogu z odczytem, wartość, "
+        "dziesięciominutowej; punkt każdej stacji katalogu z odczytem, jej "
+        "rzeka, jeśli jest znana, wartość, "
         "jednostka i czas (UTC) każdej zmiennej, a sumy także jej okres (ISO 8601), "
         "poziom weryfikacji (tier) i fetched_at, czas migawki.",
+    ),
+    "latest_states": Text(
+        "water_state is the state of water on the map of hydro.imgw.pl: alarm, warning, "
+        "high, medium, low, below, with Outdated behind it when measured more than 2 "
+        "hours ago (no-char-states: IMGW-PIB has no characteristic states of the gauge; "
+        "none: no data), water_state_fetched_at the time of its reading, none when the "
+        "map did not answer.",
+        "water_state to stan wody z mapy hydro.imgw.pl: alarm, warning, high, medium, "
+        "low, below, z dopiskiem Outdated, gdy pomiar jest starszy niż 2 godziny "
+        "(no-char-states: IMGW-PIB nie ma stanów charakterystycznych wodowskazu; brak: "
+        "brak danych), a water_state_fetched_at czas jego odczytania, brak, gdy mapa nie "
+        "odpowiedziała.",
+    ),
+    "latest_precipitation": Text(
+        "precipitation_class is the class of the precipitation of the last 10 minutes: "
+        "high-precip (at least heavy rain on Chomicz's scale, from 3.2 mm), precip, "
+        "no-precip or no-precip-data (none, or older than 26 hours).",
+        "precipitation_class to klasa opadu z ostatnich 10 minut: high-precip (co "
+        "najmniej silny deszcz w skali Chomicza, od 3,2 mm), precip (opad), no-precip "
+        "(brak opadu) albo no-precip-data (brak danych lub dane starsze niż 26 godzin).",
     ),
     "kind_hydro": Text("hydrological", "hydrologiczne"),
     "kind_meteo": Text("meteorological", "meteorologiczne"),
@@ -70,6 +92,10 @@ MESSAGES = {
     "bad_offset": Text(
         "The parameter offset is a whole number from 0: {value}",
         "Parametr offset to liczba całkowita od 0: {value}",
+    ),
+    "bad_kind": Text(
+        "The parameter kind is one of {allowed}: {value}",
+        "Parametr kind to jeden z: {allowed}; podano {value}",
     ),
     "bad_bbox": Text(
         "The parameter bbox is 4 or 6 numbers in CRS84 (west, south, east, north), "
