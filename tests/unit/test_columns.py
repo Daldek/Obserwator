@@ -16,8 +16,9 @@ from obserwator.messages import localize
 from obserwator.models import Flag, Precision, Tier
 from obserwator.store.hec import _hec_datasets
 from obserwator.testing import build_series_csv
+from tests.unit.test_exports import schema_errors
 from tests.unit.test_hec import RABA, root, september
-from tests.unit.test_public_schemas import example, schema_errors
+from tests.unit.test_public_schemas import example
 
 __all__ = ["root"]
 
