@@ -151,6 +151,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   provider's whole current data now waits 5 s, then is `503 store_unavailable`,
   `details.reason` `reading`, with `Retry-After`, while the reading goes on
   ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum).
+- **One failed file no longer costs ČHMÚ's whole current reading.** `current read` of every
+  hydrological station leaves out a station whose own file cannot be read and says so: the
+  warning `stations_failed` with how many and which. It fails once more than half of the files
+  failed, or twelve in a row, since then the server is down (3.15.0 failed at the first one).
 - **A server names no private series in `stations export`, the GUI's file of the stations and `store list`.** The first two named the
   key, the version and the coverage of such a series, `store list` its key in the sidecar of the station catalog and of the
   analyses; none gave a value. All releases to 3.15.0 are affected. `store list` on the command line leaves nothing out, as before.

@@ -64,7 +64,7 @@ from obserwator.api.errors import problem_response
 from obserwator.api.front import front_keys, serves_public
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
-from obserwator.current import no_values
+from obserwator.current import STATIONS_FAILED, no_values, of_station
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._live import (
     CURRENT_RETRY_S,
@@ -646,10 +646,13 @@ class LiveCache:
         if live is not None:
             result = live.narrow(options, result)
             station = options.get("station")
-            if command == _current.COMMAND and station is not None and not result.rows:
+            if command == _current.COMMAND and station is not None:
+                notices = tuple(of_station(notices, result.provider, str(station)))
                 note = no_values(result.provider, str(station))
-                # A station asked of its provider by its code has it already.
-                if all(item.code != note.code for item in notices):
+                # A station asked of its provider by its code has it already, and one
+                # whose file failed has its reason.
+                known = {note.code, STATIONS_FAILED}
+                if not result.rows and all(item.code not in known for item in notices):
                     notices = (*notices, note)
         return _envelope(command, options, result, notices)
 

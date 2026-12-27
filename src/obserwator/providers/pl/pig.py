@@ -525,6 +525,7 @@ class PigAdapter(ProviderAdapter):
         station: str | None,
         variables: frozenset[str],
         timeout: float,
+        on_notice: NoticeHook | None = None,
     ) -> list[CurrentValue]:
         """
         The newest hour of each automatic point of ``mwp_auto``'s table 2: its depth.

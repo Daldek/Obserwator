@@ -238,6 +238,8 @@ read_current(provider="CMEMS", kind="sea", station="CMEMS-Drogden")         # Co
 
 A server keeps each whole reading for ten minutes and gives an older one, up to an hour, while it reads again. A request that finds none waits 5 s, then is `503` `store_unavailable`, `details.reason` `reading`, with `Retry-After`: ask again, the reading goes on (ČHMÚ's hydrological one is a file per station, about 30 s; Gdańskie Wody's about 100 s).
 
+A station of ČHMÚ whose own file cannot be read is left out of the reading of every station, with the warning `stations_failed` that says how many and which; once more than half of the files failed, or twelve in a row, the reading fails.
+
 ```bash
 obserwator current read --provider IMGW --kind hydro --station 149190310 --json
 obserwator current read --provider CHMU --kind meteo --station 0-203-0-11798 --variables Tair,P

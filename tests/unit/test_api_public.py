@@ -38,8 +38,10 @@ from obserwator.config import settings
 from obserwator.datasets import archive_files
 from obserwator.exceptions import ObserwatorConnectionError
 from obserwator.fetch import DownloadResult
+from obserwator.messages import message
 from obserwator.store import current_version, export, write_archive
 from obserwator.store.series import build_series
+from obserwator.store.types import Notice
 from tests.contract.nogat import validate
 from tests.contract.support import FakeImgw, complete_server
 from tests.unit.test_hec import DAILY, MISSING_T, RABA, SEPTEMBER, hec_roots
@@ -380,6 +382,28 @@ def test_the_first_reading_that_takes_long_is_told_and_goes_on(client, monkeypat
         assert answer.headers["cache-control"] == "no-store"
     assert read.status_code == 200
     assert asked == ["current read"]
+
+
+def test_a_station_left_out_of_the_snapshot_says_why_it_has_no_value(public):
+    text = message(
+        "current.stations_failed", provider="ČHMÚ", count=1, stations=ZAPADLA
+    )
+
+    def run(command, *, options, keep=None):
+        notice = Notice("warning", "stations_failed", text)
+        return _envelope(command, options, WholeReading(), (notice,))
+
+    app.state.live = LiveCache(clock=lambda: 0.0, run=run)
+    path = "/api/v1/current/read?provider=CHMU&kind=hydro"
+    whole, failed, other = (
+        public.get(path + narrowed).json()["notices"]
+        for narrowed in ("", f"&station={ZAPADLA}", f"&station={SPINDLER}")
+    )
+
+    assert [notice["code"] for notice in whole] == ["stations_failed"]
+    assert [notice["code"] for notice in failed] == ["stations_failed"]
+    assert failed[0]["message"].startswith(f"The file of station {ZAPADLA} of ")
+    assert [notice["code"] for notice in other] == ["no_current_values"]
 
 
 def test_a_client_told_to_ask_again_learns_that_the_provider_failed(

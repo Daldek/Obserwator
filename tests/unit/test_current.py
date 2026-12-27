@@ -16,13 +16,14 @@ import os
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs
 
 import httpx
 import pytest
 import respx
 
-from obserwator import captures, current, fetch
+from obserwator import _client, captures, current, fetch
 from obserwator._jsonable import jsonable
 from obserwator.captures import read_spooled, spool_files, spool_root
 from obserwator.commands import check_command, run_command
@@ -33,8 +34,10 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.fetch import fetch_hydro_current, fetch_meteo_current
-from obserwator.messages import localize
+from obserwator.messages import localize, message
+from obserwator.providers.cz import chmu
 from obserwator.providers.pl import gdanskiewody
+from obserwator.store.types import Notice
 from tests.unit.test_paced import FakeClock
 from tests.unit.test_station_sources import hydro_answer, meteo_answer
 
@@ -665,3 +668,80 @@ def test_a_refused_kind_is_named_in_words():
         "ČHMÚ nie ma danych bieżących tego rodzaju: hydrogeologiczne"
     )
     assert error.value.details["allowed"] == ["hydro", "meteo"]
+
+
+def chmu_files(server, monkeypatch, count, answers):
+    """ČHMÚ's ``now`` files of ``count`` stations, one at a time: a status by number."""
+    monkeypatch.setattr(chmu, "_NOW_AT_ONCE", 1)
+    monkeypatch.setattr(_client, "pause_before_retry", lambda *args, **more: None)
+    codes = [f"0-203-1-{number:06}" for number in range(count)]
+    monkeypatch.setattr(
+        chmu.ChmuAdapter,
+        "parse_station_list",
+        lambda *args, **options: [SimpleNamespace(station_code=code) for code in codes],
+    )
+    server.get(CHMU_META).respond(200, content=b"{}")
+    content = (
+        OPERATIONAL / f"opendata.chmi.cz/hydrology/now/data/{SPINDLERUV}.json"
+    ).read_text(encoding="utf-8")
+    for number, code in enumerate(codes):
+        status = answers(number)
+        text = "{" if status == "unreadable" else content.replace(SPINDLERUV, code)
+        server.get(f"{CHMU_NOW}/{code}.json").respond(
+            200 if status == "unreadable" else status, content=text.encode()
+        )
+    return codes
+
+
+def test_chmu_leaves_out_the_stations_whose_files_fail_and_names_them(
+    server, monkeypatch
+):
+    bad = {3: 500, 7: "unreadable"}
+    codes = chmu_files(server, monkeypatch, 10, lambda n: bad.get(n, 200))
+    told = []
+
+    reading = read_current(provider="CHMU", kind="hydro", on_notice=told.append)
+
+    given = {row.station for row in reading.rows}
+    assert given == set(codes) - {codes[3], codes[7]}
+    (notice,) = told
+    assert (notice.level, notice.code) == ("warning", "stations_failed")
+    assert localize(notice.message, "pl") == (
+        "W danych bieżących ČHMÚ brakuje stacji (2), których plików nie udało się "
+        f"teraz odczytać: {codes[3]}, {codes[7]}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("fails", "read"),
+    [
+        (lambda number: number < 100, chmu._NOW_DOWN),  # down from the start
+        (lambda number: number >= 5, 5 + chmu._NOW_DOWN),  # down in the middle
+        (lambda number: number % 4 != 0, 28),  # most of them: the 21st of 40
+    ],
+    ids=["first", "middle", "most"],
+)
+def test_chmu_fails_when_most_files_do_and_asks_for_no_more(
+    server, monkeypatch, fails, read
+):
+    chmu_files(server, monkeypatch, 40, lambda n: 500 if fails(n) else 200)
+
+    with pytest.raises(ObserwatorError) as error:
+        read_current(provider="CHMU", kind="hydro")
+
+    assert error.value.code == "source_unavailable"
+    assert len(set(asked(server))) == 1 + read
+
+
+def test_a_notice_of_the_stations_left_out_is_told_to_those_alone():
+    notice = Notice(
+        "warning",
+        "stations_failed",
+        message("current.stations_failed", provider="ČHMÚ", count=2, stations="a, b"),
+    )
+    other = Notice("warning", "current_data_kept", "kept")
+
+    assert current.of_station([notice, other], "CHMU", "c") == [other]
+    (mine, kept_one) = current.of_station([notice, other], "CHMU", "b")
+    assert (mine.code, kept_one) == ("stations_failed", other)
+    assert mine.message == "The file of station b of ČHMÚ could not be read now"

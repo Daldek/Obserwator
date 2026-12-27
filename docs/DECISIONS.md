@@ -2011,6 +2011,8 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 
 **2026-12-27 — D2, and ADR-043 D7: the first reading of a source.** A whole answer of ČHMÚ's hydrological current data is a file per station, 547 of them, asked for one after the other: two minutes, past the 60 s a front waits, for the first request of a server and for every one after an hour without any. The files are asked for six at a time, as a browser asks one server (about 30 s), their rows still in the order of the metadata. A request that finds no snapshot waits 5 s, then is `store_unavailable` (503, `details.reason` `reading`, `Retry-After: 5`) while the reading goes on, for every source of `current *`, `current read` and `latest-*`: Gdańskie Wody's takes about a hundred requests, one a second by its own rule (ADR-034 D2). The code and the reason are those a page already asks again after. A failure is kept for a minute, so who asks again learns of it. Nothing is read before somebody asks: a server without visitors asks no provider.
 
+**2026-12-27 — ADR-043 D7: a station whose file fails.** One file of ČHMÚ's 547 that failed after its retries, or could not be read, failed the whole reading. That station is now left out and named in the warning `stations_failed`. The answer stays `ok`, as with every notice. The reading fails with the file's own error once more than half of the files failed, or twelve in a row (the first ones or later): the server is down, and the rest is not asked for. A server's answer for one station from the whole reading has the notice only when it is that station; it then replaces `no_current_values`, which would say that nothing is measured there.
+
 ---
 
 ## ADR-045: A station's H and Q in the forms of HEC-RAS and HEC-HMS
