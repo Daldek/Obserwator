@@ -122,7 +122,15 @@ def test_no_annual_trend_stands_under_the_name_of_the_half_year_that_loads(
 ) -> None:
     page = open_page(f"?station={HYDRO_CHMU}", base=stored_url)
     waiting: list[Any] = []
-    page.route("**/mann_kendall.Q.winter.*", lambda route: waiting.append(route))
+    released = False
+
+    def hold(route: Any) -> None:
+        if released:  # a request may leave the page after the others were let go
+            route.continue_()
+        else:
+            waiting.append(route)
+
+    page.route("**/mann_kendall.Q.winter.*", hold)
     card = page.locator('.acc-item[data-section="trends"]')
     card.locator(".acc-head button").click()
     trends = part(card, "Trendy roku i półroczy")
@@ -133,6 +141,7 @@ def test_no_annual_trend_stands_under_the_name_of_the_half_year_that_loads(
 
     expect(trends).to_contain_text("Liczę", timeout=WAIT)
     expect(names).to_have_count(0)
+    released = True
     for route in waiting:
         route.continue_()
     expect(names).to_have_text(
