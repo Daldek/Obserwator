@@ -11160,5 +11160,5 @@
   "lang": "en",
   "schema": "obserwator-commands/1",
   "tool": "obserwator",
-  "version": "3.16.0.dev0"
+  "version": "3.16.0"
 }
