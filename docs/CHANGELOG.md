@@ -131,8 +131,6 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   `analyses export` has the column `station_code` first.
 ### Changed
 
-- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
-  the old ones or those of the same convention; no stored result is computed again.
 - **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
   `xx.cmems.*` and `XX`
   ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-2.2).**
