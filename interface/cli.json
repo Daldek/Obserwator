@@ -967,6 +967,13 @@
               "negative": null,
               "required": false,
               "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--sizes",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
             }
           ]
         },
