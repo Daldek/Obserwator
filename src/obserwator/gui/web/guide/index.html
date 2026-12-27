@@ -977,7 +977,7 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
   </ul>
 
   <h3 id="command-line">Wiersz poleceń</h3>
-  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
+  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --year-type both --output obserwator_series_pl.imgw.hydro_daily_149190310.csv</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format json --output obserwator_series_pl.imgw.hydro_daily_149190310.json</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --year-type both --format parquet --output obserwator_series_pl.imgw.hydro_daily_149190310.parquet</code></pre>
@@ -1020,10 +1020,10 @@ szereg$date &lt;- as.Date(szereg$date)
 summary(szereg[["Q [m3/s]"]])
 tabela &lt;- arrow::read_parquet("obserwator_series_pl.imgw.hydro_daily_149190310.parquet")</code></pre>
   <p>DuckDB czyta plik Parquet wprost w zapytaniu SQL; nazwy kolumn z jednostkami ujmij w cudzysłów:</p>
-  <pre class="cmd"><code>SELECT year, avg("Q [m3/s]") AS q_sredni
+  <pre class="cmd"><code>SELECT hydro_year, avg("Q [m3/s]") AS q_sredni
 FROM 'obserwator_series_pl.imgw.hydro_daily_149190310.parquet'
-GROUP BY year
-ORDER BY year;</code></pre>
+GROUP BY hydro_year
+ORDER BY hydro_year;</code></pre>
   <p class="back"><a href="#toc-title">↑ Spis treści</a></p>
 </section>
 
