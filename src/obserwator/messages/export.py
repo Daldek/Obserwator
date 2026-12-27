@@ -83,6 +83,12 @@ MESSAGES = {
         "Exported the archive {source}",
         "Wyeksportowano archiwum {source}",
     ),
+    "private_series_left_out": Text(
+        "The file does not name the series set private: {datasets}; stations read "
+        "names them",
+        "Plik nie wymienia szeregów ustawionych jako prywatne: {datasets}; podaje je "
+        "stations read",
+    ),
     "stations_progress": Text(
         "Stations",
         "Stacje",

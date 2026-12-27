@@ -129,10 +129,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   they are properties of the same objects. `computed_with` of a result gives its tool,
   version, command, `computation_version` and `formula_versions`. The CSV of
   `analyses export` has the column `station_code` first.
+
 ### Changed
 
-- **Hydrolog, Statystyk and Meteorolog get their options in the names the installed version knows,**
-  the old ones or those of the same convention; no stored result is computed again.
+- **`stations export` names no series set `private`** (`[obserwator.capture]`), on the command line too, since the file is made to be
+  given on; the notice `private_series_left_out` lists them, and `stations read` still names them on your own computer.
 - **Copernicus Marine's datasets are `eu.cmems.*`, their country `EU`; to 3.12
   `xx.cmems.*` and `XX`
   ([ADR-069](DECISIONS.md#adr-069-the-new-names-written-beside-the-old-ones), Nogat DAT-2.2).**
@@ -143,6 +144,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
+- **A server names no private series in `stations export`, the GUI's file of the stations and `store list`.** The first two named the
+  key, the version and the coverage of such a series, `store list` its key in the sidecar of the station catalog and of the
+  analyses; none gave a value. All releases to 3.15.0 are affected. `store list` on the command line leaves nothing out, as before.
+- The help of `stations export` promised every series that holds a station. It names no hourly one, as before, and says so.
 - **The stations of `/ogcapi/` name their hourly series.** `datasets` of an item of `stations-*` left out every series kept by
   months, so a station with hours alone (most platforms of Copernicus Marine, loggers of PIG-PIB) had `first_year` and `last_year` and
   no dataset, and a page that filters by an hourly dataset found no station. It now holds the series `stations read` names, those

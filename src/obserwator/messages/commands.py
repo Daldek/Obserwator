@@ -526,13 +526,17 @@ MESSAGES = {
     ),
     "stations_export_description": Text(
         "Export the stations of the current catalogs as GeoJSON or CSV. Each "
-        "station names the current series that hold it.",
+        "station names the current series that hold it, but no hourly one and none "
+        "set private: stations read names these.",
         "Wyeksportuj stacje bieżących katalogów jako GeoJSON albo CSV. Każda stacja "
-        "podaje bieżące szeregi, w których jest.",
+        "podaje bieżące szeregi, w których jest, bez godzinowych i prywatnych: te "
+        "podaje stations read.",
     ),
     "stations_export_series_help": Text(
-        "Name the current series that hold each station (--no-series leaves them out)",
-        "Podaj bieżące szeregi, w których jest każda stacja (--no-series je pomija)",
+        "Name the current series that hold each station, none hourly or private "
+        "(--no-series leaves all out)",
+        "Podaj bieżące szeregi, w których jest każda stacja, bez godzinowych i "
+        "prywatnych (--no-series pomija wszystkie)",
     ),
     "stations_export_format_help": Text(
         "Export format: geojson or csv",

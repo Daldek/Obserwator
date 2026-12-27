@@ -740,6 +740,29 @@ def test_the_ogc_stations_have_the_series_years_and_profiles_of_the_layer(
     }
 
 
+def test_the_list_of_a_server_names_no_private_source_of_a_version(
+    cli, rest, monkeypatch
+):
+    """The sidecar of a catalog names its series, that of analyses those they read."""
+    private = "pl.imgw.hydro_daily"
+    monkeypatch.setattr(
+        "obserwator.api.instance.private_keys", lambda: frozenset({private})
+    )
+
+    owner = cli("store list")["result"]
+    served = rest("store list").json()["result"]
+
+    kinds = {i["kind"] for i in owner if private in json.dumps(i["meta"])}
+    assert {"series", "catalog", "analyses"} <= kinds
+    assert private not in json.dumps(served)
+    shown = {item["slot"]: item["meta"]["extra"] for item in served}
+    whole = {item["slot"]: item["meta"]["extra"] for item in owner}
+    # Every other source stays
+    assert len(shown["catalog:pl.imgw.stations"]["catalog"]) == (
+        len(whole["catalog:pl.imgw.stations"]["catalog"]) - 1
+    )
+
+
 @pytest.mark.parametrize("station", [HYDRO, METEO_CHMU])
 def test_the_ogc_station_has_the_years_of_its_card(gui, station):
     card = gui(f"stations/{station}")
