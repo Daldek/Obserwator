@@ -1545,6 +1545,23 @@ The links of the OGC API are absolute, at the address the client used: the reque
 
 A `latest-*` feature names the period of a sum as `<variable>_period` (ISO 8601: `PT10M` of IMGW-PIB's and ČHMÚ's precipitation, `PT1H` of Gdańskie Wody's; the field is in every feature of such a collection, null without a value) and carries one `tier`, since every row of `current read` is `operational`.
 
+#### The flat fields of the OGC API
+
+QGIS writes a property that is an object as raw text, into its exports too. Each fact of such an object in `stations-*` is therefore a property of its own beside it, in every feature of the collection, null without a value. The objects themselves are deprecated there: 4.0.0 leaves them out of the OGC API, not out of the catalogs, `stations read` and the exports.
+
+| Object (collection) | Flat fields |
+|---|---|
+| `thresholds` (`stations-chmu`) | `threshold_h_<name>_cm`, `threshold_q_<name>_m3_per_s` for `spa1`, `spa2`, `spa3` (the flood degrees), `drought` and `q50` (the 50-year flow); `threshold_quantity` (`H` or `Q`: what the degrees are set by) |
+| `hydrogeology` (`stations-pig`) | its own names: `automatic`, `point_type`, `confinement`, `stratigraphy`, `lithology`, `medium`, `bore_depth_m`, `final_depth_m`, `water_struck_m`, `water_rest_m`, `screen_top_m`, `screen_bottom_m`, `observed_from`, `observed_to`, `voivodeship`, `county`, `commune`, `jcwpd`, `psh_number`, `cbdh_number`, `eu_code`, `border_number`, `pressure_number`, `chemical_number`, `chemical_analyses`, `research_number`, `research_monitoring` |
+| `platform` (`stations-cmems`) | `platform_types`, `institution`, `institution_edmo_code`, `wmo_code`, `last_observation`, `data_mode`, `sea_level_datum` (the published word) and `sea_level_vertical_crs` (its key, Nogat DAT-5.2), `depths_m` (`T: 0 0.5 5; sea_level: 0`) |
+| `fmi` (`stations-fmi`) | `networks` (names, by `; `), `region`, `wmo_code`, `icao_code`, `provider_first_day`, `provider_last_day` |
+| `smhi` (`stations-smhi`) | `catchment_name`, `catchment_number`, `provider_first_day`, `provider_last_day` |
+| `syke` (`stations-syke`) | `basin`, `sub_basin`, `lake`, `municipality`, `quantities`, `running_quantities`, `gauge_zero_n2000_cm`, `gauge_zero_n60_cm`, `gauge_zero_n43_cm`, `gauge_zero_nn_cm`, `gauge_zero_ln_cm`, `provider_first_day`, `provider_last_day` |
+
+`provider_first_day` and `provider_last_day` are the span the provider's own list gives a station; `first_year` and `last_year` are those of the record this server holds. Left out are the keys only a provider's service uses (`fmisid`, `nro`, `sites`, …) and the codes of what is measured, which `datasets` names. `camels` stays an object: its attributes would be hundreds of columns.
+
+`stations-imgw` also has the first and the last day of the free texts `absolute_max_level_dates` and `absolute_min_level_dates`, `absolute_max_level_first_day`, `absolute_max_level_last_day` and the same of `absolute_min_level`; both null when any part of the text is not a day (`2007-07, 2007-08`).
+
 ## GUI
 
 **Deprecated: 4.0.0, not before 2027-11-01, removes the GUI** (`obserwator gui serve`, `obserwator.gui`, the extra `gui`) and its private API. The site of the ecosystem moves to Latarnik, its front, which reads `obserwator server`; a computer with Obserwator alone has the commands, the library, the REST API and the MCP server. Until then the GUI works as before; `gui serve` says so on standard error before its records, and every answer of the GUI carries `Deprecation` and `Sunset`.

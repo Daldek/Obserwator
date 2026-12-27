@@ -20,7 +20,8 @@ Collections, each only as the instance serves it (ADR-025 D3):
   per station the instance keeps (`obserwator.instance.Instance.keeps`; null geometry
   without a location), the station's code its ``id``, the catalog's properties flat (a
   scalar as it is, an object or a list as compact JSON text, every property of the
-  collection in every feature, null where a station has none), ``provider`` and
+  collection in every feature, null where a station has none), the facts of such an
+  object each as a property of its own too (`obserwator.api._flat`), ``provider`` and
   ``datasets`` and ``profiles``: the keys of the current series, hourly ones too, and of
   the profile datasets that hold the station, joined with ``;``, and ``first_year`` and
   ``last_year`` of its record in any of them, as the GUI's station layer has them.
@@ -77,6 +78,7 @@ from tuga import Provided
 from obserwator import _version
 from obserwator._jsonable import iso_utc
 from obserwator.api import _current
+from obserwator.api._flat import flat_fields
 from obserwator.api.caching import Caching, cached
 from obserwator.api.computing import Computing
 from obserwator.api.errors import accept_language
@@ -273,6 +275,7 @@ def _stations(
             properties.update(
                 (name, _flat(station.properties.get(name))) for name in others
             )
+            properties.update(flat_fields(names, station.properties))
             code = station.station_code
             series, profiles = snapshot.datasets_of(code), snapshot.profiles_of(code)
             properties["datasets"] = ";".join(item["dataset"] for item in series)
