@@ -1,5 +1,5 @@
 """
-A recorded program of Hydrolog, Statystyk or Meteorolog for the offline tests (ADR-016, ADR-064).
+A recorded program of Hydrolog, Statystyk, Meteorolog or Oceanolog for the offline tests (ADR-016, ADR-064).
 
 ``fake_program.py <tool> …`` answers the two calls Obserwator makes of a tool's program:
 
@@ -10,14 +10,15 @@ A recorded program of Hydrolog, Statystyk or Meteorolog for the offline tests (A
   in RESULTS, the recorded answer of the call's command (``answers.json``, real
   answers on the fixture store, of Hydrolog 0.9.0.dev4 but for ``series
   harmonics``, whose 0.9.0 refuses the fixture's short series; the commands that
-  moved to Statystyk and Meteorolog bear their names of today): its envelope with
+  moved to Statystyk and Meteorolog bear their names of today; those of the wind and
+  of the sea on real files of platforms): its envelope with
   its ``computation_version`` and ``formula_versions``, the call's own ``inputs``
   (paths absolute against the directory of CALLS) and the attribution lines of the
   series file it read, or the recorded error document; the envelope of the batch on
   stdout and the exit code 0, 10 or 11. A command the tool does not have is
   ``not_found``, as in the real one.
 
-The environment steers all three alike: ``FAKE_PROGRAM_VERSION`` (the version, else
+The environment steers all of them alike: ``FAKE_PROGRAM_VERSION`` (the version, else
 ``1.2.3``), ``FAKE_PROGRAM_RAISED`` (the commands, joined by commas, or ``all``, whose
 ``computation_version`` is one higher; named twice, two higher),
 ``FAKE_PROGRAM_EARLIER`` (commands whose version is one lower), ``FAKE_PROGRAM_LACKS``
@@ -40,7 +41,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 VERSION = os.environ.get("FAKE_PROGRAM_VERSION", "1.2.3")
-FILES = ("input_file", "half_year_file")
+FILES = ("input_file", "half_year_file", "profile_file")
 PAGE = 20
 
 
@@ -93,7 +94,10 @@ def error(tool, command, code, text, exit_code):
 
 
 def series_lines(path):
-    """The attribution and terms lines of an Obserwator series export."""
+    """The attribution and terms lines of a series export or of a platform's profiles."""
+    if path.suffix == ".json":
+        document = json.loads(path.read_text(encoding="utf-8"))
+        return document.get("attribution", []), document.get("terms_notice", [])
     attribution, terms = [], []
     with path.open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):

@@ -105,7 +105,7 @@ export function countryName(code) {
 }
 
 /** The country of a provider of no single country (ADR-043: Copernicus Marine, ADR-047), named nowhere. */
-export const NO_COUNTRY = "XX";
+export const NO_COUNTRY = "EU";
 
 /** Providers' short names are sorted as Polish, whatever the page's language. */
 const nameOrder = new Intl.Collator("pl", { sensitivity: "base", numeric: true });
@@ -293,12 +293,19 @@ const DIGITS = {
   actinometry: 0,
   cloud_cover: 1,
   wind_speed: 1,
+  wind_direction: 0,
+  wind_variable: 0,
+  wind_height: 1,
+  wind_gust: 1,
+  Tair: 1,
+  dew_point: 1,
   vapour_pressure: 1,
   humidity: 1,
   pressure_station: 1,
   pressure_sea: 1,
   P_day: 1,
   P_night: 1,
+  P_6h: 1,
   H_asl: 2,
   depth_to_water: 2,
   spring_yield: 2,

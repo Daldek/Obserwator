@@ -5,8 +5,8 @@ environment names no temporary directory (``TMPDIR``, ``TEMP``, ``TMP``).
 
 The builds: IMGW-PIB's daily hydrological series of three Januaries
 (``tests/fixtures/store``), and of Copernicus Marine's November 2026 moorings
-(``tests/fixtures/cmems``) the sub-daily ``xx.cmems.mooring_hourly`` and the profiles
-``xx.cmems.mooring_profiles``. The tests' conftest names ``TMPDIR``; a test of the
+(``tests/fixtures/cmems``) the sub-daily ``eu.cmems.mooring_hourly`` and the profiles
+``eu.cmems.mooring_profiles``. The tests' conftest names ``TMPDIR``; a test of the
 default removes the variables.
 """
 
@@ -57,8 +57,8 @@ def moorings(dataset):
 # prefix of its temporary directory.
 BUILDS = {
     "series": (daily, "obserwator-series-"),
-    "sub-daily": (moorings("xx.cmems.mooring_hourly"), "obserwator-series-"),
-    "profiles": (moorings("xx.cmems.mooring_profiles"), "obserwator-profiles-"),
+    "sub-daily": (moorings("eu.cmems.mooring_hourly"), "obserwator-series-"),
+    "profiles": (moorings("eu.cmems.mooring_profiles"), "obserwator-profiles-"),
 }
 
 

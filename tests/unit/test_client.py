@@ -92,16 +92,17 @@ def test_a_too_large_answer_is_a_failed_request_of_its_source(respx_mock, monkey
     monkeypatch.setattr(
         _client.Client.__init__,
         "__kwdefaults__",
-        {"answer_max_bytes": 10, "answer_seconds": None},
+        {"answer_max_bytes": 10, "answer_seconds": None, "retries": True},
     )
     url = "https://danepubliczne.imgw.pl/api/data/hydro"
-    respx_mock.get(url).respond(content=b"[" + b" " * 100 + b"]")
+    route = respx_mock.get(url).respond(content=b"[" + b" " * 100 + b"]")
 
     with pytest.raises(ObserwatorConnectionError) as caught:
         fetch.fetch_hydro_current()
 
     assert caught.value.code == "source_unavailable"
     assert caught.value.details == {"url": url, "reason": "too_large"}
+    assert route.call_count == 1  # it would be as large again
 
 
 def test_every_request_to_a_provider_goes_through_a_bounded_client():

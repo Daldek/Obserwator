@@ -205,3 +205,18 @@ def test_half_year_gap_requires_the_parameter_published_that_year():
         (date(2022, 11, 1), date(2022, 11, 1)),
     )
     assert coverage["123456789", "H_max", "winter"].gaps == ()
+
+
+def test_a_month_without_a_file_of_a_month_is_unknown_and_no_gap():
+    dataset = "pl.gdanskiewody.meteo_daily"
+    records = [
+        row(dataset, date(2026, 1, 30), {"P": value(1.0)}, station="7"),
+        row(dataset, date(2026, 3, 2), {"P": value(2.0)}, station="7"),
+    ]
+
+    found = by_variable(records, dataset)["7", "P", None]
+
+    assert found.gaps == (
+        (date(2026, 1, 31), date(2026, 1, 31)),
+        (date(2026, 3, 1), date(2026, 3, 1)),
+    )

@@ -163,6 +163,25 @@ def pytest_collection_modifyitems(config, items):
 # --- servers -----------------------------------------------------------------------------
 
 
+def drawn_strip(page: Any) -> Any:
+    """The strip of the providers' lines once it has rested for 0.7 s.
+
+    Lines of other data draw it again: what was measured is gone then, and its open
+    dialog is closed.
+    """
+    strip = page.locator(".view-foot nogat-sources")
+    strip.evaluate(
+        """(element) => new Promise((done) => {
+          let rest = setTimeout(done, 700);
+          new MutationObserver(() => {
+            clearTimeout(rest);
+            rest = setTimeout(done, 700);
+          }).observe(element, { childList: true });
+        })"""
+    )
+    return strip
+
+
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

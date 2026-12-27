@@ -45,7 +45,7 @@ dependencies = [
 api = [
     "fastapi>=0.100",
     # The layer of the server's clients' keys (ADR-062), by address as Kartograf below.
-    "tuga @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
+    "tuga @ git+https://github.com/Daldek/Tuga.git@4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35",
     "uvicorn[standard]>=0.24",
 ]
 
@@ -87,7 +87,7 @@ gui = [
 # declared here as well; shapely 2.2 (GEOS 3.14) for coverage_clean, the map's shared
 # boundaries.
 catchments = [
-    "kartograf @ git+https://github.com/Daldek/Kartograf.git@v0.17.0",
+    "kartograf @ git+https://github.com/Daldek/Kartograf.git@d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9",
     "pyogrio>=0.10",
     "pyproj>=3.6",
     "shapely>=2.2",
@@ -237,5 +237,5 @@ dev = [
     "respx>=0.20",
     "ruff>=0.15",
     # The conformance suite of a server (Nogat AGI-6.13).
-    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
+    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35",
 ]

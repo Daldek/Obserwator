@@ -17,7 +17,7 @@ import re
 import httpx
 import pytest
 
-from obserwator.fetch import _IDENTIFY
+from obserwator._client import USER_AGENT
 from obserwator.urls import IMGW_PMAXTP_URL
 
 pytestmark = pytest.mark.live
@@ -27,7 +27,9 @@ PAGE_CONFIG = "https://klimat.imgw.pl/opady-maksymalne/js/pmaxtp-config.js"
 
 def test_the_page_asks_the_address_obserwator_asks():
     try:
-        answer = httpx.get(PAGE_CONFIG, timeout=60.0, headers=_IDENTIFY)
+        answer = httpx.get(
+            PAGE_CONFIG, timeout=60.0, headers={"User-Agent": USER_AGENT}
+        )
     except httpx.TransportError as exc:
         pytest.skip(f"IMGW-PIB's page cannot be reached: {exc}")
 

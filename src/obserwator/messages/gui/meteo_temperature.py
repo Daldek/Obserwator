@@ -6,7 +6,7 @@ MESSAGES: dict[str, Text] = {
     # --- „Temperatura”: means, extremes, the normal ------------------------------------
     "meteo.temperature.tmean": Text("Tmean", "Tśr"),
     "meteo.temperature.means.title": Text(
-        "Means, extremes and the normal", "Średnie, ekstrema i normalna"
+        "Means, extremes and the normal", "Średnie, ekstrema i norma"
     ),
     "meteo.temperature.means.info": Text(
         "The monthly means of Tmean, Tmax and Tmin are computed from the daily "
@@ -24,15 +24,15 @@ MESSAGES: dict[str, Text] = {
         "Sources: WMO-No. 1203 (2017), 4.4.1 a, b and 4.4.2; Zhang et al. 2011 "
         "(ETCCDI, index DTR); data: IMGW-PIB or ČHMÚ",
         "Średnie miesięczne Tśr, Tmax i Tmin liczone są z temperatur dobowych, a "
-        "średnia roczna z dwunastu średnich miesięcznych. Normalna to średnia Tśr z "
+        "średnia roczna z dwunastu średnich miesięcznych. Norma to średnia Tśr z "
         "lat okresu odniesienia, a anomalia – różnica średniej roku albo miesiąca od "
-        "normalnej.\n\n"
+        "normy.\n\n"
         "ΔT = T − Tₙ\n"
         "A = Σ (Tmax − Tmin) / m\n"
         "gdzie: ΔT – anomalia [°C], T – średnia Tśr roku albo miesiąca [°C], Tₙ – jej "
-        "normalna [°C], A – amplituda dobowa [°C], Tmax, Tmin – temperatura "
+        "norma [°C], A – amplituda dobowa [°C], Tmax, Tmin – temperatura "
         "maksymalna i minimalna dnia [°C], m – liczba dni z oboma pomiarami [–]\n\n"
-        "Anomalia dodatnia oznacza okres cieplejszy od normalnej, ujemna – "
+        "Anomalia dodatnia oznacza okres cieplejszy od normy, ujemna – "
         "chłodniejszy. Kreska „–” to miesiąc z za dużą liczbą dni bez pomiaru albo "
         "rok z takim miesiącem.\n\n"
         "Źródła: WMO-No. 1203 (2017), 4.4.1 a, b i 4.4.2; Zhang i in. 2011 (ETCCDI, "
@@ -78,12 +78,12 @@ MESSAGES: dict[str, Text] = {
         "annual mean {name} [°C]", "średnia roczna {name} [°C]"
     ),
     "meteo.temperature.annual_mean": Text("annual mean", "średnia roczna"),
-    "meteo.temperature.normal_value": Text("normal {value} °C", "normalna {value} °C"),
+    "meteo.temperature.normal_value": Text("normal {value} °C", "norma {value} °C"),
     "meteo.temperature.mean_title": Text(
         "Annual mean temperature", "Średnia roczna temperatura"
     ),
     "meteo.temperature.months_table": Text("Months [°C]", "Miesiące [°C]"),
-    "meteo.temperature.col.normal": Text("Normal", "Normalna"),
+    "meteo.temperature.col.normal": Text("Normal", "Norma"),
     "meteo.temperature.col.range": Text("Range", "Ampl."),
     "meteo.temperature.col.abs_max": Text("Abs. max.", "Maks. abs."),
     "meteo.temperature.col.abs_min": Text("Abs. min.", "Min. abs."),
@@ -119,7 +119,7 @@ MESSAGES: dict[str, Text] = {
         "2003 (freeze-thaw days); Eurostat 2024 (heating degree days); WMO-No. 1203 "
         "(2017), 4.4.1 d; data: IMGW-PIB or ČHMÚ",
         "Dni charakterystyczne wyznacza próg temperatury: dni z przymrozkiem (Tmin < "
-        "0 °C, FD), przymrozkowe (Tmin < 0 °C i Tmax > 0 °C, jak w normalnych "
+        "0 °C, FD), przymrozkowe (Tmin < 0 °C i Tmax > 0 °C, jak w normach "
         "IMGW-PIB), mroźne (Tmax < 0 °C), gorące (Tmax > 25 °C), upalne (Tmax > 30 "
         "°C) i noce tropikalne (Tmin > 20 °C). Stopniodni sumują dobowe odchylenia Tśr "
         "od progu.\n\n"
@@ -358,7 +358,7 @@ MESSAGES: dict[str, Text] = {
     "meteo.stripes.no_program": Text(
         "The stripes are centred on Meteorolog's normal of their reference period, "
         "computed on request, and this server has no Meteorolog program.",
-        "Środkiem pasków jest normalna Meteorologa z ich okresu odniesienia, liczona "
+        "Środkiem pasków jest norma Meteorologa z ich okresu odniesienia, liczona "
         "na żądanie, a ten serwer nie ma programu Meteorologa.",
     ),
     "meteo.stripes.aria.one": Text(
@@ -426,7 +426,7 @@ MESSAGES: dict[str, Text] = {
         "Centre of the scale: Meteorolog's normal of {from}–{to} = {value} °C{whole}; "
         "scale ±{k}σ, σ = {sd} °C of the annual means of {sfrom}–{sto}{swhole}: from "
         "{lo} °C to {hi} °C in 16 colours.",
-        "Środek skali: normalna Meteorologa z lat {from}–{to} = {value} °C{whole}; skala "
+        "Środek skali: norma Meteorologa z lat {from}–{to} = {value} °C{whole}; skala "
         "±{k}σ, σ = {sd} °C ze średnich rocznych z lat {sfrom}–{sto}{swhole}: od {lo} °C "
         "do {hi} °C w 16 kolorach.",
     ),
@@ -476,7 +476,7 @@ MESSAGES: dict[str, Text] = {
         "{span} (fewer than 80 %, WMO-No. 1203, 4.4.2); Meteorolog's normal of the whole "
         "record {first}–{last} serves ({count} years with a mean).",
         "Środek skali: lata {from}–{to} mają średnią roczną w {years} z {span} (mniej niż "
-        "80 %, WMO-No. 1203, 4.4.2); służy normalna Meteorologa z całego zapisu "
+        "80 %, WMO-No. 1203, 4.4.2); służy norma Meteorologa z całego zapisu "
         "{first}–{last} ({count} lat ze średnią).",
     ),
     "meteo.stripes.spread_fallback": Text(

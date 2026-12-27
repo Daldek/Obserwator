@@ -199,6 +199,12 @@ MESSAGES = {
         "Pliki miesięczne zbiorów {keys} zapisuje się tylko w magazynie: wskazuje je "
         "lista stacji zapisana w surowym magazynie; podaj root, nie output_dir",
     ),
+    "periods_store_only": Text(
+        "The files of {keys} are stored only in a store: the station lists its raw "
+        "root holds name them; give root, not output_dir",
+        "Pliki zbiorów {keys} zapisuje się tylko w magazynie: wskazują je listy "
+        "stacji zapisane w surowym magazynie; podaj root, nie output_dir",
+    ),
     "publication_store_only": Text(
         "The tables {keys} are synchronized only into a store, whose check names the "
         "file the service publishes now; datasets download writes them as plain "

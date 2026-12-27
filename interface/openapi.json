@@ -109,7 +109,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             },
             "minItems": 1,
@@ -588,7 +596,38 @@
         "description": "Result of `build_analyses`: one analyses version per provider.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new`` when a provider got a new version, ``unchanged`` when none\n    did, ``failed`` without series to analyse or when no provider got a\n    new version and one failed.\nhydrolog_version : str or None\n    Deprecated, removed in 4.0.0: read ``programs``. The version of the\n    Hydrolog that computed the results, None when no analysis needed it.\nproviders : tuple of ProviderAnalyses\n    Per provider with analysed stations, in registry order.\nproblems : tuple of str, optional\n    Why nothing was built, or which program was not there and what to do.\nfiles : tuple of FileResult, optional\n    The ``analyses.json`` of every new or unchanged version (DEV-19.19).\nprograms : tuple of ProgramState, optional\n    The programs the analyses of the stations need.",
         "properties": {
           "computed_with": {
-            "description": "The tool that computed, its version and its command's"
+            "description": "The tool that computed, its version and its command's (DAT-7.3)",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "computation_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "formula_versions": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "files": {
             "default": [],
@@ -653,7 +692,7 @@
         "type": "object"
       },
       "AnalysisProgram": {
-        "description": "The program that computed an analysis (Nogat ECO-107).\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\"}\n    The tool.\nversion : str\n    The version of its package.\ncomputation_version : int or None\n    The version of its command: while it holds, the command gives the same\n    result for the same input, whatever the package's version. None for a\n    result of a Hydrolog before 0.13.0, which had none.",
+        "description": "The program that computed an analysis (Nogat ECO-107).\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\", \"oceanolog\"}\n    The tool.\nversion : str\n    The version of its package.\ncomputation_version : int or None\n    The version of its command: while it holds, the command gives the same\n    result for the same input, whatever the package's version. None for a\n    result of a Hydrolog before 0.13.0, which had none.",
         "properties": {
           "computation_version": {
             "anyOf": [
@@ -697,6 +736,20 @@
                 ]
               }
             ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "computed_with"
+                ]
+              },
+              {
+                "required": [
+                  "hydrolog"
+                ]
+              }
+            ]
           }
         ],
         "description": "One analysis of a station with the program's answer (``analyses read``).\n\nThe fields of `AnalysisSummary` and the document of ``program``: ``envelope``\n(its ``<program>-result/1``, with ``result``, ``notices`` and ``inputs``) of an\n``ok`` analysis, or ``error`` (its ``<program>-error/1``) of a ``failed``\none. ``inputs`` names the series files the program read, without the\ndirectory of the computer that computed. ``derived``\n``\"half_years\"`` says that the analysis read the half-year characteristics\nObserwator computed of the daily series, not ones the provider published.\n``own_notices`` are Obserwator's; those in ``envelope`` are the program's.",
@@ -731,6 +784,40 @@
             "format": "date-time",
             "title": "Computed At",
             "type": "string"
+          },
+          "computed_with": {
+            "description": "The tool that computed, its version and its command's (DAT-7.3)",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "computation_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "formula_versions": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "derived": {
             "anyOf": [
@@ -789,6 +876,8 @@
             "additionalProperties": {
               "type": "string"
             },
+            "deprecated": true,
+            "description": "The old name of `computed_with`",
             "title": "Hydrolog",
             "type": "object"
           },
@@ -802,7 +891,8 @@
           "kind": {
             "enum": [
               "hydro",
-              "meteo"
+              "meteo",
+              "sea"
             ],
             "title": "Kind",
             "type": "string"
@@ -878,7 +968,6 @@
           "command",
           "options",
           "inputs",
-          "hydrolog",
           "formula_versions",
           "computed_at",
           "stored",
@@ -894,7 +983,7 @@
         "type": "object"
       },
       "AnalysisSource": {
-        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.",
+        "description": "A series an analysis read and the file its program got of it.\n\nAttributes\n----------\ndataset : str\n    Dataset key of the series.\nseries_version : str\n    The series version directory relative to the data root (POSIX), e.g.\n    ``series/versions/imgw_hydro_daily/2026-10-19_fc3541d8``.\nseries_sha256 : str\n    SHA-256 of its ``series.json``.\nstation_sha256 : str\n    SHA-256 of the station's Parquet file in that version.\nexport_sha256 : str\n    SHA-256 of the file of the series the program read: its ``series export``\n    CSV, or the half-year characteristics Obserwator computed of it\n    (``derived``) when the station's analyses read only these.\nfirst_month, last_month : str or None, optional\n    Of an hourly series or of a platform's profiles, which have a version per\n    month (ADR-077): the first and the last month read (``YYYY-MM``). The version\n    above is then that of the last month, and ``station_sha256`` the SHA-256 of\n    the station's file in every month read. None for any other series.\nmonths : int or None, optional\n    How many months were read.",
         "properties": {
           "dataset": {
             "title": "Dataset",
@@ -903,6 +992,39 @@
           "export_sha256": {
             "title": "Export Sha256",
             "type": "string"
+          },
+          "first_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Month"
+          },
+          "last_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Month"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
           },
           "series_sha256": {
             "title": "Series Sha256",
@@ -942,9 +1064,23 @@
                 ]
               }
             ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "computed_with"
+                ]
+              },
+              {
+                "required": [
+                  "hydrolog"
+                ]
+              }
+            ]
           }
         ],
-        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files.\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
+        "description": "One analysis of a station without the program's answer (``analyses list``).\n\nAttributes\n----------\nstation : str\n    Station code.\nprovider : str\n    ``ProviderDescriptor.id`` of the station.\nkind : {\"hydro\", \"meteo\", \"sea\"}\n    Kind of the station.\nanalysis : str\n    Id of the analysis (`analysis_definitions`).\ncommand : str\n    The command of ``program``.\noptions : Mapping of str to object\n    The options given to it, file names relative to the directory of the\n    series files, by the names in the registry of analyses: a key of the stored\n    result. ``program_options`` (a property, in the JSON too) has the same options\n    by the names the command has today, for a call to run again (ADR-067 D5).\ninputs : tuple of AnalysisSource\n    The series the analysis read (also those of the analyses whose\n    results gave its options).\nhydrolog : Mapping of str to str\n    Deprecated, removed in 4.0.0: read ``program``. ``{\"version\": …}`` of\n    the Hydrolog that computed it, empty for a result of another program.\nformula_versions : Mapping of str to int\n    The ``formula_version`` of each formula with a spec that gave the\n    result, by the spec's name (the program's envelope, Nogat CMP-2.8);\n    empty for a failed analysis and a Hydrolog before 0.9.0. A record\n    stored before Obserwator 3.1.0 has none, so `list_analyses` gives none\n    for it while `read_analysis` reads them from the stored envelope.\ncomputed_at : datetime\n    When it was computed (UTC).\nstored : bool\n    True for a stored result, False for one computed on the fly.\nstatus : {\"ok\", \"failed\"}\n    ``ok`` with the program's envelope, ``failed`` with its error document.\nerror_code : str or None\n    The program's error code of a failed analysis (e.g.\n    ``calculation_error``), None otherwise.\nattribution : tuple of str\n    The attribution lines of the data (ADR-012), the program's included.\nterms_notice : tuple of str\n    The terms notice of IMGW-PIB data; empty for other data.\nanalyses_version : str or None\n    The name of the stored version, ``<label>_<sha8>`` (the label is its\n    build date); None for a result computed on the fly.\nderived : str or None, optional\n    ``\"half_years\"`` when the analysis read the half-year characteristics\n    Obserwator computed of the daily series (ČHMÚ publishes none), not\n    characteristics the provider published; None when it read the files\n    of its series (``series export``).\nown_notices : tuple of Mapping or None, optional\n    What Obserwator, not the program, has to say of the result (ADR-059): objects\n    with ``level``, ``code``, ``message`` and ``details``, as the program's\n    ``notices``. ``level_definition_changed``: a trend or a homogeneity test of\n    the water level crosses 2009-11-01, from which IMGW-PIB's daily level is the\n    mean of the day; ``level_datum_step``: the daily level it read steps for good\n    within its years, so its datum or the gauge changed (`level_steps`, ADR-060);\n    ``provider_errors``: the series it read leaves out values the provider\n    published that are wrong. None (left out) without any.\nprogram : AnalysisProgram or None, optional\n    The program that computed it, its version and that of its command.\noverridable : Mapping of str to Mapping, optional\n    The options `compute_analysis` lets change, each with its ``type`` and the\n    bounds it has (`AnalysisOption.schema`).",
         "properties": {
           "analyses_version": {
             "anyOf": [
@@ -976,6 +1112,40 @@
             "format": "date-time",
             "title": "Computed At",
             "type": "string"
+          },
+          "computed_with": {
+            "description": "The tool that computed, its version and its command's (DAT-7.3)",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "computation_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "formula_versions": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "version"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "derived": {
             "anyOf": [
@@ -1010,6 +1180,8 @@
             "additionalProperties": {
               "type": "string"
             },
+            "deprecated": true,
+            "description": "The old name of `computed_with`",
             "title": "Hydrolog",
             "type": "object"
           },
@@ -1023,7 +1195,8 @@
           "kind": {
             "enum": [
               "hydro",
-              "meteo"
+              "meteo",
+              "sea"
             ],
             "title": "Kind",
             "type": "string"
@@ -1107,7 +1280,6 @@
           "command",
           "options",
           "inputs",
-          "hydrolog",
           "formula_versions",
           "computed_at",
           "stored",
@@ -1297,11 +1469,16 @@
         "type": "object"
       },
       "CatchmentSummary": {
-        "description": "One gauge's catchment without its geometry (`list_catchments`).\n\nAttributes\n----------\nstation_code : str\n    The gauge's IMGW-PIB code.\nname, water_body : str or None\n    The gauge's name and its water body, as CAMELS-PL publishes them.\narea_km2 : float\n    The catchment's area on the GRS 1980 ellipsoid [km²].\nupstream : tuple of str\n    The gauges upstream: their catchments lie within this one (`UPSTREAM_OVERLAP`).\nrepaired : str or None\n    Why the published geometry was invalid (GEOS's reason) and was repaired; None\n    for a valid one.\nrelease : str\n    The CAMELS-PL release.\ncatchments_version : Path\n    The ``catchments.json`` of the version read.",
+        "description": "One gauge's catchment without its geometry (`list_catchments`).\n\nAttributes\n----------\nstation_code : str\n    The gauge's code: IMGW-PIB's, or the WIGOS identifier of a ČHMÚ gauge.\nname, water_body : str or None\n    The gauge's name and its water body, as CAMELS-PL publishes them; None for a\n    gauge of CAMELS-CZ, whose shapefile gives neither.\narea_km2 : float\n    The catchment's area on the GRS 1980 ellipsoid [km²].\nupstream : tuple of str\n    The gauges upstream: their catchments lie within this one (`UPSTREAM_OVERLAP`).\nrepaired : str or None\n    Why the published geometry was invalid (GEOS's reason) and was repaired; None\n    for a valid one.\nrelease : str\n    The release of the collection.\ncatchments_version : Path\n    The ``catchments.json`` of the version read.\narea_method : str\n    How ``area_km2`` is measured: always ``ellipsoidal`` (Nogat DAT-5.3).",
         "properties": {
           "area_km2": {
             "title": "Area Km2",
             "type": "number"
+          },
+          "area_method": {
+            "default": "ellipsoidal",
+            "title": "Area Method",
+            "type": "string"
           },
           "catchments_version": {
             "format": "path",
@@ -1373,7 +1550,16 @@
       "CatchmentsBuildBody": {
         "additionalProperties": false,
         "description": "JSON body of the command catchments build; the server inserts root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).",
-        "properties": {},
+        "properties": {
+          "provider": {
+            "description": "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+            "enum": [
+              "IMGW",
+              "CHMU"
+            ],
+            "title": "Provider"
+          }
+        },
         "title": "CatchmentsBuildBody",
         "type": "object"
       },
@@ -1708,7 +1894,7 @@
         "type": "object"
       },
       "CatchmentsReport": {
-        "description": "Result of `build_catchments`: the version built or kept.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new``: a version was published; ``unchanged``: the current version was\n    built from the same Kartograf files by the same method.\nversion : Path or None\n    The version's ``catchments.json``; None when cancelled.\nrelease : str or None\n    The CAMELS-PL release the catchments were read from (``2.1.0``).\ncatchments : int\n    The catchments of the version, one per gauge.\ngauges : int\n    The gauges of the gauging stations file.\nrepaired : tuple of str\n    The codes of the gauges whose published geometry was invalid and repaired.\nupstream_pairs : int\n    Pairs of a gauge and a gauge upstream of it.\nfiles : tuple of FileResult, optional\n    The version's index as ``files[]`` (DEV-19.19); empty when cancelled.",
+        "description": "Result of `build_catchments`: the version built or kept.\n\nAttributes\n----------\nstatus : {\"new\", \"unchanged\", \"cancelled\", \"failed\"}\n    ``new``: a version was published; ``unchanged``: the current version was\n    built from the same Kartograf files by the same method.\nversion : Path or None\n    The version's ``catchments.json``; None when cancelled.\nrelease : str or None\n    The release the catchments were read from (CAMELS-PL ``2.1.0``; CAMELS-CZ's is\n    the number of its record, ``17769325``).\ncatchments : int\n    The catchments of the version, one per gauge.\ngauges : int\n    The gauges of the gauging stations file; of CAMELS-CZ, which has none, those of\n    the shapefile.\nrepaired : tuple of str\n    The codes of the gauges whose published geometry was invalid and repaired.\nupstream_pairs : int\n    Pairs of a gauge and a gauge upstream of it.\nfiles : tuple of FileResult, optional\n    The version's index as ``files[]`` (DEV-19.19); empty when cancelled.\nprovider : str, optional\n    The provider of the gauges: ``IMGW`` or ``CHMU``.",
         "properties": {
           "catchments": {
             "title": "Catchments",
@@ -1725,6 +1911,11 @@
           "gauges": {
             "title": "Gauges",
             "type": "integer"
+          },
+          "provider": {
+            "default": "IMGW",
+            "title": "Provider",
+            "type": "string"
           },
           "release": {
             "anyOf": [
@@ -4126,7 +4317,8 @@
               }
             ],
             "description": "Flow [m³/s]",
-            "title": "Flow M3S"
+            "readOnly": true,
+            "title": "Flow M3 Per S"
           },
           "flow_m3s": {
             "anyOf": [
@@ -4319,13 +4511,16 @@
               }
             ],
             "description": "Water temperature [°C]",
-            "title": "Water Temp C"
+            "readOnly": true,
+            "title": "Water Temp Degc"
           }
         },
         "required": [
           "station_code",
           "station_name",
-          "flow_stale"
+          "flow_stale",
+          "flow_m3_per_s",
+          "water_temp_degc"
         ],
         "title": "HydroCurrentData",
         "type": "object"
@@ -4843,7 +5038,8 @@
               }
             ],
             "description": "Air temperature [°C]",
-            "title": "Air Temp C"
+            "readOnly": true,
+            "title": "Air Temp Degc"
           },
           "humidity_date": {
             "anyOf": [
@@ -4949,7 +5145,8 @@
               }
             ],
             "description": "Mean wind speed [m/s]",
-            "title": "Wind Speed Ms"
+            "readOnly": true,
+            "title": "Wind Speed M Per S"
           },
           "wind_speed_ms": {
             "anyOf": [
@@ -4967,7 +5164,9 @@
         },
         "required": [
           "station_code",
-          "station_name"
+          "station_name",
+          "air_temp_degc",
+          "wind_speed_m_per_s"
         ],
         "title": "MeteoCurrentData",
         "type": "object"
@@ -6750,7 +6949,7 @@
         "type": "object"
       },
       "ProgramState": {
-        "description": "A program the analyses of a build need, as the build found it.\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\"}\n    The tool.\nstatus : {\"ok\", \"unavailable\"}\n    ``unavailable`` when it is missing, lacks a command the registry calls\n    or does not answer: the analyses that need it stay as they are.\nversion : str or None\n    The version of its package, where it is ``ok``.\nreason : str or None, optional\n    Why it is unavailable: ``<name>_missing``, ``<name>_unsupported`` or\n    ``<name>_failed``.",
+        "description": "A program the analyses of a build need, as the build found it.\n\nAttributes\n----------\nname : {\"hydrolog\", \"statystyk\", \"meteorolog\", \"oceanolog\"}\n    The tool.\nstatus : {\"ok\", \"unavailable\"}\n    ``unavailable`` when it is missing, lacks a command the registry calls\n    or does not answer: the analyses that need it stay as they are.\nversion : str or None\n    The version of its package, where it is ``ok``.\nreason : str or None, optional\n    Why it is unavailable: ``<name>_missing``, ``<name>_unsupported`` or\n    ``<name>_failed``.",
         "properties": {
           "name": {
             "title": "Name",
@@ -6985,6 +7184,7 @@
               "pl.imgw.meteo_precip_daily",
               "pl.imgw.meteo_synop_daily",
               "pl.imgw.hydro_subdaily",
+              "pl.imgw.meteo_subdaily",
               "cz.chmu.hydro_daily",
               "cz.chmu.meteo_daily",
               "cz.chmu.groundwater_daily",
@@ -7000,14 +7200,17 @@
               "pl.camels.forcing_eobs_daily",
               "pl.camels.forcing_g2dc_daily",
               "pl.camels.simulations_daily",
-              "xx.cmems.tide_gauge_hourly",
-              "xx.cmems.mooring_hourly",
+              "cz.camelschmu.forcing_era5land_daily",
+              "cz.camelschmu.forcing_chmu_daily",
+              "eu.cmems.tide_gauge_hourly",
+              "eu.cmems.mooring_hourly",
+              "eu.cmems.wind_hourly",
               "se.smhi.meteo_daily",
               "se.smhi.hydro_daily",
               "fi.syke.hydro_daily",
               "fi.fmi.meteo_daily",
-              "xx.cmems.mooring_profiles",
-              "xx.cmems.adcp_profiles"
+              "eu.cmems.mooring_profiles",
+              "eu.cmems.adcp_profiles"
             ],
             "title": "Dataset"
           },
@@ -8208,6 +8411,7 @@
               "GDANSKIEWODY",
               "PIG",
               "CAMELS",
+              "CAMELSCHMU",
               "CMEMS",
               "SMHI",
               "SYKE",
@@ -8574,6 +8778,7 @@
               "GDANSKIEWODY",
               "PIG",
               "CAMELS",
+              "CAMELSCHMU",
               "CMEMS",
               "SMHI",
               "SYKE",
@@ -8809,7 +9014,7 @@
         "type": "object"
       },
       "StoreEntry": {
-        "description": "Entry of an offline store scan: a version or a detected problem.\n\nAttributes\n----------\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\", \"observation\", \"problem\"}\n    Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and\n    ``observation`` entries, a data root ``series``, ``catalog``,\n    ``analyses``, ``catchments`` and ``profiles`` entries; both have\n    ``problem`` entries.\nslot : str or None\n    Slot, e.g.\n    ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,\n    ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,\n    ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,\n    ``analyses:pl.imgw.analyses``, ``catchments:pl.imgw.catchments``\n    (ADR-037) or ``profiles:xx.cmems.mooring_profiles:2026-11`` (ADR-047); for an\n    observation, the\n    archive slot it belongs to; for a problem, the slot of the version\n    or observation it concerns, or None when it concerns neither (e.g.\n    an unknown directory, a symbolic link or a stale staging directory).\nversion : Path or None\n    Path of the version's main file or of the observation file; for a\n    problem, the path of the faulty element.\nmeta : Meta or None\n    Parsed sidecar of a valid version, None for observations, problems\n    and skipped versions.\nproblem_code : str or None\n    Machine-readable problem code, e.g. ``\"missing_sidecar\"``, or None.\nproblem : str or None\n    Human-readable problem description, or None.\nobservation : Observation or None, optional\n    Parsed observation of an ``\"observation\"`` entry, None otherwise.\nprovider : str or None, optional\n    ``ProviderDescriptor.id`` of the slot's dataset; None for a problem\n    without a slot.\nskipped : bool, optional\n    True for a version the caller named in ``iter_store(skip_versions=...)``:\n    ``kind``, ``slot``, ``version`` and ``provider`` come from its place\n    in the store, ``meta`` is None because its sidecar was not read, and\n    nothing was checked about it. False for every other entry.",
+        "description": "Entry of an offline store scan: a version or a detected problem.\n\nAttributes\n----------\nkind : {\"archive\", \"series\", \"catalog\", \"pmaxtp\", \"analyses\", \"catchments\", \"profiles\", \"observation\", \"problem\"}\n    Kind of the entry: a raw root has ``archive``, ``pmaxtp`` and\n    ``observation`` entries, a data root ``series``, ``catalog``,\n    ``analyses``, ``catchments`` and ``profiles`` entries; both have\n    ``problem`` entries.\nslot : str or None\n    Slot, e.g.\n    ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``,\n    ``series:pl.imgw.hydro_daily``, ``catalog:pl.imgw.stations``,\n    ``pmaxtp:pl.imgw.pmaxtp:POT/751_317``,\n    ``analyses:pl.imgw.analyses``, ``catchments:cz.chmu.catchments``\n    (ADR-037) or ``profiles:eu.cmems.mooring_profiles:2026-11`` (ADR-047); for an\n    observation, the\n    archive slot it belongs to; for a problem, the slot of the version\n    or observation it concerns, or None when it concerns neither (e.g.\n    an unknown directory, a symbolic link or a stale staging directory).\nversion : Path or None\n    Path of the version's main file or of the observation file; for a\n    problem, the path of the faulty element.\nmeta : Meta or None\n    Parsed sidecar of a valid version, None for observations, problems\n    and skipped versions.\nproblem_code : str or None\n    Machine-readable problem code, e.g. ``\"missing_sidecar\"``, or None.\nproblem : str or None\n    Human-readable problem description, or None.\nobservation : Observation or None, optional\n    Parsed observation of an ``\"observation\"`` entry, None otherwise.\nprovider : str or None, optional\n    ``ProviderDescriptor.id`` of the slot's dataset; None for a problem\n    without a slot.\nskipped : bool, optional\n    True for a version the caller named in ``iter_store(skip_versions=...)``:\n    ``kind``, ``slot``, ``version`` and ``provider`` come from its place\n    in the store, ``meta`` is None because its sidecar was not read, and\n    nothing was checked about it. False for every other entry.",
         "properties": {
           "kind": {
             "enum": [
@@ -9509,6 +9714,7 @@
                 "pl.imgw.meteo_precip_daily",
                 "pl.imgw.meteo_synop_daily",
                 "pl.imgw.hydro_telemetry",
+                "pl.imgw.meteo_synop_terms",
                 "cz.chmu.hydro_daily",
                 "cz.chmu.meteo_daily",
                 "cz.chmu.groundwater_daily",
@@ -9521,9 +9727,10 @@
                 "pl.pig.groundwater_chemistry",
                 "pl.pig.groundwater_watchlist",
                 "pl.camels.release",
-                "xx.cmems.latest",
-                "xx.cmems.monthly",
-                "xx.cmems.history",
+                "cz.camelschmu.release",
+                "eu.cmems.latest",
+                "eu.cmems.monthly",
+                "eu.cmems.history",
                 "se.smhi.meteo_hourly_archive",
                 "se.smhi.meteo_daily_archive",
                 "se.smhi.meteo_recent",
@@ -9547,7 +9754,7 @@
                 "cz.chmu.groundwater_now",
                 "pl.gdanskiewody.station_list",
                 "pl.pig.groundwater_stations",
-                "xx.cmems.platforms",
+                "eu.cmems.platforms",
                 "se.smhi.meteo_stations",
                 "se.smhi.hydro_stations",
                 "fi.syke.sites",
@@ -9603,7 +9810,7 @@
             "type": "object"
           },
           "release": {
-            "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+            "description": "Release of a dataset published in releases (pl.camels.release, cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
             "minLength": 1,
             "title": "Release",
             "type": "string"
@@ -10022,7 +10229,8 @@
               }
             ],
             "description": "Air temperature [°C]",
-            "title": "Temperature C"
+            "readOnly": true,
+            "title": "Temperature Degc"
           },
           "visibility_m": {
             "anyOf": [
@@ -10058,7 +10266,8 @@
               }
             ],
             "description": "Wind speed [m/s]",
-            "title": "Wind Speed Ms"
+            "readOnly": true,
+            "title": "Wind Speed M Per S"
           },
           "wind_speed_ms": {
             "anyOf": [
@@ -10076,7 +10285,9 @@
         },
         "required": [
           "station_code",
-          "station_name"
+          "station_name",
+          "temperature_degc",
+          "wind_speed_m_per_s"
         ],
         "title": "SynopData",
         "type": "object"
@@ -10405,14 +10616,14 @@
   "info": {
     "description": "\nAPI of public station data of several countries (hydrological, meteorological,\nhydrogeological and oceanographic), generated from the Obserwator command catalog.\n\n## Routes\n\n* `GET|POST /api/v1/<group>/<command>` — one route per catalog command\n  (`obserwator <group> <command>` in the CLI); the list of routes: `GET /api/v1`, the\n  description of the options: `GET /api/v1/commands/schema`.\n* `GET /health` — the uptime path: `status`, `app` and `version`, without a key.\n* `GET /api/v1/server` — what the server serves (`nogat-server/1`): its version, API\n  base, capabilities, OGC API, GUI, regulamin and lines.\n* `GET /ogcapi/` — OGC API – Features (Part 1: Core, GeoJSON, OpenAPI 3.0, CRS84) of\n  the station collections `stations-<provider>` and the latest readings\n  `latest-<provider>-<kind>`; its definition: `GET /ogcapi/api`.\n* `GET /llms.txt` — the guide for AI agents in the llms.txt format (the language\n  comes from the `Accept-Language` header: `en` or `pl`, `en` by default).\n* `/mcp` — the MCP server (Streamable HTTP) with the catalog routes as tools, when\n  the administrator sets `OBSERWATOR_MCP_ENABLED=true`; writes only as a plan.\n* Answer: the envelope `obserwator-result/1` (`schema`, `tool`, `version`, `command`,\n  `check`, `status`, `result`, `notices`, `page` of a list command); the status\n  `partial`/`failed` also has code 200, so read the `status` field. `store export`\n  and `series export` return a CSV/JSONL stream with the headers\n  `X-Obserwator-Status` and `X-Obserwator-Notices`.\n* List commands return the list of items as `result` and page by `limit` (default\n  and at most `OBSERWATOR_API_MAX_LIMIT`) and `cursor`: pass `page.next_cursor` while\n  `page.truncated` is true.\n* Errors: `application/problem+json` (RFC 9457) with the fields `code` and `details`,\n  never kept by a cache (`Cache-Control: no-store`). An invalid option is named in\n  `errors`: `{pointer, type, message}`, `pointer` `/query/<option>` or `/body/<option>`.\n  `type` is a URN until 4.0.0, which makes it the address of the code in Nogat's error\n  registry: read `code`.\n* The texts of notices and errors follow `Accept-Language` (`en` or `pl`, `en` by\n  default); every answer names its language in `Content-Language`.\n* Caching: every GET answer has a strong `ETag` (a request with `If-None-Match` gets\n  `304`) and a `Cache-Control` of its class: a day for the catalogs and stored versions,\n  an hour for the current series, the remaining life of the server's cache for current\n  data; `Vary: Accept-Encoding, Accept-Language`.\n* Current data, PMAXTP and `stations find` with `source=live` come from the server's own\n  cache, which asks a provider once for all clients: current data again after 600 s and,\n  while the provider fails, the last ones for an hour at most, with the notice\n  `current_data_kept`; a point of PMAXTP and a list of stations after a day.\n\n## A server for a front\n\nWith a file of its clients' keys (`keys/obserwator-front.key` of the server's\nconfiguration, else the file of `OBSERWATOR_FRONT_KEY_FILE`) the server is for a front and\nfor the tools that call it: every request but `/health` carries `Authorization: Bearer\n<key>` (401 `unauthorized` without a key it knows). The POST routes (`?check=true`\nincluded) and `/mcp` answer 403 `forbidden`, `stations find` without `source=store` and\n`store sync --check` too; each key is limited to `OBSERWATOR_REQUEST_LIMIT`\nrequests in `OBSERWATOR_REQUEST_WINDOW` seconds (429 `rate_limited` with `Retry-After`);\nanswers are `Cache-Control: public`. Without that file no key is asked for.\n\n`OBSERWATOR_API_PUBLIC=true`, deprecated and removed in 4.0.0, does the same without a\nkey, for each client address.\n\n## Store\n\nBy default the data is NOT kept on the server: the API gives direct links to the\nproviders' servers and reads the current data from them. The store commands work\nonly on the roots the administrator names: `OBSERWATOR_RAW_ROOT`, the raw root of the\ndownloaded sources (`store sync|export`, `pmaxtp sync|read`), and\n`OBSERWATOR_ROOT`, the data root of what is built from them (series, station\ncatalogs, analyses, `store info|list`); `series build` and `stations build` read the\nraw root and write the data root. A command whose root is not configured answers 503\n`store_unavailable`. Writing (POST without `?check=true`) is off by default (403\n`forbidden`): it needs `OBSERWATOR_STORE_WRITES_ENABLED=true` and the server's run key\n(`keys/obserwator-api.key` of its configuration, else the file of\n`OBSERWATOR_API_KEY_FILE`) in the header `X-API-Key`; `?check=true` returns the plan\n`obserwator-plan/1` without writing and without a key.\n\nEvery POST route is deprecated and works as before until 4.0.0, which removes it, not\nbefore 2027-11-01: its answers carry `Deprecation` and `Sunset`. A store is written where\nit is kept, by the command line or the Python library.\n",
     "title": "Obserwator API",
-    "version": "3.15.0"
+    "version": "3.16.0.dev0"
   },
   "openapi": "3.1.0",
   "paths": {
     "/analyses/build": {
       "post": {
         "deprecated": true,
-        "description": "Compute and store the analyses of every station. Hydrolog, Statystyk and Meteorolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk and meteorolog on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Compute and store the analyses of every station. Hydrolog, Statystyk, Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, definition, computation version of its command and the results it reads are unchanged is carried forward without a call, and a build resumes an interrupted one from the analyses it computed.\n\nRules:\n- the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the analyses it computes stay as they are and the status is partial\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator analyses build` or the Python function `build_analyses` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_analyses_build",
         "requestBody": {
           "content": {
@@ -10658,7 +10869,7 @@
     },
     "/analyses/compute": {
       "get": {
-        "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Compute one analysis of a station with changed options. The program of its definition computes it now from the current series, within 30 s; nothing is stored.\n\nRules:\n- the station code names the provider: 9 digits IMGW-PIB, a WIGOS identifier ČHMÚ, SMHI-…, SYKE-… and FMI-… the national services of Sweden and Finland\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_analyses_compute",
         "parameters": [
           {
@@ -10779,7 +10990,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             }
           },
@@ -11177,7 +11396,15 @@
                   "mann_kendall.spells.dry",
                   "mann_kendall.temperature.means",
                   "mann_kendall.temperature.frost_days",
-                  "mann_kendall.temperature.summer_days"
+                  "mann_kendall.temperature.summer_days",
+                  "wind_rose",
+                  "wind_rose.seasons",
+                  "sea_wind_rose",
+                  "sea_wind_rose.seasons",
+                  "wave_rose",
+                  "wave_rose.seasons",
+                  "current_rose",
+                  "profile_monthly"
                 ]
               },
               "minItems": 1,
@@ -11889,7 +12116,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             }
           }
@@ -12130,7 +12365,7 @@
     "/catchments/build": {
       "post": {
         "deprecated": true,
-        "description": "Build the CAMELS-PL catchments. They are read from Kartograf's store for IMGW-PIB's gauges: each gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product camels --country pl --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator catchments build` or the Python function `build_catchments` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Build the catchments of a provider's gauges. They are read from Kartograf's store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its catchment at full resolution and simplified for the map, its area and the gauges upstream; unchanged Kartograf files keep the current version.\n\nRules:\n- Kartograf's store: kartograf_root, else Kartograf's default store (KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else <data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro download --product camels --country pl|cz --whole-country) and the extra catchments\n- store only: no output_dir, the input or the result of the command is the store\n\nThe server sets root (OBSERWATOR_ROOT) and kartograf_root (KARTOGRAF_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator catchments build` or the Python function `build_catchments` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_catchments_build",
         "requestBody": {
           "content": {
@@ -12376,7 +12611,7 @@
     },
     "/catchments/export": {
       "get": {
-        "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a provider; the file carries the attribution: the citation of CAMELS-PL or CAMELS-CZ with the provider's lines.\n\nRules:\n- format=gpkg needs output; REST answers every format as an attachment\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_export",
         "parameters": [
           {
@@ -12405,12 +12640,24 @@
           },
           {
             "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+              "enum": [
+                "IMGW",
+                "CHMU"
+              ]
+            }
+          },
+          {
+            "in": "query",
             "name": "station",
             "required": false,
             "schema": {
-              "description": "One gauge's catchment (IMGW-PIB code; default: every catchment)",
+              "description": "One gauge's catchment (its code; default: every catchment of the provider)",
               "minLength": 1,
-              "pattern": "^(IMGW:)?[0-9]{9}$",
+              "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
               "type": "string"
             }
           },
@@ -12678,7 +12925,7 @@
     },
     "/catchments/list": {
       "get": {
-        "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the CAMELS-PL release.\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "List the catchments. Each gives the gauge's area, the gauges upstream and the release of CAMELS-PL or CAMELS-CZ.\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_catchments_list",
         "parameters": [
           {
@@ -12706,15 +12953,27 @@
             }
           },
           {
+            "in": "query",
+            "name": "provider",
+            "required": false,
+            "schema": {
+              "description": "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the gauges named, else IMGW",
+              "enum": [
+                "IMGW",
+                "CHMU"
+              ]
+            }
+          },
+          {
             "explode": true,
             "in": "query",
             "name": "stations",
             "required": false,
             "schema": {
-              "description": "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: every gauge by code)",
+              "description": "Only these gauges (comma-separated codes of one provider), in this order (default: every gauge by code)",
               "items": {
                 "minLength": 1,
-                "pattern": "^(IMGW:)?[0-9]{9}$",
+                "pattern": "^((IMGW:)?[0-9]{9}|(CHMU:)?0-203-1-[0-9]{6})$",
                 "type": "string"
               },
               "minItems": 1,
@@ -15733,7 +15992,7 @@
     },
     "/datasets/files": {
       "get": {
-        "description": "List the source files of a dataset for given years or stations. Offline, no download.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused",
+        "description": "List the source files of a dataset for given years or stations. Offline, no download.\n\nRules:\n- years not earlier than the first year of the dataset (first_year)\n- years required except for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic, whose files cover the whole history of a station (years not allowed there)\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- params only for pl.imgw.hydro_semiannual\n- release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused",
         "operationId": "obserwator_datasets_files",
         "parameters": [
           {
@@ -15771,9 +16030,10 @@
                 "pl.pig.groundwater_chemistry",
                 "pl.pig.groundwater_watchlist",
                 "pl.camels.release",
-                "xx.cmems.latest",
-                "xx.cmems.monthly",
-                "xx.cmems.history",
+                "cz.camelschmu.release",
+                "eu.cmems.latest",
+                "eu.cmems.monthly",
+                "eu.cmems.history",
                 "se.smhi.meteo_hourly_archive",
                 "se.smhi.meteo_daily_archive",
                 "se.smhi.meteo_recent",
@@ -15869,7 +16129,7 @@
             "name": "release",
             "required": false,
             "schema": {
-              "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+              "description": "Release of a dataset published in releases (pl.camels.release, cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
               "minLength": 1,
               "type": "string"
             }
@@ -16161,6 +16421,7 @@
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -18319,10 +18580,10 @@
             "name": "dataset",
             "required": true,
             "schema": {
-              "description": "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+              "description": "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
               "enum": [
-                "xx.cmems.mooring_profiles",
-                "xx.cmems.adcp_profiles"
+                "eu.cmems.mooring_profiles",
+                "eu.cmems.adcp_profiles"
               ]
             }
           },
@@ -18897,6 +19158,7 @@
                 "pl.imgw.meteo_precip_daily",
                 "pl.imgw.meteo_synop_daily",
                 "pl.imgw.hydro_subdaily",
+                "pl.imgw.meteo_subdaily",
                 "cz.chmu.hydro_daily",
                 "cz.chmu.meteo_daily",
                 "cz.chmu.groundwater_daily",
@@ -18912,8 +19174,11 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "cz.camelschmu.forcing_era5land_daily",
+                "cz.camelschmu.forcing_chmu_daily",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
+                "eu.cmems.wind_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -19250,7 +19515,7 @@
     },
     "/series/handoff": {
       "get": {
-        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Hand a station's flow or level over to Hydrolog. A nogat-handoff/1 document around hydrolog-series/1: the days of the hydrological years chosen, or the annual maxima an analysis used, with its result.\n\nRules:\n- years with resolution daily only; analysis and options with annual only, the stored result serves without options\n- options takes the names, types and bounds that overridable of analyses list gives for the analysis; any other name or value is refused\n- the program is that of analyses build (hydrolog, statystyk or meteorolog); no option chooses it; an analysis of an hourly series or of a platform's profiles is stored only\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_series_handoff",
         "parameters": [
           {
@@ -19428,7 +19693,15 @@
                 "mann_kendall.spells.dry",
                 "mann_kendall.temperature.means",
                 "mann_kendall.temperature.frost_days",
-                "mann_kendall.temperature.summer_days"
+                "mann_kendall.temperature.summer_days",
+                "wind_rose",
+                "wind_rose.seasons",
+                "sea_wind_rose",
+                "sea_wind_rose.seasons",
+                "wave_rose",
+                "wave_rose.seasons",
+                "current_rose",
+                "profile_monthly"
               ]
             }
           },
@@ -20111,6 +20384,7 @@
                 "pl.imgw.meteo_precip_daily",
                 "pl.imgw.meteo_synop_daily",
                 "pl.imgw.hydro_subdaily",
+                "pl.imgw.meteo_subdaily",
                 "cz.chmu.hydro_daily",
                 "cz.chmu.meteo_daily",
                 "cz.chmu.groundwater_daily",
@@ -20126,8 +20400,11 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "cz.camelschmu.forcing_era5land_daily",
+                "cz.camelschmu.forcing_chmu_daily",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
+                "eu.cmems.wind_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -20457,6 +20734,7 @@
                 "pl.imgw.meteo_precip_daily",
                 "pl.imgw.meteo_synop_daily",
                 "pl.imgw.hydro_subdaily",
+                "pl.imgw.meteo_subdaily",
                 "cz.chmu.hydro_daily",
                 "cz.chmu.meteo_daily",
                 "cz.chmu.groundwater_daily",
@@ -20472,8 +20750,11 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "cz.camelschmu.forcing_era5land_daily",
+                "cz.camelschmu.forcing_chmu_daily",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
+                "eu.cmems.wind_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -21088,6 +21369,7 @@
                 "pl.imgw.meteo_precip_daily",
                 "pl.imgw.meteo_synop_daily",
                 "pl.imgw.hydro_subdaily",
+                "pl.imgw.meteo_subdaily",
                 "cz.chmu.hydro_daily",
                 "cz.chmu.meteo_daily",
                 "cz.chmu.groundwater_daily",
@@ -21103,8 +21385,11 @@
                 "pl.camels.forcing_eobs_daily",
                 "pl.camels.forcing_g2dc_daily",
                 "pl.camels.simulations_daily",
-                "xx.cmems.tide_gauge_hourly",
-                "xx.cmems.mooring_hourly",
+                "cz.camelschmu.forcing_era5land_daily",
+                "cz.camelschmu.forcing_chmu_daily",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
+                "eu.cmems.wind_hourly",
                 "se.smhi.meteo_daily",
                 "se.smhi.hydro_daily",
                 "fi.syke.hydro_daily",
@@ -21688,7 +21973,7 @@
     },
     "/stations/export": {
       "get": {
-        "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it, but no hourly one and none set private: stations read names these.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_stations_export",
         "parameters": [
           {
@@ -21703,6 +21988,7 @@
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -21730,7 +22016,7 @@
             "required": false,
             "schema": {
               "default": true,
-              "description": "Name the current series that hold each station (--no-series leaves them out)",
+              "description": "Name the current series that hold each station, none hourly or private (--no-series leaves all out)",
               "type": "boolean"
             }
           },
@@ -22049,6 +22335,7 @@
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -22829,7 +23116,7 @@
     "/store/check": {
       "get": {
         "deprecated": true,
-        "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
+        "description": "Check the freshness of the dataset archives. Nothing is downloaded. Sources: listing and HEAD (IMGW-PIB), the datastore's listing (IMGW-PIB's telemetry), the server listing alone (ČHMÚ); station lists by HEAD, station metadata without a signal are always downloaded by store sync; the captures (*_current, *_operational, cz.chmu.hydro_recent) are checked offline against the capture spool, the closed UTC days from --start to --end when given.\n\nRules:\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused\n- plan written only outside the store, in an existing directory\n- start and end only with capture datasets: closed UTC days, start not later than end\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nA server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) asks no provider for a request: it refuses this command (403 forbidden).",
         "operationId": "obserwator_store_check",
         "parameters": [
           {
@@ -22848,6 +23135,7 @@
                   "pl.imgw.meteo_precip_daily",
                   "pl.imgw.meteo_synop_daily",
                   "pl.imgw.hydro_telemetry",
+                  "pl.imgw.meteo_synop_terms",
                   "cz.chmu.hydro_daily",
                   "cz.chmu.meteo_daily",
                   "cz.chmu.groundwater_daily",
@@ -22860,9 +23148,10 @@
                   "pl.pig.groundwater_chemistry",
                   "pl.pig.groundwater_watchlist",
                   "pl.camels.release",
-                  "xx.cmems.latest",
-                  "xx.cmems.monthly",
-                  "xx.cmems.history",
+                  "cz.camelschmu.release",
+                  "eu.cmems.latest",
+                  "eu.cmems.monthly",
+                  "eu.cmems.history",
                   "se.smhi.meteo_hourly_archive",
                   "se.smhi.meteo_daily_archive",
                   "se.smhi.meteo_recent",
@@ -22886,7 +23175,7 @@
                   "cz.chmu.groundwater_now",
                   "pl.gdanskiewody.station_list",
                   "pl.pig.groundwater_stations",
-                  "xx.cmems.platforms",
+                  "eu.cmems.platforms",
                   "se.smhi.meteo_stations",
                   "se.smhi.hydro_stations",
                   "fi.syke.sites",
@@ -22987,7 +23276,7 @@
             "name": "release",
             "required": false,
             "schema": {
-              "description": "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; default the newest supported one",
+              "description": "Release of a dataset published in releases (pl.camels.release, cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
               "minLength": 1,
               "type": "string"
             }
@@ -24067,6 +24356,7 @@
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -24366,6 +24656,7 @@
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -24632,7 +24923,7 @@
     "/store/sync": {
       "post": {
         "deprecated": true,
-        "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and stations build build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-min or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_min and release\n- pace_min or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release: one ZIP of every gauge, so no years, months, params or stations); 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store sync` or the Python function `sync_store` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
+        "description": "Download new or missing archives into the raw root. By plan or by datasets and stations, it writes raw data only (archives, station lists, station metadata, the captures: each closed UTC day of the capture spool, those from --start to --end when given, sealed into one version); series build and stations build build from them. A provider's station lists may come in the same call as its datasets: the lists first. With --pace-min or --pace-until it first harvests the UTC days from --start to --end of pl.imgw.hydro_operational or cz.chmu.hydro_recent at its source (by default from the day after the last whole harvest the raw root records to the last closed day), paced over those minutes or until that local time, and seals today's day too, recording the harvest beside its answers. One run at a time seals captures: a second waits up to 10 minutes for the lock, then fails with conflict. With --output-dir it writes the selected archives as plain files (no plan).\n\nRules:\n- plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_min and release\n- pace_min or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed\n- start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today\n- station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets\n- datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*\n- years not earlier than the first year of each dataset\n- years required for pl.imgw.* datasets, optional for the ČHMÚ files of a year or month: cz.chmu.hydro_daily, _hourly, cz.chmu.groundwater_daily, _weekly and _recent (none = the years published in the station listing), and not allowed for cz.chmu.meteo_daily and cz.chmu.groundwater_characteristic\n- stations required for cz.chmu.* datasets; for the per-station synop archives of IMGW-PIB 9-digit codes, optional in store sync (none = every station of the folder index), datasets files and datasets download need them or months; not allowed for the other pl.imgw.* datasets; codes in the grammar of the dataset's provider\n- months only for pl.imgw.* datasets\n- release only for a dataset published in releases (pl.camels.release, cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or stations); CAMELS-PL 1.0.0 is refused\n\nThe server sets root (OBSERWATOR_RAW_ROOT).\n\nDeprecated: 4.0.0, not before 2027-11-01, removes this route. Run `obserwator store sync` or the Python function `sync_store` on the computer that keeps the store.\n\nWriting needs OBSERWATOR_STORE_WRITES_ENABLED and the server's run key in the header X-API-Key; ?check=true returns the obserwator-plan/1 plan without writing and without a key. A missing or wrong key is 403 forbidden, from 4.0.0 401 unauthorized. A server for the public (one with clients' keys, or OBSERWATOR_API_PUBLIC) refuses this route, ?check=true included (403 forbidden).",
         "operationId": "obserwator_store_sync",
         "requestBody": {
           "content": {
@@ -24910,6 +25201,7 @@
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -25451,11 +25743,11 @@
       "name": "profiles"
     },
     {
-      "description": "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
+      "description": "Analyses of the stations computed by Hydrolog, Statystyk, Meteorolog and Oceanolog",
       "name": "analyses"
     },
     {
-      "description": "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",
+      "description": "Catchments of IMGW-PIB's (CAMELS-PL) and ČHMÚ's (CAMELS-CZ) gauges, read from Kartograf's store",
       "name": "catchments"
     },
     {

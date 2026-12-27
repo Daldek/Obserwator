@@ -46,7 +46,7 @@ from tests.contract.support import (
     obserwator_executable,
     path_without_programs,
 )
-from tests.e2e.conftest import FIXTURE_STATIONS, WIDTHS, _free_port
+from tests.e2e.conftest import FIXTURE_STATIONS, WIDTHS, _free_port, drawn_strip
 from tests.e2e.test_map import wait_drawn, wait_listed
 
 expect = pytest.importorskip("playwright.sync_api").expect
@@ -332,6 +332,7 @@ def test_the_strip_shows_the_declared_line_in_its_short_form(
     expect(on_screen.get_by_text(SHORT)).to_be_in_viewport()
     foot.screenshot(path=str(tmp_path / f"strip-{width}.png"))
     # the full line behind „Źródła i warunki”
+    drawn_strip(page)
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(dialog).to_be_visible()

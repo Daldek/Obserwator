@@ -674,7 +674,8 @@ def parse_series_export(
         given twice, a value that is no finite number, a flag other than ``value``,
         ``missing``, ``no_phenomenon`` and
         ``accumulated`` or one that does not agree with the value (``missing`` with a
-        value, another without one, ``no_phenomenon`` with a value other than 0), no
+        value, ``value`` or ``accumulated`` without one, ``no_phenomenon`` with a value
+        other than 0; without one it is 0), no
         row, or a CSV row of another width.
     ObserwatorStoreDependencyError
         If a Parquet file is read without ``pyarrow``.

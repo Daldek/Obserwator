@@ -1,5 +1,5 @@
 {
- "_comment": "The commands of the three programs with their computation_version and options, from interface/catalog.json of each tool (Hydrolog fc66513, Statystyk 7f7469a, Meteorolog f0860c0).",
+ "_comment": "The commands of the four programs with their computation_version and options, from interface/catalog.json of each tool (Hydrolog fc66513, Statystyk 7f7469a, Meteorolog f0860c0 and, of `wind rose`, b4be66f, Oceanolog 296006c).",
  "hydrolog": {
   "version": "0.16.0",
   "commands": {
@@ -1030,25 +1030,26 @@
     ]
    },
    "wind rose": {
-    "computation_version": 3,
+    "computation_version": 7,
     "options": [
      "attribution",
      "by",
-     "calm_ms",
+     "calm_m_per_s",
      "check",
-     "class_bounds_ms",
+     "class_bounds_m_per_s",
      "direction_column",
      "direction_deg",
-     "first_year",
+     "direction_variable",
+     "direction_variable_column",
      "force",
      "input_file",
-     "last_year",
      "output",
      "sectors",
      "speed_column",
-     "speed_ms",
+     "speed_m_per_s",
      "time_column",
-     "times"
+     "times",
+     "years"
     ]
    },
    "wind speed": {
@@ -1069,6 +1070,71 @@
      "thresholds_ms",
      "time_column",
      "times"
+    ]
+   }
+  }
+ },
+ "oceanolog": {
+  "version": "0.2.0",
+  "commands": {
+   "wave rose": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "calm_m",
+     "check",
+     "class_bounds_m",
+     "direction_column",
+     "directions_deg",
+     "force",
+     "height_column",
+     "heights_m",
+     "input_file",
+     "output",
+     "periods",
+     "sectors",
+     "time_column",
+     "times"
+    ]
+   },
+   "current rose": {
+    "computation_version": 3,
+    "options": [
+     "attribution",
+     "calm_m_per_s",
+     "check",
+     "class_bounds_m_per_s",
+     "depth_step_m",
+     "depths_m",
+     "direction_column",
+     "directions_deg",
+     "force",
+     "input_file",
+     "output",
+     "periods",
+     "profile_file",
+     "records",
+     "sectors",
+     "speed_column",
+     "speeds_m_per_s",
+     "time_column",
+     "times"
+    ]
+   },
+   "profile monthly": {
+    "computation_version": 2,
+    "options": [
+     "attribution",
+     "check",
+     "depth_step_m",
+     "depths_m",
+     "force",
+     "input_file",
+     "latitude",
+     "longitude",
+     "output",
+     "periods",
+     "records"
     ]
    }
   }

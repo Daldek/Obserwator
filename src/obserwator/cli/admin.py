@@ -9,6 +9,7 @@ config show`` reports a leftover file as a problem.
 
 import json
 import secrets
+import string
 import sys
 from datetime import datetime
 from typing import Any
@@ -207,8 +208,8 @@ def create_key(
     print_old_names(ctx)
     data = load_api_keys()
 
-    # Generate new key
-    key_id = secrets.token_urlsafe(32)
+    # No „-” first: the bare value of `revoke` and `delete` would be an unknown option
+    key_id = secrets.choice(string.ascii_letters) + secrets.token_urlsafe(32)
 
     new_key = {
         "id": key_id,

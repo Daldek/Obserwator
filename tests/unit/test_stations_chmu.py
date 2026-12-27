@@ -9,7 +9,7 @@ import httpx
 import pytest
 import respx
 
-from obserwator._version import __version__
+from obserwator._client import USER_AGENT
 from obserwator.datasets import station_source_files
 from obserwator.exceptions import (
     ObserwatorConnectionError,
@@ -86,9 +86,7 @@ async def test_live_search_reads_the_current_metadata_and_finds_czech_names(rout
         ("GET", GROUNDWATER_NOW),
     ]
     assert not routes["meteo_now_previous_get"].called
-    assert {call.request.headers["User-Agent"] for call in router.calls} == {
-        f"obserwator/{__version__}"
-    }
+    assert {call.request.headers["User-Agent"] for call in router.calls} == {USER_AGENT}
     assert await find_stations_async(provider="CHMU", query="spindleruv") == found
 
 

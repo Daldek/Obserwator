@@ -1,15 +1,16 @@
-"""Daily IMGW meteorological k_d, o_d and s_d (synop) CSV normalization."""
+"""IMGW-PIB's daily meteorological CSVs (k_d, o_d, s_d) and the synoptic terms (s_t)."""
 
 import calendar
 import re
 from collections.abc import Collection, Iterator
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from obserwator._parsing.common import (
     _check_column_order,
     _decode_content,
     _detect_delimiter,
+    _finite,
     _is_header_row,
     _iter_rows,
 )
@@ -127,6 +128,36 @@ _SYNOP_MEMBER = re.compile(
     r"|([0-9]{2})_([0-9]{4}))\.csv$"
 )
 
+# The synoptic terms (s_t_format.txt): the value column of each variable by IMGW-PIB's
+# code, its status in the next one (8 no measurement, 9 no phenomenon). 999 in ``KRWR``
+# is no direction: it says that the wind's direction varied.
+_TERMS = "pl.imgw.meteo_synop_terms"
+_TERM_VARIABLES = source_codes("IMGW", _TERMS)
+_TERM_COLUMNS: dict[str, tuple[str, int]] = {
+    code: (_TERM_VARIABLES[code], offset)
+    for code, offset in (
+        ("KRWR", 23),
+        ("FWR", 25),
+        ("PORW", 27),
+        ("TEMP", 29),
+        ("WLGW", 37),
+        ("TPTR", 39),
+        ("PPPS", 41),
+        ("WO6G", 48),
+    )
+}
+_VARIABLE_CODE = 999.0
+_TERM_WIDTH = 107
+# The year and the month of a row stand within its first characters, after the
+# station's code and name.
+_TERM_HEAD = 120
+_TERM_MEMBER = re.compile(r"(?:^|/)s_t_[0-9_]+\.csv$")
+# The quantities that status 9 gives as not occurring: 0. A temperature, a humidity or a
+# pressure always is, so there it is no value.
+_PHENOMENA = frozenset({"KRWR", "FWR", "PORW", "WO6G"})
+_TermPoints = tuple[str, str, list[tuple[object, object]]]
+"""A station, a variable and its ``(time, value)`` points of the synoptic terms."""
+
 # Snow depths that cannot be below 0: a negative value of IMGW-PIB's files (-1 cm
 # of snow cover at Sukowice 250180380 on 1969-08-01, status empty) is read as
 # missing, as a value Obserwator cannot take (ADR-001 erratum of 2026-12-06).
@@ -144,7 +175,7 @@ def _measurement(
     if not raw.strip():
         return Measurement(None, "missing")
     try:
-        value = float(raw.strip().replace(",", "."))
+        value = _finite(raw.replace(",", "."))
     except ValueError as exc:
         raise ObserwatorDataError(
             message(
@@ -707,6 +738,180 @@ def normalize_meteo_archive(
     if not matched:
         raise ObserwatorDataError(
             message("meteo.no_file", kind=kind, filename=filename)
+        )
+
+
+def _term_value(code: str, raw: str, status: str) -> Measurement:
+    """One value of a term by its status; ``ValueError`` where it is no number."""
+    status = status.strip()
+    if status == "9" and code in _PHENOMENA:
+        return Measurement(0.0, "no_phenomenon")
+    if status in {"8", "9"} or not raw.strip():
+        return Measurement(None, "missing")
+    value = _finite(raw.replace(",", "."))
+    # Files of the years before status 9 was given write 0 for a gust nobody noted, at
+    # any speed of the wind: it says neither that one was measured nor that none was.
+    if code == "PORW" and value == 0:
+        return Measurement(None, "missing")
+    return Measurement(value, "value")
+
+
+def _term_wind(direction: Measurement, speed: Measurement) -> tuple[Measurement, ...]:
+    """
+    The direction and whether it varied, of what the columns give.
+
+    999 is no direction but the code of a variable one. A calm, 0 at the speed 0, has
+    none: north is 360.
+    """
+    if direction.value == _VARIABLE_CODE:
+        return Measurement(None, "missing"), Measurement(1.0, "value")
+    if direction.value == 0 and speed.value == 0:
+        return Measurement(0.0, "no_phenomenon"), Measurement(0.0, "value")
+    if direction.value is None or not 0 <= direction.value <= 360:
+        return direction, Measurement(None, "missing")
+    return direction, Measurement(0.0, "value")
+
+
+def _rows_of_month(content: bytes, first: date) -> tuple[bytes, int]:
+    """
+    The part of an ``s_t`` CSV from the first to the last row of a month, and its line.
+
+    A station's file holds up to five years of which a series build wants one month at a
+    time. Content that writes the year and the month in no known form comes back whole.
+    """
+    for form in (b'"%d","%02d"', b",%d,%02d,"):
+        mark = form % (first.year, first.month)
+        start = content.find(mark)
+        if start >= 0:
+            start = content.rfind(b"\n", 0, start) + 1
+            end = content.find(b"\n", content.rfind(mark))
+            part = content[start:] if end < 0 else content[start:end]
+            return part, content.count(b"\n", 0, start) + 1
+    return content, 1
+
+
+def _terms_of_member(
+    content: bytes, *, filename: str, number: str | None, first: date | None
+) -> Iterator[_TermPoints]:
+    """The points of one ``s_t`` CSV, of the month of ``first`` alone when given."""
+    wanted, start = None, 1
+    if first is not None:
+        content, start = _rows_of_month(content, first)
+        wanted = re.compile(rf'[;,]"*{first.year}"*[;,]"*0?{first.month}"*[;,]')
+    lines = _decode_content(content).lstrip("\ufeff").splitlines()
+    delimiter = _detect_delimiter("\n".join(lines[:10]))
+    stations: dict[str, dict[str, dict[str, Measurement]]] = {}
+    for line, text in enumerate(lines, start):
+        if not text.strip() or (
+            wanted is not None and wanted.search(text, 0, _TERM_HEAD) is None
+        ):
+            continue
+        row = next(_iter_rows(text, delimiter))
+        if line == 1 and _is_header_row(row):
+            continue
+        if len(row) < _TERM_WIDTH:
+            raise ObserwatorDataError(
+                message("meteo.too_few_columns_row", filename=filename, number=line)
+            )
+        try:
+            station = row[0].strip()
+            if not re.fullmatch(r"\d{9}", station):
+                raise ValueError(message("meteo.invalid_station_code"))
+            if number is not None and station[-3:] != number:
+                raise ValueError(
+                    message("meteo.station_of_another_file", number=number)
+                )
+            year, month, day, hour = (int(cell) for cell in row[2:6])
+            term = datetime(year, month, day, hour, tzinfo=UTC)
+            found = {
+                name: _term_value(code, row[offset], row[offset + 1])
+                for code, (name, offset) in _TERM_COLUMNS.items()
+            }
+            found["wind_direction"], found["wind_variable"] = _term_wind(
+                found["wind_direction"], found["wind_speed"]
+            )
+            time = term.isoformat()
+            terms = stations.setdefault(station, {name: {} for name in found})
+            if any(
+                terms[name].get(time, value) != value for name, value in found.items()
+            ):
+                raise ValueError(message("meteo.repeated_hour_station"))
+        except (ValueError, IndexError) as exc:
+            raise ObserwatorDataError(
+                message(
+                    "meteo.invalid_record_row",
+                    filename=filename,
+                    number=line,
+                    exc=reason(exc),
+                )
+            ) from exc
+        for name, value in found.items():
+            terms[name][time] = value
+    for station, variables in stations.items():
+        for name, points in variables.items():
+            yield station, name, list(points.items())
+
+
+def synop_term_points(
+    filename: str,
+    data: bytes,
+    *,
+    number: str | None,
+    month: tuple[date, date] | None = None,
+) -> Iterator[_TermPoints]:
+    """
+    The hours of an IMGW-PIB archive of synoptic terms (``pl.imgw.meteo_synop_terms``).
+
+    Of the ``s_t`` member of a station's file or of a monthly file of the whole
+    country: ``wind_speed`` and ``wind_gust`` [m/s], ``wind_direction`` [deg, from
+    which the wind blows, 360 north], ``wind_variable`` [0/1], ``Tair`` and
+    ``dew_point`` [degC], ``humidity`` [%], ``pressure_station`` [hPa] and ``P_6h``
+    [mm], the sum of the six hours up to the term. The terms are UTC. Status 8 and an
+    empty value give no value; status 9 of the wind and the precipitation gives 0
+    flagged ``"no_phenomenon"``.
+
+    Parameters
+    ----------
+    filename : str
+        Archive name used in error messages.
+    data : bytes
+        ZIP archive content.
+    number : str or None
+        The three-digit number a station's file is named by, which its codes end
+        with; None for a file of the whole country.
+    month : tuple of datetime.date or None, optional
+        The first and last day of the one calendar month wanted; the rows of the
+        others are skipped unread. None reads every row.
+
+    Yields
+    ------
+    tuple of (str, str, list)
+        Per station and variable, the ``(time, value)`` points in file order: the
+        time as ISO 8601 in UTC, the value as `Measurement`.
+
+    Raises
+    ------
+    ObserwatorDataError
+        If the archive is unreadable or unsafe, has no ``s_t`` member, or a row has
+        too few columns, an invalid station code, time or value, or gives a
+        station's hour again with other values.
+    """
+    from obserwator._parsing.common import archive_csv_members
+
+    matched = False
+    for member, content in archive_csv_members(data, filename=filename):
+        if _TERM_MEMBER.search(member.lower()) is None:
+            continue
+        matched = True
+        yield from _terms_of_member(
+            content,
+            filename=f"{filename}/{member}",
+            number=number,
+            first=month[0] if month is not None else None,
+        )
+    if not matched:
+        raise ObserwatorDataError(
+            message("meteo.no_file", kind="s_t", filename=filename)
         )
 
 

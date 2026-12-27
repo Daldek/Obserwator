@@ -117,6 +117,38 @@ def test_the_trends_of_the_winter_half_year_stand_beside_the_annual_ones(
     assert [url for url in winter if urllib.parse.urlsplit(url).query] == []
 
 
+def test_no_annual_trend_stands_under_the_name_of_the_half_year_that_loads(
+    open_page: Any, stored_url: str
+) -> None:
+    page = open_page(f"?station={HYDRO_CHMU}", base=stored_url)
+    waiting: list[Any] = []
+    released = False
+
+    def hold(route: Any) -> None:
+        if released:  # a request may leave the page after the others were let go
+            route.continue_()
+        else:
+            waiting.append(route)
+
+    page.route("**/mann_kendall.Q.winter.*", hold)
+    card = page.locator('.acc-item[data-section="trends"]')
+    card.locator(".acc-head button").click()
+    trends = part(card, "Trendy roku i półroczy")
+    names = trends.locator("table.tbl tbody tr td:first-child")
+    expect(names).to_have_text(["WQ", "SQ", "NQ"], timeout=WAIT)
+
+    trends.get_by_role("radio", name=WINTER).click()
+
+    expect(trends).to_contain_text("Liczę", timeout=WAIT)
+    expect(names).to_have_count(0)
+    released = True
+    for route in waiting:
+        route.continue_()
+    expect(names).to_have_text(
+        [f"{name}, {WINTER}" for name in ("WQ", "SQ", "NQ")], timeout=WAIT
+    )
+
+
 def test_the_homogeneity_of_the_winter_maxima_shows_the_parts_hydrolog_gives(
     open_page: Any, stored_url: str
 ) -> None:

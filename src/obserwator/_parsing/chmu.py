@@ -34,7 +34,7 @@ from decimal import Decimal
 from typing import Literal, NoReturn
 from urllib.parse import unquote
 
-from obserwator.datasets import _WIGOS_CODE, KINDS, Kind
+from obserwator.datasets import _WIGOS_CODE, Kind
 from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.messages import message, reason
 from obserwator.models import Measurement, NormalizedRecord, StationListEntry
@@ -1315,10 +1315,10 @@ def iter_stations(
         If the file is malformed (see :func:`read_metadata`), a required
         column is missing or a cell has the wrong type.
     """
-    if kind not in KINDS:
+    if kind not in _FAMILY_COLUMNS:
         raise ObserwatorValidationError(
             message("chmu.unknown_kind_station_list_allowed", kind=kind),
-            details={"option": "kind", "value": kind, "allowed": list(KINDS)},
+            details={"option": "kind", "value": kind, "allowed": list(_FAMILY_COLUMNS)},
         )
     table = read_metadata(content, filename=filename)
     require_station_columns(table, kind=kind)

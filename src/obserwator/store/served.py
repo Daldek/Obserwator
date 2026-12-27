@@ -10,11 +10,12 @@ nothing is read from the root but the lines its current catalogs were written wi
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from obserwator._camels import RELEASES
 from obserwator.attribution import (
     Attribution,
     Origin,
@@ -24,18 +25,21 @@ from obserwator.attribution import (
     fills,
     origins,
     provider_origin,
+    release_line,
 )
+from obserwator.captures import private_datasets
 from obserwator.datasets import (
     ProviderDescriptor,
     get_dataset,
     get_provider,
     providers,
 )
-from obserwator.instance import Instance
+from obserwator.exceptions import ObserwatorError
+from obserwator.instance import Instance, provider_of_code
 from obserwator.messages import message
 from obserwator.store.analysis_registry import analysis_definitions
 from obserwator.store.cards import catalog_lines
-from obserwator.store.reader import CATCHMENTS_PROVIDER, CATCHMENTS_SLOT
+from obserwator.store.reader import CATCHMENTS
 from obserwator.store.snapshot import (
     Snapshot,
     Version,
@@ -50,7 +54,9 @@ __all__ = [
     "ANALYSES_SLOTS",
     "current_analyses",
     "instance_state",
+    "private_inputs",
     "read_contents",
+    "refuse_private",
     "root_contents",
     "served_catchments",
     "served_origins",
@@ -78,10 +84,115 @@ PROVIDER_ORIGINS: Mapping[str, tuple[Origin, ...]] = {
 """The origins of each provider's data (``obserwator.attribution``), a provider fed by
 files among them (ADR-033), dropped when the deployment does not serve it (ADR-025,
 `served_providers`); PMAXTP's follows ``pmaxtp``, the borders' stay."""
-STRIP_ORIGINS: tuple[Origin, ...] = ("cmems",)
+STRIP_ORIGINS: tuple[Origin, ...] = ("cmems", "camels_cz", "era5_land")
 """The origins whose lines the kit's strip shows though it does not know them itself
-(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), declared
-in ``screen_lines`` while the deployment serves it."""
+(its S, P, C, W, G and Z): Copernicus Marine's CM (Nogat DEV-20.14, ADR-047), CAMELS-CZ's
+LC and LCP and ERA5-Land's EL (ADR-073), declared in ``screen_lines`` while the
+deployment serves them."""
+
+_SHORT: Mapping[str, Mapping[str, str]] = {
+    str(message("legal.camels_cz_attribution")): {
+        "short": str(message("legal.camels_cz_screen_attribution"))
+    }
+}
+"""The short form of a line of `STRIP_ORIGINS` where it has one."""
+
+
+def private_inputs(station: str) -> frozenset[str]:
+    """
+    The private datasets that analyses of a station may read (ADR-030 D5).
+
+    A product of a private source is left out of the public surfaces, a stored or a
+    computed analysis too; the command line and the library give it.
+    """
+    provider = provider_of_code(station)
+    read = {
+        key
+        for definition in analysis_definitions()
+        for key in definition.datasets()
+        if get_dataset(key).provider == provider
+    }
+    return frozenset(item.key for item in private_datasets() if item.key in read)
+
+
+def refuse_private(
+    analysis: str, datasets: Iterable[str], private: Collection[str]
+) -> None:
+    """
+    Refuse an analysis that read, or would read, a private dataset.
+
+    Raises
+    ------
+    ObserwatorError
+        ``not_found`` (``details.option`` ``analysis``, ``details.reason`` ``private``).
+    """
+    dataset = next((key for key in datasets if key in private), None)
+    if dataset is not None:
+        raise ObserwatorError(
+            message("analyses.private", analysis=analysis, dataset=dataset),
+            code="not_found",
+            details={"option": "analysis", "value": analysis, "reason": "private"},
+        )
+
+
+def camels_screen_line(line: str, version: str, doi: str) -> dict[str, object]:
+    """
+    CAMELS-PL's L of a release as the strip declares it (Nogat DEV-20.5, ECO-100).
+
+    Parameters
+    ----------
+    line : str
+        L in full, byte for byte as the products carry it.
+    version, doi : str
+        The release's version and DOI.
+
+    Returns
+    -------
+    dict
+        ``text`` (L), ``short`` (LK „Źródło: CAMELS-PL <version>, CC BY 4.0”) and
+        ``links``: the release's DOI and the licence.
+    """
+    return {
+        "text": line,
+        "short": str(message("legal.camels_screen_attribution", version=version)),
+        "links": [
+            [
+                f"{message('legal.camels_short_name')} {version}",
+                f"https://doi.org/{doi}",
+            ],
+            ["CC BY 4.0", get_provider("CAMELS").license.url],
+        ],
+    }
+
+
+def _camels_lines(
+    shown: Sequence[ProviderDescriptor], strip: Sequence[Mapping[str, object]]
+) -> list[dict[str, object]]:
+    """
+    CAMELS-PL's lines for the strip: L of the catchments, of every other release, and LP.
+
+    While its data are not served, those of the catchments alone.
+
+    The catalog, the series and the catchments of a data root are built each on its own,
+    so they may come from different releases; the strip shows only the lines the data in
+    view carry (DEV-20.12).
+    """
+    declared = [dict(line) for line in strip]
+    if not any(provider.id == "CAMELS" for provider in shown):
+        return declared
+    processed: dict[str, object] = {
+        "text": str(message("legal.camels_processed_attribution"))
+    }
+    texts = {line["text"] for line in declared}
+    return [
+        *(line for line in declared if line != processed),
+        *(
+            camels_screen_line(text, item.version, item.doi)
+            for item in reversed(RELEASES)
+            if (text := release_line(item.version)) not in texts
+        ),
+        processed,
+    ]
 
 
 def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
@@ -169,7 +280,11 @@ def read_contents(root: Path) -> dict[str, Any]:
     snapshot = replace(
         read_snapshot(root, every=True),
         analyses=current_analyses(root),
-        catchments=_version(CATCHMENTS_SLOT, root),
+        catchments={
+            provider: version
+            for provider, item in CATCHMENTS.items()
+            if (version := _version(item.slot, root)) is not None
+        },
     )
     return root_contents(snapshot, None)
 
@@ -182,11 +297,21 @@ def root_contents(snapshot: Snapshot, instance: Instance | None) -> dict[str, An
     dataset's version with its ``year_type`` and how many ``stations`` it holds;
     ``analyses``: each provider whose stations an analysis applies to
     (`ANALYSES_SLOTS`), null without any stored, with the versions of the programs
-    that computed them; ``catchments``: CAMELS-PL's (ADR-037), with their ``release``
-    and the ``provider`` whose hydrological stations have them, null without any or on
-    an instance that does not serve that provider.
+    that computed them; ``catchments_by_provider``: the catchments of the hydrological
+    stations of each provider that has them (ADR-037, ADR-076), with the ``source_name``
+    and the ``release`` of the collection they come from; ``catchments``: IMGW-PIB's
+    among them, null without any.
     """
-    catchments = served_catchments(snapshot, instance)
+    catchments = {
+        provider: {
+            **version.to_dict(),
+            "release": version.release,
+            "provider": provider,
+            "source_name": item.collection,
+        }
+        for provider, item in CATCHMENTS.items()
+        if (version := served_catchments(snapshot, instance, provider)) is not None
+    }
     return {
         "catalogs": {p: v.to_dict() for p, v in snapshot.catalogs.items()},
         "series": {
@@ -208,21 +333,30 @@ def root_contents(snapshot: Snapshot, instance: Instance | None) -> dict[str, An
             for provider in ANALYSES_SLOTS
             if instance is None or instance.serves(provider)
         },
-        "catchments": None
-        if catchments is None
-        else {
-            **catchments.to_dict(),
-            "release": catchments.release,
-            "provider": CATCHMENTS_PROVIDER,
-        },
+        "catchments": catchments.get("IMGW"),
+        "catchments_by_provider": catchments,
     }
 
 
-def served_catchments(snapshot: Snapshot, instance: Instance | None) -> Version | None:
-    """The current catchments, which follow their provider (ADR-037): none without it."""
-    if instance is not None and not instance.serves(CATCHMENTS_PROVIDER):
+def served_catchments(
+    snapshot: Snapshot, instance: Instance | None, provider: str | None
+) -> Version | None:
+    """
+    The current catchments of a provider's gauges, as the deployment serves them.
+
+    They follow that provider (ADR-037) and, where the collection they come from is a
+    provider under a stricter licence, that one too (`CatchmentsSlot.follows`,
+    ADR-076): none while either is not served. A reader on the root's own computer
+    (`read_contents`) has every one.
+    """
+    item = CATCHMENTS.get(provider or "")
+    if item is None:
         return None
-    return snapshot.catchments
+    if not snapshot.every and not {item.provider, item.follows} <= set(
+        served_providers(instance)
+    ):
+        return None
+    return snapshot.catchments.get(item.provider)
 
 
 def shown_lines(
@@ -240,8 +374,9 @@ def shown_lines(
     the order of the standard, the featured provider's first; ``fillable``: the
     formulas among them whose filled lines take their place (ADR-035, ADR-036);
     ``screen_lines``: those the kit's strip shows beside its own (each provider fed by
-    files: its line, Nogat kit 1.2.0, ADR-033; ``strip``; CM while Copernicus Marine is
-    served, `STRIP_ORIGINS`). No line or formula with the table's placeholders of a
+    files: its line, Nogat kit 1.2.0, ADR-033; ``strip``; CAMELS-PL's L of every release
+    and LP while its data are served; CM while Copernicus Marine is served,
+    `STRIP_ORIGINS`). No line or formula with the table's placeholders of a
     release (``<version>``, ``<year>``, ``<doi>``) is among them: where no catalog or
     series fills CAMELS-PL's L, the filled one of the catchments stands for it, else
     its origins are left out (#8).
@@ -310,9 +445,9 @@ def shown_lines(
                 for provider in shown
                 if (file := provider.adapter.provider_file) is not None
             ),
-            *(dict(line) for line in strip),
+            *_camels_lines(shown, strip),
             *(
-                {"text": line}
+                {"text": line, **_SHORT.get(line, {})}
                 for origin in STRIP_ORIGINS
                 if origin in listed
                 for line in attribution(origin).attribution

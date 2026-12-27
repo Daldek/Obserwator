@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-series-csv-1.schema.json",
+  "title": "obserwator-series-csv/1",
+  "description": "One row of the CSV of `obserwator series export`, as an object of texts by the header (Nogat DAT-6.4: a CSV has no place for its schema, so the catalog names it). The file is UTF-8 without a byte-order mark, comma, decimal point, CRLF, one header row (DAT-6.2). The columns of the time come first, then those of each variable, then `attribution` and `terms_notice`. Unknown columns are allowed: adding one keeps the version.",
+  "type": "object",
+  "required": [
+    "year",
+    "hydro_year",
+    "attribution",
+    "terms_notice"
+  ],
+  "oneOf": [
+    {
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "required": [
+        "time"
+      ]
+    }
+  ],
+  "properties": {
+    "date": {
+      "description": "Start date of the row's period",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "description": "The start of the row's hour, UTC (an hourly series)",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00:00Z$"
+    },
+    "year": {
+      "description": "The year of the series' own convention, or the one asked with `year_type`",
+      "type": "string",
+      "pattern": "^[0-9]{4}$"
+    },
+    "hydro_year": {
+      "description": "The hydrological year, 1 November to 31 October, named after the year it ends in (DAT-3.4)",
+      "type": "string",
+      "pattern": "^[0-9]{4}$"
+    },
+    "calendar_year": {
+      "description": "The calendar year; no column of a half-year series",
+      "type": "string",
+      "pattern": "^[0-9]{4}$"
+    },
+    "period": {
+      "description": "Half-year of a row (a half-year series)",
+      "enum": [
+        "winter",
+        "summer",
+        "annual"
+      ]
+    },
+    "attribution": {
+      "description": "The provider's lines, one per row from the first; the last row of a shorter table has the rest, by line feeds (DEV-20.5)",
+      "type": "string"
+    },
+    "terms_notice": {
+      "description": "The lines with the provider's terms, likewise",
+      "type": "string"
+    }
+  },
+  "patternProperties": {
+    "^[A-Za-z][A-Za-z0-9_]* \\[[^\\]]+\\]$": {
+      "description": "The value of a variable, `<variable> [<unit>]` its column; empty without a value",
+      "type": "string",
+      "pattern": "^(-?[0-9]+(\\.[0-9]+)?)?$"
+    },
+    "^(?!.*_source_flag$).*_flag$": {
+      "enum": [
+        "value",
+        "missing",
+        "no_phenomenon",
+        "accumulated",
+        "provider_error"
+      ]
+    },
+    "_quality$": {
+      "description": "ČHMÚ QUALITY as published",
+      "type": "string",
+      "pattern": "^[0-5]?$"
+    },
+    "_source_flag$": {
+      "description": "The provider's own flag, verbatim",
+      "type": "string"
+    },
+    "_tier$": {
+      "description": "The tier of an hour's value; empty without a value",
+      "enum": [
+        "verified",
+        "telemetry",
+        "operational",
+        ""
+      ]
+    },
+    "_(start|end)$": {
+      "description": "When the extremum of a half-year occurred, from and to",
+      "type": "string",
+      "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?)?)?$"
+    },
+    "_(start|end)_precision$": {
+      "description": "How exactly the provider gives that time; the rest is the first of the unit",
+      "enum": [
+        "year",
+        "month",
+        "day",
+        "hour",
+        "minute",
+        ""
+      ]
+    },
+    "_time_zone$": {
+      "description": "`unknown` where such a time has an hour: the provider does not say its zone; else empty",
+      "enum": [
+        "unknown",
+        ""
+      ]
+    },
+    "_occurrences$": {
+      "description": "Number of the merged provider rows of an extremum",
+      "type": "string",
+      "pattern": "^[0-9]*$"
+    }
+  }
+}

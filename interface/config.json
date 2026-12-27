@@ -141,6 +141,10 @@
       "default": null,
       "secret": false
     },
+    "oceanolog_command": {
+      "default": null,
+      "secret": false
+    },
     "pmaxtp_limit": {
       "default": 30,
       "secret": false

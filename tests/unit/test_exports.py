@@ -25,6 +25,7 @@ from obserwator import (
     summarize_series,
     validate_command,
 )
+from obserwator._jsonable import jsonable
 from obserwator.attribution import attribution
 from obserwator.datasets import archive_files
 from obserwator.fetch import DownloadResult
@@ -188,12 +189,19 @@ def test_series_json_and_parquet_hold_the_values_and_flags_of_the_csv(
 
     assert schema_errors(document, "obserwator-series-export-1") == []
     version = current_version(root, slot=f"series:{dataset}").version
+    intervals = jsonable(descriptor.intervals)
     assert document["series_version"] == version.parent.relative_to(root).as_posix()
     assert (document["provider"], document["station"]) == (descriptor.provider, station)
     assert document["variables"] == {
-        variable: {"unit": unit, "note": str(descriptor.variable_notes[variable])}
+        variable: {
+            "unit": unit,
+            "note": str(descriptor.variable_notes[variable]),
+            **({"interval": intervals[variable]} if intervals else {}),
+        }
         for variable, unit in descriptor.variables.items()
     }
+    for row in rows:
+        assert schema_errors(row, "obserwator-series-csv-1") == []
     lines = trailing_lines(rows)
     assert {key: document[key] for key in lines.fields()} == lines.fields()
     assert list(document["columns"]) == names
@@ -212,6 +220,11 @@ def test_series_json_and_parquet_hold_the_values_and_flags_of_the_csv(
     assert json.loads(metadata["units"]) == {k: v["unit"] for k, v in variables.items()}
     notes = {key: value["note"] for key, value in variables.items()}
     assert json.loads(metadata["variable_notes"]) == notes
+    assert json.loads(metadata["variable_intervals"]) == {
+        key: value["interval"]
+        for key, value in variables.items()
+        if "interval" in value
+    }
     assert json.loads(metadata["license"]) == document["license"]
     assert {key: json.loads(metadata[key]) for key in lines.fields()} == lines.fields()
 
@@ -256,7 +269,16 @@ def test_json_lines_equal_the_file_and_follow_the_chosen_variables(
     assert report.output.read_bytes() == lines.encode("utf-8")
     document = json.loads(lines)
     assert list(document["variables"]) == ["Q", "H"]
-    assert list(document["columns"]) == ["date", "year", "Q", "Q_flag", "H", "H_flag"]
+    assert list(document["columns"]) == [
+        "date",
+        "year",
+        "hydro_year",
+        "calendar_year",
+        "Q",
+        "Q_flag",
+        "H",
+        "H_flag",
+    ]
     rows = len(document["columns"]["date"])
     assert [(item.current, item.total) for item in progress] == [(rows, rows)]
 
@@ -486,6 +508,7 @@ def test_the_station_details_of_hydro_imgw_pl_are_exported_with_their_lines(
         "established_year": 1884,
         "gauge_zero_m": 281.617,
         "gauge_zero_datum": "EVRF2007",
+        "gauge_zero_vertical_crs": "EPSG:9651",
         "river_km": 130.04,
         "catchment_area_km2": 1082.27,
         "province": "dolnośląskie",

@@ -26,9 +26,14 @@ import httpx
 
 from obserwator._borders import POLAND
 from obserwator._client import Client
+from obserwator._field_names import gauge_zero_vertical_crs
 from obserwator._parsing import CARRY_DATASETS
 from obserwator._parsing.hydro import normalize_hydro_archive
-from obserwator._parsing.meteo import normalize_meteo_archive, normalize_synop_archive
+from obserwator._parsing.meteo import (
+    normalize_meteo_archive,
+    normalize_synop_archive,
+    synop_term_points,
+)
 from obserwator._parsing.stations import parse_stations_csv
 from obserwator.datasets import (
     _PARAMS,
@@ -85,7 +90,6 @@ from obserwator.providers.base import (
     SourceAction,
 )
 from obserwator.stations import (
-    _MAP_HEADERS,
     _METEO_MAP_URL,
     _hydro_states,
     _map_url,
@@ -225,7 +229,6 @@ _POLLED = (
         "pl.imgw.hydro_states_current",
         _map_url(False),
         _HOUR,
-        MappingProxyType(dict(_MAP_HEADERS)),
     ),
 )
 # The current-data API answer of each family whose ``lon``/``lat`` locate the rows of
@@ -243,6 +246,7 @@ _HYDRO_PARSED = frozenset(
 )
 _METEO_PARSED = frozenset({"pl.imgw.meteo_climate_daily", "pl.imgw.meteo_precip_daily"})
 _SYNOP_PARSED = "pl.imgw.meteo_synop_daily"
+_SYNOP_TERMS = "pl.imgw.meteo_synop_terms"
 _HYDRO_INTERVALS: Mapping[
     str, Literal["dobowe", "miesieczne", "polroczne_i_roczne"]
 ] = MappingProxyType(
@@ -276,6 +280,7 @@ _DETAILS_PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "province",
@@ -883,12 +888,16 @@ def _details(row: Mapping[str, Any] | None) -> dict[str, Any]:
     status = row.get("status")
     status = status if isinstance(status, dict) else {}
     zero = _optional_float(page.get("waterGaugeZeroOrdinate")) or None
+    datum = (
+        None
+        if zero is None
+        else _text(page.get("waterGaugeZeroOrdinateReferrenceSystem"))
+    )
     return {
         "established_year": _optional_int(page.get("yearOfEstablishment")),
         "gauge_zero_m": zero,
-        "gauge_zero_datum": None
-        if zero is None
-        else _text(page.get("waterGaugeZeroOrdinateReferrenceSystem")),
+        "gauge_zero_datum": datum,
+        "gauge_zero_vertical_crs": gauge_zero_vertical_crs(datum),
         "river_km": _optional_float(status.get("riverCourseKm")),
         "catchment_area_km2": _optional_float(status.get("catchmentArea")) or None,
         "province": _text(status.get("province")),
@@ -1359,7 +1368,7 @@ class ImgwAdapter(ProviderAdapter):
     origin: Origin = "imgw"
     origins: tuple[Origin, ...] = ("imgw", "imgw_hydro")
     border = POLAND
-    groups = frozenset({"current", "pmaxtp", "catchments"})
+    groups = frozenset({"current", "pmaxtp"})
     current: Mapping[str, Callable[[], Any]] = MappingProxyType(
         {
             "states": fetch_hydro_states,
@@ -1516,9 +1525,7 @@ class ImgwAdapter(ProviderAdapter):
             codes = list(stations)
         else:
             url = _map_url(False)
-            states = _hydro_states(
-                _json_payload(session.fetch(url, headers=_MAP_HEADERS)), url
-            )
+            states = _hydro_states(_json_payload(session.fetch(url)), url)
             codes = [state.station_code for state in states]
             measured = self._measured(session, on_notice)
         requests: list[PacedRequest] = []
@@ -1529,9 +1536,7 @@ class ImgwAdapter(ProviderAdapter):
                 else tuple(_SERIES)
             )
             requests.extend(
-                PacedRequest(
-                    _series_url(descriptor, variable, code, hours), code, _MAP_HEADERS
-                )
+                PacedRequest(_series_url(descriptor, variable, code, hours), code)
                 for variable in variables
             )
         return tuple(requests)
@@ -1578,7 +1583,7 @@ class ImgwAdapter(ProviderAdapter):
             raise ValueError(f"hours must be at least 1, not {hours}")
         descriptor = get_dataset(_OPERATIONAL)
         answers: list[Answer] = []
-        with Client(timeout=timeout, headers={**_GZIP, **_MAP_HEADERS}) as client:
+        with Client(timeout=timeout, headers=_GZIP) as client:
             for variable in _SERIES:
                 url = _series_url(descriptor, variable, code, hours)
                 try:
@@ -1912,6 +1917,25 @@ class ImgwAdapter(ProviderAdapter):
             raise ObserwatorValidationError(
                 message("parsing.no_parser_archive", dataset=archive.dataset)
             )
+
+    def hourly_points(
+        self,
+        archive: ArchiveFile,
+        data: bytes,
+        /,
+        *,
+        context: SeriesContext | None = None,
+    ) -> Iterator[tuple[str, str, list[tuple[object, object]]]]:
+        """The synoptic terms of an archive, those of the month built alone (ADR-074)."""
+        if archive.dataset != _SYNOP_TERMS:
+            yield from super().hourly_points(archive, data, context=context)
+            return
+        yield from synop_term_points(
+            archive.server_path,
+            data,
+            number=self.archive_station(archive),
+            month=context.month if context is not None else None,
+        )
 
 
 ADAPTER = ImgwAdapter()

@@ -61,7 +61,18 @@ CHMU_KEYS = [
 
 
 def test_providers_follow_the_registry_table():
-    imgw, chmu, gdanskiewody, pig, camels, cmems, _smhi, _syke, _fmi = providers()
+    imgw, chmu, gdanskiewody, pig, camels, camels_cz, cmems, _smhi, _syke, _fmi = (
+        providers()
+    )
+    # ČHMÚ's CAMELS-CZ (ADR-073): its gauges are ČHMÚ's stations.
+    assert (camels_cz.id, camels_cz.country, camels_cz.key_prefix) == (
+        "CAMELSCHMU",
+        "CZ",
+        "cz.camelschmu",
+    )
+    assert camels_cz.station_code_pattern == chmu.station_code_pattern
+    assert camels_cz.license.id == "CC-BY-NC-4.0"
+    assert camels_cz.adapter.joins == "CHMU"
     # CAMELS-PL (ADR-036): Zenodo's releases; its gauges are IMGW-PIB's stations.
     assert (camels.id, camels.short_name, camels.country, camels.key_prefix) == (
         "CAMELS",
@@ -138,22 +149,23 @@ def test_providers_follow_the_registry_table():
     assert (cmems.id, cmems.short_name, cmems.country, cmems.key_prefix) == (
         "CMEMS",
         "Copernicus Marine",
-        "XX",
-        "xx.cmems",
+        "EU",
+        "eu.cmems",
     )
     assert cmems.base_url == "https://s3.waw3-1.cloudferro.com/mdl-native-08/native/"
     assert cmems.credential is None and not cmems.adapter.served_by_default
     assert cmems.license.id == "Copernicus-Marine-Service"
     assert cmems.station_code_pattern == "^CMEMS-[A-Za-z0-9][A-Za-z0-9-]{0,31}$"
     assert cmems.datasets == (
-        "xx.cmems.platforms",
-        "xx.cmems.latest",
-        "xx.cmems.monthly",
-        "xx.cmems.history",
-        "xx.cmems.tide_gauge_hourly",
-        "xx.cmems.mooring_hourly",
-        "xx.cmems.mooring_profiles",
-        "xx.cmems.adcp_profiles",
+        "eu.cmems.platforms",
+        "eu.cmems.latest",
+        "eu.cmems.monthly",
+        "eu.cmems.history",
+        "eu.cmems.tide_gauge_hourly",
+        "eu.cmems.mooring_hourly",
+        "eu.cmems.wind_hourly",
+        "eu.cmems.mooring_profiles",
+        "eu.cmems.adcp_profiles",
     )
 
 
@@ -184,7 +196,7 @@ def test_license_notice_is_the_attribution_then_the_notice_in_the_language_asked
 def test_provider_lookup_by_id_or_key_prefix():
     assert get_provider("cz.chmu") is get_provider("CHMU")
     assert get_provider("pl.imgw") is get_provider("IMGW")
-    assert get_provider("xx.cmems") is get_provider("CMEMS")
+    assert get_provider("eu.cmems") is get_provider("CMEMS")
     for unknown in ("ČHMÚ", "chmu", "sk.shmu", None):
         with pytest.raises(ObserwatorValidationError) as error:
             get_provider(unknown)
@@ -195,6 +207,7 @@ def test_provider_lookup_by_id_or_key_prefix():
             "GDANSKIEWODY",
             "PIG",
             "CAMELS",
+            "CAMELSCHMU",
             "CMEMS",
             "SMHI",
             "SYKE",
@@ -281,6 +294,7 @@ def test_registry_invariants_across_providers():
         "GDANSKIEWODY": {"rest"},
         "PIG": {"mwp", "mwp_auto"},
         "CAMELS": {"api"},
+        "CAMELSCHMU": {"api"},
         # ADR-047: the product's directory on CloudFerro's S3.
         "CMEMS": {"INSITU_BAL_PHYBGCWAV_DISCRETE_MYNRT_013_032"},
         # ADR-048: one host per SMHI API.
@@ -673,9 +687,10 @@ def _every_file() -> list[ArchiveFile]:
             # The newest supported release's ZIP and that of each one named (ADR-036).
             adapter = get_provider(item.provider).adapter
             files += archive_files(item.key)
+            named = {"CAMELS": ("2.0.0", "2.1.0"), "CAMELSCHMU": ("17769325",)}
             files += [
                 file
-                for version in ("2.0.0", "2.1.0")
+                for version in named[item.provider]
                 for file in adapter.archive_release(item, version)
             ]
         else:

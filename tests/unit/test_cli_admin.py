@@ -87,6 +87,17 @@ def test_cli_admin_create_writes_key_file_and_prints_stored_key(keys_file):
     assert "Zapisz ten klucz" in result.output
 
 
+def test_cli_admin_a_created_key_is_never_taken_for_an_option(keys_file, monkeypatch):
+    monkeypatch.setattr("secrets.token_urlsafe", lambda _size: "-n" + "x" * 41)
+    RUNNER.invoke(app, ["admin", "create", "--name", "Raba Górna"])
+    [key] = stored_keys(keys_file)
+
+    result = RUNNER.invoke(app, ["admin", "revoke", key["id"]])
+
+    assert result.exit_code == 0, result.output
+    assert stored_keys(keys_file)[0]["active"] is False
+
+
 def test_cli_admin_create_limit_option_is_stored(keys_file):
     result = RUNNER.invoke(app, ["admin", "create", "-n", "SAN ESCOBAR", "-l", "250"])
 

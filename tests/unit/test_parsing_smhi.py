@@ -443,3 +443,11 @@ class TestLatestMonths:
         document["value"][3]["quality"] = 7
         with pytest.raises(ObserwatorDataError):
             list(smhi.read_values(json.dumps(document).encode(), filename="d"))
+
+
+@pytest.mark.parametrize(
+    "text", ["2026-11-01", "2026-11-01 ", "2026-11-01T06:00+01:00"]
+)
+def test_a_date_alone_or_a_time_of_a_zone_is_no_time_of_smhi(text):
+    with pytest.raises(ObserwatorDataError):
+        smhi._moment(text, "file.csv", "row 1")

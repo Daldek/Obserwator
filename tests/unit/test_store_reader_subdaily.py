@@ -55,6 +55,8 @@ NOVEMBER = (date(2026, 11, 1), date(2026, 11, 2))
 COLUMNS = [
     "time",
     "year",
+    "hydro_year",
+    "calendar_year",
     "H [cm]",
     "H_flag",
     "H_tier",
@@ -866,10 +868,10 @@ def test_the_three_export_formats_hold_the_same_hourly_columns(months, tmp_path)
     assert table.schema.field("time").type == pa.timestamp("us", tz="UTC")
     assert len(data) == len(document["columns"]["time"]) == table.num_rows == 96
     # 00:00 of 30 October, 00:00 and 01:00 of 1 November: one tier, none, another.
-    assert [row[:5] for row in (data[0], data[48], data[49])] == [
-        ["2026-10-30T00:00:00Z", "2026", "200.0", "value", "operational"],
-        ["2026-11-01T00:00:00Z", "2026", "", "missing", ""],
-        ["2026-11-01T01:00:00Z", "2026", "300.0", "value", "telemetry"],
+    assert [row[:7] for row in (data[0], data[48], data[49])] == [
+        ["2026-10-30T00:00:00Z", *["2026"] * 3, "200.0", "value", "operational"],
+        ["2026-11-01T00:00:00Z", "2026", "2027", "2026", "", "missing", ""],
+        ["2026-11-01T01:00:00Z", "2026", "2027", "2026", "300.0", "value", "telemetry"],
     ]
     columns = document["columns"]
     assert [columns[name][48:50] for name in ("time", "H", "H_tier")] == [
@@ -911,7 +913,15 @@ def test_an_export_names_only_the_months_it_holds(months):
         version_dir(months.october),
         [version_dir(months.october)],
     )
-    assert list(october["columns"]) == ["time", "year", "Q", "Q_flag", "Q_tier"]
+    assert list(october["columns"]) == [
+        "time",
+        "year",
+        "hydro_year",
+        "calendar_year",
+        "Q",
+        "Q_flag",
+        "Q_tier",
+    ]
     with pytest.raises(ObserwatorDataError, match="is empty"):
         export_series(
             root=months.root, dataset=IMGW, station=KLODZKO, end=date(2026, 10, 31)

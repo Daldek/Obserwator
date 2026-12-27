@@ -120,6 +120,22 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
             f"Zenodo. https://doi.org/<doi>, licencja CC BY 4.0 ({licence})"
         ),
         "LP": "Dane CAMELS-PL zostały przetworzone",
+        # ČHMÚ's CAMELS-CZ and ERA5-Land (ADR-073), which the table is to take in.
+        "LC": (
+            "Źródło danych: Krejči, J. & Nearing, G. (2025). CAMELS-CZ: A catchment "
+            "attributes and meteorology dataset for large-sample studies in Czechia "
+            "[Dataset]. Zenodo. https://doi.org/10.5281/zenodo.17769325, licencja "
+            "CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)"
+        ),
+        "LCP": "Dane CAMELS-CZ zostały przetworzone",
+        "EL": (
+            "Generated using or contains modified Copernicus Climate Change Service "
+            "information 2019. Neither the European Commission nor ECMWF is responsible "
+            "for any use that may be made of the Copernicus information or data it "
+            "contains. Muñoz Sabater, J. (2019): ERA5-Land hourly data from 1950 to "
+            "present. Copernicus Climate Change Service (C3S) Climate Data Store (CDS). "
+            f"DOI: 10.24381/cds.e2161bac, licencja CC BY 4.0 ({licence})"
+        ),
         "E": (
             "We acknowledge the E-OBS dataset and the data providers in the ECA&D "
             "project (https://www.ecad.eu). Cornes, R., G. van der Schrier, E.J.M. van "
@@ -191,7 +207,10 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
     every = attribution(*STANDARD)
     filled = attribution("pig", processed=False, period="2025–2026", date="2026-11-25")
 
-    marks = ("S", "P", "PS", "PP", "M", "C", "CP", "L", "LP", "E", "D", "W", "WP")
+    marks = (
+        *("S", "P", "PS", "PP", "M", "C", "CP", "L", "LP", "E", "D"),
+        *("W", "WP"),
+    )
     assert every.attribution == (
         *(table[mark] for mark in marks),
         notice,
@@ -204,6 +223,9 @@ def test_the_lines_are_the_table_of_nogat_dev_20_byte_for_byte():
         table["FP"],
         table["G"],
         table["Z"],
+        table["LC"],
+        table["LCP"],
+        table["EL"],
     )
     assert every.terms_notice == tuple(
         table[mark] for mark in ("RD", "RH", "RK", "RE", "RW")
@@ -251,9 +273,12 @@ def test_gdanskiewody_drafts_follow_the_lines_and_the_terms_of_the_standard():
 
 
 def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs():
-    s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, cm, h, hp, y, yp, f, fp, g, z = (
-        attribution(*STANDARD).attribution
-    )
+    # fmt: off
+    (
+        s, p, ps, pp, m, c, cp, cl, clp, e, d, w, wp, wn, cm,
+        h, hp, y, yp, f, fp, g, z, lc, lcp, el,
+    ) = attribution(*STANDARD).attribution
+    # fmt: on
     rd, rh, rk, re_, rw = attribution(*STANDARD).terms_notice
 
     assert [
@@ -266,7 +291,11 @@ def test_a_verbatim_copy_carries_the_source_lines_and_processed_data_add_theirs(
         (Attribution((c,)), Attribution((c, cp))),
         # CAMELS-PL carries IMGW-PIB's S, P and RD, whose gauges its values are of.
         (Attribution((s, p, cl), (rd,)), Attribution((s, p, cl, clp), (rd,))),
+        # CAMELS-CZ: LC, then LCP; what it took from ČHMÚ it had processed (ADR-073).
+        (Attribution((lc,)), Attribution((lc, lcp))),
+        (Attribution((c, cp)), Attribution((c, cp))),
         (Attribution((e,), (re_,)), Attribution((e,), (re_,))),
+        (Attribution((el,)), Attribution((el,))),
         (Attribution((d,)), Attribution((d,))),
         (Attribution((w, wn), (rw,)), Attribution((w, wp, wn), (rw,))),
         # CM credits a verbatim copy and processed data alike (ADR-047).
@@ -295,7 +324,10 @@ def test_lines_merge_once_in_the_order_of_the_standard_and_round_trip():
         | attribution("cmems")
         | attribution("pig")
         | attribution("g2dc_pl")
+        | attribution("era5_land")
         | attribution("e_obs")
+        | attribution("camels_cz_chmu")
+        | attribution("camels_cz")
         | attribution("camels_pl")
         | attribution("chmu")
         | attribution("pmaxtp")

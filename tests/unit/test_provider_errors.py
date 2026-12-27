@@ -2,7 +2,6 @@
 
 import json
 import shutil
-from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -29,6 +28,7 @@ from obserwator.store import (
 )
 from obserwator.store.analyses import _own_notices, _Planned, _Series, _Station
 from obserwator.store.analysis_registry import get_definition
+from obserwator.store.monthly_inputs import HeldStation, MonthVersion
 from tests.contract.support import RABA, use_fake_programs
 from tests.unit.test_series_export import zipped
 
@@ -269,7 +269,7 @@ def test_a_series_says_how_exactly_an_extremum_is_dated(roots, tmp_path):
 # --------------------------------------------------------------------------
 
 
-def planned_station(variable, dataset, code=OKUNINKA):
+def planned_station(variable, dataset, code=OKUNINKA, path=Path("series.json")):
     """A station with the trend of the annual maxima of ``variable`` and its source."""
     source = get_definition(f"characteristic.{variable}")
     trend = get_definition(f"mann_kendall.{variable}.max")
@@ -278,7 +278,9 @@ def planned_station(variable, dataset, code=OKUNINKA):
     )
     first = _Planned(source, variant, (("input_file", (dataset,), None),))
     second = _Planned(trend, trend.variants[0], ())
-    series = _Series(dataset, Path("series.json"), "v", "0" * 64, None)
+    held = {code: HeldStation("0" * 64, frozenset({variable}))}
+    version = MonthVersion("", path, "v", "0" * 64, held)
+    series = _Series(dataset, (version,), held)
     provider = analyses_module._provider_of(code)
     station = _Station(code, provider, "hydro", {dataset: series}, {}, (first, second))
     return station, first, second
@@ -306,8 +308,9 @@ def test_a_trend_of_the_level_across_november_2009_is_told(
 def test_an_analysis_of_a_series_with_wrong_values_says_so(august):
     _, _, report = august
     for code, codes in ((OKUNINKA, ["provider_errors"]), ("149180020", [])):
-        station, source, _ = planned_station("Q", DAILY, code)
-        station.series[DAILY] = replace(station.series[DAILY], path=report.version)
+        station, source, trend = planned_station("Q", DAILY, code, report.version)
+        # The trend reads no file: it is of the values its source took.
+        assert _own_notices(station, trend, {}) == _own_notices(station, source, {})
         found = _own_notices(station, source, {})
         assert [item["code"] for item in found] == codes
         assert all(item["details"]["variables"] == "Q" for item in found)

@@ -10,7 +10,7 @@ chosen station and the gauges upstream of it that api/catchments/{code} names, u
 filter, and both follow a gauge clicked on the map or in the card; off, the list's filters
 come back as they were, with every station they leave. A station without a catchment, or
 of another kind, shows only itself. On ``deployment_url`` Krzyżanowice (149180010) shows
-the gauges upstream of it the API counts (11 in CAMELS-PL 2.1.0).
+the gauges upstream of it the API counts (11 in CAMELS-PL 2.2.0).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ METEO = "123750000"
 KRZYZANOWICE = "149180010"
 SHOW = "Pokaż zlewnię"
 ONLY = "tylko ta stacja i wodowskazy powyżej"
-L = release_line("2.1.0")
+L = release_line("2.2.0")
 LP = get_provider("CAMELS").processed_attribution
 # The map fitted to a box, so every station in it is in view
 _FIT = """([west, south, east, north]) => {
@@ -107,7 +107,7 @@ def expect_lines(page: Any, *, shown: bool) -> None:
     strip = page.locator(".view-foot nogat-sources")
     on_screen = strip.locator(".nogat-sources-strip")
     if shown:
-        expect(on_screen).to_contain_text("CAMELS-PL 2.1.0, CC BY 4.0", timeout=WAIT)
+        expect(on_screen).to_contain_text("CAMELS-PL 2.2.0, CC BY 4.0", timeout=WAIT)
         expect(on_screen).to_contain_text(LP)
     else:
         expect(on_screen).not_to_contain_text("CAMELS-PL", timeout=WAIT)

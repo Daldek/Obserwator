@@ -710,3 +710,12 @@ def test_series_export_reads_back_as_the_stored_series(exported, tmp_path, form)
         for record in found
         if record.measurements["H"].flag == "value"
     ] == [(150.0, 2.5), (155.0, 3.75), (160.0, None)]
+
+
+def test_utf8_without_a_mark_is_not_read_as_cp1250():
+    from obserwator._parsing.common import _decode_content
+
+    assert _decode_content("Kraków, źródło".encode()) == "Kraków, źródło"
+    assert _decode_content("Kraków, źródło".encode("cp1250")) == "Kraków, źródło"
+    with pytest.raises(ObserwatorDataError):
+        _decode_content(b"\xef\xbb\xbf\xff")

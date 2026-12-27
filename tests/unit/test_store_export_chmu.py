@@ -67,6 +67,8 @@ def test_meteo_series_export_has_quality_columns_and_the_chmu_attribution(root, 
     assert header == [
         "date",
         "year",
+        "hydro_year",
+        "calendar_year",
         *(
             column
             for name, unit in zip(METEO_VARIABLES, METEO_UNITS, strict=True)
@@ -86,11 +88,12 @@ def test_meteo_series_export_has_quality_columns_and_the_chmu_attribution(root, 
     by_day = {row[0]: row for row in rows}
     # CC BY 4.0 data: C and CP, no IMGW-PIB terms notice (ADR-012 D4).
     assert lines_of(header, rows) == attribution("chmu")
-    assert rows[0][:6] == ["2023-10-20", "2023", "0.0", "no_phenomenon", "0", ""]
-    assert by_day["2023-10-22"][2:6] == ["0.0", "value", "0", "T"]
-    assert by_day["2023-10-26"][2:6] == ["", "missing", "4", ""]
+    assert rows[0][:4] == ["2023-10-20", "2023", "2023", "2023"]
+    assert rows[0][4:8] == ["0.0", "no_phenomenon", "0", ""]
+    assert by_day["2023-10-22"][4:8] == ["0.0", "value", "0", "T"]
+    assert by_day["2023-10-26"][4:8] == ["", "missing", "4", ""]
     # Days of the Tmax block without rows: no value, quality or source flag.
-    assert by_day["2023-10-30"][10:14] == ["", "missing", "", ""]
+    assert by_day["2023-10-30"][12:16] == ["", "missing", "", ""]
     # ČHMÚ series are calendar; the hydrological year starts on 1 XI.
     assert by_day["2023-11-01"][1] == "2023"
     _, hydrological = table(
@@ -133,6 +136,8 @@ def test_hydro_series_export_has_no_quality_columns_in_both_year_types(root, dat
     assert header == [
         "date",
         "year",
+        "hydro_year",
+        "calendar_year",
         "H [cm]",
         "H_flag",
         "Q [m3/s]",

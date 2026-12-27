@@ -314,6 +314,29 @@ def test_a_month_takes_the_hours_of_its_days_from_records_on_either_side(tmp_pat
     assert every.points[-1] == (datetime(2026, 12, 1, tzinfo=UTC), 3.0)
 
 
+@pytest.mark.parametrize(
+    "moment",
+    [
+        datetime(2026, 10, 31, 23, 30, tzinfo=UTC),  # 31 October 23:00
+        datetime(2026, 11, 30, 23, 45, tzinfo=UTC),  # 1 December 00:00
+    ],
+)
+def test_a_record_of_an_hour_of_another_month_gives_the_month_no_series(
+    moment, tmp_path
+):
+    data = netcdf(tmp_path / "edge.nc", [moment], {"SLEV": ([1.0], [1])})
+
+    assert read_month(data, filename="edge.nc", month=NOVEMBER).hours == ()
+
+
+def test_half_past_the_last_hour_belongs_to_the_month(tmp_path):
+    moment = datetime(2026, 11, 30, 23, 30, tzinfo=UTC)
+    data = netcdf(tmp_path / "last.nc", [moment], {"SLEV": ([1.0], [1])})
+
+    found = series(read_month(data, filename="last.nc", month=NOVEMBER), "sea_level")
+    assert found.points == ((utc(30, 23), 1.0),)
+
+
 def test_the_tide_gauge_gives_each_hour_its_record_at_the_full_hour():
     content = read_month(fixture(DROGDEN), filename=DROGDEN, month=NOVEMBER)
 
@@ -696,6 +719,7 @@ def _changed(old, new, count=1):
         (fixture(PLATFORMS).replace(b"# platform_code", b"# platform"), "(#)"),
         (_changed(",DMI,469,", ",DMI,"), "(row 7): 10 fields instead of 11"),
         (_changed(",55.5358,", ",north,"), "(row 7): north is no number"),
+        (_changed(",55.5358,", ",nan,"), "(row 7): nan is no number"),
         (_changed("Drogden,2023", "Drogden_1,2023"), "(row 7): Drogden_1 is no"),
         (fixture(PLATFORMS) + "Ä".encode("latin-1"), "($)"),
     ],
@@ -704,6 +728,7 @@ def _changed(old, new, count=1):
         "no_header",
         "field_count",
         "bad_number",
+        "no_finite_number",
         "bad_code",
         "latin1",
     ],
@@ -821,3 +846,25 @@ def test_station_and_platform_codes_are_one_anothers_inverse():
     for code in ("DrogdenCU", "CMEMS-", "IMGW-150"):
         with pytest.raises(ValueError, match="no station code of CMEMS"):
             platform_code(code)
+
+
+def test_an_impossible_date_of_the_time_axis_is_a_data_error(tmp_path):
+    path = tmp_path / "axis.nc"
+    netcdf(path, [utc(1, 0)], {"SLEV": ([1.0], [1])})
+    with netCDF4.Dataset(path, "a") as out:
+        out["TIME"].units = "days since 1950-02-30T00:00:00Z"
+
+    with pytest.raises(ObserwatorDataError, match="TIME"):
+        read_month(path.read_bytes(), filename="axis.nc")
+
+
+def test_describe_counts_a_nan_as_no_value(tmp_path):
+    values = {"TEMP": ([[10.0, float("nan")]], [[1, 1]])}
+    content = netcdf(
+        tmp_path / "x.nc",
+        [datetime(2026, 11, 3, tzinfo=UTC)],
+        values,
+        depths=[1.0, 5.0],
+    )
+
+    assert describe(content, filename="x.nc").levels == {"T": (1.0,)}

@@ -1,8 +1,8 @@
 """
 Profiles: hourly values at the depths of a platform, one version per month (ADR-047).
 
-A dataset of the time unit ``profile`` (Copernicus Marine's ``xx.cmems.mooring_profiles``
-and ``xx.cmems.adcp_profiles``) holds what its platforms measure at two or more depths
+A dataset of the time unit ``profile`` (Copernicus Marine's ``eu.cmems.mooring_profiles``
+and ``eu.cmems.adcp_profiles``) holds what its platforms measure at two or more depths
 (temperature, salinity, currents): never a series of ``obserwator-series/1``, whose
 readers meet nothing new (Nogat ECO-085). It is built, as a sub-daily series is
 (`obserwator.store.subdaily`), from the input versions of the raw root holding hours of
@@ -105,6 +105,7 @@ __all__ = [
     "ProfileReading",
     "ProfileRow",
     "build_profiles",
+    "month_versions",
     "profile_months",
     "check_profiles",
     "read_profile",
@@ -121,7 +122,7 @@ _Rows = list[tuple[datetime, float, float | None, int | None]]
 _METHODS: Final[Mapping[str, int]] = {
     # 2 (3.8.1): one record per hour and depth of levels repeating a depth (W26TS's
     # record repeats its levels in 2011, HuvudskarOst's month 2026-10).
-    "xx.cmems.mooring_profiles": 2,
+    "eu.cmems.mooring_profiles": 2,
 }
 
 
@@ -179,6 +180,7 @@ class ProfileReading:
     """
 
     SCHEMA: ClassVar[str] = PROFILE_SCHEMA
+    PROPERTIES: ClassVar[tuple[str, ...]] = ("station_code",)
 
     dataset: str
     station: str
@@ -187,6 +189,11 @@ class ProfileReading:
     rows: tuple[ProfileRow, ...]
     attribution: tuple[str, ...] = ()
     terms_notice: tuple[str, ...] = ()
+
+    @property
+    def station_code(self) -> str:
+        """The present name of ``station``, which goes in 4.0.0 (ADR-069)."""
+        return self.station
 
 
 @dataclass
@@ -757,8 +764,8 @@ def read_profile(
     root : str or os.PathLike
         The data root (ADR-017).
     dataset : str
-        A dataset of the time unit ``profile`` (``xx.cmems.mooring_profiles``,
-        ``xx.cmems.adcp_profiles``).
+        A dataset of the time unit ``profile`` (``eu.cmems.mooring_profiles``,
+        ``eu.cmems.adcp_profiles``).
     station : str
         The station's code (``CMEMS-DrogdenCU``).
     variables : str, sequence of str or None, optional
@@ -867,6 +874,29 @@ def _station_months(
     last_day: date | None,
 ) -> Iterator[tuple[str, _ProfileVersion, Mapping[str, Any], Mapping[str, Any]]]:
     """Each month in the bounds whose current version holds the station's profiles."""
+    for month, current, document in _month_documents(
+        path, descriptor, first_day, last_day
+    ):
+        entry = document["stations"].get(station)
+        if entry is not None:
+            yield month, current, document, entry
+
+
+def month_versions(
+    path: Path, descriptor: DatasetDescriptor, *, last: date | None = None
+) -> Iterator[tuple[str, Path, str, Mapping[str, Any]]]:
+    """The current version of every month up to ``last``: its index, SHA-256 and document."""
+    for month, current, document in _month_documents(path, descriptor, None, last):
+        yield month, current.path, str(current.meta["sha256"]), document
+
+
+def _month_documents(
+    path: Path,
+    descriptor: DatasetDescriptor,
+    first_day: date | None,
+    last_day: date | None,
+) -> Iterator[tuple[str, _ProfileVersion, Mapping[str, Any]]]:
+    """Each month in the bounds with its current version and that version's index."""
     first, last = _month_bounds(first_day, last_day)
     base = path / PROFILES_DIR / descriptor.slug
     if not base.is_dir():
@@ -880,12 +910,8 @@ def _station_months(
         and (last is None or child.name <= last)
     ):
         current = _current(_versions(path, descriptor, month))
-        if current is None:
-            continue
-        document = json.loads(current.path.read_bytes())
-        entry = document["stations"].get(station)
-        if entry is not None:
-            yield month, current, document, entry
+        if current is not None:
+            yield month, current, json.loads(current.path.read_bytes())
 
 
 def profile_months(

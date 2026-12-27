@@ -322,10 +322,10 @@ MESSAGES = {
         "Roczniki: liczby lub zakresy, np. 2023-2025 albo 2020,2022",
     ),
     "release_help": Text(
-        "Release of a dataset published in releases (pl.camels.release), e.g. 2.1.0; "
-        "default the newest supported one",
-        "Wydanie zbioru publikowanego wydaniami (pl.camels.release), np. 2.1.0; "
-        "domyślnie najnowsze obsługiwane",
+        "Release of a dataset published in releases (pl.camels.release, "
+        "cz.camelschmu.release), e.g. 2.2.0; default the newest supported one",
+        "Wydanie zbioru publikowanego wydaniami (pl.camels.release, "
+        "cz.camelschmu.release), np. 2.2.0; domyślnie najnowsze obsługiwane",
     ),
     "archive_years_help": Text(
         "Years: numbers or ranges, e.g. 2023-2025 or 2020,2022; required except for "
@@ -526,13 +526,17 @@ MESSAGES = {
     ),
     "stations_export_description": Text(
         "Export the stations of the current catalogs as GeoJSON or CSV. Each "
-        "station names the current series that hold it.",
+        "station names the current series that hold it, but no hourly one and none "
+        "set private: stations read names these.",
         "Wyeksportuj stacje bieżących katalogów jako GeoJSON albo CSV. Każda stacja "
-        "podaje bieżące szeregi, w których jest.",
+        "podaje bieżące szeregi, w których jest, bez godzinowych i prywatnych: te "
+        "podaje stations read.",
     ),
     "stations_export_series_help": Text(
-        "Name the current series that hold each station (--no-series leaves them out)",
-        "Podaj bieżące szeregi, w których jest każda stacja (--no-series je pomija)",
+        "Name the current series that hold each station, none hourly or private "
+        "(--no-series leaves all out)",
+        "Podaj bieżące szeregi, w których jest każda stacja, bez godzinowych i "
+        "prywatnych (--no-series pomija wszystkie)",
     ),
     "stations_export_format_help": Text(
         "Export format: geojson or csv",
@@ -1084,13 +1088,13 @@ MESSAGES = {
         "go jako załącznik",
     ),
     "analyses_build_description": Text(
-        "Compute and store the analyses of every station. Hydrolog, Statystyk and "
-        "Meteorolog compute them. An analysis whose series, thresholds, definition, computation "
-        "version of its command and the results it reads are unchanged is carried "
+        "Compute and store the analyses of every station. Hydrolog, Statystyk, "
+        "Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, "
+        "definition, computation version of its command and the results it reads are unchanged is carried "
         "forward without a call, and a build resumes an interrupted one from the "
         "analyses it computed.",
-        "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk i "
-        "Meteorolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
+        "Oblicz i zapisz analizy każdej stacji. Liczą je Hydrolog, Statystyk, "
+        "Meteorolog i Oceanolog. Analiza o niezmienionych szeregach, progach, definicji, wersji "
         "obliczeń swojego polecenia i wynikach, z których korzysta, przechodzi do nowej "
         "wersji bez obliczeń, a budowa wznawia przerwaną od analiz, które ta obliczyła.",
     ),
@@ -1126,9 +1130,11 @@ MESSAGES = {
     ),
     "compute_rule_program": Text(
         "the program is that of analyses build (hydrolog, statystyk or meteorolog); no "
-        "option chooses it",
+        "option chooses it; an analysis of an hourly series or of a platform's profiles "
+        "is stored only",
         "program jest ten co w analyses build (hydrolog, statystyk albo meteorolog); "
-        "żadna opcja go nie wybiera",
+        "żadna opcja go nie wybiera; analizy szeregu godzinowego albo profili platformy "
+        "są tylko zapisane",
     ),
     "read_station": Text(
         "Reads the current versions of the station {station}; nothing is written",
@@ -1140,13 +1146,15 @@ MESSAGES = {
         "Wyeksportuj zapisane analizy stacji jako JSON albo CSV. Plik niesie atrybucję.",
     ),
     "analyses_rule_program": Text(
-        "the programs: hydrolog, statystyk and meteorolog on PATH, else those the "
-        "settings OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and "
-        "OBSERWATOR_METEOROLOG_COMMAND name; no option chooses them; without one the "
+        "the programs: hydrolog, statystyk, meteorolog and oceanolog (for the sea) on "
+        "PATH, else those the settings OBSERWATOR_HYDROLOG_COMMAND, "
+        "OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND and "
+        "OBSERWATOR_OCEANOLOG_COMMAND name; no option chooses them; without one the "
         "analyses it computes stay as they are and the status is partial",
-        "programy: hydrolog, statystyk i meteorolog ze ścieżki PATH albo podane w "
-        "ustawieniach OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND i "
-        "OBSERWATOR_METEOROLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich "
+        "programy: hydrolog, statystyk, meteorolog i oceanolog (dla morza) ze ścieżki "
+        "PATH albo podane w ustawieniach OBSERWATOR_HYDROLOG_COMMAND, "
+        "OBSERWATOR_STATYSTYK_COMMAND, OBSERWATOR_METEOROLOG_COMMAND i "
+        "OBSERWATOR_OCEANOLOG_COMMAND; żadna opcja ich nie wybiera; bez jednego z nich "
         "analizy, które liczy, zostają bez zmian, a status to partial",
     ),
     "analyses_rule_station": Text(
@@ -1157,14 +1165,14 @@ MESSAGES = {
         "SMHI-…, SYKE-… i FMI-… służby krajowe Szwecji i Finlandii",
     ),
     "catchments_build_description": Text(
-        "Build the CAMELS-PL catchments. They are read from Kartograf's store for "
-        "IMGW-PIB's gauges: each gets its catchment at full resolution and simplified "
-        "for the map, its area and the gauges upstream; unchanged Kartograf files keep "
-        "the current version.",
-        "Zbuduj zlewnie CAMELS-PL. Są czytane z magazynu Kartografa dla wodowskazów "
-        "IMGW-PIB: każdy dostaje zlewnię w pełnej rozdzielczości i uproszczoną do "
-        "mapy, jej powierzchnię i wodowskazy powyżej; niezmienione pliki Kartografa "
-        "zostawiają bieżącą wersję.",
+        "Build the catchments of a provider's gauges. They are read from Kartograf's "
+        "store, CAMELS-PL's for IMGW-PIB or CAMELS-CZ's for ČHMÚ: each gauge gets its "
+        "catchment at full resolution and simplified for the map, its area and the "
+        "gauges upstream; unchanged Kartograf files keep the current version.",
+        "Zbuduj zlewnie wodowskazów dostawcy. Są czytane z magazynu Kartografa, z "
+        "CAMELS-PL dla IMGW-PIB albo z CAMELS-CZ dla ČHMÚ: każdy wodowskaz dostaje "
+        "zlewnię w pełnej rozdzielczości i uproszczoną do mapy, jej powierzchnię i "
+        "wodowskazy powyżej; niezmienione pliki Kartografa zostawiają bieżącą wersję.",
     ),
     "catchments_read_description": Text(
         "Read a gauge's catchment. Its area, the gauges upstream and the outlines of all "
@@ -1174,25 +1182,29 @@ MESSAGES = {
     ),
     "catchments_list_description": Text(
         "List the catchments. Each gives the gauge's area, the gauges upstream and the "
-        "CAMELS-PL release.",
+        "release of CAMELS-PL or CAMELS-CZ.",
         "Wypisz zlewnie. Każda podaje powierzchnię, wodowskazy powyżej i wydanie "
-        "CAMELS-PL.",
+        "CAMELS-PL albo CAMELS-CZ.",
     ),
     "catchments_export_description": Text(
-        "Export catchments as GeoJSON or GeoPackage. One gauge's or every one; the "
-        "file carries the attribution: CAMELS-PL's citation with IMGW-PIB's lines.",
+        "Export catchments as GeoJSON or GeoPackage. One gauge's or every one of a "
+        "provider; the file carries the attribution: the citation of CAMELS-PL or "
+        "CAMELS-CZ with the provider's lines.",
         "Wyeksportuj zlewnie do GeoJSON albo GeoPackage. Jednego wodowskazu albo "
-        "wszystkie; plik niesie atrybucję: cytowanie CAMELS-PL z liniami IMGW-PIB.",
+        "wszystkie jednego dostawcy; plik niesie atrybucję: cytowanie CAMELS-PL albo "
+        "CAMELS-CZ z liniami dostawcy.",
     ),
     "catchments_rule_kartograf": Text(
         "Kartograf's store: kartograf_root, else Kartograf's default store "
         "(KARTOGRAF_ROOT, then root in nogat.toml section kartograf, else "
-        "<data_dir>/kartograf); it needs CAMELS-PL (kartograf hydro download --product "
-        "camels --country pl --whole-country) and the extra catchments",
+        "<data_dir>/kartograf); it needs CAMELS-PL or CAMELS-CZ (kartograf hydro "
+        "download --product camels --country pl|cz --whole-country) and the extra "
+        "catchments",
         "magazyn Kartografa: kartograf_root, inaczej domyślny magazyn Kartografa "
         "(KARTOGRAF_ROOT, potem root w nogat.toml w sekcji kartograf, inaczej "
-        "<data_dir>/kartograf); potrzebuje CAMELS-PL (kartograf hydro download "
-        "--product camels --country pl --whole-country) i dodatku catchments",
+        "<data_dir>/kartograf); potrzebuje CAMELS-PL albo CAMELS-CZ (kartograf hydro "
+        "download --product camels --country pl|cz --whole-country) i dodatku "
+        "catchments",
     ),
     "catchments_export_rule_gpkg": Text(
         "format=gpkg needs output; REST answers every format as an attachment",
@@ -1510,20 +1522,30 @@ MESSAGES = {
         "zlewnie są czytane",
     ),
     "kartograf_root_help": Text(
-        "Kartograf's store to read CAMELS-PL's catchments and gauges from; default: "
-        "Kartograf's default store (KARTOGRAF_ROOT)",
-        "Magazyn Kartografa, z którego czytane są zlewnie i wodowskazy CAMELS-PL; "
-        "domyślnie: domyślny magazyn Kartografa (KARTOGRAF_ROOT)",
+        "Kartograf's store to read the catchments from; default: Kartograf's default "
+        "store (KARTOGRAF_ROOT)",
+        "Magazyn Kartografa, z którego czytane są zlewnie; domyślnie: domyślny magazyn "
+        "Kartografa (KARTOGRAF_ROOT)",
+    ),
+    "catchments_build_provider_help": Text(
+        "Whose gauges: IMGW (IMGW-PIB, from CAMELS-PL) or CHMU (ČHMÚ, from CAMELS-CZ)",
+        "Czyje wodowskazy: IMGW (IMGW-PIB, z CAMELS-PL) albo CHMU (ČHMÚ, z CAMELS-CZ)",
+    ),
+    "catchments_provider_help": Text(
+        "Whose gauges: IMGW (IMGW-PIB) or CHMU (ČHMÚ); default: the provider of the "
+        "gauges named, else IMGW",
+        "Czyje wodowskazy: IMGW (IMGW-PIB) albo CHMU (ČHMÚ); domyślnie dostawca "
+        "podanych wodowskazów, inaczej IMGW",
     ),
     "catchments_stations_help": Text(
-        "Only these gauges (comma-separated IMGW-PIB codes), in this order (default: "
-        "every gauge by code)",
-        "Tylko te wodowskazy (kody IMGW-PIB rozdzielone przecinkami), w tej kolejności "
-        "(domyślnie wszystkie według kodu)",
+        "Only these gauges (comma-separated codes of one provider), in this order "
+        "(default: every gauge by code)",
+        "Tylko te wodowskazy (kody jednego dostawcy rozdzielone przecinkami), w tej "
+        "kolejności (domyślnie wszystkie według kodu)",
     ),
     "catchments_station_help": Text(
-        "One gauge's catchment (IMGW-PIB code; default: every catchment)",
-        "Zlewnia jednego wodowskazu (kod IMGW-PIB; domyślnie wszystkie zlewnie)",
+        "One gauge's catchment (its code; default: every catchment of the provider)",
+        "Zlewnia jednego wodowskazu (jego kod; domyślnie wszystkie zlewnie dostawcy)",
     ),
     "catchments_export_format_help": Text(
         "Export format: geojson or gpkg (a GeoPackage, needs output)",
@@ -1554,6 +1576,12 @@ MESSAGES = {
     "pattern_imgw_station": Text(
         "IMGW-PIB station code of 9 digits, alone or as IMGW:<code>",
         "kod stacji IMGW-PIB z 9 cyfr, sam albo jako IMGW:<kod>",
+    ),
+    "pattern_catchment_station": Text(
+        "code of a gauge: 9 digits of IMGW-PIB or a WIGOS identifier of ČHMÚ, e.g. "
+        "0-203-1-001000",
+        "kod wodowskazu: 9 cyfr IMGW-PIB albo identyfikator WIGOS ČHMÚ, np. "
+        "0-203-1-001000",
     ),
     "pattern_synop_station": Text(
         "synoptic station code of 5 digits",
@@ -1596,12 +1624,15 @@ MESSAGES = {
         "Szeregi stacji",
     ),
     "group_analyses": Text(
-        "Analyses of the stations computed by Hydrolog, Statystyk and Meteorolog",
-        "Analizy stacji obliczone programami Hydrolog, Statystyk i Meteorolog",
+        "Analyses of the stations computed by Hydrolog, Statystyk, Meteorolog and "
+        "Oceanolog",
+        "Analizy stacji obliczone programami Hydrolog, Statystyk, Meteorolog i Oceanolog",
     ),
     "group_catchments": Text(
-        "CAMELS-PL catchments of IMGW-PIB's gauges, read from Kartograf's store",
-        "Zlewnie CAMELS-PL wodowskazów IMGW-PIB, czytane z magazynu Kartografa",
+        "Catchments of IMGW-PIB's (CAMELS-PL) and ČHMÚ's (CAMELS-CZ) gauges, read from "
+        "Kartograf's store",
+        "Zlewnie wodowskazów IMGW-PIB (CAMELS-PL) i ČHMÚ (CAMELS-CZ), czytane z "
+        "magazynu Kartografa",
     ),
     "group_commands": Text(
         "Description of the command catalog",
@@ -1657,11 +1688,12 @@ MESSAGES = {
         "params wyłącznie dla pl.imgw.hydro_semiannual",
     ),
     "release_rule": Text(
-        "release only for a dataset published in releases (pl.camels.release: one ZIP "
-        "of every gauge, so no years, months, params or stations); 1.0.0 is refused",
-        "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release: jeden "
-        "ZIP wszystkich wodowskazów, więc bez years, months, params i stations); 1.0.0 "
-        "jest odrzucane",
+        "release only for a dataset published in releases (pl.camels.release, "
+        "cz.camelschmu.release: one ZIP of every gauge, so no years, months, params or "
+        "stations); CAMELS-PL 1.0.0 is refused",
+        "release wyłącznie dla zbioru publikowanego wydaniami (pl.camels.release, "
+        "cz.camelschmu.release: jeden ZIP wszystkich wodowskazów, więc bez years, "
+        "months, params i stations); CAMELS-PL 1.0.0 jest odrzucane",
     ),
     "store_rule_1": Text(
         "datasets of one kind: country archives pl.imgw.*, the telemetry "
@@ -1860,8 +1892,8 @@ MESSAGES = {
         "Odczyt profili platformy (obserwator-profile/1)",
     ),
     "profiles_dataset_help": Text(
-        "Dataset of profiles (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
-        "Zbiór profili (xx.cmems.mooring_profiles, xx.cmems.adcp_profiles)",
+        "Dataset of profiles (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
+        "Zbiór profili (eu.cmems.mooring_profiles, eu.cmems.adcp_profiles)",
     ),
     "profiles_read_station_help": Text(
         "Station code of the platform, e.g. CMEMS-DrogdenCU",
@@ -1909,8 +1941,8 @@ MESSAGES = {
         "Zapisana wersja analiz stacji dostawcy",
     ),
     "meaning_kind_catchments": Text(
-        "Stored version of the CAMELS-PL catchments of IMGW-PIB's gauges",
-        "Zapisana wersja zlewni CAMELS-PL wodowskazów IMGW-PIB",
+        "Stored version of the catchments of a provider's gauges (CAMELS-PL, CAMELS-CZ)",
+        "Zapisana wersja zlewni wodowskazów dostawcy (CAMELS-PL, CAMELS-CZ)",
     ),
     "meaning_kind_profiles": Text(
         "Stored version of a month of a platform's profiles",
@@ -2020,4 +2052,76 @@ MESSAGES = {
         "UTC+01:00 without summer time (an hourly series only)",
         "UTC+01:00 bez czasu letniego (tylko szereg godzinowy)",
     ),
+    # The labels of the options (``label`` of ``commands schema``).
+    "label_kind": Text("Kind", "Rodzaj"),
+    "label_provider": Text("Provider", "Dostawca danych"),
+    "label_limit": Text("Page size", "Liczba wierszy na stronie"),
+    "label_cursor": Text("Next page", "Następna strona"),
+    "label_dataset": Text("Dataset", "Zbiór danych"),
+    "label_datasets": Text("Datasets", "Zbiory danych"),
+    "label_years": Text("Years", "Lata"),
+    "label_last_years": Text("Number of last years", "Liczba ostatnich lat"),
+    "label_months": Text("Months", "Miesiące"),
+    "label_params": Text("Parameters", "Parametry"),
+    "label_stations": Text("Stations", "Stacje"),
+    "label_station": Text("Station", "Stacja"),
+    "label_station_name": Text("Station name", "Nazwa stacji"),
+    "label_release": Text("Release", "Wydanie zbioru"),
+    "label_output_dir": Text("Output directory", "Katalog plików wynikowych"),
+    "label_output": Text("Output file", "Plik wynikowy"),
+    "label_format": Text("File format", "Format pliku"),
+    "label_force": Text("Replace existing files", "Zastąp istniejące pliki"),
+    "label_root": Text("Store directory", "Katalog magazynu"),
+    "label_raw_root": Text("Raw data directory", "Katalog surowych danych"),
+    "label_kartograf_root": Text(
+        "Kartograf's store directory", "Katalog magazynu Kartografa"
+    ),
+    "label_query": Text("Text to find", "Szukany tekst"),
+    "label_source": Text("Source of the list", "Źródło listy"),
+    "label_bbox": Text("Area", "Obszar"),
+    "label_series": Text(
+        "Name the series of each station", "Podaj szeregi każdej stacji"
+    ),
+    "label_user_locations_file": Text(
+        "File of station locations", "Plik z położeniem stacji"
+    ),
+    "label_variables": Text("Variables", "Zmienne"),
+    "label_variable": Text("Variable", "Zmienna"),
+    "label_main_only": Text("Main stations only", "Tylko stacje główne"),
+    "label_latitude": Text("Latitude", "Szerokość geograficzna"),
+    "label_longitude": Text("Longitude", "Długość geograficzna"),
+    "label_method": Text("Method", "Metoda"),
+    "label_ind_x": Text("Column of the grid", "Kolumna siatki"),
+    "label_ind_y": Text("Row of the grid", "Wiersz siatki"),
+    "label_version_path": Text("Version to read", "Wersja do odczytu"),
+    "label_contents": Text("Name the versions in use", "Podaj wersje w użyciu"),
+    "label_plan": Text("Plan file", "Plik planu"),
+    "label_start": Text("First day", "Pierwszy dzień"),
+    "label_end": Text("Last day", "Ostatni dzień"),
+    "label_pace_until": Text(
+        "Spread the requests until", "Rozłóż zapytania do godziny"
+    ),
+    "label_pace_min": Text(
+        "Spread the requests over (min)", "Rozłóż zapytania na czas (min)"
+    ),
+    "label_dns_wait_min": Text(
+        "Wait for the network (min)", "Czekaj na sieć najwyżej (min)"
+    ),
+    "label_provider_file": Text("Provider file", "Plik dostawcy"),
+    "label_staging_dir": Text(
+        "Directory of the capture", "Katalog przechwyconych danych"
+    ),
+    "label_year_type": Text("Kind of year", "Rodzaj roku"),
+    "label_program": Text("Program", "Program obliczeniowy"),
+    "label_form": Text("Form of the result", "Postać wyniku"),
+    "label_stage": Text("Stage reference", "Odniesienie stanu wody"),
+    "label_tz": Text("Time zone", "Strefa czasowa"),
+    "label_resolution": Text("Values", "Wartości"),
+    "label_analysis": Text("Analysis", "Analiza"),
+    "label_analyses": Text("Analyses", "Analizy"),
+    "label_options": Text("Settings of the analysis", "Ustawienia analizy"),
+    "label_workers": Text("Processes at a time", "Liczba procesów naraz"),
+    "label_lang": Text("Language", "Język"),
+    "label_command": Text("Command", "Polecenie"),
+    "label_inject": Text("File to put the text into", "Plik, do którego wstawić tekst"),
 }

@@ -40,7 +40,7 @@ import { catalogSources, compose, merge, useTexts } from "./attribution.js";
 import { scopeOf } from "./instance.js";
 import { ChartBadge, fmt, fmtDateTime, html, t, tn, useCallback, useEffect, useMemo, useRef, useState } from "./lib.js";
 import { ModelFlag, ResultLines, Section, UnverifiedFlag, programText } from "./sections/common.js";
-import { CAMELS } from "./sections/camels.js";
+import { CAMELS, CAMELS_CZ } from "./sections/camels.js";
 import { DATA } from "./sections/data.js";
 import { HYDRO_SECTIONS } from "./sections/hydro/index.js";
 import { METEO_SECTIONS } from "./sections/meteo/index.js";
@@ -76,11 +76,11 @@ function analysisSections(kind) {
 
 /**
  * The sections before the analyses: „Zlewnia” only of a hydrological station,
- * „Atrybuty zlewni CAMELS-PL” only of a gauge CAMELS-PL describes, „Pomiary bieżące” only of
+ * „Atrybuty zlewni CAMELS-PL” and „… CAMELS-CZ” only of a gauge it describes, „Pomiary bieżące” only of
  * a station with current data, none of a groundwater object or a sea platform.
  */
 function leadSections(kind) {
-  return kind === "groundwater" || kind === "sea" ? [INFO, DATA] : kind === "hydro" ? [INFO, CATCHMENT, CAMELS, CURRENT, DATA] : [INFO, CAMELS, CURRENT, DATA];
+  return kind === "groundwater" || kind === "sea" ? [INFO, DATA] : kind === "hydro" ? [INFO, CATCHMENT, CAMELS, CAMELS_CZ, CURRENT, DATA] : [INFO, CAMELS, CURRENT, DATA];
 }
 
 /**

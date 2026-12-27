@@ -438,3 +438,15 @@ def test_the_version_command_of_a_month_file_plans_it_again(raw, server):
     assert [(item.archive.server_path, item.status) for item in plan.items] == [
         (RAIN, "newer")
     ]
+
+
+def test_the_month_files_are_not_asked_after_a_cancelled_station_list(raw, server):
+    """The raw root without its list refused them, and the cancelled part was lost."""
+    chosen = {
+        "datasets": [STATIONS, MEASUREMENTS],
+        "years": 2026,
+        "cancel": lambda: True,
+    }
+
+    assert check_store(raw, **chosen).cancelled
+    assert sync_store(raw, **chosen).cancelled

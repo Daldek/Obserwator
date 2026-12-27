@@ -71,8 +71,8 @@ from obserwator.datasets import (
     providers,
 )
 from obserwator.store import current_version
+from obserwator.store.export import named_series
 from obserwator.store.reader import (
-    _series_datasets,
     _slot_location,
     series_months,
     version_trace,
@@ -457,9 +457,8 @@ def catalog_state(
     """
     The current station catalogs of the providers and, with ``series``, their series.
 
-    The versions an answer made from the catalogs reads (``stations export``, the
-    station collections of the OGC API): the catalog of each provider and the current
-    series that name which stations they hold (`obserwator.store.export._holdings`).
+    The versions ``stations export`` reads: the catalog of each provider and the
+    current series it names (`obserwator.store.export.named_series`).
 
     Parameters
     ----------
@@ -476,13 +475,7 @@ def catalog_state(
     slots = (f"catalog:{_CATALOG_DATASETS[owner.id]}" for owner in owners)
     state = list(pointers(root, slots))
     if series:
-        chosen = {owner.id for owner in owners}
-        series_slots = (
-            f"series:{descriptor.key}"
-            for descriptor in _series_datasets().values()
-            if descriptor.provider in chosen
-            and kind in (None, descriptor.kind)
-            and not monthly_series(descriptor)
-        )
+        named = named_series([owner.id for owner in owners], kind)
+        series_slots = (f"series:{descriptor.key}" for descriptor in named)
         state.extend(pair for pair in pointers(root, series_slots) if pair[1])
     return tuple(state)

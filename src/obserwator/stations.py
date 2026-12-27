@@ -20,7 +20,6 @@ from typing import TYPE_CHECKING, Any, Literal
 import httpx
 from pydantic import ValidationError
 
-from obserwator._version import __version__
 from obserwator.datasets import (
     KINDS,
     Kind,
@@ -55,11 +54,6 @@ HYDRO_MAP_API_URL = "https://hydro-back.imgw.pl/map/stations/hydrologic"
 _METEO_MAP_URL = (
     "https://hydro-back.imgw.pl/map/stations/meteorologic?onlyMainStations=false"
 )
-# hydro-back.imgw.pl answers 403 to the default user agents of curl and httpx; the
-# requests name the program and its project, nothing about the person running it.
-_MAP_HEADERS = {
-    "User-Agent": f"Obserwator/{__version__} (+https://github.com/Daldek/Obserwator)",
-}
 _SOURCES = ("live", "store")
 # Area of a search: west, south, east, north (WGS84 degrees, bounds included).
 Area = tuple[float, float, float, float]
@@ -510,8 +504,8 @@ def fetch_hydro_states(
     Fetch locations and current water states of hydrological stations.
 
     Reads the map API of https://hydro.imgw.pl (``hydro-back.imgw.pl``), which
-    refuses the default user agents of HTTP libraries; the ``User-Agent`` sent
-    here names Obserwator, its version and its project address.
+    refuses the default user agents of HTTP libraries; every request of Obserwator
+    names the program, its version and its project's address.
 
     Parameters
     ----------
@@ -539,7 +533,7 @@ def fetch_hydro_states(
     >>> alarmed = [s for s in fetch_hydro_states() if s.water_state == "alarm"]
     """
     url = _map_url(main_only)
-    response = _get(url, timeout=timeout, headers=_MAP_HEADERS)
+    response = _get(url, timeout=timeout)
     return _hydro_states(_json_payload(response), url)
 
 
@@ -554,7 +548,7 @@ async def fetch_hydro_states_async(
     See `fetch_hydro_states` for full documentation.
     """
     url = _map_url(main_only)
-    response = await _get_async(url, timeout=timeout, headers=_MAP_HEADERS)
+    response = await _get_async(url, timeout=timeout)
     return _hydro_states(_json_payload(response), url)
 
 
@@ -576,8 +570,7 @@ def _station_details(
     ``map_url`` (the hydrological or the meteorological map, ``onlyMainStations=false``)
     names the stations; then ``url``, the endpoint of their station pages
     (``station/hydro/status``, ``station/meteo/status``), is asked once per
-    station (``?id=<code>``), in map order, one request at a time and with the
-    headers of `fetch_hydro_states`. An answer that is no object (``null``
+    station (``?id=<code>``), in map order, one request at a time. An answer that is no object (``null``
     for a code the backend does not know) is left out. The list holds the
     whole answers: `write_archive` keeps only the fields of the dataset
     (``pl.imgw.hydro_details``, ``pl.imgw.meteo_details``; ADR-015 D5, ADR-021);
@@ -615,14 +608,14 @@ def _station_details(
     asked = map_url
     answers: list[Any] = []
     try:
-        response = client.get(asked, headers=_MAP_HEADERS)
+        response = client.get(asked)
         _keep(response)
         response.raise_for_status()
         for code in _map_codes(_json_payload(response), asked):
             if cancel is not None and cancel():
                 raise ObserwatorCancelledError(message("stations.details_cancelled"))
             asked = f"{url}?id={code}"
-            response = client.get(asked, headers=_MAP_HEADERS)
+            response = client.get(asked)
             _keep(response)
             response.raise_for_status()
             answer = _json_payload(response)

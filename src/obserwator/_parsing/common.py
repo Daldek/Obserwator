@@ -2,7 +2,9 @@
 
 import csv
 import io
+import math
 import re
+import zlib
 from collections.abc import Iterator
 from datetime import date
 from zipfile import BadZipFile, ZipFile
@@ -54,9 +56,17 @@ def hydro_to_calendar_date(hydro_year: int, hydro_month: int, day: int) -> date:
     )
 
 
+def _finite(value: str) -> float:
+    """The number in a cell; ``ValueError`` for another text, ``nan`` and ``inf`` too."""
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"could not convert string to float: {value!r}")
+    return parsed
+
+
 def _safe_float(value: str, missing_value: float) -> float | None:
     try:
-        parsed = float(value.strip())
+        parsed = _finite(value)
         return None if abs(parsed - missing_value) < 0.001 else parsed
     except ValueError:
         return None
@@ -70,12 +80,20 @@ def _safe_int(value: str) -> int | None:
 
 
 def _decode_content(content: bytes, encoding: str = IMGW_ENCODING) -> str:
+    # UTF-8 before cp1250, which reads nearly every UTF-8 text without an error.
+    order: tuple[str, ...] = (
+        ("utf-8", encoding) if encoding == IMGW_ENCODING else (encoding, "utf-8")
+    )
     if content.startswith(b"\xef\xbb\xbf"):
-        return content.decode("utf-8-sig")
-    try:
-        return content.decode(encoding)
-    except UnicodeDecodeError:
-        return content.decode("utf-8")
+        order = ("utf-8-sig",)
+    for name in order:
+        try:
+            return content.decode(name)
+        except UnicodeDecodeError as exc:
+            problem = exc
+    raise ObserwatorDataError(
+        message("parsing.unreadable_text", encoding=encoding)
+    ) from problem
 
 
 def _detect_delimiter(content: str) -> str:
@@ -180,7 +198,7 @@ def archive_csv_members(
                         message("parsing.csv_too_large", filename=filename, name=name)
                     )
                 yield name, archive.read(member)
-    except (BadZipFile, OSError, RuntimeError) as exc:
+    except (BadZipFile, OSError, RuntimeError, EOFError, zlib.error) as exc:
         raise ObserwatorDataError(
             message("parsing.unreadable_archive", filename=filename, exc=reason(exc))
         ) from exc

@@ -336,14 +336,16 @@ class Settings(BaseSettings):
     admin_api_key_file: Path | None = None
 
     # The programs of the analyses (ADR-016, ADR-064), one per tool that computes them:
-    # OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND and
-    # OBSERWATOR_METEOROLOG_COMMAND, or [obserwator] hydrolog_command and so on. Each is
+    # OBSERWATOR_HYDROLOG_COMMAND, OBSERWATOR_STATYSTYK_COMMAND,
+    # OBSERWATOR_METEOROLOG_COMMAND and OBSERWATOR_OCEANOLOG_COMMAND, or [obserwator]
+    # hydrolog_command and so on. Each is
     # a command line, split as a shell splits it (shlex); unset runs the tool's name
     # found on PATH. No command option chooses it. `analyses build` stores their
     # results; the GUI runs them for a person's choices.
     hydrolog_command: str | None = None
     statystyk_command: str | None = None
     meteorolog_command: str | None = None
+    oceanolog_command: str | None = None
 
     # The pause between two requests of Gdańskie Wody's API, in seconds
     # (OBSERWATOR_GDANSKIE_WODY_REQUEST_INTERVAL, [obserwator]

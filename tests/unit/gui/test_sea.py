@@ -18,7 +18,7 @@ from obserwator.instance import parse_instance
 from tests.unit.gui.conftest import HYDRO, METEO
 from tests.unit.gui.sea import DROGDEN, METER, MOORINGS, NO_DATA, TIDE_GAUGE
 
-ADCPS = "xx.cmems.adcp_profiles"
+ADCPS = "eu.cmems.adcp_profiles"
 SAME_SITE = {"Sec-Fetch-Site": "same-origin", "Content-Type": "application/json"}
 # The mooring's profiles on 2026-11-02 from 03:00 to 09:00 UTC (tests/unit/test_profiles.py)
 METER_VARIABLES = {
@@ -215,6 +215,6 @@ def test_without_copernicus_marine_served_nothing_of_the_sea_is_shown(
     assert [station for station in stations if "profiles" in station] == []
     assert "CMEMS" not in session["providers"]
     assert session["root"]["profiles"] == {}
-    assert [key for key in session["datasets"] if key.startswith("xx.cmems.")] == []
+    assert [key for key in session["datasets"] if key.startswith("eu.cmems.")] == []
     problem(client.get(f"/api/stations/{METER}"), 404, "not_found")
     problem(client.get(f"/api/series/{TIDE_GAUGE}/{DROGDEN}"), 404, "not_found")

@@ -25,12 +25,15 @@ from starlette.testclient import TestClient
 
 from obserwator import ObserwatorError, read_analysis
 from obserwator._programs import TOOLS, known_program
+from obserwator.datasets import get_dataset
 from obserwator.gui import _analyses
 from obserwator.gui._analyses import Analyses
 from obserwator.gui._app import build_app
 from obserwator.gui._config import GuiConfig
 from obserwator.gui._root import DataRoot
+from obserwator.store import served
 from tests.contract.support import command_line, use_fake_programs
+from tests.unit.gui.conftest import HYDRO
 
 # Stations of the fixture root.
 H_AND_T = "149190311"  # IMGW-PIB: H and T, no Q
@@ -131,6 +134,7 @@ def test_without_a_program_at_the_start_its_choices_are_refused_and_the_others_c
         "hydrolog": False,
         "statystyk": True,
         "meteorolog": True,
+        "oceanolog": True,
     }
     assert (other.status_code, other.json()["status"]) == (200, "ok")
 
@@ -499,3 +503,30 @@ def test_computations_past_the_queue_are_refused_and_one_client_takes_half_of_it
         ("rate_limited", "analyses_busy")
     ] * 4
     assert sum(isinstance(result, tuple) for result in results) == 6
+
+
+def test_the_analyses_of_a_private_source_are_in_no_answer(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, batches: Path
+) -> None:
+    public = client.get(f"/api/analyses/{HYDRO}").json()["analyses"]
+    daily = get_dataset("pl.imgw.hydro_daily")
+    monkeypatch.setattr(served, "private_datasets", lambda: (daily,))
+    one = f"{HYDRO}/{public[0]['analysis']}"
+
+    refused = [
+        client.get(f"/api/{address}")
+        for address in (
+            f"analysis/{one}",
+            f"analysis/{HYDRO}/duration_curve.Q?first_year=2024",
+            f"files/analysis/{one}",
+            f"files/analyses/{HYDRO}",
+            f"files/analyses/{HYDRO}?analysis={public[0]['analysis']}",
+        )
+    ]
+
+    assert client.get(f"/api/analyses/{HYDRO}").json()["analyses"] == []
+    assert client.get(f"/api/downloads/{HYDRO}").json()["analyses"] is None
+    assert [answer.status_code for answer in refused] == [404] * 5
+    assert ran(batches) == []
+    # Another provider's stay.
+    assert client.get(f"/api/analyses/{CZ_HYDRO}").json()["analyses"]

@@ -24,6 +24,7 @@ REGISTERED = {
     "stations-gdanskiewody",
     "stations-pig",
     "stations-camels",
+    "stations-camelschmu",
     "stations-cmems",
     "stations-smhi",
     "stations-syke",

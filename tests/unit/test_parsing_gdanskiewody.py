@@ -509,6 +509,7 @@ def test_a_month_file_name_gives_the_station_and_the_quantity():
         "rest/measurements/07/rain/2026-11.json",
         "rest/measurements/x/rain/2026-11.json",
         "rest/measurements/7/rain/2026-13.json",
+        "rest/measurements/7/rian/2026-11.json",
         "rest/measurements/7/rain/2026-1.json",
         "rest/measurements/7/rain/2026-11.csv",
         "rest/measurements/7/rain/2026-11-01.json",

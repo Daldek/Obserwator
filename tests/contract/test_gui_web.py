@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from obserwator.datasets import get_provider
 from obserwator.gui import WEB_DIR
 from obserwator.messages.gui import MESSAGES
 
@@ -331,6 +332,16 @@ def test_every_text_the_page_names_is_an_entry_of_the_catalog():
             elif key not in KEYS:
                 missing.append(f"{where}: {function}({key!r})")
     assert missing == []
+
+
+def test_the_page_names_no_country_of_a_source_of_several():
+    """`NO_COUNTRY` is the registry's scope of Copernicus Marine, so no heading has it."""
+    script = (SRC / "words.js").read_text(encoding="utf-8")
+
+    found = re.search(r'NO_COUNTRY = "([A-Z]{2})"', script)
+
+    assert found is not None
+    assert found[1] == get_provider("CMEMS").country
 
 
 def test_the_page_scripts_hold_no_polish_text():

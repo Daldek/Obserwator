@@ -12,7 +12,8 @@ one of its slots or below ``series/versions/<its slug>/`` are ``not_found``
 (``details.reason`` ``private``) before any request, a version that exists answering
 like one that does not, as for a station an instance does not serve (ADR-025 D2). So
 is a sub-daily series built from a private source (ADR-031: its state follows its
-inputs), by its dataset and by a version below ``series/versions/<its slug>/``. The
+inputs), by its dataset and by a version below ``series/versions/<its slug>/``, and an
+analysis that read one (`obserwator.api.instance`, `obserwator.gui._analyses`). The
 CLI, the library and the MCP server on stdio read every source.
 """
 
@@ -23,7 +24,7 @@ from pathlib import Path
 from typing import cast
 
 from obserwator.api import _current
-from obserwator.captures import publication, publication_sources
+from obserwator.captures import private_datasets as _private
 from obserwator.datasets import (
     CAPTURE_SCOPE,
     CAPTURE_SUFFIX,
@@ -37,17 +38,6 @@ from obserwator.messages import message
 from obserwator.store.types import StorePlan
 
 __all__ = ["guard", "private_keys", "refuse_version"]
-
-
-def _private() -> tuple[DatasetDescriptor, ...]:
-    """
-    The sources (datasets of a tier other than ``verified``) set ``private``.
-
-    With them the sub-daily series (``DatasetDescriptor.inputs``, ADR-031) whose
-    state, that of their inputs, is ``private``.
-    """
-    candidates = (*publication_sources(), *(d for d in datasets() if d.inputs))
-    return tuple(d for d in candidates if publication(d.key) == "private")
 
 
 def private_keys() -> frozenset[str]:
