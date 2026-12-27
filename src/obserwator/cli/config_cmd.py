@@ -60,16 +60,18 @@ def _render(report: dict[str, Any]) -> str:
             lines.append(human(unset))
             continue
         size = store["size_bytes"]
+        if not store["exists"]:
+            shown = human("cli.config_store_no_directory")
+        elif size is None:
+            shown = human("cli.config_store_exists")
+        else:
+            shown = f"{size} B"
         lines.append(
             human(
                 line,
                 root=store["root"],
                 origin=_origin(store),
-                size=(
-                    human("cli.config_store_no_directory")
-                    if size is None
-                    else f"{size} B"
-                ),
+                size=shown,
             )
         )
     # The instance's section (ADR-025) and what keeps a server from starting or warns.
@@ -108,7 +110,11 @@ def _render(report: dict[str, Any]) -> str:
     "show",
     cls=ObserwatorCommand,
     help="cli.config_show_help",
-    epilog="obserwator config show\nobserwator config show --json",
+    epilog=(
+        "obserwator config show\n"
+        "obserwator config show --json\n"
+        "obserwator config show --sizes"
+    ),
 )
 def show(
     as_json: bool = typer.Option(
@@ -116,7 +122,12 @@ def show(
         "--json",
         help="cli.help_json",
     ),
+    sizes: bool = typer.Option(
+        False,
+        "--sizes",
+        help="cli.config_show_sizes_help",
+    ),
 ) -> None:
     """Show the settings in force (``obserwator-config/1`` with ``--json``)."""
-    report = environment_report()
+    report = environment_report(sizes=sizes)
     typer.echo(_json(report) if as_json else _render(report))

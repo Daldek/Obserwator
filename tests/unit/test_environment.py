@@ -310,6 +310,68 @@ def test_obserwator_stops_on_an_unusable_file_but_config_show_still_reports_it(
     assert json.loads(shown.stdout)["config_file"]["error"].startswith("invalid TOML")
 
 
+def root_line(stdout: str, root: Path) -> str:
+    roots = [line for line in stdout.splitlines() if not line.startswith(" ")]
+    (matched,) = (line for line in roots if str(root) in line)
+    return matched
+
+
+@pytest.fixture
+def store_roots(tmp_path, monkeypatch):
+    data = tmp_path / "data-root"
+    raw = tmp_path / "raw-root"
+    data.mkdir()
+    raw.mkdir()
+    (data / "a.bin").write_bytes(b"abcd")
+    (raw / "b.bin").write_bytes(b"xy")
+    monkeypatch.setenv("OBSERWATOR_ROOT", str(data))
+    monkeypatch.setenv("OBSERWATOR_RAW_ROOT", str(raw))
+    return data, raw
+
+
+@pytest.mark.parametrize("flags", [[], ["--json"]])
+def test_config_show_does_not_list_either_root_by_default(
+    store_roots, monkeypatch, flags
+):
+    scanned = []
+    scandir = os.scandir
+
+    def record(path="."):
+        if isinstance(path, (str, os.PathLike)) and any(
+            Path(path).is_relative_to(root) for root in store_roots
+        ):
+            scanned.append(path)
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", record)
+    result = RUNNER.invoke(cli_main.app, ["config", "show", "--lang", "en", *flags])
+
+    assert result.exit_code == 0, result.output
+    assert scanned == []
+    if "--json" in flags:
+        report = json.loads(result.stdout)
+        for key in ("store", "raw_store"):
+            assert report[key]["exists"] is True
+            assert report[key]["size_bytes"] is None
+    else:
+        for root in store_roots:
+            assert "--sizes" in root_line(result.stdout, root)
+
+
+def test_config_show_sizes_measures_both_roots(store_roots):
+    data, raw = store_roots
+    text = RUNNER.invoke(cli_main.app, ["config", "show", "--sizes"])
+    assert text.exit_code == 0, text.output
+    assert "4 B" in root_line(text.stdout, data)
+    assert "2 B" in root_line(text.stdout, raw)
+
+    result = RUNNER.invoke(cli_main.app, ["config", "show", "--sizes", "--json"])
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert report["store"]["size_bytes"] == 4
+    assert report["raw_store"]["size_bytes"] == 2
+
+
 def test_config_show_json_gives_every_key_its_source_and_the_store_size(
     tmp_path, monkeypatch
 ):
@@ -321,7 +383,7 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
     monkeypatch.setenv("OBSERWATOR_ROOT", str(root))
     monkeypatch.setenv("OBSERWATOR_PORT", "9001")
 
-    result = RUNNER.invoke(cli_main.app, ["config", "show", "--json"])
+    result = RUNNER.invoke(cli_main.app, ["config", "show", "--json", "--sizes"])
 
     assert result.exit_code == 0, result.output
     report = json.loads(result.stdout)  # exactly one document
@@ -362,23 +424,21 @@ def test_config_show_json_gives_every_key_its_source_and_the_store_size(
 def test_config_show_without_json_is_text_and_a_missing_store_has_no_size(
     tmp_path, monkeypatch
 ):
-    monkeypatch.setenv(
-        "OBSERWATOR_LANG", "en"
-    )  # help and text follow the CLI language at import
     monkeypatch.setenv("OBSERWATOR_ROOT", str(tmp_path / "data-root"))
     monkeypatch.setenv("OBSERWATOR_RAW_ROOT", str(tmp_path / "raw-root"))
 
-    result = RUNNER.invoke(cli_main.app, ["config", "show"])
+    result = RUNNER.invoke(cli_main.app, ["config", "show", "--lang", "en"])
 
     assert result.exit_code == 0, result.output
     assert (
         "data_dir = " in result.stdout
         and "OBSERWATOR_STORE_WRITE_TOKEN" in result.stdout
     )
-    roots = [line for line in result.stdout.splitlines() if not line.startswith(" ")]
-    (data_line,) = (line for line in roots if str(tmp_path / "data-root") in line)
-    (raw_line,) = (line for line in roots if str(tmp_path / "raw-root") in line)
+    data_line = root_line(result.stdout, tmp_path / "data-root")
+    raw_line = root_line(result.stdout, tmp_path / "raw-root")
     assert "OBSERWATOR_ROOT" in data_line and "OBSERWATOR_RAW_ROOT" in raw_line
+    assert "no directory" in data_line
+    assert "no directory" in raw_line
     report = environment_report()
     assert report["store"]["size_bytes"] is None
     assert report["raw_store"]["size_bytes"] is None

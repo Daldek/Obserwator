@@ -1336,9 +1336,16 @@ def _provider_files_report() -> tuple[list[dict[str, object]], list[dict[str, ob
     return files, problems
 
 
-def environment_report() -> dict[str, object]:
+def environment_report(*, sizes: bool = True) -> dict[str, object]:
     """
     Report the settings in force and where each comes from (DEV-18.6).
+
+    Parameters
+    ----------
+    sizes : bool, optional
+        Whether to walk the data and raw roots to compute ``size_bytes`` (default
+        ``True``). When ``False``, neither directory is walked and ``size_bytes`` is
+        ``None`` while ``exists`` still reflects whether each root is a directory.
 
     Returns
     -------
@@ -1359,7 +1366,8 @@ def environment_report() -> dict[str, object]:
         it comes from or null, and ``hidden``, whether the fixed file takes the place
         of another; Nogat DEV-18.6), ``store``
         (the data root, its source, whether it exists and
-        its size in bytes; hard-linked files counted once), ``raw_store``
+        its size in bytes, or null when absent or ``sizes`` is false; hard-linked
+        files counted once), ``raw_store``
         (the same of the raw root, ADR-017), ``instance`` (the resolved
         ``[obserwator.instance]``, ADR-025, or null), ``capture`` (the capture
         spool's directory and each source's publication state, ``public`` or
@@ -1466,11 +1474,12 @@ def environment_report() -> dict[str, object]:
 
     def described(kind: "RootKind") -> dict[str, object]:
         root = _root_of(current, kind)
+        exists = root.is_dir()
         return {
             "root": str(root),
             **_origin(_ROOT_KEYS[kind], layers),
-            "exists": root.is_dir(),
-            "size_bytes": _tree_size(root) if root.is_dir() else None,
+            "exists": exists,
+            "size_bytes": _tree_size(root) if sizes and exists else None,
         }
 
     return {

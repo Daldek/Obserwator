@@ -392,9 +392,14 @@ MESSAGES = {
     ),
     "config_show_help": Text(
         "Show every setting with its value and source, the credentials (present "
-        "or missing) and the data and raw roots with their sizes.",
+        "or missing) and the data and raw roots.",
         "Pokaż każde ustawienie z wartością i źródłem, dane uwierzytelniające "
-        "(ustawione albo brak) oraz katalog danych i katalog surowy z rozmiarami.",
+        "(ustawione albo brak) oraz katalog danych i katalog surowy.",
+    ),
+    "config_show_sizes_help": Text(
+        "Show sizes in bytes. Scanning both directory trees can be slow on a network share.",
+        "Pokaż rozmiary w bajtach. Przeszukanie obu drzew katalogów może długo "
+        "potrwać na dysku sieciowym.",
     ),
     "config_default": Text("default", "domyślnie"),
     "config_file_error": Text("error", "błąd"),
@@ -416,6 +421,10 @@ MESSAGES = {
         "Raw root: not set", "Katalog surowy: nie ustawiono"
     ),
     "config_store_no_directory": Text("no directory", "brak katalogu"),
+    "config_store_exists": Text(
+        "exists (use --sizes to measure)",
+        "istnieje (użyj --sizes, aby obliczyć rozmiar)",
+    ),
     "config_store": Text(
         "Data root: {root}  [{origin}]  {size}",
         "Katalog danych: {root}  [{origin}]  {size}",
