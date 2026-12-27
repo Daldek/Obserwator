@@ -4,6 +4,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+### Fixed
+
+- On macOS a command could fail with "Invalid argument" when another run, or another worker of the same `analyses build`, finished in the
+  same directory at that moment. It now creates its working directory again, as it already did on Linux.
+
 ## [3.18.0] - 2026-12-27
 
 ### Deprecated

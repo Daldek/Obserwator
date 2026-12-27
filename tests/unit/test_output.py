@@ -233,6 +233,25 @@ def test_sigint_and_sigterm_remove_the_staging_directory(tmp_path):
     assert signal.getsignal(signal.SIGTERM) == before  # the handler is put back
 
 
+@pytest.mark.parametrize("code", [errno.ENOENT, errno.EINVAL])
+def test_a_parent_removed_by_another_run_is_created_again(tmp_path, monkeypatch, code):
+    # Linux answers the race with ENOENT, macOS may answer it with EINVAL.
+    mkdir, answers = os.mkdir, [code]
+
+    def raced(path, *args, **kwargs):
+        parent = os.path.dirname(path)
+        if answers and os.path.basename(parent) == STAGING and os.path.isdir(parent):
+            os.rmdir(parent)  # the run beside this one leaves
+            raise OSError(answers.pop(), "raced", str(path))
+        mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "mkdir", raced)
+
+    with Staging(tmp_path) as staging:
+        assert staging.path.is_dir()
+    assert answers == []
+
+
 def test_leftovers_older_than_24_hours_are_removed_by_the_next_run(tmp_path):
     out = tmp_path / "out"
     old, fresh = out / STAGING / "host_1_dead", out / STAGING / "host_2_live"
