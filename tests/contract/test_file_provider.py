@@ -297,6 +297,13 @@ def http(
             return error.code, parsed(error.read())
 
 
+def text(url: str, path: str, query: dict[str, str]) -> str:
+    """The body of a GET."""
+    address = f"{url}{path}?{urllib.parse.urlencode(query)}"
+    with OPENER.open(address, timeout=DEADLINE_S) as answer:
+        return str(answer.read().decode("utf-8"))
+
+
 # --- (a) store import alike in every interface --------------------------------------
 
 
@@ -645,9 +652,18 @@ def test_a_private_provider_is_left_out_of_the_gui_and_rest(
     ]
     # The command line reads what no server serves.
     assert deployment.read("SIEC-01")["status"] == "ok"
+    root = ("--root", deployment.data)
+    assert HYDRO in deployment.run("store", "list", *root, "--json").stdout
+    file = deployment.run("stations", "export", *root)
+    assert "SIEC-01" in file.stdout and "siec.hydro" not in file.stdout
+    assert HYDRO in file.stderr
+    station_files = [
+        {"provider": "SIEC", "format": form} for form in ("geojson", "csv")
+    ]
 
     with gui_server(deployment) as url:
         session = http(url, "/api/session")[1]
+        given = [text(url, "/api/files/stations", query) for query in station_files]
     with rest_server(deployment) as url:
         reads = [
             http(url, "/api/v1/series/read", {"dataset": HYDRO, "station": "SIEC-01"}),
@@ -658,6 +674,17 @@ def test_a_private_provider_is_left_out_of_the_gui_and_rest(
             ),
         ]
         listed = http(url, "/ogcapi/collections/stations-siec/items")
+        given += [
+            text(url, "/api/v1/stations/export", query) for query in station_files
+        ]
+        given += [
+            text(url, f"/api/v1/store/{name}", {"provider": "SIEC"})
+            for name in ("list", "versions")
+        ]
+
+    for answer in given:
+        assert "siec" in answer
+        assert HYDRO not in answer and "siec_hydro_daily" not in answer
 
     assert listed[0] == 200
     assert {item["id"] for item in listed[1]["features"]} == set(CODES)

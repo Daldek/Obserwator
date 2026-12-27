@@ -25,6 +25,7 @@ from obserwator._jsonable import jsonable
 from obserwator._parsing.meteo import DATASET_ATTRIBUTES
 from obserwator._provider_errors import errors_digest, errors_notice
 from obserwator.attribution import Attribution, fillable
+from obserwator.captures import private_datasets
 from obserwator.config import store_root
 from obserwator.datasets import (
     _CATALOG_DATASETS,
@@ -1837,24 +1838,37 @@ def _coverage(
     }
 
 
+def named_series(
+    providers_: Iterable[str], kind: str | None, *, private: bool = False
+) -> tuple[DatasetDescriptor, ...]:
+    """
+    The datasets of ``kind`` whose series a stations export names, in registry order.
+
+    An hourly series (ADR-031) has no one current version but one per month, so none is
+    named. Nor is one set ``private`` (`captures.private_datasets`, ADR-030 D5): the file is
+    made to be given on. ``private`` asks for these alone.
+    """
+    chosen, hidden = set(providers_), {item.key for item in private_datasets()}
+    return tuple(
+        descriptor
+        for descriptor in _series_datasets().values()
+        if descriptor.provider in chosen
+        and kind in (None, descriptor.kind)
+        and not monthly_series(descriptor)
+        and (descriptor.key in hidden) == private
+    )
+
+
 def _current_series(
-    base: Path, providers_: Iterable[str], kind: str | None
+    base: Path, providers_: Iterable[str], kind: str | None, *, private: bool = False
 ) -> list[tuple[DatasetDescriptor, StoreEntry]]:
     """
-    The current series of the providers' datasets of ``kind``, in registry order.
+    The current series of `named_series`; a dataset without one is skipped.
 
-    Only the pointers are read: a dataset without a series is skipped, and so is a
-    sub-daily series (ADR-031), which has no one current version but one per month.
+    Only the pointers are read.
     """
-    chosen = set(providers_)
     found: list[tuple[DatasetDescriptor, StoreEntry]] = []
-    for descriptor in _series_datasets().values():
-        if (
-            descriptor.provider not in chosen
-            or kind not in (None, descriptor.kind)
-            or monthly_series(descriptor)
-        ):
-            continue
+    for descriptor in named_series(providers_, kind, private=private):
         entry = current_version(base, slot=f"series:{descriptor.key}")
         if entry is not None and entry.version is not None:
             found.append((descriptor, entry))
@@ -2091,9 +2105,11 @@ def export_stations(
 
     The current station catalog of every chosen provider is read (offline,
     verified against its sidecar), and with ``series`` the ``series.json``
-    indexes of the providers' current series (no pyarrow); a sub-daily series
+    indexes of the providers' current series (no pyarrow); an hourly series
     (ADR-031), which has a version per month and no one current version, is
-    not among them. Stations without a location are included. Arguments and
+    not among them, nor is a series set ``private`` in ``[obserwator.capture]``
+    (ADR-030 D5), which the notice ``private_series_left_out`` names; `read_station`
+    gives both on a reader's own computer. Stations without a location are included. Arguments and
     data are validated and read before anything is returned or written.
 
     GeoJSON (UTF-8, LF lines) is one ``obserwator-stations-export/1``
@@ -2148,7 +2164,7 @@ def export_stations(
         Called every 256 stations and once after the export with ``unit="row"``.
     on_notice : NoticeHook or None, optional
         Called with the ``license_terms`` notice of each catalog before the
-        first line.
+        first line and, without ``keep``, with ``private_series_left_out``.
     cancel : Cancel or None, optional
         Polled before the first line, every 256 stations and before replacing
         the target; returning ``True`` aborts the export.
@@ -2214,6 +2230,14 @@ def export_stations(
         for catalog in catalogs:
             notice = catalog.owner.license_notice(catalog.lines)
             on_notice(Notice("info", "license_terms", notice))
+        # A server's client is not told what the server keeps to itself
+        if series and keep is None:
+            owners = [catalog.owner.id for catalog in catalogs]
+            left = _current_series(base, owners, kind, private=True)
+            if left:
+                names = ", ".join(descriptor.key for descriptor, _ in left)
+                text = message("export.private_series_left_out", datasets=names)
+                on_notice(Notice("info", "private_series_left_out", text))
     closing: tuple[str, ...] = ()
     if format == "geojson":
         opening, rows, closing = _stations_geojson(catalogs, versions, held)

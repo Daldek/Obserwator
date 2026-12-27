@@ -21973,7 +21973,7 @@
     },
     "/stations/export": {
       "get": {
-        "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
+        "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it, but no hourly one and none set private: stations read names these.\n\nRules:\n- output is one file: an existing file needs force and a file in a store is a conflict\n\nThe server sets root (OBSERWATOR_ROOT).",
         "operationId": "obserwator_stations_export",
         "parameters": [
           {
@@ -22016,7 +22016,7 @@
             "required": false,
             "schema": {
               "default": true,
-              "description": "Name the current series that hold each station (--no-series leaves them out)",
+              "description": "Name the current series that hold each station, none hourly or private (--no-series leaves all out)",
               "type": "boolean"
             }
           },

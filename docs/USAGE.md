@@ -1331,9 +1331,12 @@ curl -OJ 'http://127.0.0.1:8000/api/v1/series/export?dataset=pl.imgw.hydro_daily
   `downloaded_at`, `stations`, `license` `{id, url, terms_url}`, its `attribution` and
   `terms_notice`), `series` the series read (`provider`, `dataset`, `version`), `attribution` and
   `terms_notice` all lines; a feature has the station code as `id`, a `Point` `[lon, lat]` or
-  null, the catalog's properties, `provider` and `series`
+  null, the catalog's properties, `provider` and `series`, the current series that hold it
   (`{"pl.imgw.hydro_daily": {"first": "1951-11-01", "last": "2025-10-31", "variables": ["H", "Q", "T"]}}`,
-  read from `series.json`, no pyarrow).
+  read from `series.json`, no pyarrow). It names no hourly series, which has a version per month and
+  no single one, and none set `private` in `[obserwator.capture]`, on the command line too, since the
+  file is made to be given on: there the notice `private_series_left_out` lists them. `stations read`
+  names both, a private one on your own computer only.
 - **Stations CSV:** `station_code,name,kind,provider`, the other properties sorted (ČHMÚ
   `thresholds` as JSON), `latitude,longitude` (empty without a location), `datasets` (`;`), then
   `attribution,terms_notice`; each provider's rows start with its lines.
@@ -1831,12 +1834,12 @@ An answer of a provider read into memory is at most 64 MB, unpacked, and arrives
 | `datasets files` | a dataset of an `off` provider → 404; a station not served → 404 |
 | `instance area` | the area of the instance; 404 (`no_area`) without one |
 | `stations read`, `series subdaily`, `series handoff`, `analyses compute`, `catchments read` | a station not served and one that does not exist → 404; the card names the series and profiles of served datasets only |
-| `stations find`, `stations export` | an `off` provider → 404; without `provider` the one served provider is chosen; items, the export and its lines of served stations only (`keep`) |
+| `stations find`, `stations export` | an `off` provider → 404; without `provider` the one served provider is chosen; items, the export and its lines of served stations only (`keep`); the export names no series set `private` |
 | `current read` | an `off` provider (`provider`) or a station not served → 404 before any request; a source `private` in `[obserwator.capture]` → 404 (`private`); served while IMGW-PIB is `off` for the other providers |
 | `current hydro`, `meteo`, `hydro-states` | IMGW-PIB `off` → 404 before any request; a station not served → 404; with `clip` the items outside the area dropped |
 | `current synop`, `current warnings` | IMGW-PIB `off` → 404; synop with `clip` → 403 (no locations); warnings are regional, served unfiltered |
 | `pmaxtp fetch`, `url`, `sync`, `read` | `pmaxtp = "off"` → 404 before any request; with `clip` a point (or a read cell) outside the area → 404 |
-| `store info`, `store list`, `store versions` | providers and entries of the served providers only, none of a private source; take the list for a copy of the root from the command line, which leaves nothing out |
+| `store info`, `store list`, `store versions` | providers and entries of the served providers only, none of a private source, nor one named in the sidecar of a station catalog or of analyses; take the list for a copy of the root from the command line, which leaves nothing out |
 | `store sync`, `stations build` | a dataset, provider or station not served → 404 before any request; with `clip` a per-station dataset without stations → 403 |
 | `store import` | the provider file of a provider `off` → 404 (`not_served`) before anything is read |
 | `store export` | a version of an `off` provider → 404; with `clip` → 403 for every archive |

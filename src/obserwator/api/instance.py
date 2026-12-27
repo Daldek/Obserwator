@@ -74,6 +74,7 @@ from obserwator.datasets import (
     get_provider,
     provider_files,
     providers,
+    resolve_dataset_key,
 )
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.instance import Instance, load_instance, provider_of_code
@@ -479,6 +480,8 @@ class Scope:
         end = len(items) if limit is None else min(start + limit, len(items))
         truncated = end < len(items)
         chosen = items[start:end]
+        if self.spec.name == "store list":
+            chosen = tuple(_without_private(self, item) for item in chosen)
         lines = Attribution()
         if self.spec.name in _ATTRIBUTIONS:
             lines = _ATTRIBUTIONS[self.spec.name](dict(options), chosen)
@@ -842,6 +845,29 @@ def _scanned(scope: Scope, item: Any) -> bool:
     if key is not None and key in restricted and not instance.serves_dataset(key):
         return False
     return instance.serves(item.provider)
+
+
+def _without_private(scope: Scope, item: Any) -> Any:
+    """
+    An entry of ``store list`` whose sidecar names no private dataset it was made from.
+
+    The sidecar of a station catalog lists the series whose stations it holds, that of
+    the analyses the series they read (``extra``).
+    """
+    if item.meta is None or not scope.private:
+        return item
+
+    def named(value: object) -> bool:
+        key = value.get("dataset") if isinstance(value, Mapping) else None
+        return isinstance(key, str) and resolve_dataset_key(key) in scope.private
+
+    extra = {
+        name: [part for part in value if not named(part)]
+        if isinstance(value, list | tuple)
+        else value
+        for name, value in item.meta.extra.items()
+    }
+    return replace(item, meta=replace(item.meta, extra=extra))
 
 
 _ITEMS: dict[str, Callable[[Scope, Any], bool]] = {

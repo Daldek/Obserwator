@@ -9223,7 +9223,7 @@
     },
     {
       "check": "stations export",
-      "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it.",
+      "description": "Export the stations of the current catalogs as GeoJSON or CSV. Each station names the current series that hold it, but no hourly one and none set private: stations read names these.",
       "effects": {
         "destructive": true,
         "idempotent": true,
@@ -9264,7 +9264,7 @@
       "group": "stations",
       "i18n": {
         "pl": {
-          "description": "Wyeksportuj stacje bieżących katalogów jako GeoJSON albo CSV. Każda stacja podaje bieżące szeregi, w których jest.",
+          "description": "Wyeksportuj stacje bieżących katalogów jako GeoJSON albo CSV. Każda stacja podaje bieżące szeregi, w których jest, bez godzinowych i prywatnych: te podaje stations read.",
           "rules": [
             "output to jeden plik: istniejący plik wymaga force, a plik w magazynie to konflikt"
           ],
@@ -9367,7 +9367,7 @@
         },
         {
           "default": true,
-          "description": "Name the current series that hold each station (--no-series leaves them out)",
+          "description": "Name the current series that hold each station, none hourly or private (--no-series leaves all out)",
           "flags": [
             "--series",
             "--no-series"
