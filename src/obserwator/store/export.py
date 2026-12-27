@@ -730,12 +730,15 @@ class _Column:
     unit of a value column is given in ``variables``); ``kind`` gives its CSV
     cell, its JSON value and its Arrow type; ``value`` reads it from a record.
     The ``time`` of a sub-daily series is UTC text with ``Z`` in CSV and JSON.
+    ``variable`` is the one a column belongs to, None of a column of the time
+    (`obserwator.store.columns` describes them).
     """
 
     name: str
     header: str
     kind: _Kind
     value: Callable[[NormalizedRecord], object]
+    variable: str | None = None
 
     def cell(self, record: NormalizedRecord) -> str:
         """The CSV cell: empty without a value, a number in its shortest form."""
@@ -759,10 +762,13 @@ class _Column:
 
 
 def _plain(
-    name: str, kind: _Kind, value: Callable[[NormalizedRecord], object]
+    name: str,
+    kind: _Kind,
+    value: Callable[[NormalizedRecord], object],
+    variable: str | None = None,
 ) -> _Column:
     """A column named alike in every format."""
-    return _Column(name, name, kind, value)
+    return _Column(name, name, kind, value, variable)
 
 
 def _measured(name: str, field: str) -> Callable[[NormalizedRecord], object]:
@@ -816,22 +822,26 @@ def _series_columns(
     for name in names:
         unit = descriptor.variables[name]
         columns.append(
-            _Column(name, f"{name} [{unit}]", "number", _measured(name, "value"))
+            _Column(name, f"{name} [{unit}]", "number", _measured(name, "value"), name)
         )
-        columns.append(_plain(f"{name}_flag", "text", _measured(name, "flag")))
+        columns.append(_plain(f"{name}_flag", "text", _measured(name, "flag"), name))
         for field in descriptor.measurement_fields:
             kind: _Kind = "code" if field == "quality" else "text"
-            columns.append(_plain(f"{name}_{field}", kind, _measured(name, field)))
+            columns.append(
+                _plain(f"{name}_{field}", kind, _measured(name, field), name)
+            )
         if hourly:
-            columns.append(_plain(f"{name}_tier", "text", _measured(name, "tier")))
+            columns.append(
+                _plain(f"{name}_tier", "text", _measured(name, "tier"), name)
+            )
         if half_year:
             columns += [
-                _plain(f"{name}_start", "timestamp", _extremum(name, 0)),
-                _plain(f"{name}_end", "timestamp", _extremum(name, 1)),
-                _plain(f"{name}_occurrences", "int", _occurrences(name)),
-                _plain(f"{name}_start_precision", "text", _precision(name, 0)),
-                _plain(f"{name}_end_precision", "text", _precision(name, 1)),
-                _plain(f"{name}_time_zone", "text", _time_zone(name)),
+                _plain(f"{name}_start", "timestamp", _extremum(name, 0), name),
+                _plain(f"{name}_end", "timestamp", _extremum(name, 1), name),
+                _plain(f"{name}_occurrences", "int", _occurrences(name), name),
+                _plain(f"{name}_start_precision", "text", _precision(name, 0), name),
+                _plain(f"{name}_end_precision", "text", _precision(name, 1), name),
+                _plain(f"{name}_time_zone", "text", _time_zone(name), name),
             ]
     return columns
 

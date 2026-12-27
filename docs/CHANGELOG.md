@@ -6,8 +6,35 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+### Deprecated
+
+- **The objects the OGC API gives as JSON text**: `thresholds` (ČHMÚ), `hydrogeology` (PIG-PIB), `platform`
+  (Copernicus Marine), `fmi`, `smhi` and `syke` in `stations-*`. Use the flat fields beside them (below); 4.0.0, not
+  before 2027-11-01, leaves the texts out of the OGC API. The catalogs, `stations read` and the exports keep the
+  objects, and `camels` stays as it is.
+
+### Added
+
+- **`series columns`: what each column of a downloaded file holds**
+  ([ADR-078](DECISIONS.md#adr-078-what-each-column-of-a-file-holds)). Give it the options of `series export`, or with
+  `program` those of `series hec`: it answers that file's columns in order (`obserwator-columns/1`), each with its
+  meaning in whole sentences, in Polish or English, its unit and the meaning of its codes, ČHMÚ's `QUALITY` and `FLAG`,
+  SMHI's and Syke's codes among them. In Python `describe_columns`, at REST `GET /api/v1/series/columns`.
+- **The ZIP of a HEC-DSS file says what its stage is:** `ATTRIBUTION.txt` ends with whether it is an elevation, with
+  which gauge zero and in what height system.
+- **Flat fields in the OGC API's `stations-*`**
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum): each
+  fact of those objects is a property of its own with its unit in the name, so QGIS shows it as a column and exports it.
+  ČHMÚ's flood degrees are `threshold_h_spa1_cm` … `threshold_q_q50_m3_per_s`, Syke's gauge zeros
+  `gauge_zero_n2000_cm` and the like; [USAGE](USAGE.md#the-flat-fields-of-the-ogc-api) lists them all.
+- **The first and the last day of the extreme levels of IMGW-PIB's gauges** there:
+  `absolute_max_level_first_day`, `absolute_max_level_last_day` and the same of `absolute_min_level`, ISO 8601. The free
+  text (`…_dates`) stays; a text with a month, a year or a slip in it gives no day.
+
 ### Fixed
 
+- `series hec` with a station of Syke said its gauge zero was of a station page „fetched on unknown”: it names the
+  station catalog now.
 - On macOS a command could fail with "Invalid argument" when another run, or another worker of the same `analyses build`, finished in the
   same directory at that moment. It now creates its working directory again, as it already did on Linux.
 
@@ -18,21 +45,9 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - **The column `year` of `series export` leaves the default file in 4.0.0,** not before 2027-11-01; `hydro_year` and `calendar_year` say
   the same. An export without `--year-type` says so (`deprecated`). Write `--year-type both` to have such a file now, or
   `--year-type hydrological` or `calendar` to keep the column for good.
-- **The objects the OGC API gives as JSON text**: `thresholds` (ČHMÚ), `hydrogeology` (PIG-PIB), `platform`
-  (Copernicus Marine), `fmi`, `smhi` and `syke` in `stations-*`. Use the flat fields beside them (below); 4.0.0, not
-  before 2027-11-01, leaves the texts out of the OGC API. The catalogs, `stations read` and the exports keep the
-  objects, and `camels` stays as it is.
 
 ### Added
 
-- **Flat fields in the OGC API's `stations-*`**
-  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum): each
-  fact of those objects is a property of its own with its unit in the name, so QGIS shows it as a column and exports it.
-  ČHMÚ's flood degrees are `threshold_h_spa1_cm` … `threshold_q_q50_m3_per_s`, Syke's gauge zeros
-  `gauge_zero_n2000_cm` and the like; [USAGE](USAGE.md#the-flat-fields-of-the-ogc-api) lists them all.
-- **The first and the last day of the extreme levels of IMGW-PIB's gauges** there:
-  `absolute_max_level_first_day`, `absolute_max_level_last_day` and the same of `absolute_min_level`, ISO 8601. The free
-  text (`…_dates`) stays; a text with a month, a year or a slip in it gives no day.
 - **`series export --year-type both`: a file without the column `year`** (CSV, JSON, Parquet; Python, REST and MCP too). It has
   `hydro_year` and `calendar_year`, a half-year file `hydro_year` alone. Its schemas are `obserwator-series-csv/2` and
   `obserwator-series-export/2`; no other export changes

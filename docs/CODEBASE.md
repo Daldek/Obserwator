@@ -19,7 +19,7 @@ src/obserwator/
 ├── _pmaxtp_kept.py       # PMAXTP of a point without a request (ADR-058): near (the raw root's cell, else the answer kept in <cache_dir>/obserwator/pmaxtp for 30 days), instead (an older one when IMGW-PIB fails), keep, cell_of (the grid)
 ├── _readers.py           # Several files read at a time by threads that end with the process: Readers.map (ADR-066)
 ├── _provider_files.py    # Provider files of [obserwator] provider_files in nogat.toml (ADR-033): load_provider_files, read_provider_file, ProviderFile (screen_line, dataset_title), LoadedFiles (resolve, find)
-├── commands.py           # PUBLIC: Command catalog (49 commands, PL + EN texts, effects), run_command, command_schema, list_commands
+├── commands.py           # PUBLIC: Command catalog (50 commands, PL + EN texts, effects), run_command, command_schema, list_commands
 ├── agent_guide.py        # PUBLIC: agent_guide (AGENTS.md / llms.txt), MCP server instructions
 ├── coverage.py           # PUBLIC: summarize_coverage (per-station periods for ČHMÚ)
 ├── exceptions.py         # PUBLIC: ObserwatorError hierarchy + ERROR_CODES registry (title as a catalog message)
@@ -75,6 +75,7 @@ src/obserwator/
 │   ├── export.py         # export_archive, export_series (CSV/JSON/Parquet), export_stations (GeoJSON/CSV); ADR-014
 │   ├── root_lock.py      # reading, deleting: the lock that keeps builds and `store prune` apart (ADR-072 D8)
 │   ├── prune.py          # check_prune, prune_store, read_pins: the deletion of superseded versions, called by `store prune` alone (ADR-072)
+│   ├── columns.py        # describe_columns, ColumnsDocument: what each column of a file of series export or series hec holds, from the registries alone (ADR-078)
 │   ├── hec.py            # export_hec, HecExport, HecColumn: a station's H and Q as a table to paste into HEC-RAS or HEC-HMS, or a HEC-DSS 7 file in a ZIP (extra hec); ADR-045
 │   ├── analyses.py       # build_analyses, check_analyses, list/read/export_analyses, compute_analysis (the programs' answers, ADR-016, ADR-064)
 │   ├── catchments.py     # build_catchments, check_catchments, list/export_catchments, read_catchments_index, choose_index (CAMELS-PL's and CAMELS-CZ's catchments read from Kartograf's store, _COLLECTIONS; ADR-037, ADR-076; extra catchments)
@@ -234,6 +235,7 @@ Every live function but `download_archives` has an `*_async` twin with identical
 |`select_series`, `summarize_series`|Series selection and coverage (data root)|
 |`read_profile(root, *, dataset, station, variables=None, start=None, end=None)`, `ProfileReading`, `ProfileRow`|`profiles read` ([ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)): one station's rows of a profile dataset (`eu.cmems.mooring_profiles`, `eu.cmems.adcp_profiles`) from the data root, the current version of each month between the UTC days `start` and `end`, as `obserwator-profile/1` (`dataset`, `station`, `variables` with their units, `months`, `rows` by time, variable and depth: `time`, `depth` [m, positive down], `variable`, `value` (None where the QC flag does not count), `flag`, `qc`; `attribution`, `terms_notice`); `validation_error` for a dataset of no profiles, a variable it does not hold, a day that is no ISO date or `end` before `start`, `no_data` when no month holds the station|
 |`export_archive`, `export_series`|CSV/JSONL export of an archive version; one station's series as CSV, JSON (`obserwator-series-export/1`) or Parquet (needs `output`); a line iterator, or with `output` (+ `force`) one plain file and its `OutputReport`|
+|`describe_columns(*, dataset, station=None, variables=None, start=None, end=None, year_type=None, format=None, program=None, form=None, stage=None, tz=None)`, `ColumnsDocument`, `ColumnDescription`, `ColumnValue`, `ColumnPart`|What each column of a file of `export_series`, or with `program` of `export_hec`, holds: name, meaning, unit and the meaning of its codes ([ADR-078](DECISIONS.md#adr-078-what-each-column-of-a-file-holds)); reads no store|
 |`export_hec(version=None, /, *, root=None, dataset=None, station, variables, program, form="table", stage=None, tz="UTC", start=None, end=None, output=None, force=False, ...)`, `HecExport`, `HecColumn`|One station's H and Q of a series with a HEC type (`DatasetDescriptor.hec_type`: the daily and hourly hydrological series of IMGW-PIB and ČHMÚ) in a form of HEC-RAS (`ras`) or HEC-HMS (`hms`): `table` (the result's `table`, tab-separated, SI, CRLF, with the start in the program's form, interval, count, units, HEC type, tiers and stage form; HEC-RAS refuses a gap, `unsupported`) or `dss` (a ZIP of one HEC-DSS 7 file and `ATTRIBUTION.txt` at `output`, extra `hec`); `stage` `elevation` (H plus the catalog's gauge zero) or `gauge`; `tz` `UTC+01:00` for an hourly series only (`obserwator-hec/1`, [ADR-045](DECISIONS.md#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms))|
 |`read_station(root=None, /, *, station)`|A station's card (`obserwator-station-card/1`): its catalog entry, the series and profiles that hold it with the coverage of each variable, and the lines of each part; what the GUI's `api/stations/{code}` answers ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands))|
 |`read_subdaily(root=None, /, *, station, start=None)`|A hydrological station's stored hours from `start` on and the later ones its provider gives now (`obserwator-subdaily/1`), what the GUI's `api/station/{code}/subdaily` answers ([ADR-065](DECISIONS.md#adr-065-the-pages-computations-as-commands))|
@@ -456,6 +458,7 @@ CLI command = `obserwator <group> <name>`; REST route = `/api/v1/<group>/<name>`
 |`series subdaily`|`read_subdaily`|—|`GET /api/v1/series/subdaily`|
 |`series handoff`|`make_handoff`|—|`GET /api/v1/series/handoff`|
 |`series hec`|`export_hec`|`check_command`|`GET /api/v1/series/hec` (form `dss`: an `application/zip` attachment)|
+|`series columns`|`describe_columns`|—|`GET /api/v1/series/columns`|
 |`profiles read`|`read_profile`|`check_command`|`GET /api/v1/profiles/read`|
 |`stations read`|`read_station`|—|`GET /api/v1/stations/read`|
 |`stations export`|`export_stations`|`check_command`|`GET /api/v1/stations/export`|
@@ -814,7 +817,7 @@ src/obserwator/
 ├── datasets.py   # Registry of providers and 98 datasets (pl.imgw.*, cz.chmu.*, pl.gdanskiewody.*, pl.pig.*, pl.camels.*, cz.camelschmu.*, eu.cmems.*, se.smhi.*, fi.syke.*, fi.fmi.*; twenty-three series and profiles built from their inputs, ADR-031, ADR-034, ADR-035, ADR-036, ADR-073, ADR-041, ADR-047, ADR-048), archive file generator
 ├── variables.py  # Registry of variables: units, UCUM codes, CF names, definitions, the providers' codes (variables list; ADR-043)
 ├── current.py    # current read: the current values of any provider's stations (ADR-043)
-├── commands.py   # Catalog of 49 commands shared by Python, CLI, REST, MCP and integrations
+├── commands.py   # Catalog of 50 commands shared by Python, CLI, REST, MCP and integrations
 ├── agent_guide.py # Guide for agents (AGENTS.md, llms.txt): agent_guide, commands guide
 ├── fetch.py      # Current data, PMAXTP, archive downloads
 ├── captures.py   # Captures of current data: the spool in state_dir, [obserwator.capture], current poll, the harvests (ADR-030)

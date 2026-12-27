@@ -1093,6 +1093,53 @@ MESSAGES = {
         "form=dss wymaga output i dodatku hec (x86-64 Linux i Windows); REST zwraca "
         "go jako załącznik",
     ),
+    "series_columns_description": Text(
+        "Say what each column of a file of a series holds. Give the options "
+        "of series export, or of series hec with program: the answer lists that file's "
+        "columns in its order, each with its meaning in whole sentences, its unit and "
+        "the meaning of its codes. No store is read.",
+        "Opisz, co zawiera każda kolumna pliku szeregu. Podaj opcje series export "
+        "albo, z program, series hec: odpowiedź wymienia kolumny tego pliku w ich "
+        "kolejności, każdą ze znaczeniem w całych zdaniach, jednostką i znaczeniem jej "
+        "kodów. Żaden magazyn nie jest czytany.",
+    ),
+    "columns_offline": Text(
+        "The columns of a file of {dataset} (offline, from the registries)",
+        "Kolumny pliku {dataset} (offline, z rejestrów)",
+    ),
+    "columns_station_help": Text(
+        "Station of the file; the columns are the same for every station",
+        "Stacja pliku; kolumny są takie same dla każdej stacji",
+    ),
+    "columns_variables_help": Text(
+        "Comma-separated variables of the file; default: every one of the dataset (with "
+        "program: H,Q)",
+        "Zmienne pliku rozdzielone przecinkami; domyślnie wszystkie zbioru (z program: "
+        "H,Q)",
+    ),
+    "columns_start_help": Text(
+        "First day of the file (ISO YYYY-MM-DD); changes no column",
+        "Pierwszy dzień pliku (ISO RRRR-MM-DD); nie zmienia kolumn",
+    ),
+    "columns_end_help": Text(
+        "Last day of the file (ISO YYYY-MM-DD); changes no column",
+        "Ostatni dzień pliku (ISO RRRR-MM-DD); nie zmienia kolumn",
+    ),
+    "columns_format_help": Text(
+        "Format of series export: csv (default), json or parquet",
+        "Format series export: csv (domyślnie), json albo parquet",
+    ),
+    "columns_program_help": Text(
+        "Describe a file of series hec for ras (HEC-RAS) or hms (HEC-HMS), not of "
+        "series export",
+        "Opisz plik series hec dla ras (HEC-RAS) albo hms (HEC-HMS), a nie series export",
+    ),
+    "columns_form_help": Text(
+        "Form of series hec: table (default) or dss, which also gives the parts of the "
+        "pathname",
+        "Postać series hec: table (domyślnie) albo dss, która podaje też części ścieżki "
+        "rekordu",
+    ),
     "analyses_build_description": Text(
         "Compute and store the analyses of every station. Hydrolog, Statystyk, "
         "Meteorolog and Oceanolog compute them. An analysis whose series, thresholds, "

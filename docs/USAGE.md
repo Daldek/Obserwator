@@ -97,7 +97,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
 - Store the analyses Hydrolog, Statystyk and Meteorolog compute for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([A provider fed by files](#a-provider-fed-by-files), [ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)).
-- Let an AI agent call the same 49 commands through MCP, the CLI or Python, and 46 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
+- Let an AI agent call the same 50 commands through MCP, the CLI or Python, and 47 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -130,6 +130,7 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | Import a provider fed by files, or PIG-PIB's interim capture (offline) | `store import` | `import_files` | the operator's files and the licence its provider file declares; PIG-PIB CC BY 4.0 (`--staging-dir`) |
 | Station series (offline) | `series build`, `series select`, `series read`, `series summary`, `series export` | `build_series`, `select_series`, `read_series`, `summarize_series`, `export_series` | the archives of the raw root |
 | HEC-RAS and HEC-HMS forms of a station's water level and discharge (offline) | `series hec` | `export_hec` | the series of the data root ([HEC-RAS and HEC-HMS forms (ADR-045)](#hec-ras-and-hec-hms-forms-adr-045)) |
+| What each column of such a file holds, with its unit and codes (offline, no store) | `series columns` | `describe_columns` | the registries of Obserwator; ČHMÚ's, SMHI's and Syke's own dictionaries of their codes |
 | A hydrological station's hours up to now: the stored ones, then those its provider gives now | `series subdaily` | `read_subdaily` | the hourly series of the data root; hydro-back.imgw.pl or opendata.chmi.cz for the hours after it |
 | A station's daily Q or H, or its annual maxima, as a file for Hydrolog (offline) | `series handoff` | `make_handoff` | the series and analyses of the data root ([A station for another program](#a-station-for-another-program)) |
 | A sea platform's profiles (offline) | `profiles read` | `read_profile` | Copernicus Marine's profiles in the data root |
@@ -1211,6 +1212,7 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator series subdaily` | `read_subdaily` | — | `GET /api/v1/series/subdaily` |
 | `obserwator series handoff` | `make_handoff` | — | `GET /api/v1/series/handoff` |
 | `obserwator series hec` | `export_hec` | `check_command` | `GET /api/v1/series/hec` |
+| `obserwator series columns` | `describe_columns` | — | `GET /api/v1/series/columns` |
 | `obserwator profiles read` | `read_profile` | `check_command` | `GET /api/v1/profiles/read` |
 | `obserwator stations read` | `read_station` | — | `GET /api/v1/stations/read` |
 | `obserwator stations export` | `export_stations` | `check_command` | `GET /api/v1/stations/export` |
@@ -1391,6 +1393,18 @@ the form of every other series, use `series read`.
 ```bash
 obserwator series subdaily --station 0-203-1-900001 --start 2026-12-01 --json
 ```
+
+### What each column of a file holds (`series columns`)
+
+`series columns` ([ADR-078](DECISIONS.md#adr-078-what-each-column-of-a-file-holds)) takes the options of `series export`, or with `program` those of `series hec`, and describes that file's columns in its order: `name`, `meaning` in whole sentences, `unit` and `values`, the codes with their meaning (`obserwator-columns/1`, `schemas/obserwator-columns-1.schema.json`). No store is read, and `station`, `start` and `end` change nothing, so the query of a download can be sent as it is. The language is `--lang` or `Accept-Language`.
+
+```bash
+obserwator series columns --dataset cz.chmu.meteo_daily --variables P --year-type both --lang pl
+obserwator series columns --dataset pl.imgw.hydro_daily --program ras --form dss --json     # the records and the parts A–F of their pathname
+curl -H 'Accept-Language: pl' 'http://127.0.0.1:8000/api/v1/series/columns?dataset=pl.imgw.hydro_daily&station=149190310&variables=H,Q&format=csv'
+```
+
+`unit` and `values` are null for a column without them. The codes of a provider (`<V>_quality`, `<V>_source_flag`) have the words of its own dictionary; one the dictionary lacks is not listed.
 
 ### HEC-RAS and HEC-HMS forms (ADR-045)
 

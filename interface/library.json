@@ -65,6 +65,22 @@
       "signature": "class (status: Literal['new', 'unchanged', 'cancelled', 'failed'], version: pathlib.Path | None, release: str | None, catchments: int, gauges: int, repaired: tuple[str, ...], upstream_pairs: int, files: tuple[obserwator.output.FileResult, ...] = (), provider: str = 'IMGW')"
     },
     {
+      "name": "ColumnDescription",
+      "signature": "class (name: str, meaning: str, unit: str | None = None, values: tuple[obserwator.store.columns.ColumnValue, ...] | None = None)"
+    },
+    {
+      "name": "ColumnPart",
+      "signature": "class (name: str, meaning: str)"
+    },
+    {
+      "name": "ColumnValue",
+      "signature": "class (value: str, meaning: str)"
+    },
+    {
+      "name": "ColumnsDocument",
+      "signature": "class (dataset: str, columns: tuple[obserwator.store.columns.ColumnDescription, ...], parts: tuple[obserwator.store.columns.ColumnPart, ...] | None = None)"
+    },
+    {
       "name": "CommandCall",
       "signature": "class (command: str, options: dict[str, object], run: dict[str, object])"
     },
@@ -531,6 +547,10 @@
     {
       "name": "datasets",
       "signature": "(*, kind: Literal['hydro', 'meteo', 'groundwater', 'sea'] | None = None, provider: str | None = None, pending: bool = False) -> tuple[obserwator.datasets.DatasetDescriptor, ...]"
+    },
+    {
+      "name": "describe_columns",
+      "signature": "(*, dataset: str, station: str | None = None, variables: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, year_type: Literal['hydrological', 'calendar', 'both'] | None = None, format: Literal['csv', 'json', 'parquet'] | None = None, program: Literal['ras', 'hms'] | None = None, form: Literal['table', 'dss'] | None = None, stage: Literal['elevation', 'gauge'] | None = None, tz: Literal['UTC', 'UTC+01:00'] | None = None) -> obserwator.store.columns.ColumnsDocument"
     },
     {
       "name": "describe_os_error",

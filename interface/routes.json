@@ -301,6 +301,14 @@
           "methods": [
             "GET"
           ],
+          "name": "obserwator_series_columns",
+          "path": "/api/v1/series/columns"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "obserwator_series_export",
           "path": "/api/v1/series/export"
         },

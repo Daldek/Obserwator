@@ -49,7 +49,7 @@ from obserwator.datasets import (
     get_dataset,
 )
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
-from obserwator.messages import message
+from obserwator.messages import Message, message
 from obserwator.models import NormalizedRecord, Tier
 from obserwator.output import ATTRIBUTION_FILE, FileResult, store_around
 from obserwator.store.catalog import RootArg
@@ -374,6 +374,20 @@ def _refuse_options(
     if stage is not None:
         _choice("stage", stage, STAGES)
     _choice("tz", tz, ZONES)
+    names = _refuse_variables(variables, program=program, form=form)
+    _needs_output(form, output)
+    if form == "table" and output is not None:
+        raise ObserwatorValidationError(
+            message("hec.table_in_result"),
+            details={"option": "output", "reason": "table_in_result"},
+        )
+    return names
+
+
+def _refuse_variables(
+    variables: Iterable[str] | None, *, program: object, form: object
+) -> tuple[Literal["H", "Q"], ...]:
+    """The variables in HEC's order; two are refused for the one column of HEC-HMS."""
     names = _variables(variables)
     if program == "hms" and form == "table" and len(names) > 1:
         raise ObserwatorValidationError(
@@ -383,12 +397,6 @@ def _refuse_options(
                 "value": list(names),
                 "reason": "one_column",
             },
-        )
-    _needs_output(form, output)
-    if form == "table" and output is not None:
-        raise ObserwatorValidationError(
-            message("hec.table_in_result"),
-            details={"option": "output", "reason": "table_in_result"},
         )
     return names
 
@@ -625,18 +633,17 @@ def _stage_notice(stage: str, station: _Station, on_notice: NoticeHook | None) -
     if stage == "gauge":
         on_notice(Notice("warning", "stage_gauge", message("hec.stage_gauge")))
         return
-    unknown = message("hec.unknown")
-    on_notice(
-        Notice(
-            "info",
-            "stage_elevation",
-            message(
-                "hec.stage_elevation",
-                zero=_text(station.zero or Decimal(0)),
-                datum=station.datum or unknown,
-                date=station.page.isoformat() if station.page else unknown,
-            ),
-        )
+    on_notice(Notice("info", "stage_elevation", _elevation(station)))
+
+
+def _elevation(station: _Station) -> Message:
+    """What was added to H, by the station page of its day or by the station catalog."""
+    zero = _text(station.zero or Decimal(0))
+    datum = station.datum or message("hec.unknown")
+    if station.page is None:
+        return message("hec.stage_elevation_catalog", zero=zero, datum=datum)
+    return message(
+        "hec.stage_elevation", zero=zero, datum=datum, date=station.page.isoformat()
     )
 
 
@@ -769,13 +776,21 @@ def _write_dss(
     return pathnames
 
 
-def _zip(name: str, data: bytes, lines: Attribution) -> bytes:
-    """The ZIP of a DSS file and its ``ATTRIBUTION.txt`` (Nogat DEV-20.5)."""
+def _zip(name: str, data: bytes, lines: Attribution, stage: Message | None) -> bytes:
+    """
+    The ZIP of a DSS file and its ``ATTRIBUTION.txt`` (Nogat DEV-20.5).
+
+    ``stage`` says what the stage is, in both languages after the lines: a DSS file has
+    no place for its height system.
+    """
+    said = [*lines.lines]
+    if stage is not None:
+        said += ["", stage.localized("pl"), stage.localized("en")]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(name, data)
         archive.writestr(
-            ATTRIBUTION_FILE, "".join(f"{line}\n" for line in lines.lines).encode()
+            ATTRIBUTION_FILE, "".join(f"{line}\n" for line in said).encode()
         )
     return buffer.getvalue()
 
@@ -1038,7 +1053,14 @@ def export_hec(
             pathnames = _write_dss(hecdss, file, dss_records, hec_type=hec_type, tz=tz)
             data = file.read_bytes()
         _check_cancel(cancel)
-        report = _write((_zip(name, data, lines),), target, cancel)
+        said = None
+        if chosen is not None:
+            said = (
+                _elevation(found_station)
+                if chosen == "elevation"
+                else message("hec.stage_gauge")
+            )
+        report = _write((_zip(name, data, lines, said),), target, cancel)
     start_date, start_time = _program_stamp(times[0], program)
     end_date, end_time = _program_stamp(times[-1], program)
     return HecExport(

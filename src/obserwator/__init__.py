@@ -29,7 +29,8 @@ Features:
     - Exports of a station series (CSV, JSON, Parquet) and of the station catalogs
       (GeoJSON, CSV), with the providers' attribution
     - A station's H and Q in the forms of HEC-RAS and HEC-HMS: a table to paste or a
-      HEC-DSS file (``export_hec``)
+      HEC-DSS file (``export_hec``); what each column of a series' file holds
+      (``describe_columns``)
     - ČHMÚ daily hydrological and meteorological data, stations and catalog
     - Data command catalog shared by Python, CLI, REST and MCP
     - Guide for AI agents (``AGENTS.md``, ``llms.txt``) generated from the catalog
@@ -213,6 +214,10 @@ from obserwator.store import (
     CatalogReport,
     CatchmentsReport,
     CatchmentSummary,
+    ColumnDescription,
+    ColumnPart,
+    ColumnsDocument,
+    ColumnValue,
     CurrentVersion,
     HarvestReport,
     HecColumn,
@@ -261,6 +266,7 @@ from obserwator.store import (
     compute_analysis,
     current_version,
     current_versions,
+    describe_columns,
     export_analyses,
     export_archive,
     export_catchments,
@@ -551,6 +557,12 @@ __all__ = [
     "HecExport",
     "HecColumn",
     "export_hec",
+    # What each column of a file of a series holds (ADR-078)
+    "ColumnsDocument",
+    "ColumnDescription",
+    "ColumnValue",
+    "ColumnPart",
+    "describe_columns",
     "check_pmaxtp",
     "sync_pmaxtp",
     "read_pmaxtp",

@@ -319,6 +319,12 @@ CASES: dict[str, list[Case]] = {
         Case({"station": "0-203-1-900001"}, "served"),
         Case({"station": "123750000"}, "served"),
     ],
+    "series columns": [
+        Case({"dataset": "cz.chmu.meteo_daily", "variables": "P", "station": RABA}),
+        # Descriptions of files REST would write, not the files.
+        Case({"dataset": DAILY, "program": "ras", "form": "dss"}),
+        Case({"dataset": DAILY, "format": "parquet"}),
+    ],
     "series subdaily": [
         Case({"station": "0-203-1-900001", "start": "2026-11-01"}, "served"),
     ],

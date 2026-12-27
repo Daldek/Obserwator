@@ -2027,6 +2027,124 @@
         "title": "Refusal of a client",
         "type": "object"
       },
+      "ColumnDescription": {
+        "description": "One column of a file, or one record of a HEC-DSS file.\n\nAttributes\n----------\nname : str\n    Its name in the file: the header of a CSV or Parquet (``H [cm]``), the name in\n    JSON (``H``), HEC's parameter (``STAGE``, ``FLOW``).\nmeaning : str\n    What it holds, in whole sentences.\nunit : str or None\n    The unit of its values; None for a column without one.\nvalues : tuple of ColumnValue or None\n    The codes it holds, where it holds codes with a known meaning.",
+        "properties": {
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColumnValue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          }
+        },
+        "required": [
+          "name",
+          "meaning"
+        ],
+        "title": "ColumnDescription",
+        "type": "object"
+      },
+      "ColumnPart": {
+        "description": "A part of the pathname of a HEC-DSS record.\n\nAttributes\n----------\nname : {\"A\", \"B\", \"C\", \"D\", \"E\", \"F\"}\n    The part.\nmeaning : str\n    What Obserwator writes there.",
+        "properties": {
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "meaning"
+        ],
+        "title": "ColumnPart",
+        "type": "object"
+      },
+      "ColumnValue": {
+        "description": "A code a column holds.\n\nAttributes\n----------\nvalue : str\n    The code as the file has it.\nmeaning : str\n    What it means.",
+        "properties": {
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "meaning"
+        ],
+        "title": "ColumnValue",
+        "type": "object"
+      },
+      "ColumnsDocument": {
+        "description": "The columns of a file of a series (``obserwator-columns/1``).\n\nAttributes\n----------\ndataset : str\n    The key of the series.\ncolumns : tuple of ColumnDescription\n    The columns in the file's order; of HEC the variables, the stage first.\nparts : tuple of ColumnPart or None\n    Of a HEC-DSS file the parts of a record's pathname, A to F.",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnDescription"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColumnPart"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts"
+          }
+        },
+        "required": [
+          "dataset",
+          "columns"
+        ],
+        "title": "ColumnsDocument",
+        "type": "object"
+      },
       "CommandsListResult": {
         "description": "Envelope obserwator-result/1 of the command commands list",
         "properties": {
@@ -7368,6 +7486,109 @@
           "result"
         ],
         "title": "SeriesBuildResult",
+        "type": "object"
+      },
+      "SeriesColumnsResult": {
+        "description": "Envelope obserwator-result/1 of the command series columns",
+        "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The attribution lines the data providers require, verbatim (present when the result carries, reads or writes provider data; ADR-012)",
+            "title": "Attribution"
+          },
+          "check": {
+            "description": "Whether the result is an obserwator-plan/1 plan (?check=true)",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "Name of the catalog command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "The distinct notices in order of first occurrence (e.g. license_terms)",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ColumnsDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Result of the function describe_columns"
+          },
+          "schema": {
+            "const": "obserwator-result/1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok without failures, partial/failed when items of the report failed",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "terms_notice": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The terms-of-use notice of IMGW-PIB data and the terms that apply (present with IMGW-PIB data; ADR-012)",
+            "title": "Terms Notice"
+          },
+          "tool": {
+            "const": "obserwator",
+            "description": "Name of the tool",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the obserwator package",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "tool",
+          "version",
+          "command",
+          "check",
+          "status",
+          "notices",
+          "result"
+        ],
+        "title": "SeriesColumnsResult",
         "type": "object"
       },
       "SeriesHandoffResult": {
@@ -14059,6 +14280,7 @@
                 "series summary",
                 "series export",
                 "series hec",
+                "series columns",
                 "series subdaily",
                 "series handoff",
                 "profiles read",
@@ -19110,6 +19332,408 @@
           {}
         ],
         "summary": "series build",
+        "tags": [
+          "series"
+        ]
+      }
+    },
+    "/series/columns": {
+      "get": {
+        "description": "Say what each column of a file of a series holds. Give the options of series export, or of series hec with program: the answer lists that file's columns in its order, each with its meaning in whole sentences, its unit and the meaning of its codes. No store is read.\n\nRules:\n- variables only from the variables of the dataset\n- a semi-annual series only with year_type=hydrological",
+        "operationId": "obserwator_series_columns",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dataset",
+            "required": true,
+            "schema": {
+              "description": "Series dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily",
+              "enum": [
+                "pl.imgw.hydro_daily",
+                "pl.imgw.hydro_monthly",
+                "pl.imgw.hydro_semiannual",
+                "pl.imgw.meteo_climate_daily",
+                "pl.imgw.meteo_precip_daily",
+                "pl.imgw.meteo_synop_daily",
+                "pl.imgw.hydro_subdaily",
+                "pl.imgw.meteo_subdaily",
+                "cz.chmu.hydro_daily",
+                "cz.chmu.meteo_daily",
+                "cz.chmu.groundwater_daily",
+                "cz.chmu.groundwater_weekly",
+                "cz.chmu.hydro_subdaily",
+                "pl.gdanskiewody.hydro_hourly",
+                "pl.gdanskiewody.meteo_hourly",
+                "pl.gdanskiewody.hydro_daily",
+                "pl.gdanskiewody.meteo_daily",
+                "pl.pig.groundwater_readings",
+                "pl.pig.groundwater_subdaily",
+                "pl.pig.groundwater_logger_subdaily",
+                "pl.camels.forcing_eobs_daily",
+                "pl.camels.forcing_g2dc_daily",
+                "pl.camels.simulations_daily",
+                "cz.camelschmu.forcing_era5land_daily",
+                "cz.camelschmu.forcing_chmu_daily",
+                "eu.cmems.tide_gauge_hourly",
+                "eu.cmems.mooring_hourly",
+                "eu.cmems.wind_hourly",
+                "se.smhi.meteo_daily",
+                "se.smhi.hydro_daily",
+                "fi.syke.hydro_daily",
+                "fi.fmi.meteo_daily"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "station",
+            "required": false,
+            "schema": {
+              "description": "Station of the file; the columns are the same for every station",
+              "minLength": 1,
+              "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+              "type": "string"
+            }
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "variables",
+            "required": false,
+            "schema": {
+              "description": "Comma-separated variables of the file; default: every one of the dataset (with program: H,Q)",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "description": "First day of the file (ISO YYYY-MM-DD); changes no column",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "description": "Last day of the file (ISO YYYY-MM-DD); changes no column",
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year_type",
+            "required": false,
+            "schema": {
+              "description": "What the column year counts: hydrological (November–October) or calendar years; both leaves the column out. Default from series.json, both from 4.0.0",
+              "enum": [
+                "hydrological",
+                "calendar",
+                "both"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "description": "Format of series export: csv (default), json or parquet",
+              "enum": [
+                "csv",
+                "json",
+                "parquet"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "program",
+            "required": false,
+            "schema": {
+              "description": "Describe a file of series hec for ras (HEC-RAS) or hms (HEC-HMS), not of series export",
+              "enum": [
+                "ras",
+                "hms"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "form",
+            "required": false,
+            "schema": {
+              "description": "Form of series hec: table (default) or dss, which also gives the parts of the pathname",
+              "enum": [
+                "table",
+                "dss"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "description": "Stage: elevation (m in the datum of the gauge zero, H plus the zero; the default where the station catalog has a zero) or gauge (m above the zero; the default elsewhere)",
+              "enum": [
+                "elevation",
+                "gauge"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "description": "Zone of the stamps: UTC or UTC+01:00 (without summer time; an hourly series only)",
+              "enum": [
+                "UTC",
+                "UTC+01:00"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesColumnsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRefusal"
+                }
+              }
+            },
+            "description": "A server with clients' keys, asked without one it knows; never kept by a cache (no-store)"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "validation_error",
+                            "not_found",
+                            "conflict",
+                            "source_unavailable",
+                            "missing_dependency",
+                            "data_error",
+                            "store_unavailable",
+                            "io_error",
+                            "forbidden",
+                            "no_data",
+                            "unsupported",
+                            "unauthorized",
+                            "method_not_allowed",
+                            "rate_limited",
+                            "internal_error"
+                          ]
+                        },
+                        "detail": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "errors": {
+                          "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "pointer": {
+                                "pattern": "^/(query|body)(/.*)?$",
+                                "type": "string"
+                              },
+                              "type": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "pointer",
+                              "type",
+                              "message"
+                            ],
+                            "type": "object"
+                          },
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "hint": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "instance": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "maximum": 599,
+                          "minimum": 400,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "type": {
+                          "pattern": "^urn:obserwator:error:[a-z_]+$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status",
+                        "detail",
+                        "code",
+                        "details"
+                      ],
+                      "title": "problem+json Obserwator",
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ClientRefusal"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Request error: validation (400), not allowed: a write, or on a server for the public a writing route, a live search or a store check (403), no object or route (404), method not allowed (405), conflict (409), not supported (422), too many requests of one client on a server for the public (429, Retry-After); never kept by a cache (no-store)"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "validation_error",
+                        "not_found",
+                        "conflict",
+                        "source_unavailable",
+                        "missing_dependency",
+                        "data_error",
+                        "store_unavailable",
+                        "io_error",
+                        "forbidden",
+                        "no_data",
+                        "unsupported",
+                        "unauthorized",
+                        "method_not_allowed",
+                        "rate_limited",
+                        "internal_error"
+                      ]
+                    },
+                    "detail": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object"
+                    },
+                    "errors": {
+                      "description": "validation_error: the options at fault. pointer is a JSON Pointer (RFC 6901), /query/<option> or /body/<option>",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "message": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pointer": {
+                            "pattern": "^/(query|body)(/.*)?$",
+                            "type": "string"
+                          },
+                          "type": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pointer",
+                          "type",
+                          "message"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "hint": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 599,
+                      "minimum": 400,
+                      "type": "integer"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "pattern": "^urn:obserwator:error:[a-z_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "details"
+                  ],
+                  "title": "problem+json Obserwator",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Server error: invalid data or file system (500), the IMGW source unavailable (502), the store unavailable or a missing dependency (503)"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "series columns",
         "tags": [
           "series"
         ]

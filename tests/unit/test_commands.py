@@ -94,6 +94,7 @@ SPEC_COMMANDS = [
     "series summary",
     "series export",
     "series hec",
+    "series columns",
     "series subdaily",
     "series handoff",
     "profiles read",
@@ -299,6 +300,16 @@ VALID: dict[str, list[dict[str, object]]] = {
             "force": True,
         },
     ],
+    "series columns": [
+        {"dataset": DAILY, "station": RABA, "variables": ["H"], "year_type": "both"},
+        {
+            "dataset": DAILY,
+            "start": "2024-01-01",
+            "program": "ras",
+            "form": "dss",
+            "stage": "gauge",
+        },
+    ],
     "series subdaily": [
         {"root": ROOT, "station": RABA},
         {"root": ROOT, "station": RABA, "start": "2026-12-01"},
@@ -496,6 +507,13 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
             },
             "program",
         ),
+    ],
+    "series columns": [
+        ({}, "dataset"),
+        ({"dataset": DAILY, "variables": ["P"]}, "variables"),
+        ({"dataset": SEMIANNUAL, "year_type": "calendar"}, "year_type"),
+        ({"dataset": SEMIANNUAL, "program": "ras"}, "dataset"),
+        ({"dataset": DAILY, "program": "hms"}, "variables"),
     ],
     "series subdaily": [
         ({"root": ROOT}, "station"),
@@ -1247,6 +1265,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
             "form": "dss",
             "output": tmp_path / "hec.zip",
         },
+        "series columns": {"dataset": DAILY},
         "series subdaily": {"root": root, "station": RABA},
         "series handoff": {"root": root, "station": RABA},
         "profiles read": {

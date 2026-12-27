@@ -764,13 +764,20 @@ def _series_dataset(options: Mapping[str, object]) -> str:
     return parts[at + 2]
 
 
+def _writes_file(route: _Route) -> bool:
+    return any(option.name == "output" for option in route.spec.options)
+
+
 def _binary(route: _Route, options: Mapping[str, object]) -> bool:
     """
     Whether the answer is one binary file: REST writes it, then sends it.
 
     A stream's Parquet or GeoPackage (``format``), or the ZIP of a HEC-DSS file
-    (``form`` of ``series hec``, whose other form answers its envelope).
+    (``form`` of ``series hec``, whose other form answers its envelope). A command
+    without ``output`` writes none: ``series columns`` only describes such a file.
     """
+    if not _writes_file(route):
+        return False
     for name, binary in (("format", _BINARY_FORMATS), ("form", _FORM_FORMATS)):
         value = options.get(name)
         choices = next((o.choices for o in route.spec.options if o.name == name), ())
@@ -955,6 +962,7 @@ _CATALOG_CLASS = frozenset(
         "commands schema",
         "commands guide",
         "variables list",
+        "series columns",
     }
 )
 """Answers made from the registry, the catalog or the current station catalogs."""
@@ -1378,7 +1386,7 @@ def _add_route(route: _Route) -> None:
                 }
             },
         }
-    elif any(option.name == "form" for option in route.spec.options):
+    elif _writes_file(route) and any(o.name == "form" for o in route.spec.options):
         # series hec: its envelope, or with form=dss the ZIP it wrote (ADR-045).
         responses[200] = {
             "description": "The envelope; with form=dss instead the ZIP of one "

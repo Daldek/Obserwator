@@ -108,6 +108,14 @@ MESSAGES = {
         "strony stacji pobranej {date}; Obserwator nie zna wcześniejszego zera, więc "
         "okres przed zmianą zera jest o nią przesunięty",
     ),
+    "stage_elevation_catalog": Text(
+        "The stage is an elevation: H plus the gauge zero {zero} m (datum {datum}) of "
+        "the station catalog; Obserwator knows no earlier zero, so a period before a "
+        "change of the zero is shifted by it",
+        "Stan wody jest rzędną: H plus zero wodowskazu {zero} m (układ {datum}) z "
+        "katalogu stacji; Obserwator nie zna wcześniejszego zera, więc okres przed "
+        "zmianą zera jest o nią przesunięty",
+    ),
     "level_not_daily_mean": Text(
         "Before {day} IMGW-PIB's daily water level is mostly the reading of 06:00 UTC, "
         "not the mean of the day that the type PER-AVER says; the provider does not "
