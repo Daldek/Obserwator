@@ -24,6 +24,15 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Added
 
+- **The OGC API says more of a station and gives one kind of them**
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum).
+  `latest-*` has `river` where the catalog knows rivers; `latest-imgw-hydro` has `water_state`
+  as `current hydro-states` gives it, with `water_state_fetched_at`, on a server that sets
+  `pl.imgw.hydro_states_current` `public` in `[obserwator.capture]`; `latest-imgw-meteo` has
+  `precipitation_class`, the class of the map's symbols. `items` takes `kind`
+  (`?kind=hydro`), named by the new `/ogcapi/collections/{id}/queryables` (OGC API –
+  Features, Part 3) and at each `stations-*` collection's own path in `/ogcapi/api`, by which
+  QGIS sends a layer's filter by kind to the server.
 - **The documents with catchment areas say how the areas are measured**: `area_method` is `ellipsoidal`, on GRS 1980 as before
   (Nogat DAT-5.3), in `catchments list`, `catchments read`, the exports and the `catchments.json` of a new version. No area changes, and
   no version of the catchments is built again.

@@ -574,6 +574,15 @@
             "GET",
             "HEAD"
           ],
+          "name": "queryables",
+          "path": "/ogcapi/collections/{collection_id}/queryables"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
           "name": "conformance",
           "path": "/ogcapi/conformance"
         },

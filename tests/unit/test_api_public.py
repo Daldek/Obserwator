@@ -15,7 +15,7 @@ import threading
 import time
 import zipfile
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
 
@@ -45,7 +45,7 @@ from obserwator.store.types import Notice
 from tests.contract.nogat import validate
 from tests.contract.support import FakeImgw, complete_server
 from tests.unit.test_hec import DAILY, MISSING_T, RABA, SEPTEMBER, hec_roots
-from tests.unit.test_station_sources import meteo_answer
+from tests.unit.test_station_sources import hydro_answer, meteo_answer
 
 HYDRO = "149190310"
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -978,6 +978,7 @@ def test_latest_collections_join_the_reading_to_the_catalog_points(
             "name": "Špindlerův Mlýn",
             "provider": "CHMU",
             "kind": "hydro",
+            "river": "Labe",
             "H": 101.0,
             "H_unit": "cm",
             "H_time": "2026-11-23T12:30:00Z",
@@ -995,6 +996,7 @@ def test_latest_collections_join_the_reading_to_the_catalog_points(
             "name": "Zapadlá Ves",
             "provider": "CHMU",
             "kind": "hydro",
+            "river": "Zapadlý potok",
             "H": 35.0,
             "H_unit": "cm",
             "H_time": "2026-11-23T12:10:00Z",
@@ -1123,3 +1125,148 @@ def test_a_latest_feature_names_the_period_of_a_sum(client, live, upstream):
     assert properties["P_time"] == "2026-11-13T12:10:00Z"
     assert [name for name in properties if name.endswith("_period")] == ["P_period"]
     assert properties["tier"] == "operational"
+
+
+STATES = "https://hydro-back.imgw.pl/map/stations/hydrologic?onlyMainStations=false"
+STATES_PUBLIC = '[obserwator.capture]\n"pl.imgw.hydro_states_current" = "public"\n'
+LATEST_HYDRO = "/ogcapi/collections/latest-imgw-hydro"
+
+
+def serve_imgw_hydro(router):
+    """IMGW-PIB's current record of a gauge of the fixture catalog."""
+    router.get("https://danepubliczne.imgw.pl/api/data/hydro").respond(
+        200, json=[{**hydro_answer()[0], "id_stacji": HYDRO}]
+    )
+
+
+@pytest.mark.parametrize("named", [HYDRO, "149190999"])
+def test_a_latest_feature_has_the_water_state_of_the_map_and_its_river(
+    client, live, upstream, tmp_path, named
+):
+    configure(tmp_path, STATES_PUBLIC)
+    serve_imgw_hydro(upstream)
+    states = [{"id": named, "n": "Raba", "s": "lowOutdated"}]
+    upstream.get(STATES).respond(200, json=states)
+
+    answer = client.get(f"{LATEST_HYDRO}/items")
+    asked_for = client.get("/api/v1/current/hydro-states").json()["result"]
+    described = client.get(LATEST_HYDRO).json()["description"]
+
+    (feature,) = answer.json()["features"]
+    properties = feature["properties"]
+    given = {state["station_code"]: state["water_state"] for state in asked_for}
+    # A gauge the map does not name has no state, though the map was read.
+    assert given == {named: "lowOutdated"}
+    assert properties["water_state"] == given.get(HYDRO)
+    assert properties["water_state_fetched_at"] is not None
+    catalog = client.get(f"/ogcapi/collections/stations-imgw/items/{HYDRO}").json()
+    assert properties["river"] == catalog["properties"]["river"] is not None
+    assert any("hydro.imgw.pl" in line for line in answer.json()["terms_notice"])
+    assert "water_state" in described and "hydro.imgw.pl" in described
+    assert answer.headers["cache-control"] == "private, max-age=600"
+
+
+def test_readings_stand_without_the_map_of_water_states(
+    client, live, upstream, tmp_path
+):
+    configure(tmp_path, STATES_PUBLIC)
+    serve_imgw_hydro(upstream)
+    upstream.get(STATES).respond(404)
+
+    answer = client.get(f"{LATEST_HYDRO}/items")
+
+    assert answer.status_code == 200, answer.text
+    properties = answer.json()["features"][0]["properties"]
+    assert properties["H"] is not None
+    assert properties["water_state"] is None
+    assert properties["water_state_fetched_at"] is None
+    # Asked for again when the server asks the map again.
+    assert answer.headers["cache-control"] == "private, max-age=60"
+
+
+def test_water_states_of_a_private_source_are_in_no_collection(client, live, upstream):
+    serve_imgw_hydro(upstream)  # hydro.imgw.pl's map: private by default
+
+    answer = client.get(f"{LATEST_HYDRO}/items")
+
+    assert not any(
+        name.startswith("water_state")
+        for name in answer.json()["features"][0]["properties"]
+    )
+    assert "water_state" not in client.get(LATEST_HYDRO).json()["description"]
+    assert not any("hydro-back" in url for url in asked(upstream))
+
+
+@pytest.mark.parametrize(
+    ("total", "hours", "expected"),
+    [
+        (0.0, 1, "no-precip"),
+        (0.1, 1, "precip"),
+        (3.1, 1, "precip"),
+        (3.2, 1, "high-precip"),
+        (3.2, 25.9, "high-precip"),
+        (0.0, 26.1, "no-precip-data"),
+        (None, 0, "no-precip-data"),
+    ],
+)
+def test_the_class_of_precipitation_is_that_of_the_map(
+    client, live, upstream, total, hours, expected
+):
+    record = meteo_answer()[0]
+    record["kod_stacji"] = "123750000"
+    record["opad_10min"] = total
+    at = datetime.now(UTC) - timedelta(hours=hours)
+    record["opad_10min_data"] = at.strftime("%Y-%m-%d %H:%M:%S")
+    upstream.get("https://danepubliczne.imgw.pl/api/data/meteo").respond(
+        200, json=[record]
+    )
+
+    answer = client.get("/ogcapi/collections/latest-imgw-meteo/items")
+
+    (feature,) = answer.json()["features"]
+    assert feature["properties"]["precipitation_class"] == expected
+
+
+def test_ogc_items_of_one_kind(client):
+    base = "/ogcapi/collections/stations-imgw"
+    whole = client.get(f"{base}/items").json()["features"]
+    kinds = [feature["properties"]["kind"] for feature in whole]
+    page = client.get(f"{base}/items?kind=meteo&limit=1").json()
+    following = next(link for link in page["links"] if link["rel"] == "next")
+    second = client.get(following["href"]).json()
+    none = client.get(f"{base}/items?kind=groundwater")
+    refused = client.get(f"{base}/items?kind=rain")
+
+    assert {"hydro", "meteo"} <= set(kinds)
+    assert page["numberMatched"] == second["numberMatched"] == kinds.count("meteo")
+    for found in (page, second):
+        assert {f["properties"]["kind"] for f in found["features"]} == {"meteo"}
+    assert (none.status_code, none.json()["numberMatched"]) == (200, 0)
+    assert problem(refused, 400, "validation_error")["details"]["option"] == "kind"
+
+
+def test_ogc_queryables_name_the_parameters_of_items(client):
+    base = "/ogcapi/collections/stations-imgw"
+    relation = "http://www.opengis.net/def/rel/ogc/1.0/queryables"
+    address = f"http://testserver{base}/queryables"
+
+    answer = client.get(f"{base}/queryables")
+    items = client.get(f"{base}/items?limit=1")
+    definition = client.get("/ogcapi/api").json()
+
+    schema = answer.json()
+    assert answer.headers["content-type"] == "application/schema+json"
+    assert (schema["$id"], schema["type"]) == (address, "object")
+    assert schema["additionalProperties"] is False
+    assert list(schema["properties"]) == ["kind"]
+    for document in (client.get(base).json(), items.json()):
+        assert address in [
+            link["href"] for link in document["links"] if link["rel"] == relation
+        ]
+    assert items.headers["link"] == f'<{address}>; rel="{relation}"'
+    assert client.get("/ogcapi/collections/stations-xyz/queryables").status_code == 404
+    # QGIS sends a filter by kind only when the collection's own path names it.
+    own = definition["paths"]["/collections/stations-imgw/items"]["get"]["parameters"]
+    assert {"$ref": "#/components/parameters/kind"} in own
+    parameter = definition["components"]["parameters"]["kind"]
+    assert parameter["schema"] == schema["properties"]["kind"]
