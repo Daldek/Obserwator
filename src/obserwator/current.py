@@ -36,7 +36,7 @@ from obserwator.attribution import (
 from obserwator.datasets import KINDS, Kind, get_dataset, get_provider, providers
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import DEFAULT_TIMEOUT
-from obserwator.messages import message
+from obserwator.messages import Message, message
 from obserwator.models import Tier
 from obserwator.providers.base import CurrentValue
 from obserwator.variables import get_variable, source_codes
@@ -170,6 +170,8 @@ CURRENT_VARIABLES: Mapping[tuple[str, Kind], tuple[str, ...]] = MappingProxyType
     }
 )
 """The registry's variables of each provider and kind, in the registry's order."""
+STATIONS_FAILED = "stations_failed"
+"""The notice of a reading without the stations whose own files could not be read."""
 CURRENT_BY_STATION: frozenset[tuple[str, Kind]] = frozenset(
     (provider.id, kind)
     for provider in providers()
@@ -395,7 +397,8 @@ def read_current(
         Timeout of each request in seconds.
     on_notice : NoticeHook or None, optional
         Receives the warning ``no_current_values`` when ``station`` is given and has no
-        row.
+        row, and ``stations_failed`` when stations are left out because their own files
+        could not be read (ČHMÚ's hydrological data, a file per station).
 
     Returns
     -------
@@ -410,7 +413,8 @@ def read_current(
         provider's grammar, every station of a kind read per station only or a
         variable the source does not give (`check_request`).
     ObserwatorConnectionError
-        If a request gets no answer or an HTTP error (``source_unavailable``).
+        If a request gets no answer or an HTTP error (``source_unavailable``); of
+        ČHMÚ's files of every station, when most of them fail or twelve in a row.
     ObserwatorDataError
         If an answer cannot be read.
     ObserwatorError
@@ -429,13 +433,42 @@ def read_current(
     adapter = get_provider(owner).adapter
     source = CURRENT_SOURCES[owner, chosen][0]
     values = adapter.current_values(
-        chosen, station=station, variables=frozenset(wanted), timeout=timeout
+        chosen,
+        station=station,
+        variables=frozenset(wanted),
+        timeout=timeout,
+        on_notice=on_notice,
     )
     rows = _rows(values, owner, get_dataset(source).tier, wanted)
     if station is not None and not rows and on_notice is not None:
         on_notice(no_values(owner, station))
     lines = _lines(source, rows, datetime.now(UTC).date())
     return CurrentReading(owner, chosen, rows, lines.attribution, lines.terms_notice)
+
+
+def of_station(notices: Iterable[Notice], provider: str, station: str) -> list[Notice]:
+    """
+    The notices of a whole reading as those of one of its stations (a server's snapshot).
+
+    ``stations_failed`` names every station left out: it becomes the one of ``station``
+    when that is among them, and goes when it is not.
+    """
+    from obserwator.store.types import Notice
+
+    found = []
+    for notice in notices:
+        if notice.code == STATIONS_FAILED and isinstance(notice.message, Message):
+            if station not in str(notice.message.params["stations"]).split(", "):
+                continue
+            text = message(
+                "current.station_failed",
+                provider=get_provider(provider).short_name,
+                station=station,
+            )
+            found.append(Notice("warning", STATIONS_FAILED, text))
+        else:
+            found.append(notice)
+    return found
 
 
 def no_values(provider: str, station: str) -> Notice:

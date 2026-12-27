@@ -1997,6 +1997,7 @@ class ProviderAdapter(Protocol):
         station: str | None,
         variables: frozenset[str],
         timeout: float,
+        on_notice: NoticeHook | None = None,
     ) -> list[CurrentValue]:
         """
         The current values of the provider's stations of one kind (``current read``).
@@ -2017,6 +2018,9 @@ class ProviderAdapter(Protocol):
             requests of the others.
         timeout : float
             Timeout of each request in seconds.
+        on_notice : NoticeHook or None, optional
+            Receives the warning ``stations_failed`` of a read of every station that
+            leaves out those whose own request failed (`obserwator.current`).
 
         Returns
         -------

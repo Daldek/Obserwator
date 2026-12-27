@@ -90,7 +90,7 @@ from obserwator.store.writer import _canonical
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
     from obserwator.store.catalog import CatalogBuild
-    from obserwator.store.types import CatalogReport
+    from obserwator.store.types import CatalogReport, NoticeHook
 
 __all__ = ["ADAPTER", "CmemsAdapter"]
 
@@ -465,6 +465,7 @@ class CmemsAdapter(ProviderAdapter):
         station: str | None,
         variables: frozenset[str],
         timeout: float,
+        on_notice: NoticeHook | None = None,
     ) -> list[CurrentValue]:
         """
         The newest value of each single-level parameter of one platform's day.

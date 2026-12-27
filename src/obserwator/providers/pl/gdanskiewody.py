@@ -106,7 +106,7 @@ from obserwator.variables import source_codes
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
     from obserwator.store.catalog import CatalogBuild
-    from obserwator.store.types import CatalogReport, PlanAction
+    from obserwator.store.types import CatalogReport, NoticeHook, PlanAction
 
 __all__ = ["ADAPTER", "GdanskieWodyAdapter"]
 
@@ -526,6 +526,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         station: str | None,
         variables: frozenset[str],
         timeout: float,
+        on_notice: NoticeHook | None = None,
     ) -> list[CurrentValue]:
         """
         The newest hour of each station's quantities of a kind, asked now with the key.

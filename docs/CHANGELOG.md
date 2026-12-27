@@ -4,6 +4,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [3.17.0] - 2026-12-27
+
+### Added
+
+- **The OGC API says more of a station and gives one kind of them**
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum).
+  `latest-*` has `river` where the catalog knows rivers; `latest-imgw-hydro` has `water_state`
+  as `current hydro-states` gives it, with `water_state_fetched_at`, on a server that sets
+  `pl.imgw.hydro_states_current` `public` in `[obserwator.capture]`; `latest-imgw-meteo` has
+  `precipitation_class`, the class of the map's symbols. `items` takes `kind`
+  (`?kind=hydro`), named by the new `/ogcapi/collections/{id}/queryables` (OGC API –
+  Features, Part 3) and at each `stations-*` collection's own path in `/ogcapi/api`, by which
+  QGIS sends a layer's filter by kind to the server.
+
+### Fixed
+
+- **The first visitor gets ČHMÚ's current water levels, or an honest answer within 5 s.** The
+  reading asks for a file of each of 547 stations, one after the other: two minutes, so a front
+  gave up (`502`), for the first request of a server and after every hour without one (3.16.0
+  too). The files are asked for six at a time, about 30 s. A request that finds no reading of any
+  provider's whole current data now waits 5 s, then is `503 store_unavailable`,
+  `details.reason` `reading`, with `Retry-After`, while the reading goes on
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum).
+- **One failed file no longer costs ČHMÚ's whole current reading.** `current read` of every
+  hydrological station leaves out a station whose own file cannot be read and says so: the
+  warning `stations_failed` with how many and which. It fails once more than half of the files
+  failed, or twelve in a row, since then the server is down (3.16.0 failed at the first one).
+
 ## [3.16.0] - 2026-12-27
 
 ### Deprecated
