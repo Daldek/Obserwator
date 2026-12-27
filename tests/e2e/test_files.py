@@ -99,6 +99,7 @@ def test_every_series_file_is_the_export_of_the_same_options(
             if fmt == "json"
             else "csv",
             output=expected,
+            year_type=None if "semiannual" in dataset or fmt == "json" else "both",
         )
         assert name == link.get_attribute("download")
         assert body == expected.read_bytes(), (dataset, fmt)

@@ -1676,6 +1676,7 @@ def test_imgw_19_k3_every_chmu_sidecar_and_export_names_cc_by_and_chmu(pl_cz):
                                 root=pl_cz.data,
                                 dataset=dataset,
                                 station=code,
+                                year_type="both",
                                 on_notice=notices.append,
                             )
                         )

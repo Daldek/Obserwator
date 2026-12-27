@@ -89,6 +89,14 @@ MESSAGES = {
         "Plik nie wymienia szeregów ustawionych jako prywatne: {datasets}; podaje je "
         "stations read",
     ),
+    "year_column_leaves": Text(
+        "From {release} the default file has no column year, which repeats hydro_year or "
+        "calendar_year; year_type both gives such a file now, hydrological or "
+        "calendar keeps the column",
+        "Od {release} plik domyślny nie ma kolumny year, która powtarza hydro_year albo "
+        "calendar_year; year_type both daje taki plik już teraz, hydrological albo "
+        "calendar zachowuje kolumnę",
+    ),
     "stations_progress": Text(
         "Stations",
         "Stacje",

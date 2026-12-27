@@ -90,6 +90,8 @@ from obserwator.store.writer import _canonical_text, _fsync_dir
 
 SERIES_EXPORT_SCHEMA = "obserwator-series-export/1"
 """Schema of the JSON export of one station's series (Parquet: ``obserwator_schema``)."""
+SERIES_EXPORT_SCHEMA_2 = "obserwator-series-export/2"
+"""That of `BOTH_YEARS`: no column ``year``."""
 SERIES_CSV_SCHEMA = "obserwator-series-csv/1"
 STATIONS_EXPORT_SCHEMA = "obserwator-stations-export/1"
 """Schema of the GeoJSON export of the station catalogs."""
@@ -100,7 +102,9 @@ _ARCHIVE_FORMATS = ("csv", "jsonl")
 # Formats that are no text lines: one file, so they need output (REST attaches it):
 # a series' Parquet, the catchments' GeoPackage (ADR-037).
 _BINARY_FORMATS = ("parquet", "gpkg")
-_YEAR_TYPES = ("hydrological", "calendar")
+BOTH_YEARS = "both"
+"""The ``year_type`` of an export without the column ``year`` (Nogat DAT-3.4)."""
+_YEAR_TYPES = ("hydrological", "calendar", BOTH_YEARS)
 _PROGRESS_ROWS = 256
 _CANCELLED = message("export.cancelled")
 # The trailing columns of the CSV of a series or of the stations: the lines of
@@ -783,8 +787,8 @@ def _series_columns(
     """
     The data columns of a series export, in the order of the CSV header.
 
-    ``date``, ``year`` (of ``year_type``), ``hydro_year``, ``calendar_year`` (not of
-    half-years, which lie in two), ``period`` of half-years, then per
+    ``date``, ``year`` (of ``year_type``; none with `BOTH_YEARS`), ``hydro_year``,
+    ``calendar_year`` (not of half-years, which lie in two), ``period`` of half-years, then per
     variable the value (``<V> [<unit>]``), ``<V>_flag``, the extra fields of the
     dataset (``<V>_quality``, ``<V>_source_flag``) and the extremum columns of
     half-years (``<V>_start``, ``<V>_end``, ``<V>_occurrences``,
@@ -802,7 +806,7 @@ def _series_columns(
         _plain("time", "time", lambda record: record.time)
         if hourly
         else _plain("date", "date", lambda record: record.date),
-        _plain("year", "int", year),
+        *([] if year_type == BOTH_YEARS else [_plain("year", "int", year)]),
         _plain("hydro_year", "int", lambda record: record.hydro_year),
     ]
     if half_year:
@@ -948,18 +952,24 @@ def _by_column(
     return found
 
 
+def _document_schema(columns: Sequence[_Column]) -> str:
+    """The schema of the JSON and the Parquet file with these columns."""
+    named = any(column.name == "year" for column in columns)
+    return SERIES_EXPORT_SCHEMA if named else SERIES_EXPORT_SCHEMA_2
+
+
 def _series_json(
     head: Mapping[str, object],
     columns: Sequence[_Column],
     records: Iterable[NormalizedRecord],
 ) -> tuple[tuple[str, ...], Iterator[str], tuple[str, ...]]:
     """
-    Lines of ``obserwator-series-export/1``: the head, one line per column, the end.
+    Lines of ``obserwator-series-export``: the head, one line per column, the end.
 
     The document is columnar: ``columns`` maps every column name to the array
     of its values in date order (``null`` without a value).
     """
-    opening = _compact({"schema": SERIES_EXPORT_SCHEMA, **head})
+    opening = _compact({"schema": _document_schema(columns), **head})
     last = len(columns) - 1
 
     def lines() -> Iterator[str]:
@@ -1006,7 +1016,7 @@ def _series_parquet(
     )
     variables = cast(Mapping[str, Mapping[str, object]], head["variables"])
     fields = {
-        "obserwator_schema": SERIES_EXPORT_SCHEMA,
+        "obserwator_schema": _document_schema(columns),
         **{key: value for key, value in head.items() if key != "variables"},
         "units": {name: item["unit"] for name, item in variables.items()},
         "variable_notes": {name: item["note"] for name, item in variables.items()},
@@ -1036,7 +1046,7 @@ def export_series(
     variables: Iterable[str] | None = None,
     start: date | None = None,
     end: date | None = None,
-    year_type: Literal["hydrological", "calendar"] | None = None,
+    year_type: Literal["hydrological", "calendar", "both"] | None = None,
     format: Literal["csv", "json"] = "csv",
     output: None = None,
     force: bool = False,
@@ -1057,7 +1067,7 @@ def export_series(
     variables: Iterable[str] | None = None,
     start: date | None = None,
     end: date | None = None,
-    year_type: Literal["hydrological", "calendar"] | None = None,
+    year_type: Literal["hydrological", "calendar", "both"] | None = None,
     format: Literal["csv", "json", "parquet"] = "csv",
     output: PathArg,
     force: bool = False,
@@ -1077,7 +1087,7 @@ def export_series(
     variables: Iterable[str] | None = None,
     start: date | None = None,
     end: date | None = None,
-    year_type: Literal["hydrological", "calendar"] | None = None,
+    year_type: Literal["hydrological", "calendar", "both"] | None = None,
     format: Literal["csv", "json", "parquet"] = "csv",
     output: PathArg | None = None,
     force: bool = False,
@@ -1089,13 +1099,16 @@ def export_series(
     Export the values, flags and provider lines of one station as CSV, JSON or Parquet.
 
     ``year_type=None`` uses the publication convention of ``series.json`` (IMGW
-    hydro ``hydrological``, IMGW meteo and ČHMÚ ``calendar``). Arguments and
+    hydro ``hydrological``, IMGW meteo and ČHMÚ ``calendar``); ``"both"`` leaves the
+    column ``year`` out, since ``hydro_year`` and ``calendar_year`` say the same.
+    From 4.0.0 that is the default. Arguments and
     the station data are validated and read before anything is returned or
     written. The three formats hold the same columns (ADR-014).
 
     The CSV (UTF-8 without BOM, comma, dot decimal, CRLF rows) has a single
     header row ``date,year,hydro_year,calendar_year,<V> [<unit>],<V>_flag,…,
-    attribution,terms_notice`` (``obserwator-series-csv/1``, a schema of the package);
+    attribution,terms_notice`` (``obserwator-series-csv/1``, a schema of the package;
+    ``/2`` without ``year``);
     ČHMÚ meteo series add ``<V>_quality`` and ``<V>_source_flag`` after the
     flag of every variable, half-year series add ``period`` and ``<V>_start`` /
     ``<V>_end`` extremum dates with ``<V>_start_precision`` / ``<V>_end_precision``
@@ -1106,7 +1119,8 @@ def export_series(
     first data row down, the rest joined with a line feed into the last row
     of a shorter series. Missing values are empty cells flagged ``missing``.
 
-    JSON is one ``obserwator-series-export/1`` document (UTF-8, LF lines):
+    JSON is one ``obserwator-series-export/1`` document (``/2`` without ``year``; UTF-8,
+    LF lines):
     ``schema``, ``dataset``, ``provider``, ``station``, ``series_version`` (the
     version directory relative to the root, ``series/versions/<slug>/<label>_
     <sha8>``), ``year_type`` and ``time_unit``, ``variables`` (per variable its
@@ -1158,9 +1172,11 @@ def export_series(
     end : datetime.date or None, optional
         Last period start date to include (inclusive); ``None`` means no
         upper bound.
-    year_type : {"hydrological", "calendar"} or None, optional
+    year_type : {"hydrological", "calendar", "both"} or None, optional
         Convention of the ``year`` column: ``hydro_year`` or the calendar year
-        of ``date``. ``None`` uses ``series.json`` ``year_type``.
+        of ``date``. ``None`` uses ``series.json`` ``year_type``. ``"both"``: no such
+        column, only ``hydro_year`` and ``calendar_year`` (of a half-year series
+        ``hydro_year``); the document's ``year_type`` is that of ``series.json``.
     format : {"csv", "json", "parquet"}, optional
         Output format; ``"parquet"`` is binary and needs ``output``.
     output : str, os.PathLike or None, optional
@@ -1179,7 +1195,8 @@ def export_series(
         and the number of rows.
     on_notice : NoticeHook or None, optional
         Called with the ``license_terms`` notice of the dataset's provider
-        before the first line.
+        before the first line and, without ``year_type``, with ``deprecated``: the
+        column ``year`` leaves the default in 4.0.0.
     cancel : Cancel or None, optional
         Polled before the first line, every 256 CSV rows and before replacing
         the target; returning ``True`` aborts the export.
@@ -1251,7 +1268,7 @@ def _series_export(
     variables: Iterable[str] | None = None,
     start: date | None = None,
     end: date | None = None,
-    year_type: Literal["hydrological", "calendar"] | None = None,
+    year_type: Literal["hydrological", "calendar", "both"] | None = None,
     format: Literal["csv", "json", "parquet"] = "csv",
     output: PathArg | None = None,
     force: bool = False,
@@ -1295,6 +1312,8 @@ def _series_export(
         descriptor, key, published = monthly, monthly.key, monthly.year_type
     names = _variables(variables, descriptor)
     chosen = year_type or published
+    # The document still says which year the series counts in (Nogat DAT-3.4)
+    counted = published if chosen == BOTH_YEARS else chosen
     if descriptor.time_unit == "half_year" and chosen == "calendar":
         raise ObserwatorValidationError(
             message("export.semi_annual_annual_characteristics_have", dataset=key),
@@ -1337,6 +1356,10 @@ def _series_export(
     lines = _version_lines(descriptor, versions)
     _license(descriptor, lines, on_notice)
     _tell_errors(key, station, suspect, names, on_notice)
+    if year_type is None and beside and on_notice is not None:
+        # Not of the files of a build, which a program reads and nobody keeps
+        text = message("export.year_column_leaves", release="4.0.0")
+        on_notice(Notice("warning", "deprecated", text))
     columns = _series_columns(descriptor, names, chosen)
     done = message("export.series_exported", station=station)
     label = message("export.station_progress", station=station)
@@ -1345,7 +1368,7 @@ def _series_export(
     if format == "parquet":
         assert target is not None  # _needs_output refused a Parquet without it
         head = _series_head(
-            descriptor, station, named[0], chosen, names, lines=lines, versions=months
+            descriptor, station, named[0], counted, names, lines=lines, versions=months
         )
         report = _write((_series_parquet(head, columns, records),), target, cancel)
         if on_progress is not None:
@@ -1354,7 +1377,7 @@ def _series_export(
         return report
     if format == "json":
         head = _series_head(
-            descriptor, station, named[0], chosen, names, lines=lines, versions=months
+            descriptor, station, named[0], counted, names, lines=lines, versions=months
         )
         opening, data, closing = _series_json(head, columns, records)
         return _deliver(

@@ -4,6 +4,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+### Deprecated
+
+- **The column `year` of `series export` leaves the default file in 4.0.0,** not before 2027-11-01; `hydro_year` and `calendar_year` say
+  the same. An export without `--year-type` says so (`deprecated`). Write `--year-type both` to have such a file now, or
+  `--year-type hydrological` or `calendar` to keep the column for good.
+
+### Added
+
+- **`series export --year-type both`: a file without the column `year`** (CSV, JSON, Parquet; Python, REST and MCP too). It has
+  `hydro_year` and `calendar_year`, a half-year file `hydro_year` alone. Its schemas are `obserwator-series-csv/2` and
+  `obserwator-series-export/2`; no other export changes
+  ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv), erratum).
+- `obserwator.testing.build_series_csv` takes `year_type`.
+
+### Changed
+
+- The GUI's CSV and Parquet of a series have no column `year`, apart from half-year files, which Hydrolog and Statystyk read by it; its
+  JSON stays `obserwator-series-export/1`. The command line shown beside each makes the same file.
+
 ## [3.17.0] - 2026-12-27
 
 ### Added

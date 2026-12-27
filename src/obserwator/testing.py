@@ -1159,6 +1159,7 @@ def build_series_csv(
     station: str = "149180010",
     first: date = date(2023, 10, 30),
     rows: int = 4,
+    year_type: Literal["hydrological", "calendar", "both"] = "hydrological",
 ) -> Path:
     """
     Write a small synthetic CSV as ``series export`` writes it (``obserwator-series-csv/1``).
@@ -1179,6 +1180,9 @@ def build_series_csv(
         The first day; the default runs over the turn of a hydrological year.
     rows : int, optional
         The number of days or hours, at least one.
+    year_type : {"hydrological", "calendar", "both"}, optional
+        As that of ``series export``; ``"both"`` writes no column ``year``
+        (``obserwator-series-csv/2``).
 
     Returns
     -------
@@ -1220,7 +1224,7 @@ def build_series_csv(
             )
         )
     columns = _store_export._series_columns(
-        descriptor, list(descriptor.variables), "hydrological"
+        descriptor, list(descriptor.variables), year_type
     )
     report = _store_export._station_csv(
         [column.header for column in columns],
