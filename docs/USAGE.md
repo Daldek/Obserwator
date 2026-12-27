@@ -236,6 +236,8 @@ read_current(provider="GDANSKIEWODY", kind="meteo", variables="P,Tair")    # its
 read_current(provider="CMEMS", kind="sea", station="CMEMS-Drogden")         # Copernicus Marine: one platform only
 ```
 
+A server keeps each whole reading for ten minutes and gives an older one, up to an hour, while it reads again. A request that finds none waits 5 s, then is `503` `store_unavailable`, `details.reason` `reading`, with `Retry-After`: ask again, the reading goes on (ČHMÚ's hydrological one is a file per station, about 30 s; Gdańskie Wody's about 100 s).
+
 ```bash
 obserwator current read --provider IMGW --kind hydro --station 149190310 --json
 obserwator current read --provider CHMU --kind meteo --station 0-203-0-11798 --variables Tair,P

@@ -144,6 +144,13 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
+- **The first visitor gets ČHMÚ's current water levels, or an honest answer within 5 s.** The
+  reading asks for a file of each of 547 stations, one after the other: two minutes, so a front
+  gave up (`502`), for the first request of a server and after every hour without one (3.15.0
+  too). The files are asked for six at a time, about 30 s. A request that finds no reading of any
+  provider's whole current data now waits 5 s, then is `503 store_unavailable`,
+  `details.reason` `reading`, with `Retry-After`, while the reading goes on
+  ([ADR-044](DECISIONS.md#adr-044-the-public-read-only-server-ogc-api-caching-and-the-server-document), erratum).
 - **A server names no private series in `stations export`, the GUI's file of the stations and `store list`.** The first two named the
   key, the version and the coverage of such a series, `store list` its key in the sidecar of the station catalog and of the
   analyses; none gave a value. All releases to 3.15.0 are affected. `store list` on the command line leaves nothing out, as before.

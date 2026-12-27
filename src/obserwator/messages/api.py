@@ -179,6 +179,10 @@ MESSAGES = {
         "Serwer jeszcze czyta swój katalog danych po raz pierwszy. Spróbuj ponownie za "
         "{seconds} s.",
     ),
+    "current_reading": Text(
+        "The provider's current data are still being read. Try again in {seconds} s.",
+        "Bieżące dane dostawcy są jeszcze wczytywane. Spróbuj ponownie za {seconds} s.",
+    ),
     "reading_failed": Text(
         "The data root could not be read; the next request reads it again",
         "Nie udało się odczytać katalogu danych; przeczyta go następne żądanie",

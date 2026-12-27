@@ -18,7 +18,7 @@ import re
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from itertools import combinations
+from itertools import chain, combinations
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
@@ -49,6 +49,7 @@ from obserwator._parsing.chmu import (
     station_coordinates,
     station_rows,
 )
+from obserwator._readers import Readers
 from obserwator.datasets import (
     KINDS,
     ArchiveFile,
@@ -179,6 +180,9 @@ _LISTED_MINUTE = timedelta(minutes=1)
 # read``, ADR-043): ``10m-<WIGOS>-<YYYYMMDD>.json``, 75 to 200 kB each, so read for one
 # station only; their 10-minute sum of precipitation (SRA10M).
 _METEO_CURRENT = "cz.chmu.meteo_current"
+_NOW_AT_ONCE = 6
+"""How many stations' ``now`` files are asked for at a time, as a browser asks one server:
+one after the other the 547 files of 2026-12-27 took two minutes."""
 _CURRENT_SOURCES: Mapping[Kind, str] = MappingProxyType(
     {"hydro": _CURRENT, "meteo": _METEO_CURRENT}
 )
@@ -1522,7 +1526,7 @@ class ChmuAdapter(ProviderAdapter):
         Hydrological: ``hydrology/now/data/<WIGOS>.json`` (the station's current UTC
         day, rewritten every 20 minutes) of the station, or of every station of the
         ``now`` metadata (``hydrology/now/metadata/meta1.json``, 548 stations on
-        2026-11-23) in its order, one at a time as the live tail asks one; a captured
+        2026-11-23) in its order, `_NOW_AT_ONCE` at a time; a captured
         answer of ``cz.chmu.hydro_current`` each. Meteorological, one station only
         (`current_by_station`): ``meteorology/climate/now/data/10m-<WIGOS>-
         <YYYYMMDD>.json`` of the current UTC day, or of the day before when that is
@@ -1560,15 +1564,15 @@ class ChmuAdapter(ProviderAdapter):
                         )
                     )
                 )
-            found = []
-            for code in codes:
+
+            def newest(code: str) -> list[CurrentValue]:
                 url = self._now_url(kind, code, date.min)
                 content = _now_file(client, url, source=self.server_name)
-                if content is not None:
-                    found += _hydro_now_values(
-                        content, code, variables=variables, url=url
-                    )
-            return found
+                if content is None:
+                    return []
+                return _hydro_now_values(content, code, variables=variables, url=url)
+
+            return list(chain.from_iterable(Readers(_NOW_AT_ONCE).map(newest, codes)))
 
     # --- archives --------------------------------------------------------------
 

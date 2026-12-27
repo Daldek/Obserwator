@@ -13,6 +13,7 @@ lines) that moves only when a request waits, so no test sleeps: now is 2026-12-0
 
 import json
 import os
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -301,25 +302,35 @@ def test_chmu_hydro_of_every_station_asks_each_station_of_the_now_metadata(serve
     server.get(CHMU_META).respond(
         200, content=(files / "metadata/meta1.json").read_bytes()
     )
-    server.get(f"{CHMU_NOW}/0-203-1-001000.json").respond(
-        200, content=(files / "data/0-203-1-001000.json").read_bytes()
+    # Answered only once all three are asked for: not one after the other.
+    together = threading.Barrier(3, timeout=20)
+
+    def answer(status, content=b""):
+        def given(request):
+            together.wait()
+            return httpx.Response(status, content=content)
+
+        return given
+
+    server.get(f"{CHMU_NOW}/0-203-1-001000.json").mock(
+        side_effect=answer(200, (files / "data/0-203-1-001000.json").read_bytes())
     )
-    server.get(f"{CHMU_NOW}/0-203-1-002000.json").respond(404)
-    server.get(f"{CHMU_NOW}/0-203-1-089500.json").respond(
-        200,
-        content=(
-            RECORDED / "opendata.chmi.cz/hydrology/now/data/0-203-1-089500.json"
-        ).read_bytes(),
+    server.get(f"{CHMU_NOW}/0-203-1-002000.json").mock(side_effect=answer(404))
+    recorded = RECORDED / "opendata.chmi.cz/hydrology/now/data/0-203-1-089500.json"
+    server.get(f"{CHMU_NOW}/0-203-1-089500.json").mock(
+        side_effect=answer(200, recorded.read_bytes())
     )
 
     reading = read_current(provider="CHMU", kind="hydro")
 
-    assert asked(server) == [
-        CHMU_META,
+    first, *files_asked = asked(server)
+    assert first == CHMU_META
+    assert sorted(files_asked) == [
         f"{CHMU_NOW}/0-203-1-001000.json",
         f"{CHMU_NOW}/0-203-1-002000.json",
         f"{CHMU_NOW}/0-203-1-089500.json",
     ]
+    # The rows are in the order of the metadata, whichever file came first.
     # 002000 has no now file; 089500's last level has no value, and its forecast is no
     # current value.
     assert rows_of(reading) == [

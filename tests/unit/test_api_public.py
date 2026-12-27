@@ -11,6 +11,7 @@ import importlib.util
 import io
 import json
 import re
+import threading
 import time
 import zipfile
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from starlette.applications import Starlette
 from starlette.routing import Mount
 
 from obserwator import _version
+from obserwator.api import public as public_module
 from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.instance import served_instance
 from obserwator.api.main import app
@@ -351,6 +353,59 @@ def test_public_current_data_come_from_one_snapshot(public):
     assert late.headers["cache-control"] == "public, max-age=0"
     assert late.json()["page"]["truncated"] is True
     assert first.json()["attribution"]
+
+
+def test_the_first_reading_that_takes_long_is_told_and_goes_on(client, monkeypatch):
+    monkeypatch.setattr(public_module, "FIRST_WAIT_S", 0.05)
+    release, asked = threading.Event(), []
+
+    def run(command, *, options, keep=None):
+        asked.append(command)
+        assert release.wait(30)
+        return _envelope(command, options, WholeReading())
+
+    app.state.live = LiveCache(clock=lambda: 0.0, run=run)
+    path = "/api/v1/current/read?provider=CHMU&kind=hydro"
+    with start_blocking_portal() as portal:
+        client.portal = portal
+        told = [client.get(path) for _ in range(2)]
+        release.set()
+        monkeypatch.setattr(public_module, "FIRST_WAIT_S", 30)
+        read = client.get(path)
+
+    for answer in told:
+        problem(answer, 503, "store_unavailable")
+        assert answer.json()["details"]["reason"] == "reading"
+        assert answer.headers["retry-after"] == str(public_module.FIRST_RETRY_S)
+        assert answer.headers["cache-control"] == "no-store"
+    assert read.status_code == 200
+    assert asked == ["current read"]
+
+
+def test_a_client_told_to_ask_again_learns_that_the_provider_failed(
+    client, monkeypatch
+):
+    monkeypatch.setattr(public_module, "FIRST_WAIT_S", 0.05)
+    release, ended = threading.Event(), threading.Event()
+
+    def run(command, *, options, keep=None):
+        assert release.wait(30)
+        ended.set()
+        raise ObserwatorConnectionError("no answer")
+
+    app.state.live = LiveCache(clock=lambda: 0.0, run=run)
+    path = "/api/v1/current/read?provider=CHMU&kind=hydro"
+    with start_blocking_portal() as portal:
+        client.portal = portal
+        problem(client.get(path), 503, "store_unavailable")
+        release.set()
+        assert ended.wait(30)
+        deadline = time.monotonic() + 30
+        answer = client.get(path)
+        while answer.status_code == 503 and time.monotonic() < deadline:
+            answer = client.get(path)
+
+    problem(answer, 502, "source_unavailable")
 
 
 @pytest.mark.parametrize("anybody", [True, False])
