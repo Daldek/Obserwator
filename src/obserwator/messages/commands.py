@@ -408,6 +408,12 @@ MESSAGES = {
         "series.json",
         "Rodzaj roku: hydrological (XI–X) albo calendar; domyślnie według series.json",
     ),
+    "export_year_type_help": Text(
+        "What the column year counts: hydrological (November–October) or calendar "
+        "years; both leaves the column out. Default from series.json, both from 4.0.0",
+        "Które lata podaje kolumna year: hydrological (XI–X) albo calendar; both ją "
+        "pomija. Domyślnie według series.json, od 4.0.0 both",
+    ),
     "start_help": Text(
         "First day of the record range (ISO YYYY-MM-DD, inclusive)",
         "Pierwszy dzień zakresu rekordów (ISO RRRR-MM-DD, włącznie)",
@@ -2018,6 +2024,14 @@ MESSAGES = {
     "meaning_year_type_calendar": Text(
         "Calendar year: January to December",
         "Rok kalendarzowy: od stycznia do grudnia",
+    ),
+    "meaning_year_type_both": Text(
+        "No column year: hydro_year and calendar_year say it (a half-year series has "
+        "hydro_year alone); the files are obserwator-series-csv/2 and "
+        "obserwator-series-export/2",
+        "Bez kolumny year: mówią o niej hydro_year i calendar_year (szereg półroczny "
+        "ma samo hydro_year); pliki to obserwator-series-csv/2 i "
+        "obserwator-series-export/2",
     ),
     "meaning_lang_en": Text("English", "angielski"),
     "meaning_lang_pl": Text("Polish", "polski"),

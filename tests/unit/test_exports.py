@@ -21,6 +21,7 @@ from obserwator import (
     get_dataset,
     init_store,
     read_catalog,
+    read_series_index,
     run_command,
     summarize_series,
     validate_command,
@@ -168,6 +169,43 @@ def test_series_csv_stays_byte_for_byte(name, stores):
 
     golden = (GOLDEN / f"series_export_{name}.csv").read_bytes()
     assert exported.encode("utf-8") == golden
+
+
+@pytest.mark.parametrize("name", list(SERIES))
+def test_an_export_of_both_years_is_the_same_file_without_the_column_year(
+    name, stores, tmp_path
+):
+    import pyarrow.parquet as pq
+
+    store, dataset, station, options = SERIES[name]
+    root = stores[store]
+    chosen = {"root": root, "dataset": dataset, "station": station}
+    whole = table(export_series(**chosen, **options))
+    both = {**chosen, "year_type": "both"}
+
+    rows = table(export_series(**both))
+    document = json.loads(text(export_series(**both, format="json")))
+    path = export_series(**both, format="parquet", output=tmp_path / "s.parquet").output
+    parquet = pq.read_table(path)
+
+    kept = [{k: v for k, v in row.items() if k != "year"} for row in whole]
+    assert rows == kept and list(rows[0]) == list(kept[0])
+    # The column said nothing the others do not
+    for row in whole:
+        assert row["year"] in (row["hydro_year"], row.get("calendar_year"))
+    for row in rows:
+        assert schema_errors(row, "obserwator-series-csv-2") == []
+        assert schema_errors(row, "obserwator-series-csv-1") != []
+    assert schema_errors(document, "obserwator-series-export-2") == []
+    assert "year" not in document["columns"]
+    named = parquet.schema.metadata[b"obserwator_schema"].decode()
+    assert named == document["schema"] == "obserwator-series-export/2"
+    assert parquet.column_names == [k for k in rows[0] if k not in ATTRIBUTION_COLUMNS]
+    # Which year the series counts in is said once
+    version = current_version(root, slot=f"series:{dataset}").version
+    published = read_series_index(version).year_type
+    assert document["year_type"] == published
+    assert parquet.schema.metadata[b"year_type"].decode() == published
 
 
 @pytest.mark.parametrize("name", list(SERIES))

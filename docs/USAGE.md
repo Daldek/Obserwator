@@ -477,7 +477,7 @@ for coverage in summarize_series(root=demo, dataset="cz.chmu.hydro_daily", stati
 # CSV: ČHMÚ quality and flag columns, ČHMÚ attribution (CC BY 4.0) in the first data rows
 lines = list(export_series(root=demo, dataset="cz.chmu.meteo_daily", station="0-203-0-90001",
                            variables=["P"]))
-print(lines[0], end="")  # date,year,P [mm],P_flag,P_quality,P_source_flag,attribution,terms_notice
+print(lines[0], end="")  # date,year,hydro_year,calendar_year,P [mm],P_flag,P_quality,P_source_flag,attribution,terms_notice
 
 # ČHMÚ station catalog: SPA thresholds (drought, spa1–spa3, q50) for water level and discharge
 for feature in read_catalog(root=demo, provider="CHMU"):
@@ -1309,7 +1309,7 @@ of `series hec` and `pmaxtp fetch|read`: `schemas/obserwator-hec-1.schema.json`,
 `schemas/obserwator-pmaxtp-result-1.schema.json`.
 
 - **When a day begins** ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv)): `variables.<V>.interval` of the JSON, and `intervals` of `datasets list`, give each daily variable's `zone`, `start`, `length` and `label` (whether the date is the one the day begins or ends on). `PT0H` is a reading of one moment. `{"known": false}`: the provider does not say, take noon UTC. With `periods` the meaning changed: each has `from` and `to`.
-- **Years:** `year` is that of the series or of `--year-type`; `hydro_year` and `calendar_year` are always both there, except for half-years, which have no `calendar_year`.
+- **Years:** `hydro_year` and `calendar_year` are always both there, except for half-years, which have no `calendar_year`. `year` repeats one of them, that of the series or of `--year-type hydrological|calendar`. **`--year-type both` leaves `year` out,** in every format; the files are then `obserwator-series-csv/2` and `obserwator-series-export/2` (schemas in `schemas/`), and `year_type` of the JSON and the Parquet is still that of the series. From 4.0.0 this is the default, `hydrological` and `calendar` will keep the column; until then an export without `--year-type` says so (`deprecated`). **A file for another program:** Hydrolog 0.20 and Statystyk 0.6 read a half-year file (`--half-year-file`) by `year`, and they, Meteorolog 0.5, Oceanolog 0.5 and Hydraulik 0.4 know the JSON of `/1` alone; export these for them without `both`. A daily or hourly CSV they read either way.
 - **`PROVENANCE.json`** beside a CSV names the versions it comes from. One file serves the whole directory. A file of that name that is not Nogat's stops the export with `conflict`; `--force` does not replace it.
 
 ```python
@@ -2469,7 +2469,7 @@ Copernicus Marine's `eu.cmems.tide_gauge_hourly` and `eu.cmems.mooring_hourly` (
 obserwator series build --dataset pl.imgw.hydro_subdaily --start 2026-11-22 --end 2026-11-22   # the month of the night's day
 obserwator series build --dataset pl.imgw.hydro_subdaily --start 2026-10-01 --end 2026-10-31   # October again, after its telemetry
 obserwator series read --dataset pl.imgw.hydro_subdaily --station 151160060 --start 2026-10-30 --end 2026-11-02 --json   # across two months; each value with its tier
-obserwator series export --dataset cz.chmu.hydro_subdaily --station 0-203-1-001000 --format csv --output H.csv   # time,year,H [cm],H_flag,H_tier,…
+obserwator series export --dataset cz.chmu.hydro_subdaily --station 0-203-1-001000 --year-type both --output H.csv   # time,hydro_year,calendar_year,H [cm],H_flag,H_tier,…
 obserwator series read --version-path series/versions/imgw_hydro_subdaily/2026-10/<label>_<sha8> --station 151160060 --json   # one month
 ```
 

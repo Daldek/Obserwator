@@ -2578,6 +2578,8 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 
 **Tests.** `tests/unit/test_series_interval.py`, `tests/unit/test_exports.py`.
 
+**Erratum of 2026-12-27 (D4): an export without `year`.** Three columns of years stood side by side and one said nothing: `year` equals `calendar_year` or `hydro_year` in every row, in a half-year row always `hydro_year`. What it alone told, the kind of year the series counts in, stands once in `year_type` of the JSON and the Parquet and in `series.json`. `year_type` of `series export` takes `both`: `hydro_year` and `calendar_year`, the names Nogat DAT-3.4 gives a table that holds both, and no `year`. A removed column is a new number (Nogat AGI-4.1), so these files are `obserwator-series-csv/2` and `obserwator-series-export/2`; every other export stays `/1`, byte for byte. 4.0.0 makes `both` the default; whoever names `hydrological` or `calendar` keeps `year`. The GUI gives its CSV and Parquet without it. Its half-year files and its JSON keep it until the programs read a half-year by `hydro_year` (Hydrolog, Statystyk) and `/2` (these two, Meteorolog, Oceanolog, Hydraulik). Rejected: a new option such as `--no-year`, which 4.0.0 would leave without a purpose; `/1` with an optional `year`, since a reader of `/1` may count on it.
+
 ---
 
 ## ADR-071: One way to ask a provider

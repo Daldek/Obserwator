@@ -174,7 +174,23 @@ def test_csv_has_units_header_the_lines_and_every_day(hydro_year, tmp_path):
     assert [
         (notice.code, SOURCE in notice.message and PROCESSED in notice.message)
         for notice in notices
-    ] == [("license_terms", True)]
+    ] == [("license_terms", True), ("deprecated", False)]
+
+
+@pytest.mark.parametrize("year_type", ["hydrological", "calendar", "both"])
+def test_an_export_that_names_its_years_is_no_deprecated_call(
+    hydro_year, tmp_path, year_type
+):
+    notices = []
+    export_series(
+        hydro_year,
+        station=STATION,
+        output=tmp_path / "named.csv",
+        year_type=year_type,
+        on_notice=notices.append,
+    )
+
+    assert [notice.code for notice in notices] == ["license_terms"]
 
 
 def test_explicit_year_type_switches_at_november_for_hydro(hydro_year, tmp_path):
@@ -466,7 +482,7 @@ def test_lines_without_output_equal_the_written_file_and_terms_come_first(
         station=STATION,
         on_notice=lambda notice: events.append(notice.code),
     )
-    assert events == ["license_terms"]
+    assert events == ["license_terms", "deprecated"]
     text = "".join(lines)
     target = export_series(hydro_year, station=STATION, output=tmp_path / "out.csv")
     assert text.encode("utf-8") == target.output.read_bytes()

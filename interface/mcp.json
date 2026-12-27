@@ -2119,10 +2119,11 @@
             "type": "string"
           },
           "year_type": {
-            "description": "Year type: hydrological (November–October) or calendar; default from series.json",
+            "description": "What the column year counts: hydrological (November–October) or calendar years; both leaves the column out. Default from series.json, both from 4.0.0",
             "enum": [
               "hydrological",
-              "calendar"
+              "calendar",
+              "both"
             ]
           }
         },

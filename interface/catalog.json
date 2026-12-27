@@ -6971,7 +6971,7 @@
           "type": "string"
         },
         {
-          "description": "Year type: hydrological (November–October) or calendar; default from series.json",
+          "description": "What the column year counts: hydrological (November–October) or calendar years; both leaves the column out. Default from series.json, both from 4.0.0",
           "enum": [
             {
               "meaning": "Hydrological year: November to October",
@@ -6980,6 +6980,10 @@
             {
               "meaning": "Calendar year: January to December",
               "value": "calendar"
+            },
+            {
+              "meaning": "No column year: hydro_year and calendar_year say it (a half-year series has hydro_year alone); the files are obserwator-series-csv/2 and obserwator-series-export/2",
+              "value": "both"
             }
           ],
           "flags": [
