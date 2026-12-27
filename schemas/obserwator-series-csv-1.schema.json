@@ -34,7 +34,8 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:00:00Z$"
     },
     "year": {
-      "description": "The year of the series' own convention, or the one asked with `year_type`",
+      "description": "The year of the series' own convention, or the one asked with `year_type`; `/2` has none, the default from 4.0.0",
+      "deprecated": true,
       "type": "string",
       "pattern": "^[0-9]{4}$"
     },

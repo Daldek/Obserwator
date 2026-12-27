@@ -102,7 +102,12 @@
           "minItems": 1,
           "items": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
         },
-        "year": {"description": "The year of `year_type`", "type": "array", "items": {"type": "integer"}},
+        "year": {
+          "description": "The year of `year_type`; `/2` has none, the default from 4.0.0",
+          "deprecated": true,
+          "type": "array",
+          "items": {"type": "integer"}
+        },
         "hydro_year": {
           "description": "The hydrological year, 1 November to 31 October, named after the year it ends in (Nogat DAT-3.4)",
           "type": "array",

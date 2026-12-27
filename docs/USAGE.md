@@ -34,11 +34,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 The release with the CLI and the GUI:
 
 ```bash
-uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0"
+uv tool install --python 3.12 "obserwator[cli,gui] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0"
 obserwator --version
 ```
 
-`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator --version` prints the installed version. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`stations build`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.17.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
+`--python 3.12` is the version CI tests on Linux, macOS and Windows (`requires-python` is `>=3.12`); uv downloads it when the machine has none, and `uv tool update-shell` puts the directory of the command on `PATH` (if the shell cannot find `obserwator` after the install, run it and open a new terminal). `obserwator --version` prints the installed version. The CLI and browser GUI are installed together; start the GUI with `obserwator gui serve` and open http://127.0.0.1:8060/ (it reads the data root; `Ctrl+C` stops it). Until you build a station catalog (`stations build`, [One gauge from download to the map](#one-gauge-from-download-to-the-map)), the map has no stations and the station list says the catalog did not load; „Pomiary bieżące” and „PMAXTP” ask IMGW-PIB directly. In an existing uv project, add the library pinned to the same tag (Nogat REL-5.1) with `uv add "obserwator @ git+https://github.com/Daldek/Obserwator.git@v3.18.0"`; for a one-off MCP server use `uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0" obserwator mcp`. `pip install "<requirement>"` takes the same requirement strings. The library alone needs `httpx`, `pydantic`, `pydantic-settings` and `platformdirs` (and `tzdata` on Windows, which has no time zone database of its own); the extras add the rest:
 
 | Extra | Adds |
 |---|---|
@@ -53,7 +53,7 @@ obserwator --version
 | `pandas` | `PMaXTPData.to_dataframe` |
 | `full` | all of the above |
 
-Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.17.0 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
+Kartograf comes with `catchments` (or `full`) from its release tag, not from PyPI (a project of that name there is another one). Install release 3.18.0 with these extras by uv, as above: `pip` would take the project from PyPI. Listing and exporting built catchments need no extra.
 
 `analyses build` and the choices computed on request in the GUI run four programs, each the tool of its own numbers (Nogat ECO-107): **Hydrolog**, **Statystyk**, **Meteorolog** and, for the sea's platforms alone, **Oceanolog**. Install each in an environment of its own and name it in its setting. Reading the stored analyses needs none of them. On Linux and macOS, with the release tag of each tool in place of `<version>`:
 
@@ -477,7 +477,7 @@ for coverage in summarize_series(root=demo, dataset="cz.chmu.hydro_daily", stati
 # CSV: ČHMÚ quality and flag columns, ČHMÚ attribution (CC BY 4.0) in the first data rows
 lines = list(export_series(root=demo, dataset="cz.chmu.meteo_daily", station="0-203-0-90001",
                            variables=["P"]))
-print(lines[0], end="")  # date,year,P [mm],P_flag,P_quality,P_source_flag,attribution,terms_notice
+print(lines[0], end="")  # date,year,hydro_year,calendar_year,P [mm],P_flag,P_quality,P_source_flag,attribution,terms_notice
 
 # ČHMÚ station catalog: SPA thresholds (drought, spa1–spa3, q50) for water level and discharge
 for feature in read_catalog(root=demo, provider="CHMU"):
@@ -1309,7 +1309,7 @@ of `series hec` and `pmaxtp fetch|read`: `schemas/obserwator-hec-1.schema.json`,
 `schemas/obserwator-pmaxtp-result-1.schema.json`.
 
 - **When a day begins** ([ADR-070](DECISIONS.md#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv)): `variables.<V>.interval` of the JSON, and `intervals` of `datasets list`, give each daily variable's `zone`, `start`, `length` and `label` (whether the date is the one the day begins or ends on). `PT0H` is a reading of one moment. `{"known": false}`: the provider does not say, take noon UTC. With `periods` the meaning changed: each has `from` and `to`.
-- **Years:** `year` is that of the series or of `--year-type`; `hydro_year` and `calendar_year` are always both there, except for half-years, which have no `calendar_year`.
+- **Years:** `hydro_year` and `calendar_year` are always both there, except for half-years, which have no `calendar_year`. `year` repeats one of them, that of the series or of `--year-type hydrological|calendar`. **`--year-type both` leaves `year` out,** in every format; the files are then `obserwator-series-csv/2` and `obserwator-series-export/2` (schemas in `schemas/`), and `year_type` of the JSON and the Parquet is still that of the series. From 4.0.0 this is the default, `hydrological` and `calendar` will keep the column; until then an export without `--year-type` says so (`deprecated`). **A file for another program:** Hydrolog 0.20 and Statystyk 0.6 read a half-year file (`--half-year-file`) by `year`, and they, Meteorolog 0.5, Oceanolog 0.5 and Hydraulik 0.4 know the JSON of `/1` alone; export these for them without `both`. A daily or hourly CSV they read either way.
 - **`PROVENANCE.json`** beside a CSV names the versions it comes from. One file serves the whole directory. A file of that name that is not Nogat's stops the export with `conflict`; `--force` does not replace it.
 
 ```python
@@ -1783,7 +1783,7 @@ The checks of „Stan”, each `ok`, `warning` or `failed` with a detail in the 
 
 An operator runs Obserwator on his own infrastructure from the same code; everything that is his lives in his files, never in the checkout ([ADR-025](DECISIONS.md#adr-025-an-operators-instance-obserwatorinstance)).
 
-**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
+**Install from a tag**, never a branch: `uv tool install "obserwator[cli,gui,api] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0"` (or the image of the tag). An update is the same command with the next tag, in a maintenance window; read the [CHANGELOG](CHANGELOG.md) first.
 
 **Files under one configuration directory** (`/config` in a container, `NOGAT_CONFIG=/config/nogat.toml`): `nogat.toml`, the area, the logo, the regulamin and the secret files. Relative paths of `[obserwator.instance]` start at `nogat.toml`'s directory.
 
@@ -2056,7 +2056,7 @@ Where an agent starts:
 }
 ```
 
-- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0", "obserwator", "mcp"]`.
+- Without a system-wide installation: `"command": "uvx", "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0", "obserwator", "mcp"]`.
 - Writes: `"args": ["mcp", "--allow-writes", "--allow-dir", "/dane/obserwator", "--allow-dir", "/dane/obserwator-raw"]` (or `OBSERWATOR_MCP_ALLOW_WRITES=true`; `--allow-dir` can be repeated). Without `--allow-writes` the server does not write: writing commands have the `check` argument fixed to `true` and return an `obserwator-plan/1` plan, and writing options (`output_dir`, `output`, `force`, `plan`) are unavailable (an attempt → `forbidden`, `details.reason="writes_disabled"`). With the flag, `check` defaults to `true` and writing requires `check: false` — the user decides about writes in the configuration, not the model. Writing without `--allow-dir` is `forbidden` (`no_allowed_dir`), and a target (`root`, `raw_root`, `output_dir`, `output` or a default root) outside these directories is `forbidden` (`outside_allowed_dirs`).
 - Language: the MCP server always speaks English (tool descriptions, instructions, error documents; AGI-9.2), regardless of `OBSERWATOR_LANG`. There is no `--lang` option; an agent gets Polish text only on explicit request (the `lang: "pl"` argument of the `obserwator_commands_list`, `obserwator_commands_schema`, `obserwator_commands_guide` tools).
 - `root` as in the CLI: a tool argument, else the default root of the command's kind — the data root (`OBSERWATOR_ROOT`, `[obserwator] root` or `<data_dir>/obserwator`) or, for the commands of the raw root, the raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` or `<data_dir>/obserwator-raw`); `raw_root` of `obserwator_series_build` and `obserwator_stations_build` defaults to the raw root. With `--allow-dir` every root a call uses, a default root included, must lie within one of the directories; relative paths are resolved from the server's working directory, and the server instructions give the working directory and both default roots.
@@ -2080,8 +2080,8 @@ OBSERWATOR_MCP_ENABLED=true OBSERWATOR_ROOT=/srv/obserwator OBSERWATOR_RAW_ROOT=
 The 49 catalog commands are available as MCP tools named `obserwator_<group>_<name>` over stdio. Clients may start the tagged release with uvx:
 
 ```bash
-claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0" obserwator mcp
-codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0" obserwator mcp
+claude mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0" obserwator mcp
+codex mcp add obserwator -- uvx --from "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0" obserwator mcp
 ```
 
 Cursor reads `.cursor/mcp.json`:
@@ -2091,7 +2091,7 @@ Cursor reads `.cursor/mcp.json`:
   "mcpServers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0", "obserwator", "mcp"]
     }
   }
 }
@@ -2104,7 +2104,7 @@ VS Code reads `.vscode/mcp.json`, whose key is `servers`:
   "servers": {
     "obserwator": {
       "command": "uvx",
-      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0", "obserwator", "mcp"]
+      "args": ["--from", "obserwator[mcp] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0", "obserwator", "mcp"]
     }
   }
 }
@@ -2469,7 +2469,7 @@ Copernicus Marine's `eu.cmems.tide_gauge_hourly` and `eu.cmems.mooring_hourly` (
 obserwator series build --dataset pl.imgw.hydro_subdaily --start 2026-11-22 --end 2026-11-22   # the month of the night's day
 obserwator series build --dataset pl.imgw.hydro_subdaily --start 2026-10-01 --end 2026-10-31   # October again, after its telemetry
 obserwator series read --dataset pl.imgw.hydro_subdaily --station 151160060 --start 2026-10-30 --end 2026-11-02 --json   # across two months; each value with its tier
-obserwator series export --dataset cz.chmu.hydro_subdaily --station 0-203-1-001000 --format csv --output H.csv   # time,year,H [cm],H_flag,H_tier,…
+obserwator series export --dataset cz.chmu.hydro_subdaily --station 0-203-1-001000 --year-type both --output H.csv   # time,hydro_year,calendar_year,H [cm],H_flag,H_tier,…
 obserwator series read --version-path series/versions/imgw_hydro_subdaily/2026-10/<label>_<sha8> --station 151160060 --json   # one month
 ```
 

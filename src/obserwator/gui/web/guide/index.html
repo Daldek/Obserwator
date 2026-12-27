@@ -939,8 +939,8 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
   <h3 id="series">Szeregi stacji: karta „Pobierz”</h3>
   <p>Dla każdego zbioru danych stacji są trzy przyciski, CSV, JSON i Parquet, z nazwą pliku <code>obserwator_series_&lt;zbiór&gt;_&lt;kod&gt;.&lt;format&gt;</code>, np. <code>obserwator_series_pl.imgw.hydro_daily_149190310.csv</code>, a dla punktu PIG-PIB <code>obserwator_series_pl.pig.groundwater_readings_6495.csv</code>. Plik ma bieżącą wersję szeregu z katalogu danych serwera, z całego okresu. Pod przyciskami „Format polecenia” wybiera, które polecenie pokazać, a „Kopiuj” kopiuje je do schowka. Niżej odnośnik do warunków dostawcy: „Regulamin IMGW-PIB”, „Licencja CC BY 4.0” z „wyłączeniem odpowiedzialności” ČHMÚ (tak samo u SMHI, Syke i FMI), „Licencja CC BY 4.0” · „Regulamin PIG-PIB” albo „Licencja Copernicus Marine Service”.</p>
   <dl class="defs">
-    <div><dt>CSV</dt><dd>Tekst do arkusza kalkulacyjnego: UTF-8, przecinek jako separator, kropka dziesiętna. Kolumny: <code>date</code>, <code>year</code> (rok hydrologiczny albo kalendarzowy, jak w szeregu) i każda zmienna z jednostką i flagą (<code>H [cm]</code>, <code>H_flag</code>, <code>Q [m3/s]</code>, <code>Q_flag</code>…). Pusta komórka to dzień bez wartości; flagi to <code>value</code>, <code>missing</code> (brak), <code>no_phenomenon</code> (brak zjawiska), <code>accumulated</code> (suma z kilku dni) i <code>provider_error</code> (dostawca opublikował wartość, o której wiadomo, że jest błędna, albo niemożliwą, np. ujemną grubość śniegu; komórka jest pusta). Kolumny <code>attribution</code> i <code>terms_notice</code> niosą w pierwszych wierszach wiersze dostawcy i jego warunki.</dd></div>
-    <div><dt>JSON</dt><dd>Jeden dokument <code>obserwator-series-export/1</code>: kolumny (<code>columns</code>), jednostki i opisy zmiennych (<code>variables</code>), wersja szeregu (<code>series_version</code>), rodzaj roku, licencja (<code>license</code>) oraz <code>attribution</code> i <code>terms_notice</code>.</dd></div>
+    <div><dt>CSV</dt><dd>Tekst do arkusza kalkulacyjnego: UTF-8, przecinek jako separator, kropka dziesiętna. Kolumny: <code>date</code>, <code>hydro_year</code> (rok hydrologiczny), <code>calendar_year</code> (rok kalendarzowy) i każda zmienna z jednostką i flagą (<code>H [cm]</code>, <code>H_flag</code>, <code>Q [m3/s]</code>, <code>Q_flag</code>…). Pusta komórka to dzień bez wartości; flagi to <code>value</code>, <code>missing</code> (brak), <code>no_phenomenon</code> (brak zjawiska), <code>accumulated</code> (suma z kilku dni) i <code>provider_error</code> (dostawca opublikował wartość, o której wiadomo, że jest błędna, albo niemożliwą, np. ujemną grubość śniegu; komórka jest pusta). Kolumny <code>attribution</code> i <code>terms_notice</code> niosą w pierwszych wierszach wiersze dostawcy i jego warunki.</dd></div>
+    <div><dt>JSON</dt><dd>Jeden dokument <code>obserwator-series-export/1</code>: kolumny (<code>columns</code>; obok kolumn z CSV także <code>year</code>, rok liczony tak jak w szeregu), jednostki i opisy zmiennych (<code>variables</code>), wersja szeregu (<code>series_version</code>), rodzaj roku, licencja (<code>license</code>) oraz <code>attribution</code> i <code>terms_notice</code>.</dd></div>
     <div><dt>Parquet</dt><dd>Te same kolumny co w CSV, z typami (data, liczby, tekst), do pandas, R czy DuckDB; w metadanych pliku wersja szeregu, licencja, jednostki, opisy zmiennych, <code>attribution</code> i <code>terms_notice</code>.</dd></div>
   </dl>
 
@@ -977,12 +977,12 @@ uv tool install "meteorolog @ git+https://github.com/Daldek/Meteorolog.git@v&lt;
   </ul>
 
   <h3 id="command-line">Wiersz poleceń</h3>
-  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.17.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
-  <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --output obserwator_series_pl.imgw.hydro_daily_149190310.csv</code></pre>
+  <p>Polecenie obok pliku robi ten sam plik programem Obserwator. Obserwatora nie ma jeszcze w PyPI: program instalujesz z tagu wydania w repozytorium Git, np. <code>pip install "obserwator[cli,store] @ git+https://github.com/Daldek/Obserwator.git@v3.18.0"</code> (szczegóły w <a href="https://github.com/Daldek/Obserwator" target="_blank" rel="noopener noreferrer">README projektu</a>). Polecenia czytają katalog danych Obserwatora: na serwerze to ten sam katalog, z którego czyta strona, a u siebie wskaż własny opcją <code>--root &lt;katalog&gt;</code> albo zmienną <code>OBSERWATOR_ROOT</code>; bez nich polecenie czyta domyślny katalog danych. Plik powstaje w bieżącym katalogu. Przykłady dla Stróży na Rabie:</p>
+  <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --year-type both --output obserwator_series_pl.imgw.hydro_daily_149190310.csv</code></pre>
   <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format json --output obserwator_series_pl.imgw.hydro_daily_149190310.json</code></pre>
-  <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --format parquet --output obserwator_series_pl.imgw.hydro_daily_149190310.parquet</code></pre>
+  <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --year-type both --format parquet --output obserwator_series_pl.imgw.hydro_daily_149190310.parquet</code></pre>
   <p>Polecenie ma też opcje, których strona nie ma, np. tylko przepływ ze stycznia 2024 roku:</p>
-  <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --variables Q --start 2024-01-01 --end 2024-01-31 --output 149190310_Q_2024-01.csv</code></pre>
+  <pre class="cmd cli-line"><code>obserwator series export --dataset pl.imgw.hydro_daily --station 149190310 --year-type both --variables Q --start 2024-01-01 --end 2024-01-31 --output 149190310_Q_2024-01.csv</code></pre>
   <p>Lista stacji wszystkich katalogów jako GeoJSON i stacje hydrologiczne IMGW-PIB jako CSV:</p>
   <pre class="cmd cli-line"><code>obserwator stations export --output obserwator_stations.geojson</code></pre>
   <pre class="cmd cli-line"><code>obserwator stations export --provider IMGW --kind hydro --format csv --output obserwator_stations_imgw_hydro.csv</code></pre>
@@ -1007,7 +1007,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 szereg = pd.read_csv("obserwator_series_pl.imgw.hydro_daily_149190310.csv", parse_dates=["date"])
-print(szereg.groupby("year")["Q [m3/s]"].mean())   # średni przepływ roku
+print(szereg.groupby("hydro_year")["Q [m3/s]"].mean())   # średni przepływ roku
 
 tabela = pq.read_table("obserwator_series_pl.imgw.hydro_daily_149190310.parquet")
 print(json.loads(tabela.schema.metadata[b"attribution"]))   # wiersze dostawcy
@@ -1020,10 +1020,10 @@ szereg$date &lt;- as.Date(szereg$date)
 summary(szereg[["Q [m3/s]"]])
 tabela &lt;- arrow::read_parquet("obserwator_series_pl.imgw.hydro_daily_149190310.parquet")</code></pre>
   <p>DuckDB czyta plik Parquet wprost w zapytaniu SQL; nazwy kolumn z jednostkami ujmij w cudzysłów:</p>
-  <pre class="cmd"><code>SELECT year, avg("Q [m3/s]") AS q_sredni
+  <pre class="cmd"><code>SELECT hydro_year, avg("Q [m3/s]") AS q_sredni
 FROM 'obserwator_series_pl.imgw.hydro_daily_149190310.parquet'
-GROUP BY year
-ORDER BY year;</code></pre>
+GROUP BY hydro_year
+ORDER BY hydro_year;</code></pre>
   <p class="back"><a href="#toc-title">↑ Spis treści</a></p>
 </section>
 

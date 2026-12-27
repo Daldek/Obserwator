@@ -585,6 +585,11 @@ _YEAR_TYPE = _option(
     message("commands.year_type_help"),
     choices=_YEAR_TYPES,
 )
+_EXPORT_YEAR_TYPE = replace(
+    _YEAR_TYPE,
+    choices=(*_YEAR_TYPES, _export.BOTH_YEARS),
+    help=message("commands.export_year_type_help"),
+)
 _START = _option(
     "start",
     "date",
@@ -1514,7 +1519,7 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _VARIABLES,
             _START,
             _END,
-            _YEAR_TYPE,
+            _EXPORT_YEAR_TYPE,
             _option(
                 "format",
                 "choice",
@@ -5952,6 +5957,7 @@ _MEANINGS = {
     ("format", "llms"): message("commands.meaning_format_llms"),
     ("year_type", "hydrological"): message("commands.meaning_year_type_hydrological"),
     ("year_type", "calendar"): message("commands.meaning_year_type_calendar"),
+    ("year_type", "both"): message("commands.meaning_year_type_both"),
     ("lang", "en"): message("commands.meaning_lang_en"),
     ("lang", "pl"): message("commands.meaning_lang_pl"),
     ("program", "ras"): message("commands.meaning_program_ras"),

@@ -1025,7 +1025,10 @@ def test_series_files_are_made_by_export_series_on_the_read_only_root(client):
     )
     assert parsed_csv(table.content)[1][0] == "2023-01-01"
     assert document.headers["content-type"] == "application/json"
+    # The programs of today read this one alone
     assert document.json()["schema"] == "obserwator-series-export/1"
+    header = parsed_csv(table.content)[0]
+    assert header[:3] == ["date", "hydro_year", "calendar_year"]
     assert parquet.headers["content-type"] == "application/vnd.apache.parquet"
     assert parquet.content[:4] == b"PAR1"
     again = client.get(path, headers={"If-None-Match": table.headers["etag"]})

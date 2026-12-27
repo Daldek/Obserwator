@@ -36,7 +36,7 @@ from collections.abc import (
 )
 from functools import partial
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 from urllib.parse import quote, urlencode, urlsplit
 
 from anyio import CapacityLimiter, to_thread
@@ -1302,6 +1302,8 @@ async def downloads(request: Request) -> Response:
         for fmt in SERIES_FORMATS:
             name = series_file_name(dataset, code, fmt)
             options = {"dataset": dataset, "station": code, "output": name}
+            if (years := _year_type(dataset, fmt)) is not None:
+                options["year_type"] = years
             formats[fmt] = {
                 "file": name,
                 "url": f"api/files/series/{dataset}/{code}?format={fmt}",
@@ -1373,6 +1375,17 @@ async def downloads(request: Request) -> Response:
     )
 
 
+def _year_type(dataset: str, fmt: str) -> Literal["both"] | None:
+    """
+    ``year_type`` of a series' file: no column ``year`` beside the two others.
+
+    A half-year file and the JSON keep it: the programs of today read the half-years by
+    it (Hydrolog 0.20, Statystyk 0.6) and know ``obserwator-series-export/1`` alone.
+    """
+    half_year = get_dataset(dataset).time_unit == "half_year"
+    return None if half_year or fmt == "json" else "both"
+
+
 @_route
 async def series_file(request: Request) -> Response:
     """A station's series as a file, made by `export_series` exactly as the CLI makes it."""
@@ -1397,6 +1410,7 @@ async def series_file(request: Request) -> Response:
                 dataset=dataset,
                 station=code,
                 format="json" if fmt == "json" else "csv",
+                year_type=_year_type(dataset, fmt),
             )
             return b"".join(line.encode("utf-8") for line in lines)
         # Parquet is binary and needs a file: a private one, removed at once.
@@ -1408,6 +1422,7 @@ async def series_file(request: Request) -> Response:
                 station=code,
                 format="parquet",
                 output=folder / name,
+                year_type=_year_type(dataset, fmt),
             )
             return (folder / name).read_bytes()
         finally:

@@ -200,6 +200,9 @@ def test_the_builders_csv_follows_the_schema_of_the_real_one(dataset, tmp_path):
     for row in rows_of([path.read_bytes().decode("utf-8")]):
         assert schema_errors(row, "obserwator-series-csv-1") == []
     assert [item.name for item in tmp_path.iterdir()] == ["series.csv"]
+    both = build_series_csv(tmp_path / "both.csv", dataset=dataset, year_type="both")
+    for row in rows_of([both.read_bytes().decode("utf-8")]):
+        assert schema_errors(row, "obserwator-series-csv-2") == []
 
 
 def test_the_builders_csv_has_the_header_of_the_real_one(fixture_root, tmp_path):

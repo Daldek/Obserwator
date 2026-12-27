@@ -574,7 +574,7 @@
     },
     {
       "name": "export_series",
-      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, dataset: str | None = None, station: str, variables: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, year_type: Literal['hydrological', 'calendar'] | None = None, format: Literal['csv', 'json', 'parquet'] = 'csv', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
+      "signature": "(version: str | os.PathLike[str] | None = None, /, *, root: str | os.PathLike[str] | obserwator.store.types.StoreHandle | None = None, dataset: str | None = None, station: str, variables: collections.abc.Iterable[str] | None = None, start: datetime.date | None = None, end: datetime.date | None = None, year_type: Literal['hydrological', 'calendar', 'both'] | None = None, format: Literal['csv', 'json', 'parquet'] = 'csv', output: str | os.PathLike[str] | None = None, force: bool = False, on_progress: collections.abc.Callable[[obserwator.store.types.Progress], None] | None = None, on_notice: collections.abc.Callable[[obserwator.store.types.Notice], None] | None = None, cancel: collections.abc.Callable[[], bool] | None = None) -> obserwator.output.OutputReport | collections.abc.Iterator[str]"
     },
     {
       "name": "export_stations",
@@ -898,7 +898,7 @@
         },
         {
           "name": "build_series_csv",
-          "signature": "(path: str | os.PathLike[str], /, *, dataset: str = 'pl.imgw.hydro_daily', station: str = '149180010', first: datetime.date = <datetime.date>, rows: int = 4) -> pathlib.Path"
+          "signature": "(path: str | os.PathLike[str], /, *, dataset: str = 'pl.imgw.hydro_daily', station: str = '149180010', first: datetime.date = <datetime.date>, rows: int = 4, year_type: Literal['hydrological', 'calendar', 'both'] = 'hydrological') -> pathlib.Path"
         },
         {
           "name": "camels_releases",
