@@ -143,6 +143,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
+- **A table of the GUI shows no result of another analysis while the chosen one loads.** After a switch from the year to a
+  half-year, or to another variable, the numbers of the one before stood under the new name until the answer came.
+- A key of `admin create` no longer begins with „-”: `admin revoke KEY` and `admin delete KEY`, the old forms without
+  `--key-id`, took one key in 64 for an option.
 - **`store sync` cancelled before its files are known says so** (`cancelled`), not that it is
   done. After a cancelled station list the datasets it names are not asked.
 - `store sync` with `output_dir` refuses the files of SMHI, Syke and FMI as stored only; it asked for `years`, given or not.

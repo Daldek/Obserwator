@@ -71,7 +71,9 @@ function clean(overrides) {
 
 /**
  * One analysis id of a station: refetched when the id, the station or an override changes.
- * A `null` id fetches nothing (an analysis that does not apply).
+ * A `null` id fetches nothing (an analysis that does not apply). While an override changes the
+ * last result stays; that of another id or station does not, for the page would show it under
+ * the new one's name.
  *
  * @param {string} code the station
  * @param {string|null} id the analysis id
@@ -83,17 +85,21 @@ export function useAnalysis(code, id, overrides = {}) {
   const chosen = clean(overrides);
   const key = JSON.stringify(chosen);
   const report = useContext(ResultLines);
-  const [state, setState] = useState({ data: null, error: null, loading: Boolean(id) });
+  const of = id ? `${code} ${id}` : null;
+  const none = { of, data: null, error: null, loading: Boolean(id) };
+  const [kept, setKept] = useState(none);
+  // Until the effect below has run, `kept` is of the id before
+  const { of: _, ...state } = kept.of === of ? kept : none;
   useEffect(() => {
     if (!id) {
-      setState({ data: null, error: null, loading: false });
+      setKept(none);
       return undefined;
     }
     const control = new AbortController();
-    setState((old) => ({ data: old.data, error: null, loading: true }));
+    setKept((old) => ({ of, data: old.of === of ? old.data : null, error: null, loading: true }));
     api.analysis(code, id, chosen, { signal: control.signal }).then(
-      (data) => setState({ data, error: null, loading: false }),
-      (error) => !control.signal.aborted && setState({ data: null, error, loading: false }),
+      (data) => setKept({ of, data, error: null, loading: false }),
+      (error) => !control.signal.aborted && setKept({ of, data: null, error, loading: false }),
     );
     return () => control.abort();
   }, [code, id, key]);
