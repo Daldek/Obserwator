@@ -183,12 +183,13 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
         "label": "wind gust",
         "definition": localize(get_variable("wind_gust").definition, "en"),
         "providers": {
+            "IMGW": [{"code": "PORW", "datasets": ["pl.imgw.meteo_synop_terms"]}],
             "SMHI": [
                 {
                     "code": "21",
                     "datasets": ["se.smhi.meteo_hourly_archive"],
                 }
-            ]
+            ],
         },
     }
     assert rows["dew_point"] == {
@@ -200,12 +201,19 @@ def test_the_gust_and_the_dew_point_name_smhis_parameters():
         "label": "dew point temperature",
         "definition": localize(get_variable("dew_point").definition, "en"),
         "providers": {
+            "IMGW": [{"code": "TPTR", "datasets": ["pl.imgw.meteo_synop_terms"]}],
+            "CAMELSCHMU": [
+                {
+                    "code": "dewpoint_temperature_2m_mean_ERA5_LAND",
+                    "datasets": ["cz.camelschmu.forcing_era5land_daily"],
+                }
+            ],
             "SMHI": [
                 {
                     "code": "39",
                     "datasets": ["se.smhi.meteo_hourly_archive"],
                 }
-            ]
+            ],
         },
     }
 

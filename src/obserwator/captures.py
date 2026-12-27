@@ -917,6 +917,17 @@ def publication(key: str, /) -> Publication:
     ).adapter.publication_default(key)
 
 
+def private_datasets() -> tuple[DatasetDescriptor, ...]:
+    """
+    The sources (datasets of a tier other than ``verified``) set ``private``.
+
+    With them the series built from others (``DatasetDescriptor.inputs``, ADR-031) whose
+    state, that of their inputs, is ``private``.
+    """
+    candidates = (*publication_sources(), *(d for d in datasets() if d.inputs))
+    return tuple(d for d in candidates if publication(d.key) == "private")
+
+
 def capture_report() -> tuple[dict[str, object], dict[str, object] | None]:
     """
     The captures of ``config show``: the spool and each source's state, and a problem.
@@ -1170,7 +1181,7 @@ def _poll_one(
     _mark_poll(source.dataset, asked)
     try:
         with Client(timeout=timeout) as client:
-            response = client.get(source.url, headers=dict(source.headers))
+            response = client.get(source.url)
     except httpx.HTTPError as exc:
         if not _reached(exc):
             _unmark_poll(source.dataset, asked, last)

@@ -3,7 +3,7 @@
 import pytest
 import respx
 
-from obserwator._version import __version__
+from obserwator._client import USER_AGENT
 from obserwator.datasets import station_source_files
 from obserwator.exceptions import (
     ObserwatorDataError,
@@ -329,9 +329,7 @@ async def test_fetch_hydro_states_sends_headers_and_main_only(
         request = call.request
         assert request.url.params["onlyMainStations"] == only_main
         assert "Referer" not in request.headers
-        assert request.headers["User-Agent"] == (
-            f"Obserwator/{__version__} (+https://github.com/Daldek/Obserwator)"
-        )
+        assert request.headers["User-Agent"] == USER_AGENT
 
 
 def test_fetch_hydro_states_reads_river_and_skips_invalid_stations(respx_mock):

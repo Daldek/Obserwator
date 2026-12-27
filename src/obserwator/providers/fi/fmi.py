@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import httpx
 
 from obserwator import fetch as _fetch
+from obserwator._client import BEFORE_RETRY
 from obserwator._parsing.fmi import (
     HOST,
     PROVIDER,
@@ -78,7 +79,6 @@ from obserwator.exceptions import (
 )
 from obserwator.fetch import (
     _GZIP,
-    _IDENTIFY,
     MIN_SPACING,
     DownloadResult,
     _content_length,
@@ -121,7 +121,6 @@ _YEAR_PATH = re.compile(r"^(?P<fmisid>[1-9][0-9]{0,6})/(?P<year>[0-9]{4})\.xml\.
 # then kept once (ADR-048 D7).
 _FRESH = timedelta(days=28)
 _SETTLED = timedelta(days=400)
-_HEADERS: Mapping[str, str] = {**_GZIP, **_IDENTIFY}
 """Every request's headers: gzip, naming the library."""
 _PROPERTIES = (
     "station_code",
@@ -138,6 +137,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -256,7 +256,6 @@ class FmiAdapter(ProviderAdapter):
     # packaged no border checks the stations, each is marked unchecked.
     border = None
     border_unchecked = True
-    identifies = True
     station_sources = (STATIONS, STATIONS, STATIONS, STATIONS)
     kinds: tuple[Kind, ...] = ("meteo",)
     # Every stored file is gzip-compressed (the list's answer, a year's).
@@ -475,7 +474,11 @@ class FmiAdapter(ProviderAdapter):
         """
         self._pace(cancel)
         try:
-            response = client.get(url, headers=_HEADERS)
+            response = client.get(
+                url,
+                headers=_GZIP,
+                extensions={BEFORE_RETRY: lambda: self._pace(cancel)},
+            )
             _keep(response)
         except httpx.HTTPError as exc:
             raise _source_error(exc, url, source=self.server_name) from exc
@@ -522,7 +525,7 @@ class FmiAdapter(ProviderAdapter):
         found: list[StationListEntry] = []
         for url in self.live_urls(kind):
             response = _fetch._get(
-                url, timeout=timeout, headers=dict(_HEADERS), source=self.server_name
+                url, timeout=timeout, headers=_GZIP, source=self.server_name
             )
             found.extend(
                 self.parse_station_list(response.content, kind=kind, filename=url)
@@ -536,7 +539,7 @@ class FmiAdapter(ProviderAdapter):
         found: list[StationListEntry] = []
         for url in self.live_urls(kind):
             response = await _get_async(
-                url, timeout=timeout, headers=dict(_HEADERS), source=self.server_name
+                url, timeout=timeout, headers=_GZIP, source=self.server_name
             )
             found.extend(
                 self.parse_station_list(response.content, kind=kind, filename=url)
@@ -702,6 +705,7 @@ def _feature(
         "established_year": station.first.year if station.first is not None else None,
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
+        "gauge_zero_vertical_crs": None,
         "river_km": None,
         "catchment_area_km2": None,
         "elevation_m": None,

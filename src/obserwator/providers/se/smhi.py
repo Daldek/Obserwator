@@ -65,6 +65,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import httpx
 
 from obserwator import fetch as _fetch
+from obserwator._client import BEFORE_RETRY
 from obserwator._parsing.smhi import (
     API_PATH,
     FACTORS,
@@ -102,7 +103,6 @@ from obserwator.exceptions import (
 )
 from obserwator.fetch import (
     _GZIP,
-    _IDENTIFY,
     MIN_SPACING,
     DownloadResult,
     _content_length,
@@ -242,6 +242,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -255,26 +256,21 @@ _PROPERTIES = (
 _PACER = _Pacer()
 
 
-def _get(client: httpx.Client, url: str) -> httpx.Response:
+def _get(client: httpx.Client, url: str, pace: Callable[[], None]) -> httpx.Response:
     """
-    One GET of SMHI's (gzip, naming the library), once more after a dropped connection.
+    One GET of SMHI's (gzip); ``pace`` keeps its floor before a retry too.
 
-    The pace of 5 s is about the time SMHI's server keeps an idle connection open,
-    so it may close the connection httpx kept alive as the next request goes out
-    (``RemoteProtocolError``, "Server disconnected without sending a response"):
-    httpx drops that connection and the GET is asked again on a fresh one, without
-    waiting, since the server answered nothing. A second disconnect is raised.
+    The pace of 5 s is about the time SMHI's server keeps an idle connection open, so
+    it may close the connection httpx kept alive as the next request goes out
+    (``RemoteProtocolError``, "Server disconnected without sending a response"): the
+    retry of every client goes out on a fresh one.
 
     Raises
     ------
     httpx.HTTPError
         If the request fails.
     """
-    headers = {**_GZIP, **_IDENTIFY}
-    try:
-        return client.get(url, headers=headers)
-    except httpx.RemoteProtocolError:
-        return client.get(url, headers=headers)
+    return client.get(url, headers=_GZIP, extensions={BEFORE_RETRY: pace})
 
 
 def _parameters(key: str) -> tuple[str, ...]:
@@ -391,7 +387,6 @@ class SmhiAdapter(ProviderAdapter):
     # ADR-048 D9): no border checks the stations, each is marked unchecked.
     border = None
     border_unchecked = True
-    identifies = True
     station_sources = (HYDRO_STATIONS, METEO_STATIONS, HYDRO_STATIONS, METEO_STATIONS)
     kinds: tuple[Kind, ...] = ("hydro", "meteo")
     archive_suffixes = (_SUFFIX,)
@@ -609,7 +604,7 @@ class SmhiAdapter(ProviderAdapter):
             return "newer"
         url = _period_url(archive)
         self._pace()
-        response = _get(client, url)
+        response = _get(client, url, self._pace)
         if response.status_code in (404, 410):
             return None
         response.raise_for_status()
@@ -650,7 +645,7 @@ class SmhiAdapter(ProviderAdapter):
         assert client is not None
         self._pace(cancel)
         try:
-            response = _get(client, archive.url)
+            response = _get(client, archive.url, lambda: self._pace(cancel))
             _keep(response)
             response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -757,7 +752,7 @@ class SmhiAdapter(ProviderAdapter):
             response = _fetch._get(
                 url,
                 timeout=timeout,
-                headers={**_GZIP, **_IDENTIFY},
+                headers=_GZIP,
                 source=self.server_name,
             )
             for station in self.parse_station_list(
@@ -775,7 +770,7 @@ class SmhiAdapter(ProviderAdapter):
             response = await _get_async(
                 url,
                 timeout=timeout,
-                headers={**_GZIP, **_IDENTIFY},
+                headers=_GZIP,
                 source=self.server_name,
             )
             content = response.content
@@ -1042,6 +1037,7 @@ def _feature(
         "established_year": min(starts).year if starts else None,
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
+        "gauge_zero_vertical_crs": None,
         "river_km": None,
         "catchment_area_km2": _named(by_end, lambda row: row.catchment_size),
         "elevation_m": _named(by_end, lambda row: row.height),

@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from obserwator import analysis_definitions, build_analyses
-from obserwator._programs import TOOLS, _today, open_program
+from obserwator._programs import TOOLS, _today, open_program, present_options
 from tests.contract.support import (
     FAKE_PROGRAM,
     needs_programs,
@@ -202,3 +202,28 @@ PERIOD, ENDS = ("years",), ("first_year", "last_year")
 )
 def test_a_call_has_the_option_names_the_program_knows(command, known, options, today):
     assert _today(command, options, known) == today
+
+
+@pytest.mark.parametrize(
+    ("command", "options", "present"),
+    [
+        (
+            "series frequency",
+            {"first_year": 1991, "last_year": 2020, "return_periods": [10, 100]},
+            {"years": "1991-2020", "return_periods_years": [10, 100]},
+        ),
+        ("stats characteristic", {"first_year": 1991}, {"years": "1991-"}),
+        # The registry's `years` are those of the values, today `value_years`.
+        (
+            "series homogeneity",
+            {"years": [2001, 2002], "values": [1.0, 2.0]},
+            {"value_years": [2001, 2002], "values": [1.0, 2.0]},
+        ),
+        ("aggregate daily", {"input_file": "a.csv"}, {"input_file": "a.csv"}),
+    ],
+)
+def test_a_call_to_run_again_has_the_names_of_today(command, options, present):
+    given = dict(options)
+
+    assert present_options(command, options) == present
+    assert options == given

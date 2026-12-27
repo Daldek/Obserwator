@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import expect
 
-from tests.e2e.conftest import FIXTURE_STATIONS, WIDTHS
+from tests.e2e.conftest import FIXTURE_STATIONS, WIDTHS, drawn_strip
 
 WAIT = 15_000
 CK = "Źródło: ČHMÚ, CC BY 4.0"
@@ -42,6 +42,8 @@ def test_a_view_has_one_strip_with_the_lines_of_the_map_and_the_panel(
     # the stations of both providers on the map: S, P and CK, once each
     expect(on_screen).to_contain_text(CK)
     expect(on_screen).not_to_contain_text("Český hydrometeorologický ústav")
+    expect(on_screen).to_contain_text("GUGiK (PRG)")  # with the borders of the map
+    drawn_strip(page)
     shown = strip.evaluate("(element) => element.attribution")
     assert set(catalog) <= set(shown)
     assert len(shown) == len(set(shown))

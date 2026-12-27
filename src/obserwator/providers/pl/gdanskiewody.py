@@ -41,7 +41,7 @@ import httpx
 
 from obserwator import fetch as _fetch
 from obserwator._borders import POLAND
-from obserwator._client import Client
+from obserwator._client import BEFORE_RETRY, Client
 from obserwator._parsing.gdanskiewody import (
     PROVIDER,
     GdanskieWodyStation,
@@ -76,7 +76,6 @@ from obserwator.exceptions import (
     ObserwatorValidationError,
 )
 from obserwator.fetch import (
-    _IDENTIFY,
     DownloadResult,
     _get_async,
     _source_error,
@@ -144,6 +143,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -188,6 +188,11 @@ def _interval() -> float:
     from obserwator.config import Settings
 
     return Settings().gdanskie_wody_request_interval
+
+
+def _wait() -> None:
+    """Wait for the pause between two requests, before a retry as before the first."""
+    _PACE.wait(_interval())
 
 
 def _headers() -> dict[str, str]:
@@ -253,9 +258,9 @@ def _payload(response: httpx.Response, url: str) -> Any:
 def _ask(client: httpx.Client, url: str, *, source: str) -> Any:
     """One paced request of the provider with its key; the payload of a success."""
     headers = _headers()
-    _PACE.wait(_interval())
+    _wait()
     try:
-        response = client.get(url, headers=headers)
+        response = client.get(url, headers=headers, extensions={BEFORE_RETRY: _wait})
         response.raise_for_status()
     except httpx.HTTPError as exc:
         raise _source_error(exc, url, source=source) from exc
@@ -359,7 +364,6 @@ class GdanskieWodyAdapter(ProviderAdapter):
     origin: Origin = "gdanskiewody"
     origins: tuple[Origin, ...] = ("gdanskiewody",)
     border = POLAND
-    identifies = True
     station_sources = (STATION_LIST, STATION_LIST, STATION_LIST, STATION_LIST)
     archive_suffixes = (_SUFFIX,)
     sidecar_station = True
@@ -541,7 +545,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
         address = _source_address(get_dataset(MEASUREMENTS))
         source = self.server_name
         found: list[CurrentValue] = []
-        with Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout) as client:
             listing = self._list_url()
             stations = read_stations(
                 _canonical(_ask(client, listing, source=source)), filename=listing
@@ -680,7 +684,7 @@ class GdanskieWodyAdapter(ProviderAdapter):
     def live_stations(self, kind: Kind, /, *, timeout: float) -> list[StationListEntry]:
         """The list's stations of one family, asked now with the key (one GET)."""
         url = self._list_url()
-        with Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout) as client:
             payload = _ask(client, url, source=self.server_name)
         return self.parse_station_list(_canonical(payload), kind=kind, filename=url)
 
@@ -693,10 +697,14 @@ class GdanskieWodyAdapter(ProviderAdapter):
         The pause runs in a worker thread, so the event loop goes on meanwhile.
         """
         url = self._list_url()
-        headers = {**_IDENTIFY, **_headers()}
-        await asyncio.to_thread(_PACE.wait, _interval())
+        headers = _headers()
+        await asyncio.to_thread(_wait)
         response = await _get_async(
-            url, timeout=timeout, headers=headers, source=self.server_name
+            url,
+            timeout=timeout,
+            headers=headers,
+            source=self.server_name,
+            before_retry=_wait,
         )
         payload = _payload(response, url)
         return self.parse_station_list(_canonical(payload), kind=kind, filename=url)
@@ -930,6 +938,7 @@ def _feature(
         "established_year": None,
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
+        "gauge_zero_vertical_crs": None,
         "river_km": None,
         "catchment_area_km2": None,
         "elevation_m": None,

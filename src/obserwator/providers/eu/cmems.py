@@ -8,12 +8,12 @@ three collections (`obserwator._parsing.cmems`). Obserwator takes the fixed plat
 (tide gauges, moorings, ADCPs, river-flow stations), each a station of the kind ``sea``
 with the code ``CMEMS-<platform_code>``:
 
-- ``xx.cmems.platforms``: the platform list, the catalog's source (a station source);
-- ``xx.cmems.monthly``: ``monthly/<type>/<YYYYMM>/``, a platform's month, from 2020;
-- ``xx.cmems.history``: ``history/<type>/``, a platform's whole record in one file,
+- ``eu.cmems.platforms``: the platform list, the catalog's source (a station source);
+- ``eu.cmems.monthly``: ``monthly/<type>/<YYYYMM>/``, a platform's month, from 2020;
+- ``eu.cmems.history``: ``history/<type>/``, a platform's whole record in one file,
   kept once for its record before 2020: the product rewrites it every month, and a
   stored version stays current whatever the server's signal (`kept_once`);
-- ``xx.cmems.latest``: ``latest/<YYYYMMDD>/``, a platform's day, the last 30 days, the
+- ``eu.cmems.latest``: ``latest/<YYYYMMDD>/``, a platform's day, the last 30 days, the
   source of ``current read``.
 
 ``store sync`` name the files of each collection by S3's listing of its
@@ -42,7 +42,9 @@ from obserwator import fetch as _fetch
 from obserwator._client import Client
 from obserwator._parsing.cmems import (
     FIXED_TYPES,
+    PARAMETERS,
     PROVIDER,
+    WIND,
     Description,
     ListedFile,
     Platform,
@@ -65,7 +67,7 @@ from obserwator.datasets import (
     parse_months,
 )
 from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
-from obserwator.fetch import _IDENTIFY, DownloadResult, _archive_response, _get_async
+from obserwator.fetch import DownloadResult, _archive_response, _get_async
 from obserwator.messages import message
 from obserwator.models import NormalizedRecord, StationListEntry
 from obserwator.providers.base import (
@@ -92,13 +94,13 @@ if TYPE_CHECKING:
 
 __all__ = ["ADAPTER", "CmemsAdapter"]
 
-PLATFORMS = "xx.cmems.platforms"
+PLATFORMS = "eu.cmems.platforms"
 """The platform list ``index_platform.txt`` (a station source, ADR-015)."""
-LATEST = "xx.cmems.latest"
+LATEST = "eu.cmems.latest"
 """A platform's day, ``latest/<YYYYMMDD>/`` (the last 30 days)."""
-MONTHLY = "xx.cmems.monthly"
+MONTHLY = "eu.cmems.monthly"
 """A platform's month, ``monthly/<type>/<YYYYMM>/`` (from 2020)."""
-HISTORY = "xx.cmems.history"
+HISTORY = "eu.cmems.history"
 """A platform's whole record, ``history/<type>/`` (kept once, for before 2020)."""
 _LIST_FILE = "index_platform.txt"
 _SUFFIX = ".nc"
@@ -113,13 +115,15 @@ _FIRST_DAY = date(1860, 1, 1)
 _PAGE = 1000
 _TYPES: Mapping[str, str] = MappingProxyType(
     {
-        "xx.cmems.tide_gauge_hourly": "TG",
-        "xx.cmems.mooring_hourly": "MO",
-        "xx.cmems.mooring_profiles": "MO",
-        "xx.cmems.adcp_profiles": "AD",
+        "eu.cmems.tide_gauge_hourly": "TG",
+        "eu.cmems.mooring_hourly": "MO",
+        "eu.cmems.mooring_profiles": "MO",
+        "eu.cmems.adcp_profiles": "AD",
     }
 )
 """The type of platform whose files each series or profile dataset reads."""
+_WIND_SERIES = "eu.cmems.wind_hourly"
+"""The series of the wind, which every type of platform may measure (ADR-075)."""
 _PROPERTIES = (
     "station_code",
     "kind",
@@ -135,6 +139,7 @@ _PROPERTIES = (
     "established_year",
     "gauge_zero_m",
     "gauge_zero_datum",
+    "gauge_zero_vertical_crs",
     "river_km",
     "catchment_area_km2",
     "elevation_m",
@@ -206,7 +211,6 @@ class CmemsAdapter(ProviderAdapter):
     origin: Origin = "cmems"
     origins: tuple[Origin, ...] = ("cmems",)
     border = None
-    identifies = True
     station_sources = (PLATFORMS, PLATFORMS, PLATFORMS, PLATFORMS)
     kinds: tuple[Kind, ...] = ("sea",)
     # The command group of its own data: only its moorings and ADCPs have profiles.
@@ -477,7 +481,7 @@ class CmemsAdapter(ProviderAdapter):
         assert descriptor.server_dir is not None
         today = _fetch._clock().now().astimezone(UTC).date()
         found: dict[str, CurrentValue] = {}
-        with Client(timeout=timeout, headers=_IDENTIFY) as client:
+        with Client(timeout=timeout) as client:
             for day in (today, today - timedelta(days=1)):
                 directory = f"{descriptor.server_dir}/{day:%Y%m%d}"
                 try:
@@ -541,9 +545,7 @@ class CmemsAdapter(ProviderAdapter):
         if kind != "sea":
             return []
         url = self._list_url()
-        response = _fetch._get(
-            url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-        )
+        response = _fetch._get(url, timeout=timeout, source=self.server_name)
         return self.parse_station_list(response.content, kind=kind, filename=url)
 
     async def live_stations_async(
@@ -553,9 +555,7 @@ class CmemsAdapter(ProviderAdapter):
         if kind != "sea":
             return []
         url = self._list_url()
-        response = await _get_async(
-            url, timeout=timeout, headers=_IDENTIFY, source=self.server_name
-        )
+        response = await _get_async(url, timeout=timeout, source=self.server_name)
         content = await asyncio.to_thread(lambda: response.content)
         return self.parse_station_list(content, kind=kind, filename=url)
 
@@ -676,8 +676,8 @@ class CmemsAdapter(ProviderAdapter):
 
     def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
         """Whether a series or profile dataset reads a file: a month or record of its type."""
-        return archive.dataset in (MONTHLY, HISTORY) and archive.param == _TYPES.get(
-            series.key
+        return archive.dataset in (MONTHLY, HISTORY) and (
+            series.key == _WIND_SERIES or archive.param == _TYPES.get(series.key)
         )
 
     def hourly_points(
@@ -698,6 +698,10 @@ class CmemsAdapter(ProviderAdapter):
         gives at the same depth, where its record is as near or nearer; a platform
         without a file of the month gets no hour of it.
 
+        The series of the wind reads its parameters alone, and beside each speed the
+        height it was measured at: the level's depth turned upwards, no value where the
+        file gives the sea surface or nothing (ADR-075).
+
         Raises
         ------
         ObserwatorDataError
@@ -706,11 +710,13 @@ class CmemsAdapter(ProviderAdapter):
         if archive.station_code is None:
             return
         month = context.month if context is not None else None
+        wind = context is not None and context.series == _WIND_SERIES
         found = read_month(
             data,
             filename=archive.server_path,
             path=context.file if context is not None else None,
             month=month,
+            parameters=WIND if wind else PARAMETERS,
         )
         before = month is not None and self.before_month(archive, month[0])
         for hours in found.hours:
@@ -729,6 +735,17 @@ class CmemsAdapter(ProviderAdapter):
                 hours.variable,
                 [(moment.isoformat(), value) for moment, value in hours.points],
             )
+            if hours.variable == "wind_speed":
+                level = hours.depth
+                height = None if level is None or level >= 0 else -level
+                yield (
+                    archive.station_code,
+                    "wind_height",
+                    [
+                        (moment.isoformat(), None if value is None else height)
+                        for moment, value in hours.points
+                    ],
+                )
 
     def profile_points(
         self,
@@ -945,6 +962,7 @@ def _feature(
         "established_year": None,
         "gauge_zero_m": None,
         "gauge_zero_datum": None,
+        "gauge_zero_vertical_crs": None,
         "river_km": None,
         "catchment_area_km2": None,
         "elevation_m": None,

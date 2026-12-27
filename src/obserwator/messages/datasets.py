@@ -188,6 +188,17 @@ MESSAGES = {
         "i oznaczenia zmian; jego szeregi zlewniowe pochodne E-OBS są z niej wyłączone "
         "i podlegają zasadom danych ECA&D/E-OBS.",
     ),
+    # ČHMÚ's CAMELS-CZ (ADR-073): the licence file inside its ZIP.
+    "provider_notice_camels_cz": Text(
+        "The CC BY-NC 4.0 licence permits copying and changes for non-commercial "
+        "purposes provided that CAMELS-CZ is credited, the licence is given and the "
+        "changes are marked. The Zenodo record names CC BY 4.0, the licence file in the "
+        "ZIP CC BY-NC 4.0; the stricter one applies.",
+        "Licencja CC BY-NC 4.0 dopuszcza kopiowanie i zmiany w celach niekomercyjnych "
+        "pod warunkiem uznania autorstwa CAMELS-CZ, podania licencji i oznaczenia "
+        "zmian. Rekord Zenodo podaje CC BY 4.0, plik licencji w ZIP-ie CC BY-NC 4.0; "
+        "obowiązuje bardziej restrykcyjna.",
+    ),
     # A provider without station lists of its own (CAMELS-PL: its gauges are IMGW-PIB's
     # stations, ADR-036).
     "provider_has_no_station_lists": Text(
@@ -300,6 +311,12 @@ MESSAGES = {
     "title_meteo_synop_terms": Text(
         "Meteorological data at observation times from synoptic stations",
         "Dane meteorologiczne terminowe ze stacji synoptycznych",
+    ),
+    "title_meteo_subdaily": Text(
+        "Hourly series of the synoptic stations: wind, air temperature, humidity, "
+        "pressure and 6-hour precipitation",
+        "Serie godzinowe stacji synoptycznych: wiatr, temperatura powietrza, "
+        "wilgotność, ciśnienie i opad 6-godzinny",
     ),
     "title_warnings_hydro_archive": Text(
         "Archive of hydrological warnings (monthly files)",
@@ -559,6 +576,53 @@ MESSAGES = {
     ),
     "note_imgw_wind_speed": Text(
         "Mean daily wind speed (FWS)", "Średnia dobowa prędkość wiatru (FWS)"
+    ),
+    # The synoptic terms (s_t_format.txt), with the field names of the files.
+    "note_imgw_term_wind_speed": Text(
+        "Wind speed at the observation time (FWR), given in whole m/s",
+        "Prędkość wiatru w terminie obserwacji (FWR), podawana w pełnych m/s",
+    ),
+    "note_imgw_term_wind_direction": Text(
+        "Direction the wind blows from at the observation time (KRWR), 360 north; in "
+        "steps of 10 degrees in the earlier files. No phenomenon (0): a calm. No "
+        "value: also a variable wind (999), which wind_variable tells",
+        "Kierunek, z którego wieje wiatr w terminie obserwacji (KRWR), 360 to północ; "
+        "we wcześniejszych plikach co 10 stopni. Brak zjawiska (0): cisza. Brak "
+        "wartości: także wiatr zmienny (999), który wskazuje wind_variable",
+    ),
+    "note_imgw_term_wind_variable": Text(
+        "1 where KRWR is 999, a variable wind; 0 where it gives a direction or a calm",
+        "1, gdy KRWR to 999, wiatr zmienny; 0, gdy podaje kierunek albo ciszę",
+    ),
+    "note_imgw_term_wind_gust": Text(
+        "Wind gust (PORW); no phenomenon (0): no gust at the observation time. The "
+        "files of the earlier years write 0 at any wind speed where no gust was "
+        "noted: no value here",
+        "Poryw wiatru (PORW); brak zjawiska (0): bez porywu w terminie obserwacji. "
+        "Pliki z wcześniejszych lat zapisują 0 przy każdej prędkości wiatru, gdy "
+        "porywu nie odnotowano: tu brak wartości",
+    ),
+    "note_imgw_term_tair": Text(
+        "Air temperature at the observation time (TEMP)",
+        "Temperatura powietrza w terminie obserwacji (TEMP)",
+    ),
+    "note_imgw_term_dew_point": Text(
+        "Dew point at the observation time (TPTR)",
+        "Temperatura punktu rosy w terminie obserwacji (TPTR)",
+    ),
+    "note_imgw_term_humidity": Text(
+        "Relative humidity at the observation time (WLGW)",
+        "Wilgotność względna w terminie obserwacji (WLGW)",
+    ),
+    "note_imgw_term_pressure": Text(
+        "Pressure at the station level at the observation time (PPPS)",
+        "Ciśnienie na poziomie stacji w terminie obserwacji (PPPS)",
+    ),
+    "note_imgw_term_p_6h": Text(
+        "Precipitation sum of the 6 hours up to 00:00, 06:00, 12:00 and 18:00 UTC "
+        "(WO6G): the time is the end of the sum, not its start",
+        "Suma opadu z 6 godzin do 00:00, 06:00, 12:00 i 18:00 UTC (WO6G): czas to "
+        "koniec sumy, a nie jej początek",
     ),
     "note_imgw_vapour_pressure": Text(
         "Mean daily water vapour pressure (CPW)",
@@ -977,6 +1041,37 @@ MESSAGES = {
         "CAMELS-PL — wynik modeli: przepływ symulowany modelami LSTM i HBV oraz "
         "ewapotranspiracja potencjalna (Hargreaves, Penman–Monteith)",
     ),
+    # ČHMÚ's CAMELS-CZ (ADR-073).
+    "title_camels_cz_release": Text(
+        "CAMELS-CZ — the ZIP of a release as published on Zenodo (daily series and "
+        "attributes of the catchments of ČHMÚ's gauges)",
+        "CAMELS-CZ — ZIP wydania, jak opublikowano w Zenodo (szeregi dobowe i atrybuty "
+        "zlewni wodowskazów ČHMÚ)",
+    ),
+    "title_camels_cz_forcing_era5land_daily": Text(
+        "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, "
+        "snow, radiation, wind, soil water, evapotranspiration)",
+        "CAMELS-CZ — dobowe średnie zlewniowe ERA5-Land (opad, temperatura, śnieg, "
+        "promieniowanie, wiatr, woda w glebie, ewapotranspiracja)",
+    ),
+    "title_camels_cz_forcing_chmu_daily": Text(
+        "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, "
+        "with potential evapotranspiration",
+        "CAMELS-CZ — dobowe średnie zlewniowe opadu i temperatury ČHMÚ, z "
+        "ewapotranspiracją potencjalną",
+    ),
+    "note_camels_cz_era5_land": Text(
+        "Catchment mean of ERA5-Land, the column {column} of CAMELS-CZ as published; "
+        "the days are those of the time zone Europe/Paris, as its NetCDF files say",
+        "Średnia zlewniowa ERA5-Land, kolumna {column} CAMELS-CZ, jak ją opublikowano; "
+        "doby strefy czasowej Europe/Paris, jak podają jego pliki NetCDF",
+    ),
+    "note_camels_cz_chmu": Text(
+        "Catchment mean of ČHMÚ's data, the column {column} of CAMELS-CZ as published; "
+        "the release does not say when its day begins",
+        "Średnia zlewniowa danych ČHMÚ, kolumna {column} CAMELS-CZ, jak ją "
+        "opublikowano; wydanie nie podaje początku jej doby",
+    ),
     "note_camels_eobs_p": Text(
         "Catchment mean of the daily precipitation of E-OBS v33.0e, as CAMELS-PL "
         "publishes it",
@@ -1176,6 +1271,12 @@ MESSAGES = {
         "boi (poziom morza, temperatura, zasolenie, prądy, falowanie): dane "
         "operacyjne, niezweryfikowane",
     ),
+    "title_cmems_wind_hourly": Text(
+        "Copernicus Marine — hourly wind of the fixed platforms of every type, with "
+        "the height it is measured at: operational data, unverified",
+        "Copernicus Marine — godzinowy wiatr platform stałych każdego typu, z "
+        "wysokością pomiaru: dane operacyjne, niezweryfikowane",
+    ),
     "title_cmems_mooring_profiles": Text(
         "Copernicus Marine — hourly profiles of the moorings and buoys (temperature, "
         "salinity, currents at two or more depths): operational data, unverified",
@@ -1205,6 +1306,12 @@ MESSAGES = {
         "with the QC flag 1 or 2",
         "Jedyny poziom parametru platformy w miesiącu (levels jej katalogu): zapis "
         "najbliższy pełnej godziny (do 30 minut), wartość tylko z flagą QC 1 lub 2",
+    ),
+    "note_cmems_wind_height": Text(
+        "Height above the sea surface at which the wind of the hour was measured, from "
+        "the depth of its level in the file; no value where the file does not give one",
+        "Wysokość nad powierzchnią morza, na której zmierzono wiatr godziny, z "
+        "głębokości jego poziomu w pliku; brak wartości, gdy plik jej nie podaje",
     ),
     "note_cmems_profile": Text(
         "Each depth with a record of the parameter, at the time nearest each full hour "

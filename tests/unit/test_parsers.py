@@ -20,7 +20,12 @@ from pathlib import Path
 
 import pytest
 
-from obserwator._parsing.common import _decode_content, _detect_delimiter
+from obserwator._parsing.common import (
+    _decode_content,
+    _detect_delimiter,
+    _safe_float,
+    archive_csv_members,
+)
 from obserwator.datasets import ArchiveFile
 from obserwator.exceptions import ObserwatorDataError, ObserwatorValidationError
 from obserwator.models import StationListEntry
@@ -1018,3 +1023,36 @@ def test_station_list_parser_reads_meteo_columns_without_river_fields():
 def test_station_list_parser_rejects_unknown_kind():
     with pytest.raises(ObserwatorValidationError):
         list(parse_stations_csv("1,A\n", kind="synop"))
+
+
+def test_a_semi_annual_file_of_2023_whose_extrema_all_began_in_2023_keeps_its_dates():
+    # Field 9 is the hydrological year of a file of 1997 and the year of the first
+    # date of one of 2023; the field after it tells them apart.
+    row = "123456789;SAN ESCOBAR;Ławica;2023;14;T;3;20.5;2023;05;12;14;30;;2023;05;13\n"
+
+    ((_, record),) = list(parse_semi_annual_csv(row))
+
+    assert record.extremum_start_date == "2023-05-12 14:30"
+    assert record.extremum_end_date == "2023-05-13"
+
+
+@pytest.mark.parametrize("number", ["nan", "inf", "-inf", "1e999"])
+def test_a_value_that_is_no_finite_number_is_not_one(number):
+    assert _safe_float(number, 9999) is None
+
+
+def test_bytes_that_are_no_text_are_a_data_error():
+    with pytest.raises(ObserwatorDataError):
+        _decode_content(b"\x98\x81")
+
+
+def test_a_damaged_zip_member_is_a_data_error():
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("codz_2020_01.csv", "1;2;3\n" * 200)
+    broken = bytearray(packed.getvalue())
+    start = 30 + len("codz_2020_01.csv")
+    broken[start : start + 8] = b"\xff" * 8
+
+    with pytest.raises(ObserwatorDataError):
+        list(archive_csv_members(bytes(broken), filename="broken.zip"))

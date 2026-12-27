@@ -153,7 +153,7 @@ from obserwator.models import PMaXTPResult
 from obserwator.store import store_info
 from obserwator.store.export import _BINARY_FORMATS
 from obserwator.store.hec import BINARY_FORMS as _BINARY_FORMS_OF_HEC
-from obserwator.store.reader import CATCHMENTS_SLOT
+from obserwator.store.reader import CATCHMENTS
 from obserwator.store.types import (
     CommandOption,
     CommandResult,
@@ -999,7 +999,7 @@ def _current_inputs(
     if group == "analyses":
         return pointers(root, _analyses_slots())
     if group == "catchments":
-        return pointers(root, (CATCHMENTS_SLOT,))
+        return pointers(root, [item.slot for item in CATCHMENTS.values()])
     return ()
 
 

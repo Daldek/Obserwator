@@ -755,7 +755,12 @@ def parse_gdanskiewody_month(
     """
     parts = filename.split("/")
     month = _MONTH_FILE.fullmatch(parts[-1])
-    if len(parts) < 3 or month is None or not _STATION_NUMBER.fullmatch(parts[-3]):
+    if (
+        len(parts) < 3
+        or month is None
+        or not _STATION_NUMBER.fullmatch(parts[-3])
+        or quantity(parts[-2]) is None
+    ):
         raise _fail(filename, "$", message("parsing.gdanskiewody_bad_name"))
     year, number = int(month[1]), int(month[2])
     following = date(year + number // 12, number % 12 + 1, 1)

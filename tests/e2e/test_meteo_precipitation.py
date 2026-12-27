@@ -111,9 +111,9 @@ def test_precipitation_shows_hydrologs_numbers_with_their_provenance(
 ) -> None:
     card = section(open_page, analysis_url, code, "precipitation")
 
-    sums = part(card, "Sumy opadów i normalna")
+    sums = part(card, "Sumy opadów i norma")
     found = analysis(analysis_url, code, "precipitation.sums")
-    assert number(figure(sums, "Normalna ")) == pytest.approx(
+    assert number(figure(sums, "Norma ")) == pytest.approx(
         found["period"]["normal_mm"], abs=0.5
     )
     assert number(figure(sums, "Średnia suma roczna")) == pytest.approx(
@@ -122,7 +122,7 @@ def test_precipitation_shows_hydrologs_numbers_with_their_provenance(
     provenance(sums, "climate precipitation")
 
     regime = analysis(analysis_url, code, "precipitation.seasonality")
-    shown = figure(part(card, "Reżim i sezonowość opadów"), "PCI normalnych")
+    shown = figure(part(card, "Reżim i sezonowość opadów"), "PCI norm")
     assert number(shown) == pytest.approx(regime["period"]["pci"], abs=0.05)
 
     days = analysis(analysis_url, code, "precipitation.days")
@@ -171,7 +171,7 @@ def test_droughts_show_hydrologs_numbers_with_their_provenance(
     )
     assert calibration == f"{spi['reference_first_year']}–{spi['reference_last_year']}"
     relative = part(card, "Opad względny i jego klasy")
-    assert number(figure(relative, "Normalna ")) == pytest.approx(
+    assert number(figure(relative, "Norma ")) == pytest.approx(
         spi["period"]["normal_mm"], abs=0.5
     )
     newest = spi["years"][-1]

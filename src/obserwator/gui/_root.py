@@ -10,8 +10,8 @@ current versions, what a page shows of each series index (its ranges without a v
 counted, not kept), the most recent series documents (at most 32 and 2 million cells)
 and the 4 most recent files of the stations. The chart of „teraz” reads the months of an
 hourly series (ADR-031) from the first of its range on (ADR-030's step O6), a document of
-its own. The current CAMELS-PL catchments (ADR-037) are read once per version and IMGW-PIB
-catalog through `list_catchments` and `read_catchments_index` (`ServedCatchments`). What
+its own. The current catchments (ADR-037) are read once per version and catalog of their
+provider through `list_catchments` and `read_catchments_index` (`ServedCatchments`). What
 a reading found of the indexes stays in ``cache_dir`` (`obserwator.gui._kept_root`), so a
 restarted server has its snapshot in seconds and asks the root behind the requests.
 `DataRoot.prepare` makes that file without a server, for the first start of a new version
@@ -46,8 +46,7 @@ from obserwator.store import (
 )
 from obserwator.store.catchment_map import ServedCatchments, read_served
 from obserwator.store.reader import (
-    CATCHMENTS_PROVIDER,
-    CATCHMENTS_SLOT,
+    CATCHMENTS,
     _open,
     _slot_location,
     version_trace,
@@ -261,7 +260,7 @@ class DataRoot:
         self._stations_files: OrderedDict[tuple[str, ...], bytes] = OrderedDict()
         self._docs_lock = threading.Lock()
         self._export_lock = threading.Lock()
-        self._served: tuple[tuple[str, str], ServedCatchments] | None = None
+        self._served: dict[str, tuple[tuple[str, str], ServedCatchments]] = {}
         self._served_lock = threading.Lock()
 
     def snapshot(self) -> Snapshot:
@@ -390,8 +389,10 @@ class DataRoot:
             return None
 
         self._ask(current)
-        for slot in (*ANALYSES_SLOTS.values(), CATCHMENTS_SLOT):
+        for slot in ANALYSES_SLOTS.values():
             current(slot)
+        for item in CATCHMENTS.values():
+            current(item.slot)
         return Prepared(
             self.path, place, bool(last.slots), len(asked), asked.count(False)
         )
@@ -503,7 +504,11 @@ class DataRoot:
             for provider, slot in ANALYSES_SLOTS.items()
             if (version := current(slot)) is not None
         }
-        catchments = current(CATCHMENTS_SLOT)
+        catchments = {
+            provider: version
+            for provider, item in CATCHMENTS.items()
+            if (version := current(item.slot)) is not None
+        }
         if snapshot.analyses == analyses and snapshot.catchments == catchments:
             return snapshot
         return replace(snapshot, analyses=analyses, catchments=catchments)
@@ -647,17 +652,19 @@ class DataRoot:
                         self._stations_files.popitem(last=False)
         return hit
 
-    def catchments(self, snapshot: Snapshot) -> ServedCatchments | None:
+    def catchments(self, snapshot: Snapshot, provider: str) -> ServedCatchments | None:
         """
-        The current catchments as the deployment serves them, read once per version.
+        The current catchments of a provider's gauges, read once per version.
 
-        Read again when the catchments or IMGW-PIB's catalog change: an instance's
+        Read again when the catchments or the provider's catalog change: an instance's
         ``keep`` locates each gauge by its catalog entry (ADR-025, ADR-037).
 
         Parameters
         ----------
         snapshot : Snapshot
             The snapshot of the request.
+        provider : str
+            The provider of the gauges.
 
         Returns
         -------
@@ -670,16 +677,18 @@ class DataRoot:
         ObserwatorError
             When the version differs from its sidecar.
         """
-        version = snapshot.catchments
+        version = snapshot.catchments.get(provider)
         if version is None:
             return None
-        catalog = snapshot.catalogs.get(CATCHMENTS_PROVIDER)
+        catalog = snapshot.catalogs.get(provider)
         key = (version.sha256, "" if catalog is None else catalog.sha256)
         with self._served_lock:
-            if self._served is None or self._served[0] != key:
+            kept = self._served.get(provider)
+            if kept is None or kept[0] != key:
                 keep = None if self._scope is None else self._scope.keeps
-                self._served = (key, read_served(version.path, self.path, keep))
-            return self._served[1]
+                kept = (key, read_served(version.path, self.path, keep))
+                self._served[provider] = kept
+            return kept[1]
 
     def _keeps(self, feature: StationFeature) -> bool:
         """Whether the stations file holds a station: its provider's own, served."""

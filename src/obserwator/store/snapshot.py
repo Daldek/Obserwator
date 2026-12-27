@@ -183,7 +183,7 @@ class Version:
         The versions of each program that computed stored analyses, by tool, as
         their sidecar records them; empty for the other kinds.
     release : str or None
-        The CAMELS-PL release the catchments were read from (``2.1.0``), as their
+        The CAMELS release the catchments were read from (``2.1.0``), as their
         sidecar records it; None for the other kinds.
     stamp : tuple of (int, int)
         The size and the time of the last change of the main file [bytes, ns]: a
@@ -563,7 +563,7 @@ class Profiles:
     Attributes
     ----------
     dataset : str
-        The dataset (``xx.cmems.mooring_profiles``, ``xx.cmems.adcp_profiles``).
+        The dataset (``eu.cmems.mooring_profiles``, ``eu.cmems.adcp_profiles``).
     version : Version
         One made of the current version of each of its months (`_months_version`).
     stations : Mapping of str to Mapping of str to ProfileCoverage
@@ -688,9 +688,9 @@ class Snapshot:
     analyses : Mapping of str to Version
         The current stored analyses of each provider that has them (ADR-016); not
         part of `key`, since the answers made from them name their version.
-    catchments : Version or None
-        The current CAMELS-PL catchments (ADR-037), None without any; not part of
-        `key` either.
+    catchments : Mapping of str to Version
+        The current catchments of each provider whose gauges have them (ADR-037); not
+        part of `key` either.
     joined : Mapping of str to frozenset of str
         The codes of the stations each provider's catalog joined (`ProviderAdapter.joins`,
         ADR-036), by the joining provider: those whose properties hold its groups.
@@ -707,7 +707,7 @@ class Snapshot:
     layer: Mapping[str, Any] = field(default_factory=dict)
     layer_etag: str = ""
     analyses: Mapping[str, Version] = field(default_factory=dict)
-    catchments: Version | None = None
+    catchments: Mapping[str, Version] = field(default_factory=dict)
     joined: Mapping[str, frozenset[str]] = field(default_factory=dict)
     profiles: Mapping[str, Profiles] = field(default_factory=dict)
     every: bool = False
@@ -815,6 +815,16 @@ def _month_slots(kind: str, dataset: str, root: Path) -> list[str]:
     except (FileNotFoundError, NotADirectoryError):
         return []
     return [f"{kind}:{dataset}:{name}" for name in names]
+
+
+def series_slots(dataset: str, root: Path) -> list[str]:
+    """The slots of a series or profile dataset: its one, or the months a root has of it."""
+    descriptor = get_dataset(dataset)
+    if builds_profiles(descriptor):
+        return _month_slots("profiles", dataset, root)
+    if monthly_series(descriptor):
+        return _month_slots("series", dataset, root)
+    return [f"series:{dataset}"]
 
 
 @dataclass(frozen=True)

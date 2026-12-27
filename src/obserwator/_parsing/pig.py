@@ -922,6 +922,9 @@ def auto_hours(
                 raise _fail(filename, where, message("parsing.pig_no_id"))
             value = _number(attributes.get(_AUTO_FIELD), filename, where)
             hour = stored_hour(epoch)
+            day = _collision(epoch)
+            if day is not None and objectid in second.get(day, ()):
+                hour += timedelta(hours=1)
             if hour > limit:
                 future += 1
                 reach = reach or (limit - timedelta(days=1)).date()
@@ -931,7 +934,6 @@ def auto_hours(
                 if month is None or month[0] <= hour.date() <= month[1]:
                     state.without_id[objectid] = _text(attributes.get("LOCATION_NAME"))
                 continue
-            day = _collision(epoch)
             if day is not None:
                 # A pair of another month is no business of this one's build.
                 if month is not None and not month[0] <= day <= month[1]:
@@ -939,8 +941,6 @@ def auto_hours(
                 if day not in second:
                     state.unresolved.add((str(point), day))
                     continue
-                if objectid in second[day]:
-                    hour += timedelta(hours=1)
             if month is not None and not month[0] <= hour.date() <= month[1]:
                 continue
             rows.append((objectid, str(point), hour, value))
@@ -1053,6 +1053,9 @@ def logger_hours(
                 raise _fail(filename, where, message("parsing.pig_no_id"))
             value = _number(attributes.get("wartosc_pomiaru"), filename, where)
             hour = stored_hour(epoch)
+            day = _collision(epoch)
+            if day is not None and objectid in second.get(day, ()):
+                hour += timedelta(hours=1)
             if hour <= limit:
                 last = hour.date() if last is None else max(last, hour.date())
             quantity = _quantity(attributes)
@@ -1081,7 +1084,6 @@ def logger_hours(
                 if within(hour):
                     state.refused[objectid] = ("date_mismatch", code, hour)
                 continue
-            day = _collision(epoch)
             if day is not None:
                 # A pair of another month is no business of this one's build.
                 if month is not None and not month[0] <= day <= month[1]:
@@ -1089,8 +1091,6 @@ def logger_hours(
                 if day not in second:
                     state.unresolved.add((code, day))
                     continue
-                if objectid in second[day]:
-                    hour += timedelta(hours=1)
             if not within(hour):
                 continue
             rows.append((objectid, code, hour, value))

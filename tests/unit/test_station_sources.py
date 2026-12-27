@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 import respx
 
-from obserwator._version import __version__
+from obserwator._client import USER_AGENT
 from obserwator.attribution import attribution
 from obserwator.captures import read_spooled, spool_root
 from obserwator.datasets import get_provider
@@ -802,9 +802,7 @@ def test_details_sync_keeps_the_reference_data_of_each_station(root, server):
     ]
     for call in server.calls:
         assert "Referer" not in call.request.headers
-        assert call.request.headers["User-Agent"] == (
-            f"Obserwator/{__version__} (+https://github.com/Daldek/Obserwator)"
-        )
+        assert call.request.headers["User-Agent"] == USER_AGENT
 
     # The terms of hydro.imgw.pl (RH), with the processed mark: the store keeps
     # some fields of each answer.
@@ -980,9 +978,7 @@ def test_meteo_details_keep_each_stations_location_and_elevation_and_spool_every
     ]
     for call in server.calls:
         assert "Referer" not in call.request.headers
-        assert call.request.headers["User-Agent"] == (
-            f"Obserwator/{__version__} (+https://github.com/Daldek/Obserwator)"
-        )
+        assert call.request.headers["User-Agent"] == USER_AGENT
 
     # Every answer as it came, in the declared captures of the backend (ADR-030 D3).
     def spooled(dataset):

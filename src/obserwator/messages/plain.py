@@ -32,6 +32,10 @@ MESSAGES = {
         "{target} leży w magazynie, więc nie zostanie zapisany (dotyczy: {what}); "
         "eksport zapisuje się poza każdym magazynem",
     ),
+    "provenance_what": Text(
+        "the versions the CSV comes from (beside the entries of other files)",
+        "wersji, z których powstał plik CSV (obok wpisów innych plików)",
+    ),
     "attribution_what": Text(
         "the attribution lines and terms notice of the providers' data (merged with "
         "the lines the file holds)",

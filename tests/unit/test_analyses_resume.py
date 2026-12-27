@@ -332,7 +332,8 @@ def test_a_leftover_older_than_a_day_is_taken_before_the_cleanup_removes_it(
     leftover = interrupt(root)
     taken, kept = staged(leftover), snapshot(leftover)
     old = time.time() - 25 * 60 * 60
-    os.utime(leftover, (old, old))
+    for path in (*leftover.rglob("*"), leftover):
+        os.utime(path, (old, old))
     batches()
     notices = []
 
@@ -349,6 +350,33 @@ def test_a_leftover_older_than_a_day_is_taken_before_the_cleanup_removes_it(
     assert {
         name: sha for name, sha in version.items() if name.startswith("stations")
     } == (kept)
+
+
+def test_an_old_leftover_of_a_later_provider_is_taken_too(
+    tmp_path, fixture_root, batches
+):
+    """The first provider's build removed the old leftovers of every provider."""
+    root = copy(fixture_root, tmp_path / "store")
+    series = analyses._current_series(root, ["cz.chmu.hydro_daily"])
+    chmu = list(series["cz.chmu.hydro_daily"].stations)
+    done = []
+
+    def progress(update):
+        if update.status == "computed":
+            done.append(update.message)
+
+    build_analyses(root, stations=chmu, on_progress=progress, cancel=lambda: bool(done))
+    (leftover,) = (root / ".incoming").iterdir()
+    taken = staged(leftover)
+    old = time.time() - 25 * 60 * 60
+    for path in (*leftover.rglob("*"), leftover):
+        os.utime(path, (old, old))
+
+    found = {item.provider: item for item in build_analyses(root).providers}
+
+    assert taken and found["CHMU"].resumed == len(taken)
+    assert found["IMGW"].status == "new"
+    assert not leftover.exists()
 
 
 def test_a_build_ended_by_an_error_keeps_its_stations_and_never_its_scratch(

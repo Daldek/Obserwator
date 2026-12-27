@@ -503,7 +503,8 @@ MESSAGES: dict[str, Text] = {
         "Test Manna–Kendalla sprawdza, czy roczne maksima, średnie i minima albo te z "
         "półrocza zimowego (XI–IV) i letniego (V–X) rosną albo maleją; nachylenie Sena "
         "podaje zmianę na 10 lat. Objętość odpływu roku i miesiąca sumuje przepływy "
-        "dobowe, a filtr Lyne’a i Hollicka wydziela z przepływu przepływ podstawowy.\n\n"
+        "dobowe, a filtr Lyne’a i Hollicka wydziela z przepływu przepływ podstawowy, "
+        "czyli zasilanie podziemne.\n\n"
         "β = mediana (xⱼ − xᵢ) / (j − i) dla wszystkich par lat i < j\n"
         "V = Σ Q · 86 400 s\n"
         "BFI = Σ Qb / Σ Q\n"
@@ -611,6 +612,16 @@ MESSAGES: dict[str, Text] = {
         "variation, skewness and confidence interval are undefined.",
         "Miesiące {months} mają jedną wartość: ich odchylenie standardowe, współczynnik "
         "zmienności, skośność i przedział ufności są nieokreślone.",
+    ),
+    "sections.notice.short_months_left_out": Text(
+        "The confidence interval of the mean of months {months} leaves out {left_out} "
+        "months of single years that lack 11 or more days, or 5 or more in a row "
+        "(WMO-No. 1203); with fewer than two years left there is no interval. The other "
+        "statistics count every value.",
+        "Przedział ufności średniej miesięcy {months} pomija miesiące pojedynczych lat "
+        "({left_out}), w których brakuje co najmniej 11 dni albo 5 kolejnych (WMO-No. "
+        "1203); gdy zostaje mniej niż dwa lata, przedziału nie ma. Pozostałe statystyki "
+        "liczą każdą wartość.",
     ),
     "sections.notice.single_year_month": Text(
         "Months {months} hold values of a single year: the confidence interval of "

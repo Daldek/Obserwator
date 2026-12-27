@@ -52,6 +52,7 @@ _RABA_ITEM = {
 }
 _ANALYSES_VERSION = "analyses/versions/pl.imgw/2026-11-13_5d1e0a27/analyses.json"
 _RABA_ANALYSIS = {
+    "station_code": "149190310",
     "station": "149190310",
     "analysis": "flood_frequency.Q",
     "command": "series frequency",
@@ -75,6 +76,7 @@ _STROZA_CATCHMENT = {
         "149200080",
     ],
     "release": "2.1.0",
+    "area_method": "ellipsoidal",
 }
 _STROZA_GPKG = "/data/obserwator_catchment_149190310.gpkg"
 
@@ -304,6 +306,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                 "rows": [
                     {
                         "provider": "IMGW",
+                        "station_code": "149190310",
                         "station": "149190310",
                         "variable": "H",
                         "value": 162.0,
@@ -325,6 +328,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                 "rows": [
                     {
                         "provider": "CHMU",
+                        "station_code": "0-20000-0-11406",
                         "station": "0-20000-0-11406",
                         "variable": "Tair",
                         "value": -6.0,
@@ -335,6 +339,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                     },
                     {
                         "provider": "CHMU",
+                        "station_code": "0-20000-0-11406",
                         "station": "0-20000-0-11406",
                         "variable": "P",
                         "value": 0.0,
@@ -377,6 +382,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                 {
                     "station_code": "250180590",
                     "station_name": "Warszawa-Bielany",
+                    "air_temp_degc": 8.4,
                     "air_temp_c": 8.4,
                     "air_temp_date": "2026-10-25 08:00:00",
                 },
@@ -393,6 +399,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
                     "station_name": "Warszawa",
                     "measurement_date": "2026-10-25",
                     "measurement_hour": 8,
+                    "temperature_degc": 8.1,
                     "temperature_c": 8.1,
                     "pressure_hpa": 1016.2,
                 },
@@ -676,11 +683,12 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
     "profiles read": (
         Example(
             "obserwator profiles read --root /data/obserwator --dataset "
-            "xx.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity "
+            "eu.cmems.mooring_profiles --station CMEMS-DrogdenCU --variables salinity "
             "--start 2026-11-01 --end 2026-11-01 --json",
             {
                 "schema": "obserwator-profile/1",
-                "dataset": "xx.cmems.mooring_profiles",
+                "dataset": "eu.cmems.mooring_profiles",
+                "station_code": "CMEMS-DrogdenCU",
                 "station": "CMEMS-DrogdenCU",
                 "variables": {"salinity": "PSU"},
                 "months": ["2026-11"],
@@ -776,6 +784,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             "--station 0-203-1-900001 --start 2026-12-01 --json",
             {
                 "schema": "obserwator-subdaily/1",
+                "station_code": "0-203-1-900001",
                 "station": "0-203-1-900001",
                 "dataset": "cz.chmu.hydro_subdaily",
                 "units": {"H": "cm", "Q": "m3/s", "T": "degC"},
@@ -880,6 +889,7 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             "--options 'first_year=1991;return_periods=10,100' --json",
             {
                 "schema": "obserwator-analysis/1",
+                "station_code": "149190310",
                 "station": "149190310",
                 "analysis": "flood_frequency.Q",
                 "options": {"first_year": 1991, "return_periods": [10, 100]},
@@ -933,9 +943,11 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             "obserwator catchments read --root /data/obserwator --station 149180100 --json",
             {
                 "schema": "obserwator-catchment/1",
+                "station_code": "149180100",
                 "station": "149180100",
                 "held": True,
                 "area_km2": 498.847,
+                "area_method": "ellipsoidal",
             },
         ),
     ),

@@ -63,6 +63,20 @@ def test_an_imgw_gauge_of_camels_carries_its_attributes_and_their_lines(client):
     assert own and not own & set(parts["catalog"]["attribution"])
 
 
+def test_the_strip_declares_the_line_of_every_release_without_catchments(client):
+    # The catalog, the series and the catchments may come from different releases
+    declared = client.get("/api/session").json()["attribution"]["screen_lines"]
+    station = client.get(f"/api/stations/{GAUGE}").json()
+
+    shorts = {line["text"]: line.get("short") for line in declared}
+    carried = [line for line in station["attribution"] if "CAMELS-PL" in line]
+    assert [shorts[line] for line in carried] == [
+        "Źródło: CAMELS-PL 2.1.0, CC BY 4.0",
+        None,
+    ]
+    assert {"Źródło: CAMELS-PL 2.2.0, CC BY 4.0"} <= set(shorts.values())
+
+
 def test_a_station_camels_does_not_describe_has_no_attributes(client):
     station = client.get(f"/api/stations/{METEO}").json()
 

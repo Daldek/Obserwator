@@ -1,5 +1,5 @@
 """
-The CAMELS-PL catchments of the GUI (ADR-037): the strip's lines and a gauge's files.
+The catchments of the GUI (ADR-037): the strip's lines of CAMELS-PL and a gauge's files.
 
 What a gauge's answer holds is `obserwator.store.catchment_map`'s, which the command
 ``catchments read`` gives too; the page's own are the addresses of its files.
@@ -15,10 +15,8 @@ from obserwator._file_names import catchment_file_name
 from obserwator.messages import message
 from obserwator.store import export_catchments
 from obserwator.store.catchment_map import ServedCatchments
-from obserwator.store.catchments import (
-    FORMATS,
-    LICENSE_URL,
-)
+from obserwator.store.catchments import FORMATS
+from obserwator.store.served import camels_screen_line
 
 CatchmentFormat = Literal["geojson", "gpkg"]
 """The formats of a gauge's catchment file (`export_catchments`)."""
@@ -28,7 +26,7 @@ PROCESSED = str(message("legal.camels_processed_attribution"))
 
 def screen_lines(served: ServedCatchments) -> list[dict[str, object]]:
     """
-    The catchments' lines as the strip declares them (Nogat kit's ``screen-lines``).
+    CAMELS-PL's lines as the strip declares them (Nogat kit's ``screen-lines``).
 
     The citation of the release (L, the line naming its DOI) byte for byte, shown as its
     short form LK „Źródło: CAMELS-PL <version>, CC BY 4.0” with „CAMELS-PL <version>”
@@ -55,10 +53,7 @@ def screen_lines(served: ServedCatchments) -> list[dict[str, object]]:
     found: list[dict[str, object]] = []
     text = next((line for line in lines if address in line), None)
     if text is not None:
-        short = str(message("legal.camels_screen_attribution", version=version))
-        named = f"{message('legal.camels_short_name')} {version}"
-        links = [[named, address], ["CC BY 4.0", LICENSE_URL]]
-        found.append({"text": text, "short": short, "links": links})
+        found.append(camels_screen_line(text, version, str(release.get("doi"))))
     if PROCESSED in lines:
         found.append({"text": PROCESSED})
     return found

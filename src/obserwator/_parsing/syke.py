@@ -13,8 +13,9 @@ with ``Accept: application/json``, 500 rows a page, the next page in
   its name, owner, state and position in ETRS-TM35FIN (EPSG:3067; `read_sites`,
   `tm35fin_to_wgs84`); ``Havainnointi``, each such row's first and last day
   (`read_periods`), which name its calendar years; ``VedenkTasoTieto``, the height
-  systems of a water level (`read_levels`); ``Suure``, ``Lippu``, ``Omistaja`` and
-  ``Tila``, the names of quantities, flags, owners and states (`read_names`);
+  systems of a water level (`read_levels`); ``Suure``, the quantities; ``Lippu``, the
+  flags (`read_flags`); ``Omistaja`` and ``Tila``, the names of owners and states
+  (`read_names`);
 - a site's calendar year of one quantity, one answer of at most 366 rows
   (``$filter=Paikka_Id eq <id> and Aika ge … and Aika lt …``, `year_url`), kept
   gzip-compressed (`packed`) and read by `read_year`; the series
@@ -647,7 +648,8 @@ def ranked(sites: Iterable[Site], /) -> list[Site]:
     """
     A site's rows of the quantities Obserwator takes, in the order W, Q, T.
 
-    The first located one places the site (ADR-048 D2); the first names it.
+    The first located one places and names the site (ADR-048 D2); without one the first
+    names it.
     """
     order = {"W": 0, "Q": 1, "T": 2}
     return sorted(
@@ -792,7 +794,13 @@ def read_year(
             raise _fail(
                 filename, f"value[{index}]", message("syke.not_number", value=given)
             )
-        values.append(DayValue(day, value, _int(row.get("Lippu_id"))))
+        given = row.get("Lippu_id")
+        flag = _int(given)
+        if flag is None and given is not None:
+            raise _fail(
+                filename, f"value[{index}]", message("syke.not_number", value=given)
+            )
+        values.append(DayValue(day, value, flag))
     return tuple(values)
 
 

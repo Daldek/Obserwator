@@ -24,7 +24,16 @@ from typing import Any
 import pytest
 
 from obserwator import get_dataset
-from obserwator._parsing import common, fmi, gdanskiewody, hydro, pig, smhi, syke
+from obserwator._parsing import (
+    common,
+    fmi,
+    gdanskiewody,
+    hydro,
+    meteo,
+    pig,
+    smhi,
+    syke,
+)
 from obserwator._provider_errors import provider_errors
 from obserwator.captures import Spooled
 from obserwator.datasets import ArchiveFile, _source_address, get_provider
@@ -378,7 +387,18 @@ def _years(years: Iterable[int]) -> list[dict[str, Any]]:
     ]
 
 
+def _term_hours(**arguments: Any) -> dict[str, Any]:
+    return {
+        f"{station} {variable} {_stamp(datetime.fromisoformat(str(time)))}": (
+            _measurement(value)  # type: ignore[arg-type]
+        )
+        for station, variable, points in meteo.synop_term_points(**arguments)
+        for time, value in points
+    }
+
+
 CALLS: Mapping[str, Callable[..., Any]] = {
+    "obserwator._parsing.meteo.synop_term_points": _term_hours,
     "obserwator.store.subdaily._telemetry": lambda **a: _file_hours(
         subdaily._telemetry, a
     ),

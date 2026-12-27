@@ -25,6 +25,7 @@ import pytest
 from obserwator.attribution import attribution, fill
 from obserwator.datasets import get_provider
 from obserwator.messages import message
+from tests.e2e.conftest import drawn_strip
 
 expect = pytest.importorskip("playwright.sync_api").expect
 PlaywrightTimeout = pytest.importorskip("playwright.sync_api").TimeoutError
@@ -225,6 +226,7 @@ def test_the_loggers_water_temperature_is_t_in_dane_and_on_the_points_card(
     expect(data.locator("[data-part=dataset-note]")).to_have_text(LOGGER_NOTE)
     strip = page.locator(".view-foot nogat-sources")
     expect(strip.locator(".nogat-sources-strip")).to_contain_text(WK)
+    drawn_strip(page)
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(
@@ -269,6 +271,7 @@ def test_the_strip_gives_wk_and_the_dialog_w_wp_and_rw_of_what_is_shown(
     expect(strip.locator(".nogat-sources-strip")).not_to_contain_text(
         "Monitoring Wód Podziemnych"
     )
+    drawn_strip(page)
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(dialog).to_be_visible()

@@ -52,7 +52,7 @@ def mcp(options):
 
 @pytest.mark.parametrize(
     ("release", "file"),
-    [("2.0.0", "CAMELS_PL_2.0.zip"), ("2.1.0", "CAMELS_PL_2.1.zip")],
+    [("2.0.0", "CAMELS_PL_2.0.zip"), ("2.2.0", "CAMELS_PL_2.2.0.zip")],
 )
 def test_the_file_of_a_release_is_alike_in_every_interface(
     release, file, e_obs, cli, rest

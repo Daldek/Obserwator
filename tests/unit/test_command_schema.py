@@ -44,8 +44,9 @@ ARCHIVE_KEYS = [
 # Files store check/sync keep as archive versions: those of every series, ČHMÚ's
 # groundwater months and statistics (ADR-032), IMGW-PIB's telemetry and ČHMÚ's
 # validated hourly files (ADR-030), PIG-PIB's chemistry and watchlist tables (ADR-035),
-# CAMELS-PL's release (ADR-036), SMHI's 15-minute discharge (ADR-048 D3); an hourly series
-# of the tiers has none, it is built from them (ADR-031).
+# CAMELS-PL's release (ADR-036), SMHI's 15-minute discharge (ADR-048 D3), IMGW-PIB's
+# synoptic terms (ADR-074); an hourly series of the tiers has none, it is built from them
+# (ADR-031).
 STORED_KEYS = [
     d.key
     for d in datasets()
@@ -62,6 +63,7 @@ STORED_KEYS = [
         "hour",
         "snapshot",
         "release",
+        "term",
     )
     and d.archive_scope != CAPTURE_SCOPE
     and d.inputs is None
@@ -140,6 +142,7 @@ def test_option_types_rules_and_interfaces_map_to_the_input_schema():
                 "GDANSKIEWODY",
                 "PIG",
                 "CAMELS",
+                "CAMELSCHMU",
                 "CMEMS",
                 "SMHI",
                 "SYKE",
@@ -240,6 +243,7 @@ def test_a_command_entry_maps_the_declarations_to_commands_1():
         "type": "string",
         "required": False,
         "default": "live",
+        "label": "Source of the list",
         "description": options["source"]["description"],
         "flags": ["--source"],
     }

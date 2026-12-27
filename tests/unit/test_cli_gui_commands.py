@@ -254,7 +254,7 @@ def test_the_hand_off_of_annual_maxima_is_the_routes(maxima, gui, cli, rest, ask
     assert cli("series handoff", station=HYDRO, **options, **text)["result"] == changed
     served = rest("series handoff", station=HYDRO, **options, **text).json()
     assert served["result"] == changed
-    assert changed["provenance"]["series"]["options"]["return_periods"] == [2, 10]
+    assert changed["provenance"]["series"]["options"]["return_periods_years"] == [2, 10]
 
 
 @pytest.mark.parametrize(
@@ -660,7 +660,7 @@ def outlines_root(fixture_root: Path, tmp_path_factory: pytest.TempPathFactory) 
 
 
 @pytest.mark.parametrize("root", ["outlines"], indirect=True)
-@pytest.mark.parametrize("station", [SKOCZOW, HYDRO, HYDRO_CHMU])
+@pytest.mark.parametrize("station", [SKOCZOW, HYDRO])
 def test_the_catchment_is_the_routes_without_its_files(gui, cli, rest, station):
     shown = gui(f"catchments/{station}")
     files = shown.pop("files", None)
@@ -682,10 +682,12 @@ def test_the_outlines_follow_the_instance(configure, rest):
     configure('[obserwator.instance.providers]\nIMGW = "off"\n')
 
     refused = rest("catchments read", station=SKOCZOW)
+    # ČHMÚ's gauges have CAMELS-CZ's, a provider of its own that is off by default (ADR-076)
     without = rest("catchments read", station=HYDRO_CHMU)
 
     assert refused.status_code == 404
-    assert without.json()["details"]["reason"] == "no_catchments"
+    assert without.status_code == 404
+    assert without.json()["details"]["reason"] == "not_served"
 
 
 def test_a_root_without_catchments_gives_no_outlines(rest):
@@ -695,10 +697,10 @@ def test_a_root_without_catchments_gives_no_outlines(rest):
     assert answer.json()["details"] == {"option": "root", "reason": "no_catchments"}
 
 
-def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
+def test_the_ogc_stations_have_the_series_years_and_profiles_of_the_layer(
     configure, tmp_path, monkeypatch
 ):
-    """``first_year``, ``last_year`` and ``profiles`` as ``api/stations`` gives them."""
+    """``datasets``, ``profiles``, ``first_year``, ``last_year`` as ``api/stations``."""
     data = tmp_path / "data"
     add_sea(data, tmp_path / "work")
     monkeypatch.setattr(settings, "root", data)
@@ -707,7 +709,12 @@ def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
     with TestClient(build_app(config)) as client:
         layer = client.get("/api/stations").json()["stations"]
     expected = {
-        item["code"]: (item["first"], item["last"], item.get("profiles", []))
+        item["code"]: (
+            item["first"],
+            item["last"],
+            item["datasets"],
+            item.get("profiles", []),
+        )
         for item in layer
     }
 
@@ -721,11 +728,39 @@ def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
             assert all(year is None or isinstance(year, int) for year in years)
             found[feature["id"]] = (
                 *(None if year is None else str(year) for year in years),
+                held["datasets"].split(";") if held["datasets"] else [],
                 held["profiles"].split(";") if held["profiles"] else [],
             )
 
     assert found == expected
-    assert any(profiles for _, _, profiles in found.values())
+    assert any(profiles for *_, profiles in found.values())
+    # A series kept by months is named as any other
+    assert "eu.cmems.tide_gauge_hourly" in {
+        key for _, _, datasets, _ in found.values() for key in datasets
+    }
+
+
+def test_the_list_of_a_server_names_no_private_source_of_a_version(
+    cli, rest, monkeypatch
+):
+    """The sidecar of a catalog names its series, that of analyses those they read."""
+    private = "pl.imgw.hydro_daily"
+    monkeypatch.setattr(
+        "obserwator.api.instance.private_keys", lambda: frozenset({private})
+    )
+
+    owner = cli("store list")["result"]
+    served = rest("store list").json()["result"]
+
+    kinds = {i["kind"] for i in owner if private in json.dumps(i["meta"])}
+    assert {"series", "catalog", "analyses"} <= kinds
+    assert private not in json.dumps(served)
+    shown = {item["slot"]: item["meta"]["extra"] for item in served}
+    whole = {item["slot"]: item["meta"]["extra"] for item in owner}
+    # Every other source stays
+    assert len(shown["catalog:pl.imgw.stations"]["catalog"]) == (
+        len(whole["catalog:pl.imgw.stations"]["catalog"]) - 1
+    )
 
 
 @pytest.mark.parametrize("station", [HYDRO, METEO_CHMU])

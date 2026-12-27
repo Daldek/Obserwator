@@ -10,6 +10,7 @@ cut to a few rows).
 """
 
 import gzip
+import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -207,6 +208,15 @@ def test_a_year_gives_its_days_as_published(name, quantity, year, first, last):
     assert values == read_year(
         gzip.compress(data), quantity=quantity, year=year, filename=name
     )
+
+
+def test_a_flag_that_is_no_number_is_a_data_error():
+    """Read as no flag, a value of the model would pass for an observation."""
+    page = json.loads(fixture("Vedenkorkeus-3314-2005.json"))
+    page["value"][0]["Lippu_id"] = "seven"
+
+    with pytest.raises(ObserwatorDataError, match="seven"):
+        read_year(json.dumps(page).encode(), quantity="W", year=2005, filename="x")
 
 
 def test_a_year_without_values_is_empty():

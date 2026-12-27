@@ -534,7 +534,8 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
         ({"root": ROOT}, "station"),
         ({"root": ROOT, "station": "149180100", "version_path": "x"}, "version_path"),
     ],
-    "catchments list": [({"root": ROOT, "stations": ["0-203-1-001000"]}, "stations")],
+    # ČHMÚ's meteorological station has no catchment
+    "catchments list": [({"root": ROOT, "stations": ["0-203-0-11518"]}, "stations")],
     "catchments export": [
         ({"root": ROOT, "format": "shp"}, "format"),
         ({"root": ROOT, "station": "15301"}, "station"),
@@ -1250,7 +1251,7 @@ def test_check_command_of_every_command_fetches_no_content_and_writes_nothing(
         "series handoff": {"root": root, "station": RABA},
         "profiles read": {
             "root": root,
-            "dataset": "xx.cmems.mooring_profiles",
+            "dataset": "eu.cmems.mooring_profiles",
             "station": "CMEMS-DrogdenCU",
         },
         "analyses build": {
@@ -1369,7 +1370,7 @@ def test_check_of_datasets_download_plans_each_target_as_write_replace_or_confli
     assert not (output / ".obserwator-incoming").exists()
 
 
-def test_check_of_an_export_plans_its_one_file_as_write_replace_or_conflict(
+def test_check_of_an_export_plans_its_file_as_write_replace_or_conflict(
     tmp_path, fixture_root, fixture_raw_root
 ):
     version = store.current_version(
@@ -1388,10 +1389,18 @@ def test_check_of_an_export_plans_its_one_file_as_write_replace_or_conflict(
         assert outcome.status == "ok"
         return [(a.action, a.reason, a.status, a.path) for a in outcome.result.actions]
 
-    assert plan(new) == [("write", None, "missing", new)]
-    assert plan(existing) == [("conflict", "output_exists", "unverifiable", existing)]
-    assert plan(existing, force=True) == [("replace", None, "unverifiable", existing)]
-    assert plan(inside) == [("conflict", "output_in_store", "unverifiable", inside)]
+    beside = ("write", None, "missing", tmp_path / "PROVENANCE.json")
+    assert plan(new) == [("write", None, "missing", new), beside]
+    assert plan(existing) == [
+        ("conflict", "output_exists", "unverifiable", existing),
+        beside,
+    ]
+    assert plan(existing, force=True) == [
+        ("replace", None, "unverifiable", existing),
+        beside,
+    ]
+    assert plan(inside)[0] == ("conflict", "output_in_store", "unverifiable", inside)
+    assert plan(new, format="jsonl") == [("write", None, "missing", new)]
     detail = (
         check_command("store export", options={"version_path": version, "output": new})
         .result.actions[0]
@@ -1407,7 +1416,10 @@ def test_check_of_an_export_plans_its_one_file_as_write_replace_or_conflict(
             "output": new,
         },
     )
-    assert [(a.action, a.path) for a in series.result.actions] == [("write", new)]
+    assert [(a.action, a.path) for a in series.result.actions] == [
+        ("write", new),
+        ("write", tmp_path / "PROVENANCE.json"),
+    ]
     assert existing.read_text(encoding="utf-8") == "old"
     assert not new.exists() and not inside.exists()
     assert not (tmp_path / ".obserwator-incoming").exists()

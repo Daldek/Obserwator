@@ -25,7 +25,7 @@ from obserwator.datasets import (
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.fetch import DownloadResult
 from obserwator.providers.base import CurrentValue, SeriesContext
-from obserwator.providers.xx.cmems import ADAPTER
+from obserwator.providers.eu.cmems import ADAPTER
 from obserwator.store import (
     build_catalog,
     build_series,
@@ -54,10 +54,10 @@ PRODUCT = (
     "cmems_obs-ins_bal_phybgcwav_mynrt_na_irr_202311"
 )
 BASE = f"{CMEMS_BUCKET}/native/"
-MONTHLY = get_dataset("xx.cmems.monthly")
-LATEST = get_dataset("xx.cmems.latest")
-HISTORY = get_dataset("xx.cmems.history")
-LIST = get_dataset("xx.cmems.platforms")
+MONTHLY = get_dataset("eu.cmems.monthly")
+LATEST = get_dataset("eu.cmems.latest")
+HISTORY = get_dataset("eu.cmems.history")
+LIST = get_dataset("eu.cmems.platforms")
 TYPES = ("TG", "MO", "AD", "RF")
 
 
@@ -263,10 +263,11 @@ def test_a_month_gives_its_days_and_the_next_first_hour_a_day_its_own():
 @pytest.mark.parametrize(
     ("series", "reads"),
     [
-        ("xx.cmems.tide_gauge_hourly", {"TG"}),
-        ("xx.cmems.mooring_hourly", {"MO"}),
-        ("xx.cmems.mooring_profiles", {"MO"}),
-        ("xx.cmems.adcp_profiles", {"AD"}),
+        ("eu.cmems.tide_gauge_hourly", {"TG"}),
+        ("eu.cmems.mooring_hourly", {"MO"}),
+        ("eu.cmems.wind_hourly", {"TG", "MO", "AD", "RF"}),
+        ("eu.cmems.mooring_profiles", {"MO"}),
+        ("eu.cmems.adcp_profiles", {"AD"}),
     ],
 )
 def test_a_series_reads_the_months_and_records_of_its_type(series, reads):
@@ -347,7 +348,7 @@ def test_a_tide_gauges_month_is_an_hourly_series_with_line_cm(tmp_path):
     report = build_series(
         data,
         raw_root=raw,
-        dataset="xx.cmems.tide_gauge_hourly",
+        dataset="eu.cmems.tide_gauge_hourly",
         start=date(2026, 11, 1),
         end=date(2026, 11, 30),
     )
@@ -357,7 +358,7 @@ def test_a_tide_gauges_month_is_an_hourly_series_with_line_cm(tmp_path):
     assert json.loads(report.version.read_text(encoding="utf-8"))["attribution"] == [CM]
     records = list(
         read_series(
-            root=data, dataset="xx.cmems.tide_gauge_hourly", station="CMEMS-Drogden"
+            root=data, dataset="eu.cmems.tide_gauge_hourly", station="CMEMS-Drogden"
         )
     )
     # Every hour of the station's span; the file's 72 hours carry a value.
@@ -527,6 +528,7 @@ def test_the_command_current_read_answers_a_platforms_values_and_captures_nothin
         {
             "provider": "CMEMS",
             "station": "CMEMS-Drogden",
+            "station_code": "CMEMS-Drogden",
             "variable": "sea_level",
             "value": 0.27,
             "unit": "m",
@@ -596,7 +598,7 @@ def test_the_catalog_holds_every_fixed_platform_of_the_list(raw, tmp_path):
     assert {
         (item.properties["location_source"], item.properties["location_missing_reason"])
         for item in stations.values()
-    } == {("xx.cmems.platforms", None)}
+    } == {("eu.cmems.platforms", None)}
     assert stations["CMEMS-Flaksvatn"].geometry == (8.202, 58.329)
     ended = stations["CMEMS-Ahus"].properties
     assert (ended["active"], ended["name"]) == (False, "Ahus")

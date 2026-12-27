@@ -30,7 +30,7 @@ days (Nogat DEV-12.6): they stay for as long as the operator keeps them.
 The file is ``<data_dir>/obserwator/use-records.jsonl``, one JSON object per UTC day
 in date order, its datasets in key order::
 
-    {"date": "2026-12-06", "datasets": {"xx.cmems.tide_gauge_hourly":
+    {"date": "2026-12-06", "datasets": {"eu.cmems.tide_gauge_hourly":
      {"series": 3, "files": 0, "analyses": 0}}}
 
 The counts are kept in memory (`UseRecords.count`, thread-safe) and added to their

@@ -1,17 +1,18 @@
 """
-CAMELS-PL's ZIP: the layout of a release, its daily series and its attributes (ADR-036).
+A CAMELS release's ZIP: its layout, its daily series and its attributes (ADR-036, ADR-073).
 
-A release is one ZIP (`obserwator._camels`). `layout` finds the members Obserwator reads
+A release is one ZIP (`obserwator._camels`); what it holds is its dataset's
+(`CamelsData`: CAMELS-PL's here, CAMELS-CZ's in `obserwator._parsing.camels_cz`). `layout` finds the members Obserwator reads
 by their path pattern below any root folder and refuses a ZIP whose layout differs (a
-member missing or found twice, the three series folders holding other gauges);
+member missing or found twice, the series folders holding other gauges);
 `check_headers` refuses a series file of another header and an attribute file whose
 first column is no ``gauge_id``. Both raise ``data_error`` with ``details.reason``
 ``release_layout`` naming the release, before anything is written.
 
-`series_records` gives the records of one of the three series of the data root, a
+`series_records` gives the records of one series of the data root, a
 gauge's file at a time, each row one day with a value or ``missing`` for every
-variable (an empty cell); `parse_camels_series` does it for one member file.
-`read_attributes` gives the nine attribute files of every gauge, grouped by file, a
+variable (an empty cell); `parse_camels_series` does it for one member file of CAMELS-PL.
+`read_attributes` gives the attribute files of every gauge, grouped by file, a
 number where the cell is one and its text otherwise (``jja``, ``1955-11-01``), None for
 an empty cell. Values are taken as published, a simulated negative discharge of the
 LSTM included (model output, never corrected). The observed discharge, specific
@@ -25,19 +26,14 @@ import csv
 import io
 import math
 import re
+import zlib
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import IO
 from zipfile import BadZipFile, ZipFile
 
-from obserwator._camels import (
-    ATTRIBUTE_FILES,
-    RELEASES,
-    SERIES_FILES,
-    SERIES_HEADERS,
-    SeriesKind,
-)
+from obserwator._camels import CAMELS_PL, CamelsData, Release, SeriesKind
 from obserwator.exceptions import ObserwatorDataError
 from obserwator.messages import Message, message
 from obserwator.models import Measurement, NormalizedRecord
@@ -49,7 +45,11 @@ __all__ = [
     "SERIES",
     "SIMULATIONS",
     "Layout",
+    "Reads",
     "check_headers",
+    "columns_of",
+    "file_text",
+    "gauge_records",
     "layout",
     "layout_error",
     "parse_camels_series",
@@ -65,18 +65,25 @@ SIMULATIONS = "pl.camels.simulations_daily"
 """The LSTM and HBV simulations and the PET of Hargreaves and of Penman–Monteith."""
 
 
-def _columns(dataset: str, variables: tuple[str, ...]) -> Mapping[str, str]:
+Reads = tuple[SeriesKind, Mapping[str, str]]
+"""What a series dataset reads: its series folder and the column of each variable."""
+
+
+def columns_of(
+    provider: str, dataset: str, variables: Iterable[str]
+) -> Mapping[str, str]:
     """The column of each variable of a dataset, in this order, by the registry."""
     columns = {
-        variable: code for code, variable in source_codes("CAMELS", dataset).items()
+        variable: code for code, variable in source_codes(provider, dataset).items()
     }
     return {variable: columns[variable] for variable in variables}
 
 
-SERIES: Mapping[str, tuple[SeriesKind, Mapping[str, str]]] = {
+SERIES: Mapping[str, Reads] = {
     FORCING_EOBS: (
         "eobs",
-        _columns(
+        columns_of(
+            "CAMELS",
             FORCING_EOBS,
             (
                 "P",
@@ -95,7 +102,8 @@ SERIES: Mapping[str, tuple[SeriesKind, Mapping[str, str]]] = {
     ),
     FORCING_G2DC: (
         "g2dc",
-        _columns(
+        columns_of(
+            "CAMELS",
             FORCING_G2DC,
             ("P", "P_min", "P_max", "P_sd", "Tmax", "Tmin", "wind_speed", "humidity"),
         ),
@@ -105,7 +113,8 @@ SERIES: Mapping[str, tuple[SeriesKind, Mapping[str, str]]] = {
     # testing from 2016-01-01): the variable notes name them, no column repeats them.
     SIMULATIONS: (
         "simulations",
-        _columns(
+        columns_of(
+            "CAMELS",
             SIMULATIONS,
             (
                 "q_lstm",
@@ -123,7 +132,8 @@ SERIES: Mapping[str, tuple[SeriesKind, Mapping[str, str]]] = {
 """Of each series dataset: the folder it reads and the column of each of its variables."""
 
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_GAUGE = re.compile(r"[0-9]{9}")
+_TEXTS = frozenset({"gauge_name"})
+"""Attributes that stay a text though a cell may look like a number."""
 
 
 @dataclass(frozen=True)
@@ -134,32 +144,32 @@ class Layout:
     Attributes
     ----------
     series : Mapping of str to Mapping of str to str
-        Of each series folder (``eobs``, ``g2dc``, ``simulations``) the member of
-        each gauge, by its IMGW-PIB code.
+        Of each series folder (CAMELS-PL: ``eobs``, ``g2dc``, ``simulations``) the
+        member of each gauge.
     attributes : tuple of (str, str)
-        The nine attribute files: their group in the catalog's ``camels`` object and
-        their member, in the order of `obserwator._camels.ATTRIBUTE_FILES`.
+        The attribute files: their group in the catalog's ``camels`` object and their
+        member, in the order of `Release.attribute_files`.
+    code_table : str or None
+        The member with the provider's code of each gauge (`CamelsData.code_table`).
     """
 
     series: Mapping[SeriesKind, Mapping[str, str]]
     attributes: tuple[tuple[str, str], ...]
-
-    @property
-    def gauges(self) -> tuple[str, ...]:
-        """The gauges of the release, sorted: those of its series folders."""
-        return tuple(sorted(self.series["eobs"]))
+    code_table: str | None = None
 
 
-def layout_error(version: str, name: str, problem: Message) -> ObserwatorDataError:
+def layout_error(
+    data: CamelsData, item: Release, problem: Message
+) -> ObserwatorDataError:
     """
     The refusal of a release's ZIP whose layout or bytes differ (``release_layout``).
 
     Parameters
     ----------
-    version : str
+    data : CamelsData
+        The dataset of the release.
+    item : Release
         The release the ZIP was asked as.
-    name : str
-        The ZIP's file name.
     problem : Message
         What differs (a ``camels.layout_*`` message).
 
@@ -169,15 +179,40 @@ def layout_error(version: str, name: str, problem: Message) -> ObserwatorDataErr
         ``data_error`` with ``details.reason`` ``release_layout``, ``details.release``
         and ``details.file``, and the hint naming the supported releases.
     """
-    supported = ", ".join(item.version for item in RELEASES)
     return ObserwatorDataError(
-        message("camels.release_layout", version=version, name=name, problem=problem),
-        details={"reason": "release_layout", "release": version, "file": name},
-        hint=message("camels.release_layout_hint", supported=supported),
+        message(
+            "camels.release_layout",
+            data=data.name,
+            version=item.version,
+            name=item.file,
+            problem=problem,
+        ),
+        details={
+            "reason": "release_layout",
+            "release": item.version,
+            "file": item.file,
+        },
+        hint=message("camels.release_layout_hint", supported=data.supported),
     )
 
 
-def layout(names: Iterable[str], /, *, version: str, name: str) -> Layout:
+def _single(
+    members: Iterable[str], pattern: re.Pattern[str], data: CamelsData, item: Release
+) -> str:
+    """The one member a pattern finds; ``release_layout`` for none or several."""
+    found = [member for member in members if pattern.search(member)]
+    if len(found) == 1:
+        return found[0]
+    raise layout_error(
+        data,
+        item,
+        message("camels.layout_member_twice", count=len(found), pattern=pattern.pattern)
+        if found
+        else message("camels.layout_member_missing", pattern=pattern.pattern),
+    )
+
+
+def layout(names: Iterable[str], /, *, data: CamelsData, item: Release) -> Layout:
     """
     Find the members a release's ZIP must hold, by their path pattern.
 
@@ -185,59 +220,53 @@ def layout(names: Iterable[str], /, *, version: str, name: str) -> Layout:
     ----------
     names : iterable of str
         The member names of the ZIP (its central directory).
-    version : str
+    data : CamelsData
+        The dataset, whose patterns find the members.
+    item : Release
         The release the ZIP was asked as (named in a refusal).
-    name : str
-        The ZIP's file name (named in a refusal).
 
     Returns
     -------
     Layout
-        The members of the three series folders and of the nine attribute files.
+        The members of the series folders, the attribute files and the code table.
 
     Raises
     ------
     ObserwatorDataError
-        ``release_layout``: an attribute file missing or found twice, a series
+        ``release_layout``: an attribute file or the code table missing or found twice, a series
         folder empty or a gauge's file found twice, or the series folders holding
         other gauges.
     """
-    members = [item for item in names if not item.endswith("/")]
-    attributes: list[tuple[str, str]] = []
-    for group, pattern in ATTRIBUTE_FILES:
-        found = [item for item in members if pattern.search(item)]
-        if len(found) != 1:
-            problem = (
-                message("camels.layout_member_missing", pattern=pattern.pattern)
-                if not found
-                else message(
-                    "camels.layout_member_twice",
-                    count=len(found),
-                    pattern=pattern.pattern,
-                )
-            )
-            raise layout_error(version, name, problem)
-        attributes.append((group, found[0]))
+    members = [member for member in names if not member.endswith("/")]
+    attributes = tuple(
+        (group, _single(members, pattern, data, item))
+        for group, pattern in item.attribute_files
+    )
+    code_table = (
+        None
+        if data.code_table is None
+        else _single(members, data.code_table, data, item)
+    )
     series: dict[SeriesKind, dict[str, str]] = {}
-    for kind, pattern in SERIES_FILES.items():
+    for kind, pattern in data.series_files.items():
         files: dict[str, str] = {}
-        for item in members:
-            matched = pattern.search(item)
+        for member in members:
+            matched = pattern.search(member)
             if matched is None:
                 continue
             if matched[1] in files:
                 raise layout_error(
-                    version,
-                    name,
+                    data,
+                    item,
                     message(
                         "camels.layout_member_twice", count=2, pattern=pattern.pattern
                     ),
                 )
-            files[matched[1]] = item
+            files[matched[1]] = member
         if not files:
             raise layout_error(
-                version,
-                name,
+                data,
+                item,
                 message("camels.layout_member_missing", pattern=pattern.pattern),
             )
         series[kind] = files
@@ -245,11 +274,11 @@ def layout(names: Iterable[str], /, *, version: str, name: str) -> Layout:
     for other in kinds[1:]:
         if set(series[other]) != set(series[kinds[0]]):
             raise layout_error(
-                version,
-                name,
+                data,
+                item,
                 message("camels.layout_gauges", first=kinds[0], second=other),
             )
-    return Layout(series, tuple(attributes))
+    return Layout(series, attributes, code_table)
 
 
 def _text(archive: ZipFile, member: str) -> IO[str]:
@@ -264,7 +293,7 @@ def _header(archive: ZipFile, member: str) -> list[str]:
 
 
 def check_headers(
-    archive: ZipFile, found: Layout, /, *, version: str, name: str
+    archive: ZipFile, found: Layout, /, *, data: CamelsData, item: Release
 ) -> None:
     """
     Check the header of every member a release's series and catalog read.
@@ -275,24 +304,26 @@ def check_headers(
         The release's ZIP.
     found : Layout
         Its members (`layout`).
-    version, name : str
-        The release and the ZIP's file name (named in a refusal).
+    data : CamelsData
+        The dataset, whose headers the files must have.
+    item : Release
+        The release (named in a refusal).
 
     Raises
     ------
     ObserwatorDataError
         ``release_layout``: a series file whose header is not that of its folder
-        (`obserwator._camels.SERIES_HEADERS`), or an attribute file whose first
+        (`CamelsData.series_headers`), or an attribute file whose first
         column is not ``gauge_id``; ``data_error`` if a member cannot be read.
     """
     try:
         for kind, files in found.series.items():
-            expected = list(SERIES_HEADERS[kind])
+            expected = data.series_headers[kind]
             for member in files.values():
-                if _header(archive, member) != expected:
+                if tuple(_header(archive, member)) != expected:
                     raise layout_error(
-                        version,
-                        name,
+                        data,
+                        item,
                         message(
                             "camels.layout_header",
                             member=member,
@@ -303,12 +334,12 @@ def check_headers(
             header = _header(archive, member)
             if not header or header[0] != "gauge_id":
                 raise layout_error(
-                    version,
-                    name,
+                    data,
+                    item,
                     message("camels.layout_attribute_header", member=member),
                 )
-    except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
-        raise layout_error(version, name, message("camels.layout_no_zip")) from exc
+    except (BadZipFile, OSError, UnicodeDecodeError, EOFError, zlib.error) as exc:
+        raise layout_error(data, item, message("camels.layout_no_zip")) from exc
 
 
 def _hydro_year(day: date) -> int:
@@ -343,8 +374,7 @@ def _rows(
 ) -> Iterator[tuple[int, list[str]]]:
     """The data rows of a series file with their line numbers, each of its columns."""
     reader = csv.reader(stream)
-    header = next(reader, [])
-    if tuple(header) != expected:
+    if tuple(next(reader, [])) != expected:
         raise ObserwatorDataError(
             message("camels.layout_header", member=member, expected=",".join(expected)),
             details={"reason": "release_layout", "file": member},
@@ -366,12 +396,44 @@ def _rows(
         yield line, row
 
 
-def _records(
-    stream: IO[str], *, member: str, dataset: str, station: str
+def gauge_records(
+    stream: IO[str],
+    /,
+    *,
+    member: str,
+    dataset: str,
+    station: str,
+    data: CamelsData,
+    reads: Reads,
 ) -> Iterator[NormalizedRecord]:
-    """The records of one gauge's file of a series dataset, a row a day."""
-    kind, columns = SERIES[dataset]
-    expected = SERIES_HEADERS[kind]
+    """
+    The records of one gauge's file of a series dataset, a row a day.
+
+    Parameters
+    ----------
+    stream : file of str
+        The file's text.
+    member : str
+        Its name in error messages.
+    dataset, station : str
+        The dataset and the gauge's code of the records.
+    data : CamelsData
+        The dataset of the CAMELS family, whose header the file must have.
+    reads : tuple of (str, Mapping)
+        The series folder and the column of each variable (`SERIES`).
+
+    Yields
+    ------
+    NormalizedRecord
+        A day with a value or ``missing`` for every variable.
+
+    Raises
+    ------
+    ObserwatorDataError
+        Another header, a row of another width, a date or a number that is none.
+    """
+    kind, columns = reads
+    expected = data.series_headers[kind]
     place = {column: index for index, column in enumerate(expected)}
     chosen = [(variable, place[column]) for variable, column in columns.items()]
     for line, row in _rows(stream, member, expected):
@@ -410,6 +472,8 @@ def series_records(
     dataset: str,
     /,
     *,
+    data: CamelsData,
+    reads: Reads,
     stations: Collection[str] | None = None,
 ) -> Iterator[NormalizedRecord]:
     """
@@ -422,7 +486,11 @@ def series_records(
     found : Layout
         Its members (`layout`).
     dataset : str
-        One of `SERIES`.
+        The dataset of the records.
+    data : CamelsData
+        The dataset of the CAMELS family the release is of.
+    reads : tuple of (str, Mapping)
+        The series folder and the column of each variable (`SERIES`).
     stations : collection of str or None, optional
         Only these gauges' files are read (a series of chosen stations); None reads
         every gauge.
@@ -438,21 +506,35 @@ def series_records(
         A file of another header, a row of another width, a date or a number that is
         none; ``data_error`` if a member cannot be read.
     """
-    kind, _ = SERIES[dataset]
-    files = found.series[kind]
+    files = found.series[reads[0]]
     for station in sorted(files):
         if stations is not None and station not in stations:
             continue
         member = files[station]
         try:
             with _text(archive, member) as stream:
-                yield from _records(
-                    stream, member=member, dataset=dataset, station=station
+                yield from gauge_records(
+                    stream,
+                    member=member,
+                    dataset=dataset,
+                    station=station,
+                    data=data,
+                    reads=reads,
                 )
-        except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
+        except (BadZipFile, OSError, UnicodeDecodeError, EOFError, zlib.error) as exc:
             raise ObserwatorDataError(
                 message("camels.layout_no_zip"), details={"file": member}
             ) from exc
+
+
+def file_text(content: bytes, filename: str) -> IO[str]:
+    """The text of one member file's bytes; ``data_error`` for bytes that are no UTF-8."""
+    try:
+        return io.StringIO(content.decode("utf-8-sig"), newline="")
+    except UnicodeDecodeError as exc:
+        raise ObserwatorDataError(
+            message("camels.layout_no_zip"), details={"file": filename}
+        ) from exc
 
 
 def parse_camels_series(
@@ -500,27 +582,34 @@ def parse_camels_series(
     >>> record.measurements["Tmax"].value
     5.8
     """
-    if not _GAUGE.fullmatch(station):
+    if not CAMELS_PL.gauge.fullmatch(station):
         raise ObserwatorDataError(
-            message("camels.bad_gauge", member=filename, line=0, value=station[:40]),
+            message(
+                "camels.bad_gauge",
+                member=filename,
+                line=0,
+                value=station[:40],
+                data=CAMELS_PL.name,
+            ),
             details={"file": filename},
         )
-    try:
-        text = content.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ObserwatorDataError(
-            message("camels.layout_no_zip"), details={"file": filename}
-        ) from exc
-    yield from _records(
-        io.StringIO(text, newline=""), member=filename, dataset=dataset, station=station
+    yield from gauge_records(
+        file_text(content, filename),
+        member=filename,
+        dataset=dataset,
+        station=station,
+        data=CAMELS_PL,
+        reads=SERIES[dataset],
     )
 
 
-def _value(text: str) -> float | str | None:
+def _value(column: str, text: str) -> float | str | None:
     """An attribute's cell: None empty, a finite number where it is one, else its text."""
     stripped = text.strip()
     if stripped == "":
         return None
+    if column in _TEXTS:
+        return stripped
     try:
         value = float(stripped)
     except ValueError:
@@ -529,10 +618,10 @@ def _value(text: str) -> float | str | None:
 
 
 def read_attributes(
-    archive: ZipFile, found: Layout, /
+    archive: ZipFile, found: Layout, /, *, data: CamelsData
 ) -> dict[str, dict[str, dict[str, float | str | None]]]:
     """
-    The nine attribute files of every gauge, grouped by file.
+    The attribute files of every gauge, grouped by file.
 
     Parameters
     ----------
@@ -540,11 +629,13 @@ def read_attributes(
         The release's ZIP.
     found : Layout
         Its members (`layout`).
+    data : CamelsData
+        The dataset, whose ``gauge`` reads the first cell of a row.
 
     Returns
     -------
     dict
-        By gauge code (sorted), by group (in the order of the files) the attributes
+        By gauge (sorted, as the release names it), by group (in the order of the files) the attributes
         of the gauge's row as published (``gauge_id`` left out): a number, a text or
         None for an empty cell; a gauge without a row in a file (BDOT10k's only
         holds the catchments wholly inside Poland) has no group of it.
@@ -552,8 +643,8 @@ def read_attributes(
     Raises
     ------
     ObserwatorDataError
-        A row of another width than its header, a gauge code that is no nine digits
-        or one given twice in a file; ``data_error`` if a member cannot be read.
+        A row of another width than its header, a first cell that is no gauge
+        or a gauge given twice in a file; ``data_error`` if a member cannot be read.
     """
     gauges: dict[str, dict[str, dict[str, float | str | None]]] = {}
     for group, member in found.attributes:
@@ -576,17 +667,19 @@ def read_attributes(
                             ),
                             details={"file": member, "line": line},
                         )
-                    gauge = row[0].strip()
-                    if not _GAUGE.fullmatch(gauge):
+                    named = data.gauge.fullmatch(row[0].strip())
+                    if named is None:
                         raise ObserwatorDataError(
                             message(
                                 "camels.bad_gauge",
                                 member=member,
                                 line=line,
-                                value=gauge[:40],
+                                value=row[0][:40],
+                                data=data.name,
                             ),
                             details={"file": member, "line": line},
                         )
+                    gauge = named[1]
                     if gauge in seen:
                         raise ObserwatorDataError(
                             message("camels.gauge_twice", member=member, gauge=gauge),
@@ -594,10 +687,10 @@ def read_attributes(
                         )
                     seen.add(gauge)
                     gauges.setdefault(gauge, {})[group] = {
-                        column: _value(cell)
+                        column: _value(column, cell)
                         for column, cell in zip(header[1:], row[1:], strict=True)
                     }
-        except (BadZipFile, OSError, UnicodeDecodeError, EOFError) as exc:
+        except (BadZipFile, OSError, UnicodeDecodeError, EOFError, zlib.error) as exc:
             raise ObserwatorDataError(
                 message("camels.layout_no_zip"), details={"file": member}
             ) from exc

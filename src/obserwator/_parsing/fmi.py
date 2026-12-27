@@ -386,7 +386,7 @@ def _station(element: ElementTree.Element, filename: str, where: str) -> Station
     if (
         identifier is None
         or identifier.get("codeSpace") != _FMISID_SPACE
-        or not text.isdigit()
+        or _CODE.fullmatch(f"{PROVIDER}-{text}") is None
     ):
         raise _fail(filename, where, message("fmi.station_without_fmisid"))
     names = {
@@ -405,6 +405,8 @@ def _station(element: ElementTree.Element, filename: str, where: str) -> Station
             latitude, longitude = float(parts[0]), float(parts[1])
         except (IndexError, ValueError) as exc:
             raise _fail(filename, where, message("fmi.bad_position")) from exc
+        if not (math.isfinite(latitude) and math.isfinite(longitude)):
+            raise _fail(filename, where, message("fmi.bad_position"))
     period = element.find(f"{{{_EF}}}operationalActivityPeriod//{{{_GML}}}TimePeriod")
     begin = period.find(f"{{{_GML}}}beginPosition") if period is not None else None
     end = period.find(f"{{{_GML}}}endPosition") if period is not None else None
@@ -541,9 +543,9 @@ class Day:
 
 
 def _number(text: str) -> float | None:
-    """A value of the tuple list; None for ``NaN``."""
+    """A value of the tuple list; None for ``NaN`` and an infinity."""
     value = float(text)
-    return None if math.isnan(value) else value
+    return value if math.isfinite(value) else None
 
 
 def read_daily(

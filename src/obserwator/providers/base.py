@@ -201,15 +201,11 @@ class PolledSource:
         How often the source changes, in seconds: the shortest spacing of two polls
         of it. The rate is a ceiling (ADR-030 D9): the deployment's timer runs at it or
         slower, and a poll asked sooner skips the source.
-    headers : Mapping of str to str, optional
-        Request headers the source needs (hydro.imgw.pl's backend refuses the
-        default user agents of HTTP libraries).
     """
 
     dataset: str
     url: str
     interval: int
-    headers: Mapping[str, str] = MappingProxyType({})
 
 
 @dataclass(frozen=True)
@@ -258,7 +254,7 @@ class ProviderAdapter(Protocol):
     `credential` (none), `capture` (the capture spool), `staged` (no interim
     capture), `large`, `restricted`, `model_output`, `dated`, `kept_once`,
     `ask_every` and `joins` (none), `publication_default` (``private``),
-    `server_name`, `groups`, `identifies`, `border_unchecked`, `optional_sources`,
+    `server_name`, `groups`, `border_unchecked`, `optional_sources`,
     `dataset_origin`, `dataset_origins`,
     `station_origins`, `indexed`, `index_files`, `station_key`, `archive_station`,
     `download`, `folders`, `folder_names`, `listed_station`, `listing`, `month_files`,
@@ -291,11 +287,8 @@ class ProviderAdapter(Protocol):
     server_name : str
         Its server's name in the texts of a failed request: the short name by default
         (IMGW-PIB's is ``IMGW``, as the texts of 3.0.0 named it).
-    identifies : bool
-        Whether its requests name the library (``User-Agent: obserwator/<version>``)
-        whatever the files asked.
     groups : frozenset of str
-        Command groups of its data only (``current``, ``pmaxtp``, ``catchments``):
+        Command groups of its data only (``current``, ``pmaxtp``):
         the catalog narrowed to another provider leaves them out, but for ``current
         read``, which reads the current values of every provider with
         `current_sources` (ADR-043).
@@ -428,7 +421,6 @@ class ProviderAdapter(Protocol):
     origins: tuple[Origin, ...]
     border: str | None
     border_unchecked: bool = False
-    identifies: bool = False
     groups: frozenset[str] = frozenset()
     current: Mapping[str, Callable[[], Any]] = MappingProxyType({})
     current_sources: Mapping[Kind, str] = MappingProxyType({})

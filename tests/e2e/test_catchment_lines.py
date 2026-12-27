@@ -1,7 +1,7 @@
 """
 CAMELS-PL's lines on screen (ADR-037, #8, Nogat DEV-20.5, DEV-20.12, ECO-100).
 
-A drawn catchment puts L on the strip as LK, „Źródło: CAMELS-PL 2.1.0, CC BY 4.0” with
+A drawn catchment puts L on the strip as LK, „Źródło: CAMELS-PL 2.2.0, CC BY 4.0” with
 the release's DOI and the licence linked, and LP, „Dane CAMELS-PL zostały przetworzone”,
 after it; „Źródła i warunki” gives L, the full citation of the release, and LP; a root
 without a CAMELS-PL release shows no line with L's placeholders, neither in the welcome
@@ -23,9 +23,9 @@ expect = pytest.importorskip("playwright.sync_api").expect
 
 WAIT = 20_000
 """How long the catchment may take to load [ms]."""
-L = release_line("2.1.0")
+L = release_line("2.2.0")
 LP = get_provider("CAMELS").processed_attribution
-LK = "Źródło: CAMELS-PL 2.1.0, CC BY 4.0"
+LK = "Źródło: CAMELS-PL 2.2.0, CC BY 4.0"
 PLACEHOLDERS = ("<authors>", "<year>", "<title>", "<version>", "<doi>")
 """The placeholders of the table's L."""
 
@@ -41,8 +41,8 @@ def test_a_drawn_catchment_shows_lk_and_lp_on_the_strip_and_l_in_its_dialog(
     expect(on_screen).to_contain_text(LK, timeout=WAIT)
     expect(on_screen).to_contain_text(LP)
     expect(on_screen).not_to_contain_text("Brzezińska")
-    expect(on_screen.get_by_role("link", name="CAMELS-PL 2.1.0")).to_have_attribute(
-        "href", "https://doi.org/10.5281/zenodo.23275336"
+    expect(on_screen.get_by_role("link", name="CAMELS-PL 2.2.0")).to_have_attribute(
+        "href", "https://doi.org/10.5281/zenodo.24725254"
     )
     shown = strip.evaluate("(element) => element.attribution")
     assert shown.index(L) + 1 == shown.index(LP)

@@ -30,14 +30,14 @@ from obserwator.store import build_catchments, export_catchments, read_meta
 
 USTRON = "149180110"
 S, P = attribution("imgw").attribution
-L = release_line("2.1.0")
+L = release_line("2.2.0")
 LP = get_provider("CAMELS").processed_attribution
 RD = "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
 LINES = [S, P, L, LP]
 """The catchments' lines in the order of DEV-20.4."""
 OLD_L = (
-    "Źródło danych: CAMELS-PL 2.1.0 (Brzezińska i in., 2026), "
-    "https://doi.org/10.5281/zenodo.23275336, licencja CC BY 4.0 "
+    "Źródło danych: CAMELS-PL 2.2.0 (Brzezińska i in., 2026), "
+    "https://doi.org/10.5281/zenodo.24725254, licencja CC BY 4.0 "
     "(https://creativecommons.org/licenses/by/4.0/)"
 )
 """L of standards 1.2 to 1.5, as Kartograf 0.9 and Obserwator 3.4 wrote it."""
@@ -47,7 +47,8 @@ def with_old_l(store):
     """Give both CAMELS-PL sidecars of a Kartograf store the L Kartograf 0.9 wrote."""
     for sidecar in (store / "hydro/pl_camels/country").glob("*.gpkg.meta.json"):
         meta = json.loads(sidecar.read_text(encoding="utf-8"))
-        lines = [OLD_L if line == L else line for line in meta["extra"]["attribution"]]
+        lines = [OLD_L if line == L else line for line in meta.pop("attribution")]
+        del meta["terms_notice"]
         meta["extra"]["attribution"] = lines
         meta["license"]["attribution"] = ". ".join(lines)
         os.chmod(sidecar, 0o644)
@@ -118,8 +119,8 @@ def test_a_build_writes_the_full_l_and_lp_after_it_into_the_version_and_its_side
     meta = read_meta(report.version)
 
     # Kartograf 0.10 gives the full L (its ADR-062 erratum 2); the build writes it
-    assert L in kartograf["extra"]["attribution"]
-    assert OLD_L not in kartograf["extra"]["attribution"]
+    assert L in kartograf["attribution"]
+    assert OLD_L not in kartograf["attribution"]
     assert index["attribution"] == LINES
     assert index["terms_notice"] == [RD]
     assert meta.license.attribution == ". ".join(LINES)

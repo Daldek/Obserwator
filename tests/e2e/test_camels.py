@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from obserwator.attribution import attribution, release_line
+from tests.e2e.conftest import drawn_strip
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
@@ -77,6 +78,7 @@ def test_a_gauge_of_camels_shows_its_attributes_right_after_station_information(
     expect(climatic.locator("table")).to_contain_text("p_mean")
     # The strip's dialog: CAMELS-PL's L of the release and E-OBS's line, no placeholder
     strip = page.locator(".view-foot nogat-sources")
+    drawn_strip(page)
     strip.get_by_role("button", name="Źródła i warunki").click()
     dialog = strip.locator("dialog")
     expect(dialog).to_be_visible()

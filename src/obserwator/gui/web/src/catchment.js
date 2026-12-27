@@ -1,10 +1,11 @@
-// A gauge's CAMELS-PL catchment (ADR-037, api/catchments/{code}), asked for once per page
+// A gauge's catchment (ADR-037, api/catchments/{code}), asked for once per page
 // (api.js keeps the answer) by the map, which draws it in „Stacje” with its lines in the
 // view's strip (main.js), and by the station panel's section „Zlewnia”
-// (sections/catchment.js). Only a hydrological station of the provider whose gauges the
-// data root's catchments cover has one to ask for (api/session `root.catchments`, null
-// without any or on an instance that does not serve that provider); CAMELS-PL may still
-// hold none of it (`held` false: the answer is no error, so the page logs none).
+// (sections/catchment.js). Only a hydrological station of a provider whose gauges the
+// data root's catchments cover has one to ask for (api/session
+// `root.catchments_by_provider`: IMGW-PIB's of CAMELS-PL, ČHMÚ's of CAMELS-CZ, those the
+// instance serves); the collection may still hold none of it (`held` false: the answer is
+// no error, so the page logs none).
 //
 // The card „Zlewnia” holds two choices of the session (ADR-037 erratum of 2026-11-30),
 // kept by main.js and in the address (state.js), handed to the card as `CatchmentView`:
@@ -23,7 +24,18 @@ import { createContext, useEffect, useState } from "./lib.js";
 export const CatchmentView = createContext(null);
 
 /**
- * Whether the catchments cover a station: a hydrological one of their provider.
+ * The catchments a provider's gauges have (`{source_name, release, …}`), undefined without.
+ *
+ * @param {object|null} session api/session (null until it answers)
+ * @param {string} provider the provider
+ * @returns {object|undefined}
+ */
+export function catchmentsOf(session, provider) {
+  return session && session.root && session.root.catchments_by_provider ? session.root.catchments_by_provider[provider] : undefined;
+}
+
+/**
+ * Whether the catchments cover a station: a hydrological one of a provider that has them.
  *
  * @param {object|null} session api/session (null until it answers)
  * @param {string} provider the station's provider
@@ -31,8 +43,7 @@ export const CatchmentView = createContext(null);
  * @returns {boolean}
  */
 export function hasCatchments(session, provider, kind) {
-  const found = session && session.root ? session.root.catchments : null;
-  return Boolean(found && found.provider === provider && kind === "hydro");
+  return kind === "hydro" && Boolean(catchmentsOf(session, provider));
 }
 
 /**
@@ -40,7 +51,7 @@ export function hasCatchments(session, provider, kind) {
  * gauges upstream of it the catalogs hold (`upstream` of api/catchments/{code}: hydrological
  * gauges of the catchments' provider, a catchment strictly smaller lying within its own by
  * at least 99 %); the chosen one alone while no catchment of it is held (a station of
- * another kind, a gauge CAMELS-PL holds none of, the answer still coming or failed).
+ * another kind, a gauge the collection holds none of, the answer still coming or failed).
  *
  * @param {string} code the chosen station
  * @param {object|null} doc its catchment (`useCatchment`'s `doc`)
@@ -58,7 +69,7 @@ export function upstreamStations(code, doc) {
  * @param {string|null} code the station
  * @param {boolean} enabled whether to ask (`hasCatchments`)
  * @returns {{doc: object|null, error: Error|null, loading: boolean, none: boolean}} `doc`
- *   the catchment held, `none` when CAMELS-PL holds no catchment of the station
+ *   the catchment held, `none` when the collection holds no catchment of the station
  */
 export function useCatchment(code, enabled) {
   const asked = enabled && Boolean(code);

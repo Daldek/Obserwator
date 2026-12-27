@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -120,6 +121,7 @@ _SEEN_AT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _SCRATCH_SUFFIX = "-scratch"
 _TEMPORARY_VARIABLES = ("TMPDIR", "TEMP", "TMP")
 _BUILD_PREFIX = "obserwator-"
+_ABANDONED_SECONDS = 24 * 60 * 60
 
 
 def _canonical_text(value: object) -> str:
@@ -1161,11 +1163,32 @@ def _remove_stale(directory: Path) -> bool:
     return not vanished
 
 
+def _in_use(directory: Path) -> bool:
+    """
+    Whether something may still work in a directory of ``.incoming``.
+
+    Whatever lies inside counts: a build that writes into ``stations/`` leaves the time
+    of its own directory as it was at the start.
+    """
+    cutoff = time.time() - _ABANDONED_SECONDS
+    inside = (
+        os.path.join(base, name)
+        for base, folders, names in os.walk(directory)
+        for name in (*folders, *names)
+    )
+    for path in itertools.chain((str(directory),), inside):
+        with contextlib.suppress(FileNotFoundError):  # removed meanwhile
+            if os.lstat(path).st_mtime >= cutoff:
+                return True
+    return False
+
+
 def _cleanup(incoming: Path, *, on_notice: NoticeHook | None = None) -> None:
     """
     Remove staging directories abandoned in ``.incoming`` for over 24 hours.
 
-    Directories removed concurrently by another writer are skipped silently.
+    A directory in which anything is younger is somebody's (`_in_use`). Directories
+    removed concurrently by another writer are skipped silently.
 
     Parameters
     ----------
@@ -1177,17 +1200,9 @@ def _cleanup(incoming: Path, *, on_notice: NoticeHook | None = None) -> None:
     """
     if not incoming.exists():
         return
-    cutoff = time.time() - 24 * 60 * 60
     for child in incoming.iterdir():
-        try:
-            if (
-                child.is_symlink()
-                or not child.is_dir()
-                or child.stat().st_mtime >= cutoff
-            ):
-                continue
-        except FileNotFoundError:
-            continue  # removed concurrently by another writer
+        if child.is_symlink() or not child.is_dir() or _in_use(child):
+            continue
         if _remove_stale(child) and on_notice is not None:
             on_notice(
                 Notice(

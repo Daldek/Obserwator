@@ -21,6 +21,7 @@ import pytest
 import respx
 
 from obserwator import fetch
+from obserwator._client import USER_AGENT
 from obserwator._parsing.gdanskiewody import encode_month, read_month
 from obserwator.commands import run_command
 from obserwator.config import Settings
@@ -32,7 +33,7 @@ from obserwator.exceptions import (
     ObserwatorStoreError,
     ObserwatorValidationError,
 )
-from obserwator.fetch import _IDENTIFY, DownloadResult
+from obserwator.fetch import DownloadResult
 from obserwator.messages import message
 from obserwator.providers.pl import gdanskiewody
 from obserwator.providers.pl.gdanskiewody import ADAPTER
@@ -148,7 +149,10 @@ def list_file():
 
 def download(clock, archive, *cases):
     """The adapter's download of ``archive`` from ``cases``, with the requests it made."""
-    with recorded(clock, *cases) as sent, httpx.Client(headers=_IDENTIFY) as client:
+    with (
+        recorded(clock, *cases) as sent,
+        httpx.Client(headers={"User-Agent": USER_AGENT}) as client,
+    ):
         result = ADAPTER.download(archive, client=client, cancel=None)
     return result, [request for _, request in sent]
 
@@ -240,7 +244,7 @@ def test_a_recorded_error_answer_names_the_address_but_never_the_key(
 
     with (
         recorded(clock, case) as sent,
-        httpx.Client(headers=_IDENTIFY) as client,
+        httpx.Client(headers={"User-Agent": USER_AGENT}) as client,
         pytest.raises(ObserwatorError) as caught,
     ):
         gdanskiewody._ask(client, url, source=ADAPTER.server_name)
@@ -325,7 +329,7 @@ def test_consecutive_requests_wait_the_interval_of_the_setting(clock, monkeypatc
 
     with (
         recorded(clock, *cases) as sent,
-        httpx.Client(headers=_IDENTIFY) as client,
+        httpx.Client(headers={"User-Agent": USER_AGENT}) as client,
     ):
         ADAPTER.download(month_file(1, "rain"), client=client, cancel=None)
         monkeypatch.setenv("OBSERWATOR_GDANSKIE_WODY_REQUEST_INTERVAL", "2.5")

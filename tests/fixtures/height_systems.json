@@ -1,0 +1,209 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     18.2872,
+     49.9936
+    ],
+    "type": "Point"
+   },
+   "id": "149180010",
+   "properties": {
+    "absolute_max_level_cm": 955.0,
+    "absolute_max_level_dates": "2024-09-15",
+    "absolute_min_level_cm": 50.0,
+    "absolute_min_level_dates": "2015-10-08",
+    "active": true,
+    "alarm_level_cm": 500.0,
+    "catchment_area_km2": 5876.08,
+    "details_source": "hydro_details",
+    "district": "raciborski",
+    "elevation_m": null,
+    "established_year": 1927,
+    "gauge_zero_datum": "EVRF2007",
+    "gauge_zero_m": 184.806,
+    "hydrographic_code": "1",
+    "kind": "hydro",
+    "location_missing_reason": null,
+    "location_source": "pl.imgw.hydro_now",
+    "location_uncertainty_m": 150.0,
+    "meteo_kind": null,
+    "name": "KRZYŻANOWICE",
+    "province": "śląskie",
+    "river": "Odra",
+    "river_km": 713.04,
+    "river_order": 20,
+    "station_code": "149180010",
+    "warning_level_cm": 360.0
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     19.7836,
+     49.6517
+    ],
+    "type": "Point"
+   },
+   "id": "149190490",
+   "properties": {
+    "absolute_max_level_cm": null,
+    "absolute_max_level_dates": null,
+    "absolute_min_level_cm": null,
+    "absolute_min_level_dates": null,
+    "active": true,
+    "alarm_level_cm": null,
+    "catchment_area_km2": 77.3,
+    "details_source": "hydro_details",
+    "district": "suski",
+    "elevation_m": null,
+    "established_year": 2024,
+    "gauge_zero_datum": "Kronsztad86",
+    "gauge_zero_m": 434.44,
+    "hydrographic_code": null,
+    "kind": "hydro",
+    "location_missing_reason": null,
+    "location_source": "pl.imgw.hydro_now",
+    "location_uncertainty_m": 150.0,
+    "meteo_kind": null,
+    "name": "Bystra 2",
+    "province": "małopolskie",
+    "river": "Bystrzanka",
+    "river_km": 1.33,
+    "river_order": null,
+    "station_code": "149190490",
+    "warning_level_cm": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     30.775693,
+     62.39067
+    ],
+    "type": "Point"
+   },
+   "id": "SYKE-0100200",
+   "properties": {
+    "active": false,
+    "border_check": "unchecked",
+    "catchment_area_km2": 463.06,
+    "elevation_m": null,
+    "established_year": 1993,
+    "gauge_zero_datum": "N2000",
+    "gauge_zero_m": 131.46,
+    "hydrographic_code": null,
+    "kind": "hydro",
+    "location_missing_reason": null,
+    "location_source": "fi.syke.sites",
+    "location_uncertainty_m": 150.0,
+    "meteo_kind": null,
+    "name": "Öllölänjärvi",
+    "owner": "Kaakkois-Suomen elinvoimakeskus",
+    "river": null,
+    "river_km": null,
+    "river_order": null,
+    "station_code": "SYKE-0100200",
+    "syke": {
+     "basin": "Jänisjoki",
+     "first": "1993-03-16",
+     "height_systems": {
+      "N2000": 13146,
+      "N60": 13126,
+      "NN": 13120
+     },
+     "lake": "Öllölänjärvi",
+     "last": "2004-07-09",
+     "municipality": "Joensuu",
+     "nro": "0100200",
+     "quantities": "W",
+     "running_quantities": "",
+     "sites": {
+      "W": 2769
+     },
+     "sub_basin": "Vekarusjoen alaosan a"
+    }
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     27.681099,
+     60.587582
+    ],
+    "type": "Point"
+   },
+   "id": "SYKE-1100700",
+   "properties": {
+    "active": true,
+    "border_check": "unchecked",
+    "catchment_area_km2": null,
+    "elevation_m": null,
+    "established_year": 2025,
+    "gauge_zero_datum": "N60",
+    "gauge_zero_m": 0.0,
+    "hydrographic_code": null,
+    "kind": "hydro",
+    "location_missing_reason": null,
+    "location_source": "fi.syke.sites",
+    "location_uncertainty_m": 150.0,
+    "meteo_kind": null,
+    "name": "Kantturakoski, patoallas",
+    "owner": "Ulkopuolinen",
+    "river": null,
+    "river_km": null,
+    "river_order": null,
+    "station_code": "SYKE-1100700",
+    "syke": {
+     "basin": "Virojoki",
+     "first": "2025-04-30",
+     "height_systems": {
+      "N60": 0
+     },
+     "lake": null,
+     "last": "2026-12-04",
+     "municipality": "Virolahti",
+     "nro": "1100700",
+     "quantities": "W",
+     "running_quantities": "W",
+     "sites": {
+      "W": 3994
+     },
+     "sub_basin": "Vironjoen suualue"
+    }
+   },
+   "type": "Feature"
+  }
+ ],
+ "source": [
+  {
+   "attribution": [
+    "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+    "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone",
+    "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, PRG (wytworzono 2026, pozyskano 2026-11-13); dane przetworzone"
+   ],
+   "dataset": "pl.imgw.stations",
+   "sha256": "f706e6519b27f87d850004a009e4ab554f828f6939f91831735f3bdc8fab37e0",
+   "terms_notice": [
+    "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations",
+    "Regulamin serwisu hydrologicznego IMGW-PIB: https://hydro.imgw.pl/#/regulamin"
+   ],
+   "version": "2026-11-27_f706e651"
+  },
+  {
+   "attribution": [
+    "Źródło danych: Suomen ympäristökeskus (Syke), Hydrologiarajapinta, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+    "Dane Syke zostały przetworzone"
+   ],
+   "dataset": "fi.syke.stations",
+   "sha256": "2a7fa59df47a3cd554db15457aeeefe4d8fdd118412781972a55d56f6b1e7551",
+   "terms_notice": [],
+   "version": "2026-12-19_2a7fa59d"
+  }
+ ],
+ "type": "FeatureCollection"
+}

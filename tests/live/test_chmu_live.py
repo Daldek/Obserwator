@@ -56,7 +56,8 @@ from obserwator import (
     read_meta,
     sync_store,
 )
-from obserwator.fetch import _IDENTIFY, _archive_slot
+from obserwator._client import USER_AGENT
+from obserwator.fetch import _archive_slot
 from obserwator.store.types import StorePlan, page_cursor
 from tests.contract.support import obserwator_executable
 from tests.live.test_interfaces_live import (
@@ -676,7 +677,9 @@ def test_listing_rows_match_the_http_headers_of_the_files(chmu):
     ]
     assert len(listed) == 6
     full = chmu.seeds / "full" / chmu.roots.raw.name  # the archives: the raw root
-    with httpx.Client(headers=_IDENTIFY, timeout=60, trust_env=False) as client:
+    with httpx.Client(
+        headers={"User-Agent": USER_AGENT}, timeout=60, trust_env=False
+    ) as client:
         directory = client.head(f"{BASE_URL}{PRECIPITATION}")
         assert directory.status_code == 200
         assert directory.headers["content-type"].startswith("text/html")

@@ -29,7 +29,7 @@ MESSAGES: dict[str, Text] = {
         "hydrological XI–X", "hydrologiczny XI–X"
     ),
     "meteo.common.reference": Text("Reference period", "Okres odniesienia"),
-    "meteo.common.normal": Text("Normal {from}–{to}", "Normalna {from}–{to}"),
+    "meteo.common.normal": Text("Normal {from}–{to}", "Norma {from}–{to}"),
     "meteo.common.chart": Text("Chart", "Wykres"),
     "meteo.common.threshold": Text("Threshold", "Próg"),
     "meteo.common.days_unit": Text("days", "dni"),
@@ -51,7 +51,7 @@ MESSAGES: dict[str, Text] = {
     "meteo.fit.param.skew": Text("skewness", "skośność"),
     # --- „Opady”: sums and normals --------------------------------------------------------
     "meteo.precipitation.sums.title": Text(
-        "Precipitation totals and the normal", "Sumy opadów i normalna"
+        "Precipitation totals and the normal", "Sumy opadów i norma"
     ),
     "meteo.precipitation.sums.info": Text(
         "Precipitation totals of a month, a half-year (XI–IV, V–X), a season and a "
@@ -68,14 +68,14 @@ MESSAGES: dict[str, Text] = {
         "annual totals differ from year to year.\n\n"
         "Sources: WMO-No. 1203, 2017",
         "Suma opadów miesiąca, półrocza (XI–IV, V–X), pory roku i roku, liczona z "
-        "dobowych sum stacji. Normalna to średnia takich sum z lat okresu odniesienia, "
+        "dobowych sum stacji. Norma to średnia takich sum z lat okresu odniesienia, "
         "domyślnie całego zapisu stacji; zalecane jest co najmniej 30 lat.\n\n"
         "Pw = 100 · P / N\n"
         "Cv = σ / P̄\n"
-        "gdzie: Pw – opad względny [%], P – suma opadów [mm], N – jej normalna [mm], "
+        "gdzie: Pw – opad względny [%], P – suma opadów [mm], N – jej norma [mm], "
         "P̄, σ – średnia i odchylenie standardowe sum rocznych lat analizy [mm], Cv – "
         "współczynnik zmienności [–]\n\n"
-        "Opad względny 100 % to suma równa normalnej; mniejszy oznacza okres suchszy, "
+        "Opad względny 100 % to suma równa normie; mniejszy oznacza okres suchszy, "
         "a większy wilgotniejszy od przeciętnego. Im większy Cv, tym bardziej sumy "
         "roczne różnią się między latami.\n\n"
         "Źródła: WMO-No. 1203, 2017",
@@ -95,7 +95,7 @@ MESSAGES: dict[str, Text] = {
     ),
     "meteo.precipitation.sums.year": Text("Year {year}", "Rok {year}"),
     "meteo.precipitation.sums.pct_of_normal": Text(
-        "{pct} % of the normal", "{pct} % normalnej"
+        "{pct} % of the normal", "{pct} % normy"
     ),
     "meteo.precipitation.sums.extremes": Text(
         "Driest · wettest", "Najsuchszy · najmokrzejszy"
@@ -105,11 +105,11 @@ MESSAGES: dict[str, Text] = {
     ),
     "meteo.precipitation.sums.view_label": Text("Chart of the totals", "Wykres sum"),
     "meteo.precipitation.sums.view.mm": Text("total [mm]", "suma [mm]"),
-    "meteo.precipitation.sums.view.pct": Text("% of the normal", "% normalnej"),
+    "meteo.precipitation.sums.view.pct": Text("% of the normal", "% normy"),
     "meteo.precipitation.sums.axis_mm": Text("annual total [mm]", "suma roczna [mm]"),
     "meteo.precipitation.sums.series_mm": Text("annual total", "suma roczna"),
     "meteo.precipitation.sums.normal_mark": Text(
-        "normal {value} mm", "normalna {value} mm"
+        "normal {value} mm", "norma {value} mm"
     ),
     "meteo.precipitation.sums.chart_mm": Text(
         "Annual precipitation totals", "Sumy roczne opadu"
@@ -118,10 +118,10 @@ MESSAGES: dict[str, Text] = {
         "relative precipitation − 100 [%]", "opad względny − 100 [%]"
     ),
     "meteo.precipitation.sums.series_pct": Text(
-        "departure from the normal", "odchylenie od normalnej"
+        "departure from the normal", "odchylenie od normy"
     ),
     "meteo.precipitation.sums.chart_pct": Text(
-        "Annual precipitation in % of the normal", "Opad roczny w % normalnej"
+        "Annual precipitation in % of the normal", "Opad roczny w % normy"
     ),
     "meteo.precipitation.sums.months": Text("Months [mm]", "Miesiące [mm]"),
     "meteo.precipitation.sums.mean_col": Text("Mean", "Średnia"),
@@ -130,17 +130,17 @@ MESSAGES: dict[str, Text] = {
     "meteo.precipitation.sums.share_col": Text("Share %", "Udział %"),
     "meteo.precipitation.sums.normals": Text(
         "Normals of the half-years and seasons [mm]",
-        "Normalne półroczy i pór roku [mm]",
+        "Normy półroczy i pór roku [mm]",
     ),
     "meteo.precipitation.sums.total_col": Text("Total [mm]", "Suma [mm]"),
-    "meteo.precipitation.sums.pct_col": Text("% of the normal", "% normalnej"),
+    "meteo.precipitation.sums.pct_col": Text("% of the normal", "% normy"),
     "meteo.precipitation.sums.all_years": Text(
         "Months and seasons of every year", "Miesiące i pory roku wszystkich lat"
     ),
     "meteo.precipitation.sums.table_label": Text("Table of the years", "Tabela lat"),
     "meteo.precipitation.sums.table.mm": Text("months [mm]", "miesiące [mm]"),
     "meteo.precipitation.sums.table.pct": Text(
-        "months [% of the normal]", "miesiące [% normalnej]"
+        "months [% of the normal]", "miesiące [% normy]"
     ),
     "meteo.precipitation.sums.table.seasons": Text("seasons [mm]", "pory roku [mm]"),
     # --- „Opady”: the regime ----------------------------------------------------------------
@@ -161,13 +161,13 @@ MESSAGES: dict[str, Text] = {
         "irregular one, SI from 1.20 almost all precipitation in one or two "
         "months.\n\n"
         "Sources: Oliver 1980 (PCI); Walsh and Lawler 1981 (SI)",
-        "Reżim to udział normalnej każdego miesiąca w sumie dwunastu normalnych. "
+        "Reżim to udział normy każdego miesiąca w sumie dwunastu norm. "
         "Wskaźniki PCI i SI mówią, jak nierównomiernie opad rozkłada się na miesiące "
         "roku.\n\n"
         "PCI = 100 · Σpₙ² / (Σpₙ)²\n"
         "SI = Σ|pₙ − R/12| / R\n"
         "kₙ = 12 · pₙ / R\n"
-        "gdzie: pₙ – normalna miesiąca n = 1–12 (dla roku jego suma miesięczna) [mm], "
+        "gdzie: pₙ – norma miesiąca n = 1–12 (dla roku jego suma miesięczna) [mm], "
         "R – suma roczna, Σpₙ [mm], kₙ – współczynnik miesiąca [–]\n\n"
         "Słupek ponad linią 1/12 (kₙ > 1) to miesiąc wilgotniejszy od przeciętnego. "
         "PCI do 10 i SI poniżej 0,20 oznaczają opad równomierny, PCI powyżej 20 silnie "
@@ -181,11 +181,11 @@ MESSAGES: dict[str, Text] = {
     ),
     "meteo.precipitation.regime.series": Text("share", "udział"),
     "meteo.precipitation.regime.chart": Text("Precipitation regime", "Reżim opadów"),
-    "meteo.precipitation.regime.pci": Text("PCI of the normals", "PCI normalnych"),
+    "meteo.precipitation.regime.pci": Text("PCI of the normals", "PCI norm"),
     "meteo.precipitation.regime.pci_years": Text(
         "PCI of the years, mean", "PCI lat, średnio"
     ),
-    "meteo.precipitation.regime.si": Text("SI of the normals", "SI normalnych"),
+    "meteo.precipitation.regime.si": Text("SI of the normals", "SI norm"),
     "meteo.precipitation.regime.si_years": Text(
         "SI of the years, mean", "SI lat, średnio"
     ),
@@ -193,7 +193,7 @@ MESSAGES: dict[str, Text] = {
     "meteo.precipitation.regime.no_normal": Text(
         "A monthly normal of {from}–{to} has values in fewer than 80 % of the years: "
         "choose another reference period.",
-        "Normalna któregoś miesiąca lat {from}–{to} ma wartości w mniej niż 80 % lat: "
+        "Norma któregoś miesiąca lat {from}–{to} ma wartości w mniej niż 80 % lat: "
         "wybierz inny okres odniesienia.",
     ),
     "meteo.precipitation.regime.years": Text(
@@ -667,12 +667,12 @@ MESSAGES: dict[str, Text] = {
         "extremely wet above 200 %.\n\n"
         "Sources: Kaczorowska 1962 (years); Tomaszewska 1994 after Kosiba 1948, as "
         "given by Gąsiorek and Musiał 2011 (months)",
-        "Opad względny to suma miesiąca albo roku w procentach jej normalnej, czyli "
+        "Opad względny to suma miesiąca albo roku w procentach jej normy, czyli "
         "średniej z okresu odniesienia. Lata są klasyfikowane według Kaczorowskiej, a "
         "miesiące według progów polskiej praktyki.\n\n"
         "Pw = 100 · P / N\n"
         "gdzie: Pw – opad względny [%], P – suma miesiąca albo roku [mm], N – jej "
-        "normalna [mm]\n\n"
+        "norma [mm]\n\n"
         "Rok jest normalny przy 90–110 %, skrajnie suchy poniżej 50 %, a skrajnie "
         "wilgotny powyżej 150 %. Miesiąc jest normalny przy 75–125 %, skrajnie suchy "
         "poniżej 25 %, a skrajnie wilgotny powyżej 200 %.\n\n"
@@ -681,7 +681,7 @@ MESSAGES: dict[str, Text] = {
     ),
     "meteo.drought.relative.table": Text(
         "Relative precipitation of the months and years [% of the normal]",
-        "Opad względny miesięcy i lat [% normalnej]",
+        "Opad względny miesięcy i lat [% normy]",
     ),
     "meteo.drought.relative.class.extremely_dry": Text(
         "extremely dry", "skrajnie suchy"
@@ -707,10 +707,10 @@ MESSAGES: dict[str, Text] = {
         "years and the month with the fewest has {years} (WMO-No. 1203, 4.4.2): that "
         "normal, the normals made of it (half-years, seasons, the year) and the "
         "percentages of them are empty.",
-        "Normalna miesiąca lat {first_year}–{last_year} wymaga wartości w {required} "
+        "Norma miesiąca lat {first_year}–{last_year} wymaga wartości w {required} "
         "latach okresu, a miesiąc z najmniejszą ich liczbą ma je w {years} (WMO-No. "
-        "1203, 4.4.2): ta normalna, normalne z niej złożone (półrocza, pory roku, rok) "
-        "i procenty tych normalnych są puste.",
+        "1203, 4.4.2): ta norma, normy z niej złożone (półrocza, pory roku, rok) "
+        "i procenty tych norm są puste.",
     ),
     "sections.notice.spi_not_fitted": Text(
         "SPI-{scale_months}: the sums of the months {months} have no gamma fit (known "

@@ -146,4 +146,25 @@ MESSAGES = {
     "wave_period_peak": Text("peak wave period", "okres szczytowy fal"),
     "wave_period_mean": Text("mean wave period", "średni okres fal"),
     "wave_direction": Text("wave direction", "kierunek fal"),
+    "precipitation_6h": Text("precipitation of 6 hours", "opad z 6 godzin"),
+    "wind_variable": Text("variable wind", "wiatr zmienny"),
+    "wind_height": Text("height of the wind measurement", "wysokość pomiaru wiatru"),
+    "pet_era5_land": Text(
+        "potential evaporation (ERA5-Land)", "ewapotranspiracja potencjalna (ERA5-Land)"
+    ),
+    "snow_water": Text("water in the snow cover", "zapas wody w pokrywie śnieżnej"),
+    "net_shortwave": Text("net solar radiation", "bilans promieniowania słonecznego"),
+    "net_longwave": Text("net thermal radiation", "bilans promieniowania cieplnego"),
+    "surface_pressure": Text(
+        "pressure at the surface", "ciśnienie przy powierzchni terenu"
+    ),
+    "wind_east": Text("eastward wind", "składowa wschodnia wiatru"),
+    "wind_north": Text("northward wind", "składowa północna wiatru"),
+    "soil_water": Text("soil water at {depth} cm", "woda w glebie na {depth} cm"),
+    "day_least": Text(
+        "{quantity}, least hour of the day", "{quantity}, najmniejsza godzina doby"
+    ),
+    "day_greatest": Text(
+        "{quantity}, greatest hour of the day", "{quantity}, największa godzina doby"
+    ),
 }

@@ -17,6 +17,7 @@ import pytest
 import respx
 
 from obserwator import export_stations, fetch
+from obserwator._client import Client
 from obserwator._parsing.smhi import HOSTS, packed
 from obserwator.datasets import _archive_from_path, archive_files, get_dataset
 from obserwator.exceptions import (
@@ -435,13 +436,16 @@ def test_a_list_of_the_other_api_is_not_written(monkeypatch):
     assert (kept.data, kept.last_modified, kept.extra) == (packed(meteo), None, None)
 
 
-def test_a_kept_alive_connection_the_server_closed_is_asked_again_once(monkeypatch):
+def test_a_kept_alive_connection_the_server_closed_is_asked_again_at_smhis_pace(
+    monkeypatch, pauses
+):
     # At the pace of 5 s SMHI's server may close the kept-alive connection as the
     # next request goes out (the live sync of 2026-12-08); httpx drops it, the
-    # second GET opens a fresh one. Two disconnects in a row are the source's failure.
-    monkeypatch.setattr(
-        fetch, "_clock", lambda: FakeClock(datetime(2026, 12, 8, 12, tzinfo=UTC))
-    )
+    # second GET opens a fresh one, no sooner than the floor. Three disconnects in a
+    # row are the source's failure.
+    start = datetime(2026, 12, 8, 12, tzinfo=UTC)
+    clock = FakeClock(start)
+    monkeypatch.setattr(fetch, "_clock", lambda: clock)
     monkeypatch.setattr(adapter, "_PACER", adapter._Pacer())
     archive = ADAPTER.station_file(METEO_LISTS, "3.json.gz")
     assert archive is not None
@@ -450,11 +454,12 @@ def test_a_kept_alive_connection_the_server_closed_is_asked_again_once(monkeypat
         "Server disconnected without sending a response."
     )
 
-    with respx.mock(assert_all_called=True) as router, httpx.Client() as client:
+    with respx.mock(assert_all_called=True) as router, Client() as client:
         route = router.get(archive.url).mock(
             side_effect=[
                 disconnected,
                 httpx.Response(200, content=meteo),
+                disconnected,
                 disconnected,
                 disconnected,
             ]
@@ -465,4 +470,6 @@ def test_a_kept_alive_connection_the_server_closed_is_asked_again_once(monkeypat
 
     assert kept.data == packed(meteo)
     assert caught.value.code == "source_unavailable"
-    assert route.call_count == 4
+    assert (route.call_count, pauses) == (5, [2.0, 2.0, 4.0])
+    # Five requests, five seconds after each other at least.
+    assert (clock.now() - start).total_seconds() >= 4 * 5

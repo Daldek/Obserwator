@@ -1,8 +1,8 @@
 """
 check_store and sync_store of Copernicus Marine's files (provider ``CMEMS``, ADR-047).
 
-The platform list ``xx.cmems.platforms`` is a station source checked by HEAD. The three
-collections ``xx.cmems.monthly``, ``xx.cmems.latest`` and ``xx.cmems.history`` take the
+The platform list ``eu.cmems.platforms`` is a station source checked by HEAD. The three
+collections ``eu.cmems.monthly``, ``eu.cmems.latest`` and ``eu.cmems.history`` take the
 check scope ``folders`` (D3): S3's ``ListObjectsV2`` pages of each directory of the
 selection name the files, each listed file is checked by HEAD and downloaded by GET,
 and only a NetCDF file of the form is written. A record of ``history/`` is kept once
@@ -51,10 +51,10 @@ PRODUCT = (
 )
 BASE = f"{CMEMS_BUCKET}/native/{PRODUCT}/"
 VERSIONS = Path("archives", "versions", PRODUCT)
-LIST = "xx.cmems.platforms"
-MONTHLY = "xx.cmems.monthly"
-LATEST = "xx.cmems.latest"
-HISTORY = "xx.cmems.history"
+LIST = "eu.cmems.platforms"
+MONTHLY = "eu.cmems.monthly"
+LATEST = "eu.cmems.latest"
+HISTORY = "eu.cmems.history"
 TYPES = ("TG", "MO", "AD", "RF")
 SIGNAL = {"ETag": '"first"', "Last-Modified": "Sun, 06 Dec 2026 05:42:00 GMT"}
 REWRITTEN = {"ETag": '"second"', "Last-Modified": "Sun, 03 Jan 2027 05:42:00 GMT"}

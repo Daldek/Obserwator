@@ -22,6 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from obserwator._install import install_command
+from obserwator._jsonable import jsonable
 from obserwator._parsing import CARRY_DATASETS, normalize_in_sequence
 from obserwator._provider_errors import errors_digest, without_errors
 from obserwator._version import __version__
@@ -54,6 +55,7 @@ from obserwator.exceptions import (
 from obserwator.messages import message, reason
 from obserwator.models import Flag, Measurement, NormalizedRecord, Precision
 from obserwator.store.content import stored_form
+from obserwator.store.root_lock import reading
 from obserwator.store.types import (
     Cancel,
     Notice,
@@ -764,7 +766,10 @@ def _reusable(
     bounds (`errors_digest`, ADR-059); a month of an hourly series, whose inputs are
     read anyway, records them only when it leaves a value out (``refused``, ADR-060).
     """
-    dataset = str(version.meta.get("dataset"))
+    # The current key of a version written before a rename, which is built again for its
+    # inputs or its method, never for its key (Nogat DAT-1.2).
+    stored = str(version.meta.get("dataset"))
+    dataset = resolve_dataset_key(stored) or stored
     return (
         version.manifest == manifest
         and version.lines == lines
@@ -1465,6 +1470,11 @@ def _station_table(
     return pa.table(columns).replace_schema_metadata(_table_metadata(descriptor, lines))
 
 
+def _plain_intervals(descriptor: DatasetDescriptor) -> object:
+    """The intervals of the daily variables as JSON values; empty for another series."""
+    return jsonable(descriptor.intervals)
+
+
 def _table_metadata(
     descriptor: DatasetDescriptor, lines: Attribution
 ) -> dict[str, str]:
@@ -2083,6 +2093,37 @@ def build_series(
     raw = _raw(raw_root)
     descriptor = _series_descriptor(dataset, profiles=True)
     _build_options(descriptor, stations=stations, years=years, start=start, end=end)
+    with reading(raw, path):
+        return _build(
+            path,
+            raw,
+            dataset,
+            descriptor,
+            stations=stations,
+            years=years,
+            start=start,
+            end=end,
+            on_progress=on_progress,
+            on_notice=on_notice,
+            cancel=cancel,
+        )
+
+
+def _build(
+    path: Path,
+    raw: Path,
+    dataset: str,
+    descriptor: DatasetDescriptor,
+    *,
+    stations: Iterable[str] | None,
+    years: YearsArg | None,
+    start: date | None,
+    end: date | None,
+    on_progress: ProgressHook | None,
+    on_notice: NoticeHook | None,
+    cancel: Cancel | None,
+) -> SeriesReport:
+    """`build_series` once its arguments are checked and its roots opened and held."""
     if builds_profiles(descriptor):
         # The profiles of a platform (ADR-047): one version per month, as an hour's.
         from obserwator.store.profiles import build_profiles
@@ -2382,6 +2423,7 @@ def build_series(
                         )
                     )
             _fsync_dir(staging / "stations")
+            intervals = _plain_intervals(descriptor)
             series = {
                 "schema": SERIES_SCHEMA,
                 "dataset": descriptor.key,
@@ -2398,6 +2440,9 @@ def build_series(
                     )
                 ),
                 "stations": index_stations,
+                # Here and not in the Parquet files: a new key there would change the
+                # SHA-256 every analysis of the station depends on (ADR-070).
+                **({"intervals": intervals} if intervals else {}),
                 **lines.fields(),
             }
             if subset is not None:
