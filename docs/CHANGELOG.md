@@ -143,6 +143,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Fixed
 
+- **The stations of `/ogcapi/` name their hourly series.** `datasets` of an item of `stations-*` left out every series kept by
+  months, so a station with hours alone (most platforms of Copernicus Marine, loggers of PIG-PIB) had `first_year` and `last_year` and
+  no dataset, and a page that filters by an hourly dataset found no station. It now holds the series `stations read` names, those
+  of CAMELS-PL at an IMGW-PIB gauge too. A series set `private` was named there, though the server gives none of its values; it is
+  no longer.
 - **`store sync` cancelled before its files are known says so** (`cancelled`), not that it is
   done. After a cancelled station list the datasets it names are not asked.
 - `store sync` with `output_dir` refuses the files of SMHI, Syke and FMI as stored only; it asked for `years`, given or not.

@@ -657,7 +657,13 @@ def test_a_private_provider_is_left_out_of_the_gui_and_rest(
                 {"version_path": version, "station": "SIEC-01"},
             ),
         ]
+        listed = http(url, "/ogcapi/collections/stations-siec/items")
 
+    assert listed[0] == 200
+    assert {item["id"] for item in listed[1]["features"]} == set(CODES)
+    for item in listed[1]["features"]:
+        properties = item["properties"]
+        assert (properties["datasets"], properties["first_year"]) == ("", None)
     assert version.startswith("series/versions/siec_hydro_daily/")
     assert not [key for key in session["datasets"] if key.startswith("pl.siec.")]
     for status, body in reads:

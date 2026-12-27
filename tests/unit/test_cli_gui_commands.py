@@ -697,10 +697,10 @@ def test_a_root_without_catchments_gives_no_outlines(rest):
     assert answer.json()["details"] == {"option": "root", "reason": "no_catchments"}
 
 
-def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
+def test_the_ogc_stations_have_the_series_years_and_profiles_of_the_layer(
     configure, tmp_path, monkeypatch
 ):
-    """``first_year``, ``last_year`` and ``profiles`` as ``api/stations`` gives them."""
+    """``datasets``, ``profiles``, ``first_year``, ``last_year`` as ``api/stations``."""
     data = tmp_path / "data"
     add_sea(data, tmp_path / "work")
     monkeypatch.setattr(settings, "root", data)
@@ -709,7 +709,12 @@ def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
     with TestClient(build_app(config)) as client:
         layer = client.get("/api/stations").json()["stations"]
     expected = {
-        item["code"]: (item["first"], item["last"], item.get("profiles", []))
+        item["code"]: (
+            item["first"],
+            item["last"],
+            item["datasets"],
+            item.get("profiles", []),
+        )
         for item in layer
     }
 
@@ -723,11 +728,16 @@ def test_the_ogc_stations_have_the_years_and_profiles_of_the_layer(
             assert all(year is None or isinstance(year, int) for year in years)
             found[feature["id"]] = (
                 *(None if year is None else str(year) for year in years),
+                held["datasets"].split(";") if held["datasets"] else [],
                 held["profiles"].split(";") if held["profiles"] else [],
             )
 
     assert found == expected
-    assert any(profiles for _, _, profiles in found.values())
+    assert any(profiles for *_, profiles in found.values())
+    # A series kept by months is named as any other
+    assert "eu.cmems.tide_gauge_hourly" in {
+        key for _, _, datasets, _ in found.values() for key in datasets
+    }
 
 
 @pytest.mark.parametrize("station", [HYDRO, METEO_CHMU])

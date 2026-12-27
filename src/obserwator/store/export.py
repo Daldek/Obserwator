@@ -1845,8 +1845,6 @@ def _current_series(
 
     Only the pointers are read: a dataset without a series is skipped, and so is a
     sub-daily series (ADR-031), which has no one current version but one per month.
-    The station collections of ``obserwator server`` read the same pointers for their
-    ETags (`obserwator.api.ogcapi`).
     """
     chosen = set(providers_)
     found: list[tuple[DatasetDescriptor, StoreEntry]] = []

@@ -457,9 +457,9 @@ def catalog_state(
     """
     The current station catalogs of the providers and, with ``series``, their series.
 
-    The versions an answer made from the catalogs reads (``stations export``, the
-    station collections of the OGC API): the catalog of each provider and the current
-    series that name which stations they hold (`obserwator.store.export._holdings`).
+    The versions ``stations export`` reads: the catalog of each provider and the
+    current series that name which stations they hold, but no hourly one
+    (`obserwator.store.export._holdings`).
 
     Parameters
     ----------
