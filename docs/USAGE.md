@@ -229,7 +229,7 @@ from obserwator import read_current
 reading = read_current(provider="IMGW", kind="hydro", station="149190310")
 for row in reading.rows:
     print(row.variable, row.value, row.unit, row.time.isoformat())
-read_current(provider="CHMU", kind="hydro", variables=["H", "Q"])            # every ČHMÚ station: 1 + 548 sequential requests
+read_current(provider="CHMU", kind="hydro", variables=["H", "Q"])            # every ČHMÚ station: a list and a file per station (547), six at a time
 read_current(provider="CHMU", kind="meteo", station="0-203-0-11798")       # ČHMÚ meteo: one station only
 read_current(provider="PIG", kind="groundwater", station="6495")
 read_current(provider="GDANSKIEWODY", kind="meteo", variables="P,Tair")    # its key; forbidden without it
