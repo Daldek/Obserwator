@@ -82,9 +82,9 @@ def test_meteo_series_export_has_quality_columns_and_the_chmu_attribution(root, 
         "attribution",
         "terms_notice",
     ]
-    assert [(notice.code, notice.message) for notice in notices] == [
-        ("license_terms", TERMS)
-    ]
+    # The file has the column `year`, which the default leaves out from 4.0.0
+    assert [notice.code for notice in notices] == ["license_terms", "deprecated"]
+    assert notices[0].message == TERMS
     by_day = {row[0]: row for row in rows}
     # CC BY 4.0 data: C and CP, no IMGW-PIB terms notice (ADR-012 D4).
     assert lines_of(header, rows) == attribution("chmu")
