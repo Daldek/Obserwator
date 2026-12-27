@@ -1572,7 +1572,7 @@ QGIS writes a property that is an object as raw text, into its exports too. Each
 | `smhi` (`stations-smhi`) | `catchment_name`, `catchment_number`, `provider_first_day`, `provider_last_day` |
 | `syke` (`stations-syke`) | `basin`, `sub_basin`, `lake`, `municipality`, `quantities`, `running_quantities`, `gauge_zero_n2000_cm`, `gauge_zero_n60_cm`, `gauge_zero_n43_cm`, `gauge_zero_nn_cm`, `gauge_zero_ln_cm`, `provider_first_day`, `provider_last_day` |
 
-`provider_first_day` and `provider_last_day` are the span the provider's own list gives a station; `first_year` and `last_year` are those of the record this server holds. Left out are the keys only a provider's service uses (`fmisid`, `nro`, `sites`, …) and the codes of what is measured, which `datasets` names. `camels` stays an object: its attributes would be hundreds of columns.
+`provider_first_day` and `provider_last_day` are the span the provider's own list gives a station; `first_year` and `last_year` are those of the record this server holds. Left out are the keys only a provider's service uses (`fmisid`, `nro`, `sites`, …) and the codes of what is measured, which `datasets` names. `camels` stays an object: its attributes would be hundreds of columns. Thresholds and gauge zeros are decimals (`120.0`): QGIS shows an empty whole number as 0.
 
 `stations-imgw` also has the first and the last day of the free texts `absolute_max_level_dates` and `absolute_min_level_dates`, `absolute_max_level_first_day`, `absolute_max_level_last_day` and the same of `absolute_min_level`; both null when any part of the text is not a day (`2007-07, 2007-08`).
 

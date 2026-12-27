@@ -52,6 +52,15 @@ def _object(value: object) -> _Object:
     return value if isinstance(value, Mapping) else {}
 
 
+def _measure(value: object) -> object:
+    """
+    A measured number as a decimal: 0 is a value there, and none is null.
+
+    QGIS types a column of whole numbers as such and shows an empty one as 0.
+    """
+    return float(value) if isinstance(value, int) else value
+
+
 def _span(found: _Object) -> dict[str, object]:
     """The provider's own span of a station: not the years this server holds."""
     return {
@@ -63,8 +72,8 @@ def _span(found: _Object) -> dict[str, object]:
 def _thresholds(found: _Object) -> dict[str, object]:
     # The catalog refuses another unit than these (`obserwator.providers.cz.chmu`).
     fields = {
-        f"threshold_{variable.lower()}_{name}_{unit}": _object(found.get(variable)).get(
-            name
+        f"threshold_{variable.lower()}_{name}_{unit}": _measure(
+            _object(found.get(variable)).get(name)
         )
         for variable, unit in (("H", "cm"), ("Q", "m3_per_s"))
         for name in _THRESHOLDS
@@ -125,7 +134,10 @@ def _syke(found: _Object) -> dict[str, object]:
         # A station without one has an empty text there
         "quantities": found.get("quantities") or None,
         "running_quantities": found.get("running_quantities") or None,
-        **{f"gauge_zero_{name.lower()}_cm": levels.get(name) for name in _SYKE_LEVELS},
+        **{
+            f"gauge_zero_{name.lower()}_cm": _measure(levels.get(name))
+            for name in _SYKE_LEVELS
+        },
         **_span(found),
     }
 

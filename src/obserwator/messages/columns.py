@@ -228,7 +228,7 @@ MESSAGES = {
     ),
     "chmu_flag_melted": Text("it fell and melted", "spadł i stopniał"),
     "chmu_flag_manual": Text(
-        "an extraordinary sum from the manual gauge",
+        "the sum, exceptionally, from the manual gauge",
         "suma wyjątkowo z deszczomierza ręcznego",
     ),
     "chmu_flag_trace": Text(

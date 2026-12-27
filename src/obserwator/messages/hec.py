@@ -119,10 +119,10 @@ MESSAGES = {
     "level_not_daily_mean": Text(
         "Before {day} IMGW-PIB's daily water level is mostly the reading of 06:00 UTC, "
         "not the mean of the day that the type PER-AVER says; the provider does not "
-        "document it. The discharge does not change that day",
+        "document it. The discharge is not affected by this change",
         "Przed {day} dobowy stan wody IMGW-PIB jest przeważnie odczytem z 6:00 UTC, a nie "
-        "średnią doby, jak mówi typ PER-AVER; dostawca tego nie opisuje. Przepływ tego "
-        "dnia się nie zmienia",
+        "średnią doby, jak mówi typ PER-AVER; dostawca tego nie opisuje. Przepływu ta "
+        "zmiana nie dotyczy",
     ),
     "unknown": Text("unknown", "nieznany"),
     "unverified": Text(

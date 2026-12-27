@@ -41,7 +41,7 @@ def test_a_gauge_of_chmu_has_its_thresholds_flat_with_their_units(client):
         for name in ("spa1", "spa2", "spa3", "drought", "q50"):
             field = f"threshold_{variable.lower()}_{name}_{unit}"
             assert gauge[field] == nested[variable][name], field
-    assert gauge["threshold_h_spa1_cm"] is not None
+    assert isinstance(gauge["threshold_h_spa1_cm"], float)
     assert gauge["threshold_quantity"] == nested["type"]
     # One schema per collection: a meteorological station has each field, null.
     (meteo, *_) = [row for row in stations.values() if row["kind"] == "meteo"]
@@ -112,6 +112,8 @@ def test_the_facts_of_the_nordic_services_are_flat():
     # A zero at 0 cm is a value; a system the station lacks is none.
     assert (syke["gauge_zero_n2000_cm"], syke["gauge_zero_nn_cm"]) == (0, -52)
     assert syke["gauge_zero_n60_cm"] is None
+    # A decimal: QGIS shows an empty whole number as 0.
+    assert isinstance(syke["gauge_zero_n2000_cm"], float)
     for flat in (fmi, smhi, syke):
         assert flat["provider_first_day"] == "1942-01-01"
         assert flat["provider_last_day"] is None
