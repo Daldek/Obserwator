@@ -94,6 +94,7 @@ from obserwator.output import ATTRIBUTION_FILE, DATA_MARKER, STORE_MARKER
 from obserwator.store import analyses as _analyses
 from obserwator.store import cards as _cards
 from obserwator.store import catchments as _catchments
+from obserwator.store import columns as _columns
 from obserwator.store import export as _export
 from obserwator.store import hec as _hec
 from obserwator.store import reader as _reader
@@ -278,6 +279,7 @@ _STORE_FUNCTIONS = (
     "summarize_series",
     "export_series",
     "export_hec",
+    "describe_columns",
     "make_handoff",
     "read_station",
     "read_subdaily",
@@ -1613,6 +1615,62 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
             _OUTPUT_RULE,
         ),
     ),
+    # What each column of such a file holds (ADR-078): no root, the options of the file.
+    _command(
+        "series columns",
+        message("commands.series_columns_description"),
+        (
+            replace(_SERIES_DATASET, required=True),
+            replace(_STATION_OPTION, help=message("commands.columns_station_help")),
+            replace(_VARIABLES, help=message("commands.columns_variables_help")),
+            replace(_START, help=message("commands.columns_start_help")),
+            replace(_END, help=message("commands.columns_end_help")),
+            _EXPORT_YEAR_TYPE,
+            _option(
+                "format",
+                "choice",
+                message("commands.columns_format_help"),
+                choices=("csv", "json", "parquet"),
+                old_flags=("-f",),
+            ),
+            _option(
+                "program",
+                "choice",
+                message("commands.columns_program_help"),
+                choices=_hec.PROGRAMS,
+            ),
+            _option(
+                "form",
+                "choice",
+                message("commands.columns_form_help"),
+                choices=_hec.FORMS,
+            ),
+            _option(
+                "stage",
+                "choice",
+                message("commands.series_hec_stage_help"),
+                choices=_hec.STAGES,
+            ),
+            _option(
+                "tz",
+                "choice",
+                message("commands.series_hec_tz_help"),
+                choices=_hec.ZONES,
+            ),
+        ),
+        function="describe_columns",
+        result_type="ColumnsDocument",
+        method="GET",
+        requires={"form": ("program",), "stage": ("program",), "tz": ("program",)},
+        exclusive=(("year_type", "program"), ("format", "program")),
+        rules=(
+            _VARIABLES_RULE,
+            _HALF_YEAR_RULE,
+            message("commands.columns_rule_program"),
+            message("commands.columns_rule_hms"),
+            message("commands.series_hec_rule_tz"),
+        ),
+    ),
     # The hours of the chart in „teraz” (ADR-030's step O6, ADR-065).
     _command(
         "series subdaily",
@@ -2940,6 +2998,11 @@ def _rules_series_hec(options: Options) -> None:
     _rules_series(options)
 
 
+def _rules_columns(options: Options) -> None:
+    # Made from the registries alone: what refuses the options is the answer itself.
+    _columns.describe_columns(**options)
+
+
 _RULES: dict[str, Rule] = {
     "datasets files": _rules_archives,
     "datasets download": _rules_download,
@@ -2959,6 +3022,7 @@ _RULES: dict[str, Rule] = {
     "series summary": _rules_series,
     "series export": _rules_series,
     "series hec": _rules_series_hec,
+    "series columns": _rules_columns,
     "series handoff": _rules_handoff,
     "analyses compute": _rules_analysis_options,
     "analyses export": _rules_result_file,
@@ -4911,6 +4975,13 @@ def _check_variables_list(options: Options, hooks: Hooks) -> StorePlan:
     )
 
 
+def _check_columns(options: Options, hooks: Hooks) -> StorePlan:
+    return _reading(
+        "series columns",
+        message("commands.columns_offline", dataset=options["dataset"]),
+    )
+
+
 def _check_current_read(options: Options, hooks: Hooks) -> StorePlan:
     # The addresses the read asks first; a read of every station names their list.
     return _live(
@@ -5603,6 +5674,7 @@ _CHECKS: dict[str, Checker] = {
     "series summary": _check_series("series summary"),
     "series export": _check_series("series export"),
     "series hec": _check_series("series hec"),
+    "series columns": _check_columns,
     "series subdaily": _check_station("series subdaily"),
     "series handoff": _check_station("series handoff"),
     "analyses build": _twin("check_analyses"),

@@ -43,6 +43,7 @@ other files of the directory.
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -500,13 +501,17 @@ class Staging:
         _leftovers(self.root)
         # A run staging beside this one removes the empty `.obserwator-incoming`
         # when it leaves, possibly between the creation of that parent and of this
-        # staging directory: create both again then.
+        # staging directory: create both again then. macOS may answer that race
+        # with EINVAL.
         for attempt in range(_STAGING_ATTEMPTS):
             try:
                 self.path.mkdir(parents=True)
                 break
-            except FileNotFoundError:
-                if attempt == _STAGING_ATTEMPTS - 1:
+            except OSError as exc:
+                if (
+                    exc.errno not in (errno.ENOENT, errno.EINVAL)
+                    or attempt == _STAGING_ATTEMPTS - 1
+                ):
                     raise
         if threading.current_thread() is threading.main_thread():
             previous = signal.getsignal(signal.SIGTERM)

@@ -466,9 +466,12 @@ def _binary_file(tool: CatalogTool, options: Mapping[str, object]) -> None:
     Refuse a binary file over HTTP: a stream's Parquet, the ZIP of a HEC-DSS file.
 
     Its one file needs ``output``, a local option that HTTP has not, so the
-    call is the ``validation_error`` of the call without ``output`` in stdio.
+    call is the ``validation_error`` of the call without ``output`` in stdio. A command
+    without ``output`` (``series columns``) only describes such a file.
     """
     choices = {option.name: option.choices for option in tool.command.options}
+    if "output" not in choices:
+        return
     value, form = options.get("format"), options.get("form")
     if isinstance(value, str) and value.strip() in choices.get("format", ()):
         _needs_output(value, None)

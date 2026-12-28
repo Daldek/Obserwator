@@ -97,7 +97,7 @@ Obserwator downloads the public hydrological and meteorological data of IMGW-PIB
 - Build daily, weekly and hourly station series (Parquet) and station catalogs (GeoJSON) offline from the downloaded archives and captures, and export them as CSV, JSON, JSONL or Parquet with the providers' attribution lines.
 - Store the analyses Hydrolog, Statystyk and Meteorolog compute for every station (101: characteristic levels and discharges, frequencies, regimes, trends of the years and half-years, precipitation indices) next to the series, and browse stations, series, analyses and a station's hourly readings on a map in the web GUI.
 - Bring an operator's own measurement network into the same store, map and commands as data, not code: a provider file beside `nogat.toml` declares it (licence and attribution line included), and `obserwator store import --provider-file` imports its station file and daily series files ([A provider fed by files](#a-provider-fed-by-files), [ADR-033](DECISIONS.md#adr-033-providers-fed-by-files)).
-- Let an AI agent call the same 49 commands through MCP, the CLI or Python, and 46 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
+- Let an AI agent call the same 50 commands through MCP, the CLI or Python, and 47 of them through REST (not the local `datasets download`, `store init` and `current poll`), with one result envelope and stable error codes.
 
 ## When not to use
 
@@ -130,6 +130,7 @@ The CLI command is `obserwator <group> <name>`, the MCP tool `obserwator_<group>
 | Import a provider fed by files, or PIG-PIB's interim capture (offline) | `store import` | `import_files` | the operator's files and the licence its provider file declares; PIG-PIB CC BY 4.0 (`--staging-dir`) |
 | Station series (offline) | `series build`, `series select`, `series read`, `series summary`, `series export` | `build_series`, `select_series`, `read_series`, `summarize_series`, `export_series` | the archives of the raw root |
 | HEC-RAS and HEC-HMS forms of a station's water level and discharge (offline) | `series hec` | `export_hec` | the series of the data root ([HEC-RAS and HEC-HMS forms (ADR-045)](#hec-ras-and-hec-hms-forms-adr-045)) |
+| What each column of such a file holds, with its unit and codes (offline, no store) | `series columns` | `describe_columns` | the registries of Obserwator; ČHMÚ's, SMHI's and Syke's own dictionaries of their codes |
 | A hydrological station's hours up to now: the stored ones, then those its provider gives now | `series subdaily` | `read_subdaily` | the hourly series of the data root; hydro-back.imgw.pl or opendata.chmi.cz for the hours after it |
 | A station's daily Q or H, or its annual maxima, as a file for Hydrolog (offline) | `series handoff` | `make_handoff` | the series and analyses of the data root ([A station for another program](#a-station-for-another-program)) |
 | A sea platform's profiles (offline) | `profiles read` | `read_profile` | Copernicus Marine's profiles in the data root |
@@ -1211,6 +1212,7 @@ Catalog commands (full list: `obserwator commands list`):
 | `obserwator series subdaily` | `read_subdaily` | — | `GET /api/v1/series/subdaily` |
 | `obserwator series handoff` | `make_handoff` | — | `GET /api/v1/series/handoff` |
 | `obserwator series hec` | `export_hec` | `check_command` | `GET /api/v1/series/hec` |
+| `obserwator series columns` | `describe_columns` | — | `GET /api/v1/series/columns` |
 | `obserwator profiles read` | `read_profile` | `check_command` | `GET /api/v1/profiles/read` |
 | `obserwator stations read` | `read_station` | — | `GET /api/v1/stations/read` |
 | `obserwator stations export` | `export_stations` | `check_command` | `GET /api/v1/stations/export` |
@@ -1392,6 +1394,18 @@ the form of every other series, use `series read`.
 obserwator series subdaily --station 0-203-1-900001 --start 2026-12-01 --json
 ```
 
+### What each column of a file holds (`series columns`)
+
+`series columns` ([ADR-078](DECISIONS.md#adr-078-what-each-column-of-a-file-holds)) takes the options of `series export`, or with `program` those of `series hec`, and describes that file's columns in its order: `name`, `meaning` in whole sentences, `unit` and `values`, the codes with their meaning (`obserwator-columns/1`, `schemas/obserwator-columns-1.schema.json`). No store is read, and `station`, `start` and `end` change nothing, so the query of a download can be sent as it is. The language is `--lang` or `Accept-Language`.
+
+```bash
+obserwator series columns --dataset cz.chmu.meteo_daily --variables P --year-type both --lang pl
+obserwator series columns --dataset pl.imgw.hydro_daily --program ras --form dss --json     # the records and the parts A–F of their pathname
+curl -H 'Accept-Language: pl' 'http://127.0.0.1:8000/api/v1/series/columns?dataset=pl.imgw.hydro_daily&station=149190310&variables=H,Q&format=csv'
+```
+
+`unit` and `values` are null for a column without them. The codes of a provider (`<V>_quality`, `<V>_source_flag`) have the words of its own dictionary; one the dictionary lacks is not listed.
+
 ### HEC-RAS and HEC-HMS forms (ADR-045)
 
 `series hec` gives one station's water level (H) and discharge (Q) in a form HEC-RAS (6.6, 7.0)
@@ -1544,6 +1558,23 @@ The links of the OGC API are absolute, at the address the client used: the reque
 `/ogcapi/` is OGC API – Features, Part 1 (Core, GeoJSON, OpenAPI 3.0 at `/ogcapi/api`, CRS84; every path answers GET and HEAD): `stations-<provider>` (each served provider's current station catalog, flat properties, `datasets` and `profiles` the series and the profile datasets that hold a station and that this server serves, joined with `;`, as `stations read` names them (hourly series and those of CAMELS-PL at an IMGW-PIB gauge too, none that is `private`), `first_year` and `last_year` of its record in any of them) and `latest-<provider>-<kind>` (one per provider and kind `current read` reads whole and whose source is not private, so none of ČHMÚ's meteorological data, read per station only: the latest readings at the catalog's points, from the same snapshot, per variable its value, `<variable>_unit` and `<variable>_time` (UTC), with `river` where the catalog knows rivers, `tier` and `fetched_at`; `latest-imgw-hydro` also `water_state` as `current hydro-states` gives it and `water_state_fetched_at` (null when hydro.imgw.pl's map did not answer), only with `"pl.imgw.hydro_states_current" = "public"` in `[obserwator.capture]`; `latest-imgw-meteo` also `precipitation_class`, by the last 10 minutes: `high-precip` from √10 ≈ 3.2 mm, `precip`, `no-precip`, `no-precip-data` (none, or older than 26 hours); its description starting „dane operacyjne, niezweryfikowane”, in English „operational data, unverified”); `items` pages by `limit` (1,000 by default, at most 10,000) and `offset` with `next` links and `numberMatched`, filters by `bbox` and by `kind` (`hydro`, `meteo`, `groundwater` or `sea`: `items?kind=hydro`; `/ogcapi/collections/<id>/queryables` names it, Part 3's queryables), and carries `attribution` and `terms_notice`; an unknown collection or feature is 404 with a hint naming where they are listed. QGIS opens it as „WFS / OGC API – Features” at `https://<host>/ogcapi/`.
 
 A `latest-*` feature names the period of a sum as `<variable>_period` (ISO 8601: `PT10M` of IMGW-PIB's and ČHMÚ's precipitation, `PT1H` of Gdańskie Wody's; the field is in every feature of such a collection, null without a value) and carries one `tier`, since every row of `current read` is `operational`.
+
+#### The flat fields of the OGC API
+
+QGIS writes a property that is an object as raw text, into its exports too. Each fact of such an object in `stations-*` is therefore a property of its own beside it, in every feature of the collection, null without a value. The objects themselves are deprecated there: 4.0.0 leaves them out of the OGC API, not out of the catalogs, `stations read` and the exports.
+
+| Object (collection) | Flat fields |
+|---|---|
+| `thresholds` (`stations-chmu`) | `threshold_h_<name>_cm`, `threshold_q_<name>_m3_per_s` for `spa1`, `spa2`, `spa3` (the flood degrees), `drought` and `q50` (the 50-year flow); `threshold_quantity` (`H` or `Q`: what the degrees are set by) |
+| `hydrogeology` (`stations-pig`) | its own names: `automatic`, `point_type`, `confinement`, `stratigraphy`, `lithology`, `medium`, `bore_depth_m`, `final_depth_m`, `water_struck_m`, `water_rest_m`, `screen_top_m`, `screen_bottom_m`, `observed_from`, `observed_to`, `voivodeship`, `county`, `commune`, `jcwpd`, `psh_number`, `cbdh_number`, `eu_code`, `border_number`, `pressure_number`, `chemical_number`, `chemical_analyses`, `research_number`, `research_monitoring` |
+| `platform` (`stations-cmems`) | `platform_types`, `institution`, `institution_edmo_code`, `wmo_code`, `last_observation`, `data_mode`, `sea_level_datum` (the published word) and `sea_level_vertical_crs` (its key, Nogat DAT-5.2), `depths_m` (`T: 0 0.5 5; sea_level: 0`) |
+| `fmi` (`stations-fmi`) | `networks` (names, by `; `), `region`, `wmo_code`, `icao_code`, `provider_first_day`, `provider_last_day` |
+| `smhi` (`stations-smhi`) | `catchment_name`, `catchment_number`, `provider_first_day`, `provider_last_day` |
+| `syke` (`stations-syke`) | `basin`, `sub_basin`, `lake`, `municipality`, `quantities`, `running_quantities`, `gauge_zero_n2000_cm`, `gauge_zero_n60_cm`, `gauge_zero_n43_cm`, `gauge_zero_nn_cm`, `gauge_zero_ln_cm`, `provider_first_day`, `provider_last_day` |
+
+`provider_first_day` and `provider_last_day` are the span the provider's own list gives a station; `first_year` and `last_year` are those of the record this server holds. Left out are the keys only a provider's service uses (`fmisid`, `nro`, `sites`, …) and the codes of what is measured, which `datasets` names. `camels` stays an object: its attributes would be hundreds of columns. Thresholds and gauge zeros are decimals (`120.0`): QGIS shows an empty whole number as 0.
+
+`stations-imgw` also has the first and the last day of the free texts `absolute_max_level_dates` and `absolute_min_level_dates`, `absolute_max_level_first_day`, `absolute_max_level_last_day` and the same of `absolute_min_level`; both null when any part of the text is not a day (`2007-07, 2007-08`).
 
 ## GUI
 

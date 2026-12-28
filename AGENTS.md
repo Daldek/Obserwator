@@ -1,4 +1,4 @@
-# Obserwator — guide for agents (version 3.18.0)
+# Obserwator — guide for agents (version 3.19.0.dev0)
 
 > Generated from the command catalog: `obserwator commands guide --format agents`. Do not edit by hand.
 
@@ -105,6 +105,7 @@ Marks: `[output, …]` options that write a file; `[is a check]` plans itself; `
 - `series summary` — Show the coverage of stations and variables of a series.
 - `series export` — Export one station's series as CSV, JSON or Parquet. [output, force]
 - `series hec` — Give one station's water level and flow for HEC-RAS or HEC-HMS. [output, force]
+- `series columns` — Say what each column of a file of a series holds.
 - `series handoff` — Hand a station's flow or level over to Hydrolog.
 - `profiles read` — Read one platform's profiles (obserwator-profile/1)
 - `analyses list` — List the stored analyses of a station.

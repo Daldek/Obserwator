@@ -179,8 +179,10 @@ def test_a_dss_file_is_one_zip_in_python_cli_mcp_and_a_rest_attachment(
     expected = contents(tmp_path / "p.zip", tmp_path)
     names, attribution, records = expected
     assert names == [DSS_NAME, "ATTRIBUTION.txt"]
+    (stage,) = [n.message for n in python.notices if n.code == "stage_elevation"]
+    said = ("", stage.localized("pl"), stage.localized("en"))
     assert attribution.decode() == "".join(
-        f"{line}\n" for line in (*python.attribution, *python.terms_notice)
+        f"{line}\n" for line in (*python.attribution, *python.terms_notice, *said)
     )
     assert [record["values"] for record in records.values()] == [
         [283.187, 283.197, None, None],

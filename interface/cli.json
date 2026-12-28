@@ -2392,6 +2392,121 @@
           ]
         },
         {
+          "name": "series columns",
+          "options": [
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--form",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--program",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--schema",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--stage",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--tz",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variables",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "removed_in": "4.0.0",
+              "replaced_by": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-f",
+              "removed_in": "4.0.0",
+              "replaced_by": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "removed_in": "4.0.0",
+              "replaced_by": "--station",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
           "name": "series export",
           "options": [
             {

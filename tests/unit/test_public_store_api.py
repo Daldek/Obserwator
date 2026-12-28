@@ -114,6 +114,8 @@ SPEC_FUNCTIONS = (
     "parse_gdanskiewody_month",
     # ADR-045: a station's H and Q in the forms of HEC-RAS and HEC-HMS.
     "export_hec",
+    # ADR-078: what each column of a file of a series holds.
+    "describe_columns",
     # ADR-043: the registry of variables and the current values of any provider.
     "get_variable",
     "list_variables",
@@ -209,6 +211,10 @@ SPEC_TYPES = (
     "ImportReport",
     "HecExport",
     "HecColumn",
+    "ColumnsDocument",
+    "ColumnDescription",
+    "ColumnValue",
+    "ColumnPart",
 )
 # Type aliases and constants.
 SPEC_VALUES = (

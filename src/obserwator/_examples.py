@@ -778,6 +778,34 @@ EXAMPLES: Mapping[str, tuple[Example, ...]] = {
             },
         ),
     ),
+    "series columns": (
+        Example(
+            "obserwator series columns --dataset cz.chmu.meteo_daily --variables P "
+            "--year-type both --json",
+            {
+                "schema": "obserwator-columns/1",
+                "dataset": "cz.chmu.meteo_daily",
+                "columns": [
+                    {
+                        "name": "hydro_year",
+                        "meaning": "The hydrological year: 1 November to 31 October, "
+                        "named after the year it ends in",
+                        "unit": None,
+                        "values": None,
+                    }
+                ],
+                "parts": None,
+            },
+        ),
+        Example(
+            "obserwator series columns --dataset pl.imgw.hydro_daily --program ras "
+            "--form dss --json",
+            {
+                "columns": [{"name": "STAGE", "unit": "m"}],
+                "parts": [{"name": "A", "meaning": "The river"}],
+            },
+        ),
+    ),
     "series subdaily": (
         Example(
             "obserwator series subdaily --root /data/obserwator "

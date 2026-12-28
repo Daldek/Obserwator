@@ -16,6 +16,7 @@ import shutil
 import sys
 import zipfile
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
@@ -505,8 +506,17 @@ def test_a_ras_dss_file_holds_the_stage_until_its_end_and_the_flow_to_the_last_r
     records = read_dss(members[dss], pathnames, tmp_path, (days[0], days[-1]))
 
     assert names == [dss, "ATTRIBUTION.txt"]
+    # A DSS file does not say that its stage is an elevation, nor in what system.
+    (stage,) = [n.message for n in run.notices if n.code == "stage_elevation"]
     assert members["ATTRIBUTION.txt"].decode() == "".join(
-        f"{line}\n" for line in (*run.attribution, *run.terms_notice)
+        f"{line}\n"
+        for line in (
+            *run.attribution,
+            *run.terms_notice,
+            "",
+            stage.localized("pl"),
+            stage.localized("en"),
+        )
     )
     assert pathnames == [
         f"/RABA/{RABA} RABA GORNA/STAGE//1Day/{F_PART}/",
@@ -612,3 +622,16 @@ def test_without_hecdss_the_dss_form_is_a_missing_dependency_and_writes_nothing(
     assert install_command("hec") in str(refused.value.hint)
     assert not target.exists()
     assert table.table == "3.25"
+
+
+def test_a_zero_of_a_catalog_without_station_pages_names_the_catalog():
+    # Syke's zeros are its tables', not a page's of hydro.imgw.pl.
+    notices = []
+    station = _hec._Station(zero=Decimal("81.5"), datum="N2000")
+
+    _hec._stage_notice("elevation", station, notices.append)
+
+    (notice,) = notices
+    said = notice.message.localized("pl")
+    assert "zero wodowskazu 81.5 m (układ N2000) z katalogu stacji" in said
+    assert "nieznany" not in said

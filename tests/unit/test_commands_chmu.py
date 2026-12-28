@@ -255,7 +255,7 @@ def test_chmu_view_of_the_catalog_drops_imgw_only_commands_and_narrows_choices()
     assert [c.name for c in view if c.name.startswith("current ")] == ["current read"]
     # Without IMGW-PIB's six current and five pmaxtp commands, current poll's and store
     # import (fed by files)
-    assert len(view) == 37
+    assert len(view) == 38
     for command in view:
         for option in command.options:
             if option.name in ("dataset", "datasets"):

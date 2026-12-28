@@ -1822,6 +1822,27 @@ class ProviderAdapter(Protocol):
         """
         return True
 
+    def code_meanings(
+        self, variable: str, field: Literal["quality", "source_flag"], /
+    ) -> Mapping[str, Message]:
+        """
+        What the provider's own codes beside the values of a variable mean.
+
+        Parameters
+        ----------
+        variable : str
+            A variable of a daily series of the provider.
+        field : {"quality", "source_flag"}
+            The extra field of a measurement (``DatasetDescriptor.measurement_fields``).
+
+        Returns
+        -------
+        Mapping of str to Message
+            The words of the provider's own dictionary by its codes; none by default. A
+            code the dictionary lacks is not here: its meaning is never guessed.
+        """
+        return {}
+
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """
         Whether a source of the provider is served when the operator says nothing (ADR-030 D5).
