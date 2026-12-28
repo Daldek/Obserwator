@@ -1991,7 +1991,7 @@ For each provider that is not `off` in `[obserwator.instance.providers]` it stor
 
 - **What the settings allow.** A source that is `private` or `off` in `[obserwator.capture]` is not asked, so without a word from you nothing of hydro.imgw.pl is; `--check` names all that is left out and why. Files no series is built from (PIG-PIB's chemistry, the 15-minute discharge of SMHI) stay with `store sync`, and the catchments, read from Kartograf's store, with `catchments build`.
 - **Stopping and going on.** Ctrl+C or SIGTERM ends the step that runs; the same command goes on from there. A step that fails stops no other: the run ends `partial` (exit code 10) and names it. A run that reached its end begins anew the next time, which is cheap: what is stored and unchanged is not fetched or built again.
-- **Size and time** are of the whole first record, measured or added up in 2026, one file at a time and one core of an old computer. The exact size of one dataset is told by `store sync --check --datasets …`, which asks its provider.
+- **Size and time** are of the whole first record, measured or added up in 2026, one file at a time and one core. The exact size of one dataset is told by `store sync --check --datasets …`, which asks its provider.
 - **Later.** The scheduled calls below fetch only what is new. `store fill` deletes nothing; the versions replaced wait for [`store prune`](#deleting-superseded-versions).
 
 ### Timers

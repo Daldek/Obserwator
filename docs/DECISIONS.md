@@ -2859,7 +2859,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Status:** Accepted  
 **Standard:** Nogat DAT-8.3, ECO-073, ECO-084; amends [ADR-035](#adr-035-pig-pib-groundwater) W9 and [ADR-041](#adr-041-pig-pibs-logger-table) L4
 
-**Context.** The first harvest of `mwp_auto` in an empty raw root asked every row from `OBJECTID` 0. The author's root had begun with an interim capture, so nobody had met it: 56.3 million rows of table 2 and 9.8 million of table 1 on 2026-12-28, 1,000 a request, 5 s apart, are 78 and 14 hours. Nothing was sealed before the end, and a run that was cut asked from 0 again, although its answers lay in the spool. The plan said nothing of the time.
+**Context.** The first harvest of `mwp_auto` in an empty raw root asked every row from `OBJECTID` 0. A root that had begun with an interim capture never met it: 56.3 million rows of table 2 and 9.8 million of table 1 on 2026-12-28, 1,000 a request, 5 s apart, are 78 and 14 hours. Nothing was sealed before the end, and a run that was cut asked from 0 again, although its answers lay in the spool. The plan said nothing of the time.
 
 **Decisions.**
 

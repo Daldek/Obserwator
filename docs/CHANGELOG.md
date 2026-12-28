@@ -6,6 +6,24 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ## [Unreleased]
 
+**Before you upgrade a server for the public: a default has changed.** Such a server no longer asks hydro.imgw.pl for
+the water states, whose terms allow private use only, unless its operator says so
+([ADR-079](DECISIONS.md#adr-079-a-server-asks-only-the-sources-its-operator-allows)).
+
+- **Who it concerns:** a REST API with a front's keys (`~/.config/nogat/keys/obserwator-front.key` or the file of
+  `OBSERWATOR_FRONT_KEY_FILE`) or with `OBSERWATOR_API_PUBLIC=true`, and a GUI with `[nogat.operator]`. A server on your
+  own computer, the command line and the library ask as before.
+- **What you see without a change:** `current hydro-states` answers 404 with `details.reason` `private`, and the GUI's
+  „teraz” and a page in front of the API show no water states.
+- **What to set to keep them**, if you may show them, in `nogat.toml`, then start the servers again:
+
+  ```toml
+  [obserwator.capture]
+  "pl.imgw.hydro_states_current" = "public"
+  ```
+
+  A server that has this line already needs nothing.
+
 ### Added
 
 - **`store fill`: one command that fetches and builds everything the settings allow**
@@ -35,12 +53,7 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 - **What a visitor reads names no setting:** the refusals of private data say that they are not public on the site or
   come from hydro.imgw.pl, which it does not use; `details.reason` stays.
 - **The server's document lists hydro.imgw.pl's lines and terms only while the site uses it.**
-- **A server for the public asks hydro.imgw.pl for the water states only when its operator allows it**
-  ([ADR-079](DECISIONS.md#adr-079-a-server-asks-only-the-sources-its-operator-allows)). `current hydro-states` answers
-  404 with `details.reason` `private`, and the old GUI's „teraz” leaves the states out, until
-  `"pl.imgw.hydro_states_current" = "public"` stands in `[obserwator.capture]`; the terms of hydro.imgw.pl allow private
-  use only. A server on your own computer asks as before, unless you set the source `private`. The other commands of
-  current data honour the same section: a source set `private` is not asked.
+- **The other commands of current data honour `[obserwator.capture]`:** a server does not ask a source set `private`.
 
 ### Fixed
 
