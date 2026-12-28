@@ -1094,6 +1094,7 @@ def test_api_file_system_and_program_errors_are_problem_documents(
         (OSError("cannot open /srv/keys/api.key"), {}),
         (OSError(errno.EIO, "no /srv/keys/api.key", "/srv/keys/a"), {"path": "a"}),
         (FileNotFoundError(errno.ENOENT, "none", "/srv/keys/a"), {"path": "a"}),
+        (OSError(errno.EIO, "none", 7), {}),
     ],
 )
 def test_api_keeps_the_path_of_a_file_system_error_in_the_log(

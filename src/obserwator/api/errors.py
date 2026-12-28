@@ -444,9 +444,12 @@ async def _os_error(request: Request, exc: OSError) -> Response:
     _LOG.error("%s %s failed", request.method, request.url.path, exc_info=exc)
     number = exc.errno or errno.EIO
     shown = OSError(number, os.strerror(number))
-    if exc.filename is not None:
-        path = cast(str, hide_server_paths(os.fsdecode(exc.filename)))
-        shown.filename = Path(path).name if Path(path).is_absolute() else path
+    if isinstance(
+        exc.filename, str | bytes | os.PathLike
+    ):  # else a descriptor's number
+        given = os.fsdecode(exc.filename)
+        path = cast(str, hide_server_paths(given))
+        shown.filename = path if path != given else Path(given).name
     return problem_response(request, "io_error", *describe_os_error(shown))
 
 
