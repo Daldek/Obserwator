@@ -17,13 +17,11 @@ MESSAGES = {
         "poza krajem): jest na liście, ale nie na mapie",
     ),
     "missing_location_imgw": Text(
-        "IMGW-PIB's public data give coordinates only of the stations that report now. "
-        "Those of closed ones are on hydro.imgw.pl, whose terms allow private use only, "
-        "and this instance holds none from there: the station is on the list, not on "
-        "the map",
+        "IMGW-PIB's public data give coordinates only of the stations that report now, "
+        "and no other source this instance uses has those of this one: it is on the "
+        "list, not on the map",
         "Publiczne dane IMGW-PIB podają współrzędne tylko tych stacji, które teraz "
-        "nadają. Współrzędne nieczynnych są w serwisie hydro.imgw.pl, którego regulamin "
-        "pozwala tylko na użytek prywatny, a ta instancja ich stamtąd nie ma: stacja "
+        "nadają, a żadne inne źródło tej instancji nie ma współrzędnych tej stacji: "
         "jest na liście, ale nie na mapie",
     ),
     "missing_live_hours": Text(

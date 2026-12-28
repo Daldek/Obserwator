@@ -79,6 +79,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-078](#adr-078-what-each-column-of-a-file-holds) | What each column of a file holds | 2026-12-27 | Accepted; extends [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention), [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) and [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) |
 | [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) | A server asks only the sources its operator allows | 2026-12-28 | Accepted; amends [ADR-030](#adr-030-captures-and-the-operational-tier) D5 |
 | [ADR-080](#adr-080-everything-the-settings-allow-in-one-call) | Everything the settings allow in one call | 2026-12-28 | Accepted; builds on [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) and [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) |
+| [ADR-081](#adr-081-closed-gauges-placed-by-camels-pl) | Closed gauges placed by CAMELS-PL | 2026-12-28 | Accepted; amends [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) C6 |
 
 ---
 
@@ -2800,7 +2801,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D2 A default counts for the public only.** A source `private` by default is asked by a server that answers its own computer, which the terms allow, and never by one that serves the public (`api_public`, a front's keys, a GUI with an operator). `obserwator.captures.may_ask` is the one place of this rule.
 - **D3 The command line and the library ask as before:** a person's own request.
 - **D4 A third state, `off`.** Such a source is not used at all: no server, hourly poll or `store sync` asks it, and a series built from several sources is built, and has its publication state and its lines, without it. With `"pl.imgw.hydro_operational" = "off"` IMGW-PIB's hourly series comes from the telemetry alone, which is public, so a server shows its chart; the live tail is not asked. Months built before keep the hours of the source until `series build` runs once without `--start`.
-- **D5 A card says what is missing.** `obserwator-station-card/1` has `missing`: `location`, `subdaily` and `live`, each with a `reason` and a whole sentence in the language asked for. IMGW-PIB's public data hold no coordinates of closed stations (its lists have none, the current-data API gives those of the stations that report), so without hydro.imgw.pl's station pages they are on the list only, and the card says that.
+- **D5 A card says what is missing.** `obserwator-station-card/1` has `missing`: `location`, `subdaily` and `live`, each with a `reason` and a whole sentence in the language asked for. IMGW-PIB's public data hold no coordinates of closed stations (its lists have none, the current-data API gives those of the stations that report), so those no other source places are on the list only, and the card says that.
 
 **Alternatives rejected.** A setting of its own for hydro.imgw.pl: the section exists and names every source. Serving the telemetry's hours of a series built from both sources: every reader of a month would have to drop points by their tier. Coordinates read from the digits of the station code: a hypothesis, not a published location. The rule without D2: a person's own map would lose its colours for a restriction that does not concern him.
 
@@ -2829,3 +2830,23 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Additive: one command, one document (`obserwator-fill/1`).
 
 **Tests.** `tests/unit/test_store_fill.py`.
+
+## ADR-081: Closed gauges placed by CAMELS-PL
+
+**Date:** 2026-12-28  
+**Status:** Accepted  
+**Standard:** Nogat DEV-20, ECO-100; amends [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) C6
+
+**Context.** Of the 1,410 IMGW-PIB gauges in a full catalog 495 had no place, nearly all closed, and hydro.imgw.pl does not give theirs either. The topography table of CAMELS-PL 2.2.0 (CC BY 4.0) has the coordinates of its 869 gauges, 217 of those 495 among them, each with a series. At the 646 gauges IMGW-PIB's current-data API places too the two points lie 11 m apart in the median, 35 m at the 90th percentile and more than 500 m at 13, where a gauge was moved.
+
+**Decisions.**
+
+- **D1 `stations build --provider IMGW` reads the newest release the raw root holds** (`ProviderAdapter.located_by`) and takes its point after IMGW-PIB's own and hydro.imgw.pl's, before the user's file: `location_source` `pl.camels.release`. Nothing else of a station is taken from it.
+- **D2 The citation goes with the point.** A catalog, card, search or export with such a station carries CAMELS-PL's L of the release and LP; one without carries neither.
+- **D3 `CAMELS = "off"`** in `[obserwator.instance.providers]` leaves the release out at the build, so the stations stand on the list alone and their card says why. After such a change build the catalog again.
+
+**Alternatives rejected.** Placing them when a server reads the catalogs: exports, searches and other readers of the root would not have them. Digits of the station code: a hypothesis.
+
+**Consequences.** Closed meteorological stations stay without a place unless hydro.imgw.pl's pages or a person's file (`--user-locations-file`) give it. A page that composes the lines itself counts `camels_pl` for these stations.
+
+**Tests.** `tests/unit/test_store_catalog.py`.

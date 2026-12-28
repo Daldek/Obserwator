@@ -400,9 +400,12 @@ def shown_lines(
         if instance is None or instance.featured is None
         else attribution(provider_origin(instance.featured))
     )
+    # A provider's own L or W alone: the citation of CAMELS-PL belongs to the stations of
+    # IMGW-PIB it placed (ADR-081), which a page counts by their ``location_source``.
     catalogs = {
         provider_origin(provider.id): catalog_lines(snapshot, provider.id)
         for provider in shown
+        if fillable(provider.license.attribution)
     }
     unfilled = {get_provider(provider).license.attribution for provider in empty}
     standing = Attribution(filled(tuple(catchments)))

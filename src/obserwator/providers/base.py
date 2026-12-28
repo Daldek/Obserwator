@@ -328,6 +328,10 @@ class ProviderAdapter(Protocol):
         (IMGW-PIB: hydro.imgw.pl's station details, ADR-021; ČHMÚ: the list and the
         current metadata of its groundwater objects, ADR-032; PIG-PIB: the night's
         capture of ``mwp_auto``, whose layer 0 lists the automatic points, ADR-035).
+    located_by : tuple of str
+        Keys of another provider's datasets whose stored file places stations of its
+        catalog (IMGW-PIB: CAMELS-PL's release, ADR-081), read when the raw root holds
+        one; ``store sync`` of its own sources does not fetch them.
     kinds : tuple of str
         The station families it publishes, in `obserwator.datasets.KINDS` order: a
         live search of another family asks it nothing (``hydro`` and ``meteo`` by
@@ -431,6 +435,7 @@ class ProviderAdapter(Protocol):
     live_source: str | None = None
     station_sources: tuple[str, str, str, str]
     optional_sources: tuple[str, ...] = ()
+    located_by: tuple[str, ...] = ()
     kinds: tuple[Kind, ...] = ("hydro", "meteo")
     archive_suffixes: tuple[str, ...]
     sidecar_station: bool
@@ -1416,7 +1421,7 @@ class ProviderAdapter(Protocol):
         Parameters
         ----------
         key : str
-            One of `optional_sources`.
+            One of `optional_sources` or `located_by`.
         raw : pathlib.Path
             The raw root.
         recorded : Mapping

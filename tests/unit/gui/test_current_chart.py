@@ -315,18 +315,17 @@ def test_without_hydro_back_the_stored_hours_are_served_and_nothing_is_asked(cha
 
 
 @pytest.mark.parametrize(
-    ("properties", "reason", "word"),
+    ("reason", "word"),
     [
-        ({"details_source": None}, "none", "hydro.imgw.pl"),
-        ({"details_source": "pl.imgw.hydro_details"}, "none", "no coordinates"),
-        ({"details_source": None}, "zero", "wrong"),
+        ("none", "stations that report now"),
+        ("zero", "wrong"),
     ],
 )
-def test_a_station_off_the_map_says_why(properties, reason, word):
+def test_a_station_off_the_map_says_why(reason, word):
     feature = StationFeature(
         "149190399",
         None,
-        {"kind": "meteo", "location_missing_reason": reason, **properties},
+        {"kind": "meteo", "location_missing_reason": reason},
     )
 
     ((what, why, text),) = [

@@ -383,6 +383,11 @@ def plan_fill(
                     tuple(options),
                 )
             )
+        # Another provider's file that places its stations, where that one is served.
+        borrowed = [
+            key for key in adapter.located_by if get_dataset(key).provider in served
+        ]
+        sync(name, borrowed)
         # Again with the series: they tell the kind of a station no list has any more.
         again = f"stations build {name} (with its series)"
         steps.append(FillStep(again, name, "stations build", catalog))

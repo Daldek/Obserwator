@@ -40,6 +40,7 @@ from obserwator.datasets import (
 )
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.messages import message
+from obserwator.providers.pl.imgw import CAMELS_RELEASE
 from obserwator.store.analyses import (
     _data_root,
     analysis_document,
@@ -160,6 +161,8 @@ def catalog_lines(snapshot: Snapshot, provider: str) -> Attribution:
     """
     The filled W or L of a provider's current catalog: PIG-PIB's, CAMELS-PL's.
 
+    Of IMGW-PIB's the L of the release that placed some of its gauges (ADR-081).
+
     PIG-PIB's W names the years and days of the station sources its catalog was built
     from (ADR-035), CAMELS-PL's L the release (ADR-036), as the catalog's sidecar
     records them (``extra.catalog``) and as ``stations find`` and the stations file
@@ -168,7 +171,10 @@ def catalog_lines(snapshot: Snapshot, provider: str) -> Attribution:
     (`_held_catalog_lines`): call it in a worker thread.
     """
     version = snapshot.catalogs.get(provider)
-    if version is None or not fillable(get_provider(provider).license.attribution):
+    owner = get_provider(provider)
+    if version is None or not (
+        fillable(owner.license.attribution) or owner.adapter.located_by
+    ):
         return Attribution()
     return _held_catalog_lines(provider, version.path)
 
@@ -554,9 +560,11 @@ def station_card(snapshot: Snapshot, code: str) -> dict[str, Any]:
     held = snapshot.datasets_of(code)
     profiled = snapshot.profiles_of(code)
     lon, lat = feature.geometry if feature.geometry else (None, None)
-    catalog = station_origins(
-        feature.provider, props, location=True, details=True
-    ) | catalog_lines(snapshot, feature.provider)
+    catalog = station_origins(feature.provider, props, location=True, details=True)
+    if props.get("location_source") == CAMELS_RELEASE or fillable(
+        get_provider(feature.provider).license.attribution
+    ):
+        catalog |= catalog_lines(snapshot, feature.provider)
     joined = joined_lines(snapshot, code)
     shown = catalog
     for lines in joined.values():

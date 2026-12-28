@@ -4571,14 +4571,15 @@ def _stations_lines(options: Options, result: object) -> Attribution:
             features = _store.read_catalog(root=options["root"], provider=owner)
         except ObserwatorStoreError:
             return lines
-        lines |= attribution(
-            *{
-                origin
-                for feature in features
-                if feature.station_code in located
-                for origin in adapter.station_origins(feature.properties, details=False)
-            }
-        )
+        origins = {
+            origin
+            for feature in features
+            if feature.station_code in located
+            for origin in adapter.station_origins(feature.properties, details=False)
+        }
+        lines |= attribution(*origins)
+        if "camels_pl" in origins:
+            lines |= _found_w(owner, options["root"])
     return lines
 
 

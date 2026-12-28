@@ -17,6 +17,10 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
   it and `series build` leaves it out. With `"pl.imgw.hydro_operational" = "off"` a server shows the hourly chart of
   IMGW-PIB's gauges from the public telemetry alone, to the last published month
   ([USAGE](USAGE.md#hourly-series)).
+- **Closed gauges of IMGW-PIB on the map:** `stations build --provider IMGW` takes the place of a gauge that no source
+  of IMGW-PIB gives from the stored release of CAMELS-PL (CC BY 4.0), with its citation: 217 of the 495 gauges without
+  one ([ADR-081](DECISIONS.md#adr-081-closed-gauges-placed-by-camels-pl)). `location_source` is then
+  `pl.camels.release`. With `CAMELS = "off"` they stay on the list only. `store fill` fetches the release first.
 - **A station's card says what it has not and why:** `missing` of `stations read` names the location, the hourly chart
   or its latest hours, each with a sentence to show.
 
