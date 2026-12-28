@@ -1336,23 +1336,24 @@ class PigAdapter(ProviderAdapter):
         unknown: set[str] = (
             set() if context is None else context.state.setdefault("unknown", set())
         )
-        values: dict[str, list[tuple[object, object]]] = {}
-        levels: dict[str, list[tuple[object, object]]] = {}
-        for point, hour in sorted(touched):
+        for point in sorted(touched, key=int):
             if known is not None and point not in known:
                 unknown.add(point)
-            value = state.values[(point, hour)][1]
-            stamp = hour.isoformat()
-            values.setdefault(point, []).append((stamp, value))
+            kept = state.values[point]
+            read = [
+                (hour.isoformat(), kept[hour][1]) for hour in sorted(touched[point])
+            ]
+            yield point, "T" if logger else "depth_to_water", [*read]
             elevation = elevations.get(point)
             if elevation is not None:
-                levels.setdefault(point, []).append(
-                    (stamp, None if value is None else level(elevation, value))
+                yield (
+                    point,
+                    "H_asl",
+                    [
+                        (stamp, None if value is None else level(elevation, value))
+                        for stamp, value in read
+                    ],
                 )
-        for point in sorted(values, key=int):
-            yield point, "T" if logger else "depth_to_water", values[point]
-            if point in levels:
-                yield point, "H_asl", levels[point]
 
     def series_read(self, context: SeriesContext, label: str, /) -> None:
         """

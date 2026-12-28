@@ -12,6 +12,7 @@ import copy
 import csv
 import io
 import json
+import weakref
 from datetime import UTC, date, datetime, timedelta
 from pathlib import PurePosixPath
 from urllib.parse import parse_qsl, urlencode
@@ -631,5 +632,54 @@ def test_a_row_of_the_shared_hour_after_its_answer_is_a_future_one():
     )
     state = pig.AutoHours()
 
-    assert pig.auto_hours([page], state, filename="capture") == set()
+    assert pig.auto_hours([page], state, filename="capture") == {}
     assert state.future == 1
+
+
+def test_the_rows_are_folded_one_page_at_a_time_and_a_shared_hour_once_its_page_came():
+    layer = (
+        "https://cbdgmapa.pgi.gov.pl/arcgis/rest/services/hydrogeologia/mwp_auto/"
+        "MapServer/2/query"
+    )
+    # 2026-03-29 01:00 in Warsaw is the epoch of the stored 01:00 and of the stored 02:00.
+    shared = int(datetime(2026, 3, 29, 0, tzinfo=UTC).timestamp() * 1000)
+    clause = pig.DST_CLAUSE.format(day="2026-03-29")
+    alive = []
+    held = []
+
+    def page(where, *rows):
+        held.append(sum(seen() is not None for seen in alive))
+        given = pig.Page(
+            "2026-03-29T06:00:00.000000Z",
+            f"{layer}?{urlencode({'where': where})}",
+            200,
+            {
+                "features": [
+                    {
+                        "attributes": {
+                            "PSH_MONITORING_ID": 7,
+                            "TIME": epoch,
+                            "OBJECTID": objectid,
+                            "VALUE": value,
+                        }
+                    }
+                    for objectid, epoch, value in rows
+                ]
+            },
+        )
+        alive.append(weakref.ref(given))
+        return given
+
+    def found():
+        yield page("OBJECTID > 0", (1, shared, 1.0), (2, shared, 2.0))
+        yield page("OBJECTID > 2", (3, shared + 3 * 3_600_000, 3.0))
+        yield page(clause, (2, shared, 2.0))
+
+    state = pig.AutoHours()
+    touched = pig.auto_hours(found(), state, filename="capture")
+
+    hours = [datetime(2026, 3, 29, hour, tzinfo=UTC) for hour in (1, 2, 5)]
+    assert sorted(touched["7"]) == hours
+    assert [state.values["7"][hour][1] for hour in hours] == [1.0, 2.0, 3.0]
+    assert not state.revised and not state.unresolved
+    assert max(held) <= 1

@@ -42,8 +42,10 @@ from __future__ import annotations
 
 import base64
 import binascii
+import functools
 import gzip
 import hashlib
+import io
 import json
 import math
 import re
@@ -112,6 +114,7 @@ _AUTO_LAYER = "mwp_auto/2"
 _LOGGER_LAYER = "mwp_auto/1"
 SENTINEL = 999999999
 """A value the logger table holds where it has none (ADR-041 L7, ``value_sentinel``)."""
+_HOUR_MS = 3_600_000
 
 
 def _fields(dataset: str) -> Mapping[str, str]:
@@ -197,11 +200,13 @@ class Page:
         return found if isinstance(found, list) else None
 
 
-def pages(data: bytes, /, *, filename: str) -> list[Page]:
+def pages(data: bytes, /, *, filename: str) -> Iterator[Page]:
     """
     The answers of a capture (gzip-compressed JSON Lines, ADR-030 D3), in file order.
 
-    A ``seen`` line repeats the answer before it from its address.
+    One answer at a time, so a reader holds one page: a first capture of ``mwp_auto`` has
+    the whole table, about 500 MB of answers and several times that once read as JSON. A
+    ``seen`` line repeats the answer before it from its address (kept compressed).
 
     Parameters
     ----------
@@ -210,9 +215,9 @@ def pages(data: bytes, /, *, filename: str) -> list[Page]:
     filename : str
         Its name, for errors.
 
-    Returns
-    -------
-    list of Page
+    Yields
+    ------
+    Page
         Every answer with its body read as JSON (None for no JSON).
 
     Raises
@@ -220,14 +225,9 @@ def pages(data: bytes, /, *, filename: str) -> list[Page]:
     ObserwatorDataError
         If the file is no such container or a body does not match its SHA-256.
     """
-    try:
-        text = gzip.decompress(data).decode("utf-8")
-    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as exc:
-        raise _fail(filename, "gzip", str(exc)) from exc
-    found: list[Page] = []
     previous: dict[str, bytes] = {}
-    for number, line in enumerate(text.split("\n"), start=1):
-        if not line:
+    for number, line in enumerate(_lines_of(data, filename), start=1):
+        if line == b"\n":
             continue
         where = message("parsing.pig_line", number=number)
         try:
@@ -248,9 +248,10 @@ def pages(data: bytes, /, *, filename: str) -> list[Page]:
         ):
             raise _fail(filename, where, message("parsing.pig_not_object"))
         if record.get("seen") is True:
-            body = previous.get(address)
-            if body is None:
+            packed = previous.get(address)
+            if packed is None:
                 raise _fail(filename, where, message("parsing.pig_seen_alone"))
+            body = zlib.decompress(packed)
         elif isinstance(record.get("body"), str):
             body = record["body"].encode("utf-8")
         elif isinstance(record.get("body_base64"), str):
@@ -262,13 +263,25 @@ def pages(data: bytes, /, *, filename: str) -> list[Page]:
             raise _fail(filename, where, message("parsing.pig_not_object"))
         if hashlib.sha256(body).hexdigest() != sha:
             raise _fail(filename, where, message("parsing.pig_body_sha"))
-        previous[address] = body
+        if record.get("seen") is not True:
+            previous[address] = zlib.compress(body, 1)
+        time = record["time"]
+        del record, line
         try:
             payload = json.loads(body)
         except ValueError:
             payload = None
-        found.append(Page(record["time"], address, status, payload))
-    return found
+        del body
+        yield Page(time, address, status, payload)
+
+
+def _lines_of(data: bytes, filename: str) -> Iterator[bytes]:
+    """The lines of a gzip-compressed file, unpacked as they are read."""
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as stream:
+            yield from stream
+    except (OSError, EOFError, zlib.error) as exc:
+        raise _fail(filename, "gzip", str(exc)) from exc
 
 
 def _attributes(feature: object, filename: str, where: str) -> Mapping[str, Any]:
@@ -742,7 +755,13 @@ def stored_hour(epoch_ms: int, /) -> datetime:
     datetime.datetime
         The start of the stored hour, UTC.
     """
-    wall = datetime.fromtimestamp(epoch_ms / 1000, tz=WARSAW)
+    return _stored_hour(epoch_ms // _HOUR_MS)
+
+
+@functools.lru_cache(maxsize=4096)
+def _stored_hour(hours: int) -> datetime:
+    """`stored_hour` of a whole hour since the epoch: one object for its rows."""
+    wall = datetime.fromtimestamp(hours * 3600, tz=WARSAW)
     return datetime(wall.year, wall.month, wall.day, wall.hour, tzinfo=UTC)
 
 
@@ -753,8 +772,8 @@ def dst_start(day: date, /) -> bool:
 
 def _collision(epoch_ms: int) -> date | None:
     """The summer-time start day whose stored 01:00 and 02:00 share an epoch's hour."""
-    wall = datetime.fromtimestamp(epoch_ms / 1000, tz=WARSAW)
-    return wall.date() if dst_start(wall.date()) and wall.hour == 1 else None
+    hour = stored_hour(epoch_ms)
+    return hour.date() if hour.hour == 1 and dst_start(hour.date()) else None
 
 
 @dataclass
@@ -770,7 +789,7 @@ class AutoHours:
     Attributes
     ----------
     values : dict
-        Per (point, hour) the ``OBJECTID`` and value kept.
+        Per point its hours, each with the ``OBJECTID`` and value kept.
     revised : set of tuple
         The (point, hour) whose rows disagreed (the later ``OBJECTID`` kept).
     unresolved : set of tuple
@@ -790,7 +809,7 @@ class AutoHours:
         stored hour.
     """
 
-    values: dict[tuple[str, datetime], tuple[int, float | None]] = field(
+    values: dict[str, dict[datetime, tuple[int, float | None]]] = field(
         default_factory=dict
     )
     revised: set[tuple[str, datetime]] = field(default_factory=set)
@@ -800,48 +819,74 @@ class AutoHours:
     refused: dict[int, tuple[str, str, datetime]] = field(default_factory=dict)
 
 
-def _dst_pages(
-    found: Iterable[Page], *, layer: str, clause: re.Pattern[str]
-) -> dict[date, set[int]]:
-    """The ``OBJECTID`` of every row of each page of a table's stored hour 02."""
-    hours: dict[date, set[int]] = {}
+def _table_rows(
+    found: Iterable[Page],
+    second: dict[date, set[int]],
+    *,
+    layer: str,
+    clause: re.Pattern[str],
+    time: str,
+    filename: str,
+) -> Iterator[tuple[Mapping[str, Any], str, datetime]]:
+    """
+    The rows of a table's pages: their attributes, their place and their answer's time.
+
+    ``second`` takes the ``OBJECTID`` of every row of each page of the table's stored
+    hour 02 (``clause``). The rows of the hour a summer-time start day shares (`_collision`
+    of their ``time``) come after every page, when ``second`` is whole; the others as
+    they are read, so one page is held at a time.
+    """
+    waiting: list[tuple[Mapping[str, Any], str, datetime]] = []
     for page in found:
-        rows = page.features
-        asked = clause.fullmatch(page.form.get("where", ""))
-        if rows is None or asked is None or page.layer != layer:
+        features = page.features
+        if features is None or page.layer != layer:
             continue
-        ids = hours.setdefault(date.fromisoformat(asked[1]), set())
-        for row in rows:
-            objectid = row.get("attributes", {}).get("OBJECTID")
-            if isinstance(objectid, int):
+        asked = clause.fullmatch(page.form.get("where", ""))
+        ids = (
+            None
+            if asked is None
+            else second.setdefault(date.fromisoformat(asked[1]), set())
+        )
+        address, limit = page.address, page.received
+        for index, feature in enumerate(features, start=1):
+            where = message("parsing.pig_row", address=address, number=index)
+            attributes = _attributes(feature, filename, where)
+            objectid, epoch = attributes.get("OBJECTID"), attributes.get(time)
+            if ids is not None and isinstance(objectid, int):
                 ids.add(objectid)
-    return hours
+            row = (attributes, where, limit)
+            if isinstance(epoch, int) and _collision(epoch) is not None:
+                waiting.append(row)
+            else:
+                yield row
+    yield from waiting
 
 
-def _fold(
-    rows: list[tuple[int, str, datetime, float | None]], state: AutoHours
-) -> set[tuple[str, datetime]]:
+def _keep(
+    state: AutoHours,
+    touched: dict[str, set[datetime]],
+    point: str,
+    hour: datetime,
+    objectid: int,
+    value: float | None,
+) -> None:
     """
-    Keep each (point, hour) of ``rows`` in ``state``: the later ``OBJECTID`` wins.
+    Keep a row of a point and hour in ``state``: the later ``OBJECTID`` wins.
 
-    Rows that differ from the one kept are noted in ``state.revised``; returns the
-    (point, hour) the rows gave.
+    A row that differs from the one kept is noted in ``state.revised``; ``touched`` takes
+    the hour.
     """
-    touched: set[tuple[str, datetime]] = set()
-    rows.sort(key=lambda row: row[0])
-    for objectid, point, hour, value in rows:
-        key = (point, hour)
-        touched.add(key)
-        kept = state.values.get(key)
-        if kept is not None:
-            if kept[0] == objectid:
-                continue
-            if kept[1] != value:
-                state.revised.add(key)
-            if kept[0] > objectid:
-                continue
-        state.values[key] = (objectid, value)
-    return touched
+    touched.setdefault(point, set()).add(hour)
+    hours = state.values.setdefault(point, {})
+    kept = hours.get(hour)
+    if kept is not None:
+        if kept[0] == objectid:
+            return
+        if kept[1] != value:
+            state.revised.add((point, hour))
+        if kept[0] > objectid:
+            return
+    hours[hour] = (objectid, value)
 
 
 def auto_hours(
@@ -851,7 +896,7 @@ def auto_hours(
     *,
     filename: str,
     month: tuple[date, date] | None = None,
-) -> set[tuple[str, datetime]]:
+) -> dict[str, set[datetime]]:
     """
     Fold the rows of one capture of ``mwp_auto`` into ``state`` (W8, W9).
 
@@ -885,69 +930,68 @@ def auto_hours(
 
     Returns
     -------
-    set of tuple
-        The (point, hour) this capture gave, whose kept values ``state`` holds.
+    dict
+        Per point the hours this capture gave, whose kept values ``state`` holds.
 
     Raises
     ------
     ObserwatorDataError
         If a row of table 2 cannot be read.
     """
-    answers = list(found)
-    second = _dst_pages(answers, layer=_AUTO_LAYER, clause=_DST_WHERE)
-    rows: list[tuple[int, str, datetime, float | None]] = []
+    second: dict[date, set[int]] = {}
+    touched: dict[str, set[datetime]] = {}
     future = 0
     last: date | None = None
     reach: date | None = None
-    for page in answers:
-        features = page.features
-        if features is None or page.layer != _AUTO_LAYER:
+    for attributes, where, limit in _table_rows(
+        found,
+        second,
+        layer=_AUTO_LAYER,
+        clause=_DST_WHERE,
+        time="TIME",
+        filename=filename,
+    ):
+        point, epoch, objectid = (
+            attributes.get("PSH_MONITORING_ID"),
+            attributes.get("TIME"),
+            attributes.get("OBJECTID"),
+        )
+        missing = point is None or (isinstance(point, str) and not _text(point))
+        if (
+            isinstance(point, bool)
+            or not (isinstance(point, int) or missing)
+            or not isinstance(epoch, int)
+            or not isinstance(objectid, int)
+        ):
+            raise _fail(filename, where, message("parsing.pig_no_id"))
+        value = _number(attributes.get(_AUTO_FIELD), filename, where)
+        hour = stored_hour(epoch)
+        day = _collision(epoch)
+        if day is not None and objectid in second.get(day, ()):
+            hour += timedelta(hours=1)
+        if hour > limit:
+            future += 1
+            reach = reach or (limit - timedelta(days=1)).date()
             continue
-        limit = page.received
-        for index, feature in enumerate(features, start=1):
-            where = message("parsing.pig_row", address=page.address, number=index)
-            attributes = _attributes(feature, filename, where)
-            point, epoch, objectid = (
-                attributes.get("PSH_MONITORING_ID"),
-                attributes.get("TIME"),
-                attributes.get("OBJECTID"),
-            )
-            missing = point is None or (isinstance(point, str) and not _text(point))
-            if (
-                isinstance(point, bool)
-                or not (isinstance(point, int) or missing)
-                or not isinstance(epoch, int)
-                or not isinstance(objectid, int)
-            ):
-                raise _fail(filename, where, message("parsing.pig_no_id"))
-            value = _number(attributes.get(_AUTO_FIELD), filename, where)
-            hour = stored_hour(epoch)
-            day = _collision(epoch)
-            if day is not None and objectid in second.get(day, ()):
-                hour += timedelta(hours=1)
-            if hour > limit:
-                future += 1
-                reach = reach or (limit - timedelta(days=1)).date()
+        last = hour.date() if last is None else max(last, hour.date())
+        if not isinstance(point, int) or point < 1:
+            if month is None or month[0] <= hour.date() <= month[1]:
+                state.without_id[objectid] = _text(attributes.get("LOCATION_NAME"))
+            continue
+        if day is not None:
+            # A pair of another month is no business of this one's build.
+            if month is not None and not month[0] <= day <= month[1]:
                 continue
-            last = hour.date() if last is None else max(last, hour.date())
-            if not isinstance(point, int) or point < 1:
-                if month is None or month[0] <= hour.date() <= month[1]:
-                    state.without_id[objectid] = _text(attributes.get("LOCATION_NAME"))
+            if day not in second:
+                state.unresolved.add((str(point), day))
                 continue
-            if day is not None:
-                # A pair of another month is no business of this one's build.
-                if month is not None and not month[0] <= day <= month[1]:
-                    continue
-                if day not in second:
-                    state.unresolved.add((str(point), day))
-                    continue
-            if month is not None and not month[0] <= hour.date() <= month[1]:
-                continue
-            rows.append((objectid, str(point), hour, value))
+        if month is not None and not month[0] <= hour.date() <= month[1]:
+            continue
+        _keep(state, touched, str(point), hour, objectid, value)
     told = last or reach
     if future and (month is None or (told and month[0] <= told <= month[1])):
         state.future += future
-    return _fold(rows, state)
+    return touched
 
 
 def _stored_day(attributes: Mapping[str, Any]) -> date | None:
@@ -976,7 +1020,7 @@ def logger_hours(
     *,
     filename: str,
     month: tuple[date, date] | None = None,
-) -> set[tuple[str, datetime]]:
+) -> dict[str, set[datetime]]:
     """
     Fold the water temperature of one capture of the logger table into ``state``.
 
@@ -1009,8 +1053,8 @@ def logger_hours(
 
     Returns
     -------
-    set of tuple
-        The (point, hour) this capture gave, whose kept values ``state`` holds.
+    dict
+        Per point the hours this capture gave, whose kept values ``state`` holds.
 
     Raises
     ------
@@ -1018,9 +1062,8 @@ def logger_hours(
         If a row of table 1 cannot be read (no ``czas_pomiaru`` or ``OBJECTID``, a
         point id or a value of another type).
     """
-    answers = list(found)
-    second = _dst_pages(answers, layer=_LOGGER_LAYER, clause=_LOGGER_DST_WHERE)
-    rows: list[tuple[int, str, datetime, float | None]] = []
+    second: dict[date, set[int]] = {}
+    touched: dict[str, set[datetime]] = {}
     future = 0
     last: date | None = None
     reach: date | None = None
@@ -1028,76 +1071,76 @@ def logger_hours(
     def within(hour: datetime) -> bool:
         return month is None or month[0] <= hour.date() <= month[1]
 
-    for page in answers:
-        features = page.features
-        if features is None or page.layer != _LOGGER_LAYER:
+    for attributes, where, limit in _table_rows(
+        found,
+        second,
+        layer=_LOGGER_LAYER,
+        clause=_LOGGER_DST_WHERE,
+        time="czas_pomiaru",
+        filename=filename,
+    ):
+        point, epoch, objectid = (
+            attributes.get("mwp_otwor_id"),
+            attributes.get("czas_pomiaru"),
+            attributes.get("OBJECTID"),
+        )
+        missing = point is None or (isinstance(point, str) and not _text(point))
+        if (
+            isinstance(point, bool)
+            or not (isinstance(point, int) or missing)
+            or not isinstance(epoch, int)
+            or isinstance(epoch, bool)
+            or not isinstance(objectid, int)
+            or isinstance(objectid, bool)
+        ):
+            raise _fail(filename, where, message("parsing.pig_no_id"))
+        value = _number(attributes.get("wartosc_pomiaru"), filename, where)
+        hour = stored_hour(epoch)
+        day = _collision(epoch)
+        if day is not None and objectid in second.get(day, ()):
+            hour += timedelta(hours=1)
+        if hour <= limit:
+            last = hour.date() if last is None else max(last, hour.date())
+        quantity = _quantity(attributes)
+        if quantity in _PRESSURES:
             continue
-        limit = page.received
-        for index, feature in enumerate(features, start=1):
-            where = message("parsing.pig_row", address=page.address, number=index)
-            attributes = _attributes(feature, filename, where)
-            point, epoch, objectid = (
-                attributes.get("mwp_otwor_id"),
-                attributes.get("czas_pomiaru"),
-                attributes.get("OBJECTID"),
-            )
-            missing = point is None or (isinstance(point, str) and not _text(point))
-            if (
-                isinstance(point, bool)
-                or not (isinstance(point, int) or missing)
-                or not isinstance(epoch, int)
-                or isinstance(epoch, bool)
-                or not isinstance(objectid, int)
-                or isinstance(objectid, bool)
-            ):
-                raise _fail(filename, where, message("parsing.pig_no_id"))
-            value = _number(attributes.get("wartosc_pomiaru"), filename, where)
-            hour = stored_hour(epoch)
-            day = _collision(epoch)
-            if day is not None and objectid in second.get(day, ()):
-                hour += timedelta(hours=1)
-            if hour <= limit:
-                last = hour.date() if last is None else max(last, hour.date())
-            quantity = _quantity(attributes)
-            if quantity in _PRESSURES:
+        if quantity != _TEMPERATURE:
+            if within(hour):
+                name, unit = (part or "—" for part in quantity)
+                label = f"{name} [{unit}]"
+                state.refused[objectid] = ("quantity_unknown", label, hour)
+            continue
+        if hour > limit:
+            future += 1
+            reach = reach or (limit - timedelta(days=1)).date()
+            continue
+        if not isinstance(point, int) or point < 1:
+            if within(hour):
+                state.without_id[objectid] = _text(attributes.get("nazwa_punktu"))
+            continue
+        code = str(point)
+        if value == SENTINEL:
+            if within(hour):
+                state.refused[objectid] = ("value_sentinel", code, hour)
+            continue
+        if _stored_day(attributes) != hour.date():
+            if within(hour):
+                state.refused[objectid] = ("date_mismatch", code, hour)
+            continue
+        if day is not None:
+            # A pair of another month is no business of this one's build.
+            if month is not None and not month[0] <= day <= month[1]:
                 continue
-            if quantity != _TEMPERATURE:
-                if within(hour):
-                    name, unit = (part or "—" for part in quantity)
-                    label = f"{name} [{unit}]"
-                    state.refused[objectid] = ("quantity_unknown", label, hour)
+            if day not in second:
+                state.unresolved.add((code, day))
                 continue
-            if hour > limit:
-                future += 1
-                reach = reach or (limit - timedelta(days=1)).date()
-                continue
-            if not isinstance(point, int) or point < 1:
-                if within(hour):
-                    state.without_id[objectid] = _text(attributes.get("nazwa_punktu"))
-                continue
-            code = str(point)
-            if value == SENTINEL:
-                if within(hour):
-                    state.refused[objectid] = ("value_sentinel", code, hour)
-                continue
-            if _stored_day(attributes) != hour.date():
-                if within(hour):
-                    state.refused[objectid] = ("date_mismatch", code, hour)
-                continue
-            if day is not None:
-                # A pair of another month is no business of this one's build.
-                if month is not None and not month[0] <= day <= month[1]:
-                    continue
-                if day not in second:
-                    state.unresolved.add((code, day))
-                    continue
-            if not within(hour):
-                continue
-            rows.append((objectid, code, hour, value))
+        if not within(hour):
+            continue
+        _keep(state, touched, code, hour, objectid, value)
     told = last or reach
     if future and (month is None or (told and month[0] <= told <= month[1])):
         state.future += future
-    return _fold(rows, state)
+    return touched
 
 
 def years(found: Iterable[Page], /) -> set[int]:
