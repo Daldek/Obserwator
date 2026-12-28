@@ -36,6 +36,8 @@ from obserwator.store import (
     write_archive,
 )
 from obserwator.store.catalog import build_catalog, check_catalog
+from obserwator.store.served import shown_lines
+from obserwator.store.snapshot import read_snapshot
 from obserwator.testing import build_camels_archive, camels_releases
 from tests.unit.test_provider_camels import stored_release
 
@@ -1664,6 +1666,7 @@ def test_a_gauge_no_public_answer_places_stands_where_camels_pl_puts_it(
             "stations find",
             options={"source": "store", "root": data.root, "kind": "hydro"},
         )
+        snapshot = read_snapshot(data.root)  # without a catalog of CAMELS-PL
         config.write_text(
             '[obserwator.instance.providers]\nCAMELS = "off"\n', encoding="utf-8"
         )
@@ -1679,6 +1682,13 @@ def test_a_gauge_no_public_answer_places_stands_where_camels_pl_puts_it(
     assert not any("CAMELS" in line for line in lines[placed])
     assert any(citation in line for line in listed.attribution)
     assert not any("<doi>" in line for line in (*listed.attribution, *lines[closed]))
+    # A page composes the line of such a station from the origins of the server's document.
+    shown = shown_lines(snapshot, None)
+    origin = shown["origins"]["camels_pl"]["attribution"]
+    (cited,) = [line for line in origin if citation in line]
+    assert cited in shown["order"]
+    assert cited in {line["text"] for line in shown["screen_lines"]}
+    assert not any("<doi>" in line for line in shown["order"])
     (record,) = [
         item
         for item in sidecar(report)["extra"]["catalog"]
