@@ -330,7 +330,7 @@ def test_api_routes_and_openapi_are_generated_from_the_catalog(client):
         for method, operation in operations.items()
     }
 
-    assert len(expected) == 46
+    assert len(expected) == 47
     # The old names keep their routes until 4.0.0, said to be deprecated (AGI-3.20).
     old = {
         ("GET", "/api/v1/store/scan"),

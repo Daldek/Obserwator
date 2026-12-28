@@ -6743,7 +6743,10 @@
           "description": "Opisz, co zawiera każda kolumna pliku szeregu. Podaj opcje series export albo, z program, series hec: odpowiedź wymienia kolumny tego pliku w ich kolejności, każdą ze znaczeniem w całych zdaniach, jednostką i znaczeniem jej kodów. Żaden magazyn nie jest czytany.",
           "rules": [
             "variables wyłącznie ze zmiennych zbioru",
-            "szereg półroczny wyłącznie z year_type=hydrological"
+            "szereg półroczny wyłącznie z year_type=hydrological",
+            "program wyłącznie z szeregiem dobowym albo godzinowym, który ma typ HEC (hec_type w datasets list)",
+            "program=hms z form=table przyjmuje jedną zmienną: podaj variables",
+            "tz=UTC+01:00 tylko dla szeregu godzinowego: dobowy zachowuje dobę źródła"
           ],
           "summary": "Opisz, co zawiera każda kolumna pliku szeregu."
         }
@@ -7095,7 +7098,10 @@
       "result_type": "ColumnsDocument",
       "rules": [
         "variables only from the variables of the dataset",
-        "a semi-annual series only with year_type=hydrological"
+        "a semi-annual series only with year_type=hydrological",
+        "program only with a daily or hourly series that has a HEC type (hec_type of datasets list)",
+        "program=hms with form=table takes one variable: give variables",
+        "tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day"
       ],
       "summary": "Say what each column of a file of a series holds."
     },

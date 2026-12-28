@@ -1663,7 +1663,13 @@ _CATALOG: tuple[tuple[DataCommand, str], ...] = (
         method="GET",
         requires={"form": ("program",), "stage": ("program",), "tz": ("program",)},
         exclusive=(("year_type", "program"), ("format", "program")),
-        rules=(_VARIABLES_RULE, _HALF_YEAR_RULE),
+        rules=(
+            _VARIABLES_RULE,
+            _HALF_YEAR_RULE,
+            message("commands.columns_rule_program"),
+            message("commands.columns_rule_hms"),
+            message("commands.series_hec_rule_tz"),
+        ),
     ),
     # The hours of the chart in „teraz” (ADR-030's step O6, ADR-065).
     _command(

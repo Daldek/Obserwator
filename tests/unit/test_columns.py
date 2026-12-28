@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from obserwator import describe_columns, export_hec, export_series
 from obserwator.api.main import app
-from obserwator.commands import _SERIES_DATASETS, run_command
+from obserwator.commands import _SERIES_DATASETS, run_command, validate_command
 from obserwator.datasets import get_dataset
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.messages import localize
@@ -260,6 +260,28 @@ def test_rest_answers_in_the_language_of_the_request():
         "ends in",
     ]
     assert polish.headers["cache-control"].endswith("max-age=86400")
+
+
+@pytest.mark.parametrize(
+    ("dataset", "options", "option"),
+    [
+        ("pl.imgw.hydro_daily", {"variables": ["P"]}, "variables"),
+        ("pl.imgw.hydro_semiannual", {"year_type": "calendar"}, "year_type"),
+        ("pl.imgw.hydro_semiannual", {"program": "ras"}, "dataset"),
+        ("pl.imgw.hydro_daily", {"program": "hms"}, "variables"),
+        (
+            "pl.imgw.hydro_daily",
+            {"program": "ras", "tz": "UTC+01:00"},
+            "tz",
+        ),
+    ],
+)
+def test_what_depends_on_the_dataset_is_refused_before_a_run(dataset, options, option):
+    """Rules of the catalog, as of the exports: no schema of the options says them."""
+    with pytest.raises(ObserwatorValidationError) as error:
+        validate_command("series columns", options={"dataset": dataset, **options})
+
+    assert error.value.details["option"] == option
 
 
 @pytest.mark.parametrize("options", [{}, {"program": "ras", "form": "dss"}])

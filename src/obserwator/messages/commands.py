@@ -1103,6 +1103,16 @@ MESSAGES = {
         "kolejności, każdą ze znaczeniem w całych zdaniach, jednostką i znaczeniem jej "
         "kodów. Żaden magazyn nie jest czytany.",
     ),
+    "columns_rule_program": Text(
+        "program only with a daily or hourly series that has a HEC type (hec_type of "
+        "datasets list)",
+        "program wyłącznie z szeregiem dobowym albo godzinowym, który ma typ HEC "
+        "(hec_type w datasets list)",
+    ),
+    "columns_rule_hms": Text(
+        "program=hms with form=table takes one variable: give variables",
+        "program=hms z form=table przyjmuje jedną zmienną: podaj variables",
+    ),
     "columns_offline": Text(
         "The columns of a file of {dataset} (offline, from the registries)",
         "Kolumny pliku {dataset} (offline, z rejestrów)",

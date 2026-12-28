@@ -19339,7 +19339,7 @@
     },
     "/series/columns": {
       "get": {
-        "description": "Say what each column of a file of a series holds. Give the options of series export, or of series hec with program: the answer lists that file's columns in its order, each with its meaning in whole sentences, its unit and the meaning of its codes. No store is read.\n\nRules:\n- variables only from the variables of the dataset\n- a semi-annual series only with year_type=hydrological",
+        "description": "Say what each column of a file of a series holds. Give the options of series export, or of series hec with program: the answer lists that file's columns in its order, each with its meaning in whole sentences, its unit and the meaning of its codes. No store is read.\n\nRules:\n- variables only from the variables of the dataset\n- a semi-annual series only with year_type=hydrological\n- program only with a daily or hourly series that has a HEC type (hec_type of datasets list)\n- program=hms with form=table takes one variable: give variables\n- tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day",
         "operationId": "obserwator_series_columns",
         "parameters": [
           {

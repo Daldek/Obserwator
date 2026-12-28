@@ -510,10 +510,10 @@ INVALID: dict[str, list[tuple[dict[str, object], str]]] = {
     ],
     "series columns": [
         ({}, "dataset"),
-        ({"dataset": DAILY, "variables": ["P"]}, "variables"),
-        ({"dataset": SEMIANNUAL, "year_type": "calendar"}, "year_type"),
-        ({"dataset": SEMIANNUAL, "program": "ras"}, "dataset"),
-        ({"dataset": DAILY, "program": "hms"}, "variables"),
+        ({"dataset": "pl.imgw.hydro_stations"}, "dataset"),
+        ({"dataset": DAILY, "year_type": "water"}, "year_type"),
+        ({"dataset": DAILY, "program": "mike"}, "program"),
+        ({"dataset": DAILY, "station": "01491"}, "station"),
     ],
     "series subdaily": [
         ({"root": ROOT}, "station"),
