@@ -734,3 +734,18 @@ def test_a_capture_setting_that_is_no_table_is_a_problem_and_every_default_appli
     assert (problem["code"], problem["option"]) == ("invalid_capture", "capture")
     assert publication(STATES) == "private"
     assert [line for line in text.stdout.splitlines() if "[invalid_capture]" in line]
+
+
+def test_the_poll_asks_no_source_that_is_off(tmp_path, monkeypatch, clock):
+    write_config(tmp_path, monkeypatch, f'[obserwator.capture]\n"{STATES}" = "off"\n')
+    planned = [action.status for action in poll_plan()]
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as router:
+        routes = serve(router)
+        report = poll_current()
+
+    assert planned.count("current") == 1
+    answers = {answer.dataset: answer.status for answer in report.answers}
+    assert answers.pop(STATES) == "skipped"
+    assert set(answers.values()) == {"captured"}
+    assert sum(route.call_count for route in routes.values()) == len(SOURCES) - 1
+    assert environment_report()["capture"]["sources"][STATES]["state"] == "off"

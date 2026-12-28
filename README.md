@@ -24,6 +24,10 @@ Check: `obserwator --version`. Start the GUI: `obserwator gui serve` (http://127
 4. Export one gauge to CSV: `obserwator series export --dataset pl.imgw.hydro_daily --station 152210170 --output warszawa.csv`.
 5. Put the stations on the map: `obserwator store sync --datasets pl.imgw.hydro_stations,pl.imgw.meteo_stations,pl.imgw.hydro_now,pl.imgw.meteo_now`, `obserwator stations build`, then `obserwator gui serve`.
 
+## Running it for others
+
+Obserwator brings no data with it: whoever runs an instance decides which providers it asks, and answers for the data he downloads and shows and for keeping the providers' licences. What each provider allows, and what a server leaves out until its operator sets it public, is in [Data and licensing](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#data-and-licensing).
+
 ## More
 
 - [User guide](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md): library, CLI, REST API, MCP server, GUI, configuration, store and providers.

@@ -1414,6 +1414,12 @@ class ImgwAdapter(ProviderAdapter):
             return ("imgw_hydro",)
         return ()
 
+    def no_location(self, properties: Mapping[str, object], /) -> Message | None:
+        """hydro.imgw.pl alone locates a closed station; None once its page is stored."""
+        if properties.get("details_source") is not None:
+            return None
+        return message("stations.missing_location_imgw")
+
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """
         ``private`` for hydro.imgw.pl and its backend, ``public`` for danepubliczne.imgw.pl.

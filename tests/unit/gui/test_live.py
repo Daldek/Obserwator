@@ -109,24 +109,24 @@ def test_a_failed_refresh_keeps_the_last_snapshot_and_waits_a_minute(live):
 
 def test_a_public_server_bridges_an_outage_for_an_hour(live):
     clock = Clock()
-    source = Source(live.records["states"])
+    source = Source(live.records["hydro"])
     public = CurrentData(
-        {"states": source}, clock=clock, start=inline, public=lambda: True
+        {"hydro": source}, clock=clock, start=inline, public=lambda: True
     )
-    good = public.get("states")
+    good = public.get("hydro")
 
     source.error = live.outage
     clock.now += CURRENT_KEPT_S - 1
-    bridged = public.get("states")
+    bridged = public.get("hydro")
     clock.now += 1
     # Within the minute after a failure: no new request, and no data either.
-    dropped = public.get("states")
+    dropped = public.get("hydro")
     calls = source.calls
     clock.now += CURRENT_RETRY_S
-    still = public.get("states")
+    still = public.get("hydro")
     source.error = None
     clock.now += CURRENT_RETRY_S
-    recovered = public.get("states")
+    recovered = public.get("hydro")
 
     assert bridged.items == good.items
     assert (bridged.fetched_at, bridged.error) == (good.fetched_at, live.outage)
@@ -144,12 +144,12 @@ def test_a_public_server_waits_for_a_new_answer_after_an_hour_without_requests(l
 
     def fetch():
         asked.append(clock.now)
-        return live.records["states"]
+        return live.records["hydro"]
 
-    public = CurrentData({"states": fetch}, clock=clock, public=lambda: True)
-    first = public.get("states")
+    public = CurrentData({"hydro": fetch}, clock=clock, public=lambda: True)
+    first = public.get("hydro")
     clock.now += CURRENT_KEPT_S
-    second = public.get("states")
+    second = public.get("hydro")
 
     assert len(asked) == 2
     assert second.items == first.items
@@ -415,3 +415,36 @@ def test_only_so_many_new_points_wait_for_the_live_request(live):
 
     assert (error.code, error.details["reason"]) == ("rate_limited", "pmaxtp_busy")
     assert pmaxtp.get("POT", 51.0, 21.0)["latitude"] == 51.0
+
+
+def test_a_public_gui_asks_no_source_its_operator_has_not_made_public(
+    live, tmp_path, monkeypatch
+):
+    config = tmp_path / "nogat.toml"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
+    asked = []
+
+    def source(name, fetch):
+        def run():
+            asked.append(name)
+            return fetch()
+
+        return run
+
+    current = CurrentData(
+        sources={name: source(name, fetch) for name, fetch in live.sources().items()},
+        public=lambda: True,
+    )
+
+    withheld = current.get_many(("states", "hydro"))
+    config.write_text(
+        '[obserwator.capture]\n"pl.imgw.hydro_states_current" = "public"\n',
+        encoding="utf-8",
+    )
+    shown = current.get_many(("states", "hydro"))
+
+    assert asked == ["hydro", "states"]
+    assert withheld["states"].items is None
+    assert withheld["states"].error.details["reason"] == "private"
+    assert withheld["hydro"].items and shown["states"].items

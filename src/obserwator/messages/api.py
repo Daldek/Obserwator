@@ -153,6 +153,12 @@ MESSAGES = {
         "{dataset} nie jest udostępniany przez ten serwer: jego zapisy są prywatne "
         "([obserwator.capture]); czyta je wiersz poleceń",
     ),
+    "current_private": Text(
+        "This server does not ask for {dataset}: its operator has not made the source "
+        "public ([obserwator.capture])",
+        "Ten serwer nie pyta o {dataset}: jego operator nie ustawił tego źródła jako "
+        "publiczne ([obserwator.capture])",
+    ),
     "series_private": Text(
         "{dataset} is not served by this server: it is built from private captures "
         "([obserwator.capture]); the command line reads it",

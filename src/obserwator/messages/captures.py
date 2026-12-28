@@ -64,6 +64,10 @@ MESSAGES = {
         "{source} in [obserwator.capture] is {value}; allowed: {allowed}",
         "{source} w [obserwator.capture] ma wartość {value}; dozwolone: {allowed}",
     ),
+    "source_off": Text(
+        "{dataset} is off in [obserwator.capture]: it is not asked",
+        "{dataset} jest wyłączony (off) w [obserwator.capture]: nie jest odpytywany",
+    ),
     "source_set_twice": Text(
         "{source} is set more than once in [obserwator.capture] (a quoted key and a "
         "dotted one name the same source)",

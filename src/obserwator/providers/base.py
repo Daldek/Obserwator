@@ -1509,6 +1509,15 @@ class ProviderAdapter(Protocol):
         """
         ...
 
+    def no_location(self, properties: Mapping[str, object], /) -> Message | None:
+        """
+        Why a station of the catalog has no coordinates, in the provider's own words.
+
+        Of a station none of the provider's stored files locates; None (the default) for
+        the common sentence (`obserwator.store.cards`).
+        """
+        return None
+
     def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
         """
         Whether a series reads a file of its ``inputs`` or ``series_sources`` (ADR-034).

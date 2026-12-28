@@ -24,7 +24,7 @@ from obserwator import fetch as _fetch
 from obserwator._client import ARCHIVE_MAX_BYTES, Client
 from obserwator._parsing.chmu import ListingEntry, parse_listing
 from obserwator._provider_errors import damaged_files
-from obserwator.captures import HARVEST_DAYS, _harvest, _harvested
+from obserwator.captures import HARVEST_DAYS, _harvest, _harvested, switched_off
 from obserwator.config import Settings
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -1595,6 +1595,17 @@ def _several(stations: Iterable[str] | None) -> Iterable[str] | None:
     return tuple(stations)
 
 
+def _refuse_off(datasets: Iterable[str]) -> None:
+    """Refuse a source that is ``off`` in ``[obserwator.capture]`` (ADR-079 D4)."""
+    for dataset in datasets:
+        key = get_dataset(dataset).key
+        if switched_off(key):
+            raise ObserwatorValidationError(
+                message("captures.source_off", dataset=key),
+                details={"option": "datasets", "value": key, "reason": "source_off"},
+            )
+
+
 def _selection(
     datasets: Iterable[str],
     years: YearsArg | None,
@@ -1658,6 +1669,7 @@ def _selection(
         datasets = tuple(datasets)
         if release is not None:
             _released_only(datasets, release)
+        _refuse_off(datasets)
     pace = _pace(pace_until, pace_minutes)
     captures = _capture_descriptors(datasets)
     if captures is not None:

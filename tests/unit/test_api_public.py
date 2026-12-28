@@ -568,9 +568,47 @@ def test_public_current_read_refuses_a_pair_read_per_station_and_a_private_sourc
     assert asked(upstream) == []
 
 
-def test_public_narrows_synop_warnings_and_hydro_states_as_their_provider_does(
-    public, live, upstream
+@pytest.mark.parametrize(
+    ("path", "settings_"),
+    [
+        ("hydro-states", ""),
+        ("hydro-states?main_only=true", ""),
+        ("hydro", '"pl.imgw.hydro_current" = "private"'),
+        ("synop", '"pl.imgw.meteo_synop_current" = "private"'),
+        ("warnings", '"pl.imgw.warnings_meteo_current" = "private"'),
+    ],
+)
+def test_public_asks_no_source_its_operator_has_not_made_public(
+    public, live, upstream, tmp_path, path, settings_
 ):
+    configure(tmp_path, f"[obserwator.capture]\n{settings_}\n")
+
+    answer = public.get(f"/api/v1/current/{path}")
+
+    details = problem(answer, 404, "not_found", "private")["details"]
+    assert details["option"] == "command"
+    assert asked(upstream) == []
+
+
+def test_a_kind_of_warnings_is_served_while_the_other_is_private(
+    public, live, upstream, tmp_path
+):
+    configure(
+        tmp_path,
+        '[obserwator.capture]\n"pl.imgw.warnings_meteo_current" = "private"\n',
+    )
+    FakeImgw(upstream).publish_live()
+
+    answer = public.get("/api/v1/current/warnings?kind=hydro")
+
+    assert [item["id"] for item in answer.json()["result"]] == ["17"]
+    assert not any("meteo" in url for url in asked(upstream))
+
+
+def test_public_narrows_synop_warnings_and_hydro_states_as_their_provider_does(
+    public, live, upstream, tmp_path
+):
+    configure(tmp_path, STATES_PUBLIC)
     imgw = FakeImgw(upstream)
     imgw.publish_live()
 

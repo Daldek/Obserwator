@@ -19,7 +19,9 @@ from obserwator.attribution import attribution
 from obserwator.datasets import _source_address, get_dataset
 from obserwator.exceptions import ObserwatorConnectionError
 from obserwator.providers.base import Answer
+from obserwator.store.cards import missing_parts
 from obserwator.store.live_tail import TAIL_HOURS, LiveTail
+from obserwator.store.types import StationFeature
 from tests.unit.gui.conftest import HYDRO, HYDRO_CHMU, METEO
 from tests.unit.gui.hourly import CHMU, IMGW, FakeTail, plant_hours
 
@@ -281,3 +283,55 @@ def test_without_a_stored_hour_the_tail_asks_the_most_hours(
     assert document["stored"]["last"] is None
     assert document["live"]["dates"][0] == "2026-11-23T00:00:00Z"
     assert fetch.asked == [("CHMU", HYDRO_CHMU, TAIL_HOURS)]
+
+
+def test_the_card_says_why_its_chart_or_its_place_on_the_map_is_missing(chart):
+    client, _ = chart()
+
+    def missing(code, lang):
+        card = client.get(f"/api/stations/{code}", headers={"Accept-Language": lang})
+        return card.json()["missing"]
+
+    ((english,), (polish,)) = missing(HYDRO, "en"), missing(HYDRO, "pl")
+
+    assert (english["what"], english["reason"]) == ("subdaily", "private")
+    assert "private" in english["text"] and "prywatne" in polish["text"]
+    assert missing(HYDRO_CHMU, "en") == []
+
+
+def test_without_hydro_back_the_stored_hours_are_served_and_nothing_is_asked(chart):
+    client, fetch = chart('[obserwator.capture]\n"pl.imgw.hydro_operational" = "off"\n')
+
+    hours = client.get(f"/api/station/{HYDRO}/subdaily").json()
+    card = client.get(f"/api/stations/{HYDRO}").json()
+
+    assert any(value is not None for value in hours["stored"]["values"]["H"])
+    assert hours["live"] is None
+    assert fetch.asked == []
+    assert card["subdaily"] is True
+    assert [(item["what"], item["reason"]) for item in card["missing"]] == [
+        ("live", "off")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("properties", "reason", "word"),
+    [
+        ({"details_source": None}, "none", "hydro.imgw.pl"),
+        ({"details_source": "pl.imgw.hydro_details"}, "none", "no coordinates"),
+        ({"details_source": None}, "zero", "wrong"),
+    ],
+)
+def test_a_station_off_the_map_says_why(properties, reason, word):
+    feature = StationFeature(
+        "149190399",
+        None,
+        {"kind": "meteo", "location_missing_reason": reason, **properties},
+    )
+
+    ((what, why, text),) = [
+        (item["what"], item["reason"], item["text"]) for item in missing_parts(feature)
+    ]
+
+    assert (what, why) == ("location", reason)
+    assert word in text

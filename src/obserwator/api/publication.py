@@ -24,6 +24,8 @@ from pathlib import Path
 from typing import cast
 
 from obserwator.api import _current
+from obserwator.api.front import serves_public
+from obserwator.captures import may_ask
 from obserwator.captures import private_datasets as _private
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -78,7 +80,8 @@ def guard(options: Mapping[str, object], *, command: str | None = None) -> None:
     keys of datasets), before the command runs or plans. A sub-daily series of a
     private source (ADR-031) is refused alike, and so is ``current read`` of a
     provider and kind whose source is private (ADR-043, `obserwator.current.
-    CURRENT_SOURCES`).
+    CURRENT_SOURCES`). A command of IMGW-PIB's current data is refused while the server
+    may not ask one of its sources (`obserwator.captures.may_ask`, ADR-079).
 
     Parameters
     ----------
@@ -91,8 +94,8 @@ def guard(options: Mapping[str, object], *, command: str | None = None) -> None:
     Raises
     ------
     ObserwatorError
-        ``not_found`` (``details.option`` ``dataset``, ``datasets``, ``plan`` or
-        ``provider``, ``details.reason`` ``private``).
+        ``not_found`` (``details.option`` ``dataset``, ``datasets``, ``plan``,
+        ``provider`` or ``command``, ``details.reason`` ``private``).
     """
     private = {descriptor.key: descriptor for descriptor in _private()}
     if not private:
@@ -107,6 +110,19 @@ def guard(options: Mapping[str, object], *, command: str | None = None) -> None:
             if item.archive.dataset in private:
                 raise _not_found(
                     private[item.archive.dataset], "plan", item.archive.server_path
+                )
+    if command is not None:
+        public = serves_public()
+        for key in _current.command_sources(command, options.get("kind")):
+            if key in private and not may_ask(key, public=public):
+                raise ObserwatorError(
+                    message("api.current_private", dataset=key),
+                    code="not_found",
+                    details={
+                        "option": "command",
+                        "value": command,
+                        "reason": "private",
+                    },
                 )
     if command == _current.COMMAND:
         provider = options.get("provider")

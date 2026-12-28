@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import obserwator
 from obserwator import _pmaxtp_kept
 from obserwator._jsonable import utc_now
+from obserwator.captures import may_ask
 from obserwator.datasets import get_provider, providers
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._traffic import RateLimit
@@ -197,6 +198,15 @@ SOURCES: Mapping[str, Callable[[], Any]] = get_provider(
 """The sources of current data by the name the API gives them (its adapter's, ADR-029)."""
 
 
+_DATASETS: Mapping[str, str] = {
+    "states": "pl.imgw.hydro_states_current",
+    "hydro": "pl.imgw.hydro_current",
+    "meteo": "pl.imgw.meteo_current",
+    "synop": "pl.imgw.meteo_synop_current",
+}
+"""The capture dataset of each source: `CurrentData` asks none it may not (`may_ask`)."""
+
+
 def _by_code(fetch: Callable[[], Iterable[Any]]) -> Records:
     """The records of a source by station code (each with ``station_code``, ``model_dump``)."""
     return {
@@ -270,6 +280,8 @@ class CurrentData:
         time, the next try a `CURRENT_RETRY_S` after a failure) and gives its last
         snapshot at once; only a source without an answer to serve is waited for: one
         that never answered or, on a server for the public, not for `CURRENT_KEPT_S`.
+        A source this server may not ask (`obserwator.captures.may_ask`) is not asked:
+        its snapshot has no answer and an error that names it.
 
         Parameters
         ----------
@@ -282,8 +294,22 @@ class CurrentData:
             Per name the last successful answer (``items`` None without one to serve)
             and the error of the last attempt.
         """
-        names = tuple(names)
         public = self._public()
+        withheld: dict[str, Snapshot[Records]] = {}
+        allowed = []
+        for name in names:
+            dataset = _DATASETS.get(name)
+            if dataset is None or may_ask(dataset, public=public):
+                allowed.append(name)
+            else:
+                withheld[name] = Snapshot(
+                    error=ObserwatorError(
+                        message("api.current_private", dataset=dataset),
+                        code="not_found",
+                        details={"reason": "private"},
+                    )
+                )
+        names = allowed
         started: list[Callable[[], None]] = []
         waits: list[threading.Event] = []
         with self._lock:
@@ -312,7 +338,7 @@ class CurrentData:
         for done in waits:
             done.wait()
         with self._lock:
-            return {name: self._sources[name].snapshot for name in names}
+            return {name: self._sources[name].snapshot for name in names} | withheld
 
     @staticmethod
     def _due(source: _Source[Records], now: float) -> bool:

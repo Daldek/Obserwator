@@ -179,6 +179,22 @@ def test_the_operator_decides_per_request_in_nogat_toml(server):
     assert_private(closed, PUBLIC, "datasets")
 
 
+def test_a_server_of_its_own_computer_asks_the_water_states_until_they_are_set_private(
+    server, respx_mock
+):
+    states = respx_mock.get(URLS[PRIVATE]).respond(200, json=[])
+
+    by_default = server.client.get("/api/v1/current/hydro-states")
+    server.config.write_text(
+        f'[obserwator.capture]\n"{PRIVATE}" = "private"\n', encoding="utf-8"
+    )
+    closed = server.client.get("/api/v1/current/hydro-states")
+
+    assert by_default.status_code == 200
+    assert_private(closed, PRIVATE, "command")
+    assert states.call_count == 1
+
+
 def test_a_private_telemetry_is_not_found_by_its_dataset_or_a_version_path(server):
     # IMGW-PIB's telemetry is no capture: its versions lie below its server
     # directory, Arch/Telemetria/Hydro/<YYYY>/Hydro_<YYYY-MM>.

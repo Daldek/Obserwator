@@ -4,6 +4,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+### Added
+
+- **A source can be switched off alone:** `off` in `[obserwator.capture]`. No server, hourly poll or `store sync` asks
+  it and `series build` leaves it out. With `"pl.imgw.hydro_operational" = "off"` a server shows the hourly chart of
+  IMGW-PIB's gauges from the public telemetry alone, to the last published month
+  ([USAGE](USAGE.md#hourly-series)).
+- **A station's card says what it has not and why:** `missing` of `stations read` names the location, the hourly chart
+  or its latest hours, each with a sentence to show.
+
+### Changed
+
+- **A server for the public asks hydro.imgw.pl for the water states only when its operator allows it**
+  ([ADR-079](DECISIONS.md#adr-079-a-server-asks-only-the-sources-its-operator-allows)). `current hydro-states` answers
+  404 with `details.reason` `private`, and the old GUI's „teraz” leaves the states out, until
+  `"pl.imgw.hydro_states_current" = "public"` stands in `[obserwator.capture]`; the terms of hydro.imgw.pl allow private
+  use only. A server on your own computer asks as before, unless you set the source `private`. The other commands of
+  current data honour the same section: a source set `private` is not asked.
+
+### Fixed
+
+- **PIG-PIB's hourly series are built in a fraction of the memory.** A month of the first harvest, which holds the
+  whole table, took over 5 GB; the answers are now read one page at a time (a million rows: from about 2.4 GB to
+  0.3 GB in the reader). The series are the same.
+
+### Documentation
+
+- The README and [USAGE](USAGE.md#data-and-licensing) say who answers for the data an instance downloads: whoever runs it.
+
 ## [3.19.0] - 2026-12-28
 
 ### Deprecated

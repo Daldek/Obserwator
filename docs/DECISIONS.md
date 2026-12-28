@@ -77,6 +77,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-076](#adr-076-the-catchments-of-čhmús-gauges) | The catchments of ČHMÚ's gauges | 2026-12-25 | Accepted; extends [ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store), completes [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) |
 | [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) | Stored analyses of the wind and of the sea | 2026-12-25 | Accepted; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6 |
 | [ADR-078](#adr-078-what-each-column-of-a-file-holds) | What each column of a file holds | 2026-12-27 | Accepted; extends [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention), [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) and [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) |
+| [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) | A server asks only the sources its operator allows | 2026-12-28 | Accepted; amends [ADR-030](#adr-030-captures-and-the-operational-tier) D5 |
 
 ---
 
@@ -2783,3 +2784,25 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Additive: one command, one document. A new column of an export needs its words, and `tests/unit/test_columns.py` fails without them.
 
 **Tests.** `tests/unit/test_columns.py`.
+
+## ADR-079: A server asks only the sources its operator allows
+
+**Date:** 2026-12-28  
+**Status:** Accepted  
+**Standard:** Nogat DEV-15.9, AGI-6.8; amends [ADR-030](#adr-030-captures-and-the-operational-tier) D5
+
+**Context.** ADR-030 D5 keeps the captures of a private source, and the series built from them, off the public surfaces. The commands of current data of IMGW-PIB were not covered: a server for the public with the default settings asked hydro.imgw.pl's backend for the water states and showed them, although its terms allow private use only, and an operator could stop it only by turning the whole of IMGW-PIB off.
+
+**Decisions.**
+
+- **D1 No request to a source that is not allowed.** `current hydro`, `meteo`, `synop`, `warnings` and `hydro-states` are refused before any request (`not_found`, `details.reason` `private`) while one of their sources is set `private` in `[obserwator.capture]`; the GUI's „teraz” leaves that source out and says why in its snapshot.
+- **D2 A default counts for the public only.** A source `private` by default is asked by a server that answers its own computer, which the terms allow, and never by one that serves the public (`api_public`, a front's keys, a GUI with an operator). `obserwator.captures.may_ask` is the one place of this rule.
+- **D3 The command line and the library ask as before:** a person's own request.
+- **D4 A third state, `off`.** Such a source is not used at all: no server, hourly poll or `store sync` asks it, and a series built from several sources is built, and has its publication state and its lines, without it. With `"pl.imgw.hydro_operational" = "off"` IMGW-PIB's hourly series comes from the telemetry alone, which is public, so a server shows its chart; the live tail is not asked. Months built before keep the hours of the source until `series build` runs once without `--start`.
+- **D5 A card says what is missing.** `obserwator-station-card/1` has `missing`: `location`, `subdaily` and `live`, each with a `reason` and a whole sentence in the language asked for. IMGW-PIB's public data hold no coordinates of closed stations (its lists have none, the current-data API gives those of the stations that report), so without hydro.imgw.pl's station pages they are on the list only, and the card says that.
+
+**Alternatives rejected.** A setting of its own for hydro.imgw.pl: the section exists and names every source. Serving the telemetry's hours of a series built from both sources: every reader of a month would have to drop points by their tier. Coordinates read from the digits of the station code: a hypothesis, not a published location. The rule without D2: a person's own map would lose its colours for a restriction that does not concern him.
+
+**Consequences.** A public server whose operator relied on the default loses the water states until he sets the source `public`.
+
+**Tests.** `tests/unit/test_api_public.py`, `tests/unit/test_api_captures.py`, `tests/unit/test_captures.py`, `tests/unit/test_series_subdaily.py`, `tests/unit/gui/test_live.py`, `tests/unit/gui/test_current_chart.py`.
