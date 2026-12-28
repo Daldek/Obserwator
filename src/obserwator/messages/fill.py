@@ -64,6 +64,12 @@ MESSAGES = {
         "Run the same command again: it goes on from there",
         "Uruchom to samo polecenie jeszcze raz: ruszy dalej od tego miejsca",
     ),
+    "again_whole": Text(
+        "What the steps above lack is told where each of them ran. The same command run "
+        "again asks for it and leaves what is there",
+        "Czego brakuje w krokach powyżej, jest napisane tam, gdzie każdy z nich działał. "
+        "To samo polecenie uruchomione jeszcze raz o to zapyta i zostawi to, co już jest",
+    ),
     "bad_first_year": Text(
         "--first-year must be a year from 1800 to {last}",
         "--first-year musi być rokiem od 1800 do {last}",

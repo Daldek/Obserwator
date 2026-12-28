@@ -84,8 +84,10 @@ def _lines(report: FillReport, lang: Lang, *, check: bool) -> str:
                 rest=len(report.steps) - ok - part - failed,
             )
         )
-        if report.status != "ok":
+        if report.status == "cancelled":
             found.append(message("fill.again"))
+        elif report.status != "ok":
+            found.append(message("fill.again_whole"))
     if report.left_out:
         found.append(message("fill.left_heading"))
         found += ["  " + localize(item.text, lang) for item in report.left_out]
