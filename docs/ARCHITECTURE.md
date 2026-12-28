@@ -353,6 +353,7 @@ Contracts with their own `/N` counters, independent of the package version:
 | `obserwator-current/1` | `current read` document: one row per station and variable with a current value (`schemas/obserwator-current-1.schema.json`, [ADR-043](DECISIONS.md#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention)) |
 | `obserwator-profiles/1` | `profiles.json` of a month's version of a profile dataset under `profiles/` (each station's Parquet file, checksum, rows, depths and hours per variable; [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)) |
 | `obserwator-profile/1` | `profiles read` document: one station's rows by time, variable and depth (`schemas/obserwator-profile-1.schema.json`, [ADR-047](DECISIONS.md#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems)) |
+| `obserwator-fill/1` | `store fill` plan or report: its steps, what the settings leave out and the rough sizes and times (`schemas/obserwator-fill-1.schema.json`, [ADR-080](DECISIONS.md#adr-080-everything-the-settings-allow-in-one-call)) |
 | `obserwator-hec/1` | `series hec` document: one station's series as a table or a HEC-DSS file of HEC-RAS or HEC-HMS (`schemas/obserwator-hec-1.schema.json`, [ADR-045](DECISIONS.md#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms)) |
 | `obserwator-pmaxtp-result/1` | `pmaxtp fetch` and `pmaxtp read` document: the PMAXTP quantiles at one point (`schemas/obserwator-pmaxtp-result-1.schema.json`) |
 | `obserwator-prune/1` | `store prune` report: the versions deleted or, with `--check`, to delete, and those that stay with the reason (`schemas/obserwator-prune-1.schema.json`, [ADR-072](DECISIONS.md#adr-072-the-operator-deletes-superseded-versions)) |
@@ -514,6 +515,7 @@ Obserwator/
 │   │   ├── main.py       # Entry point (version, server, mcp, admin, config, gui, catalog groups)
 │   │   ├── config_cmd.py # obserwator config show
 │   │   ├── prune_cmd.py  # obserwator store prune, outside the catalog (ADR-072)
+│   │   ├── fill_cmd.py   # obserwator store fill, outside the catalog (ADR-080)
 │   │   ├── gui_cmd.py    # obserwator gui serve
 │   │   ├── _dispatch.py  # Catalog-driven command generation (only adapter), flags of every command
 │   │   ├── _help.py      # The help of every level, in the language of the call

@@ -8,6 +8,11 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 
 ### Added
 
+- **`store fill`: one command that fetches and builds everything the settings allow**
+  ([ADR-080](DECISIONS.md#adr-080-everything-the-settings-allow-in-one-call), [USAGE](USAGE.md#everything-at-once)).
+  `--check` shows the steps, what the settings leave out and why, and a rough size and time; a run that was cut short
+  goes on where it stopped; `--first-year` shortens it. Its report is `obserwator-fill/1`
+  (`schemas/obserwator-fill-1.schema.json`).
 - **A source can be switched off alone:** `off` in `[obserwator.capture]`. No server, hourly poll or `store sync` asks
   it and `series build` leaves it out. With `"pl.imgw.hydro_operational" = "off"` a server shows the hourly chart of
   IMGW-PIB's gauges from the public telemetry alone, to the last published month
@@ -27,8 +32,8 @@ follow [SemVer](https://semver.org/). Every change of the public API and of the 
 ### Fixed
 
 - **PIG-PIB's hourly series are built in a fraction of the memory.** A month of the first harvest, which holds the
-  whole table, took over 5 GB; the answers are now read one page at a time (a million rows: from about 2.4 GB to
-  0.3 GB in the reader). The series are the same.
+  whole table, took over 5 GB; the answers are now read one page at a time (measured on a made harvest of a
+  million rows: from 1.7 GB to 0.3 GB). The series are the same.
 
 ### Documentation
 

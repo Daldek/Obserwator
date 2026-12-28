@@ -4,8 +4,8 @@ Entry point of the ``obserwator`` command line.
 The groups ``datasets``, ``stations``, ``current``, ``pmaxtp``, ``store``,
 ``series`` and ``commands`` are generated from the command catalog
 by `obserwator.cli._dispatch`; ``obserwator server``,
-``obserwator mcp``, ``obserwator gui``, ``obserwator admin`` and ``obserwator store prune``
-stay outside the catalog.
+``obserwator mcp``, ``obserwator gui``, ``obserwator admin``, ``obserwator store prune``
+and ``obserwator store fill`` stay outside the catalog.
 Examples::
 
     obserwator datasets download --dataset hydro/dobowe --years 2023 --months 1
@@ -34,7 +34,7 @@ from rich.console import Console
 
 from obserwator._install import install_command
 from obserwator._version import __version__
-from obserwator.cli import admin, config_cmd, gui_cmd, prune_cmd
+from obserwator.cli import admin, config_cmd, fill_cmd, gui_cmd, prune_cmd
 from obserwator.cli._dispatch import (
     ObserwatorCommand,
     ObserwatorGroup,
@@ -75,7 +75,9 @@ app = typer.Typer(
 # Console for rich output
 console = Console()
 
-prune_cmd.register(register_catalog(app)["store"])
+_store = register_catalog(app)["store"]
+prune_cmd.register(_store)
+fill_cmd.register(_store)
 
 
 @app.callback()

@@ -78,6 +78,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) | Stored analyses of the wind and of the sea | 2026-12-25 | Accepted; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6 |
 | [ADR-078](#adr-078-what-each-column-of-a-file-holds) | What each column of a file holds | 2026-12-27 | Accepted; extends [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention), [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) and [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) |
 | [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) | A server asks only the sources its operator allows | 2026-12-28 | Accepted; amends [ADR-030](#adr-030-captures-and-the-operational-tier) D5 |
+| [ADR-080](#adr-080-everything-the-settings-allow-in-one-call) | Everything the settings allow in one call | 2026-12-28 | Accepted; builds on [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) and [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) |
 
 ---
 
@@ -2806,3 +2807,25 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** A public server whose operator relied on the default loses the water states until he sets the source `public`.
 
 **Tests.** `tests/unit/test_api_public.py`, `tests/unit/test_api_captures.py`, `tests/unit/test_captures.py`, `tests/unit/test_series_subdaily.py`, `tests/unit/gui/test_live.py`, `tests/unit/gui/test_current_chart.py`.
+
+## ADR-080: Everything the settings allow in one call
+
+**Date:** 2026-12-28  
+**Status:** Accepted  
+**Standard:** Nogat DAT-8.3, AGI-4.2; builds on [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule), [ADR-072](#adr-072-the-operator-deletes-superseded-versions) and [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows)
+
+**Context.** To fill his own server a person had to write a script of some fifty calls in their right order: one command a dataset, because a first year common to several datasets refuses the whole call, a list of stations for ČHMÚ's daily meteorology, the catalogs before and after the series.
+
+**Decisions.**
+
+- **D1 `store fill`** derives the steps from the registry (`inputs`, `first_year`, the providers' station sources) and the settings (`[obserwator.instance.providers]`, `e_obs`, `[obserwator.capture]`), so a new dataset is a new step without a change here. hydro.imgw.pl's station pages, which are no source of the section, follow its water states.
+- **D2 Every step is another command** in a process of its own: it does nothing that command does not, can be run by hand, and gives its memory back. A step that fails stops no other.
+- **D3 Resuming is that of the commands,** which fetch and build nothing twice. Beside it a run writes down the steps it finished (`<state_dir>/obserwator/fill`), and one that was cut short goes on from there; one that reached its end begins anew.
+- **D4 Outside the catalog,** as `store prune`: a job of days is started by the one who runs the computer, never by a request to a server or by an agent.
+- **D5 `--check` asks nobody.** The sizes and times are of a provider's whole record, measured or added up in 2026, and null where nobody measured: asking every provider for every file would be tens of thousands of requests.
+
+**Alternatives rejected.** A timer of its own: the scheduled calls of ADR-056 fetch only what is new. Several downloads at once: the providers' limits.
+
+**Consequences.** Additive: one command, one document (`obserwator-fill/1`).
+
+**Tests.** `tests/unit/test_store_fill.py`.

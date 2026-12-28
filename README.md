@@ -26,6 +26,8 @@ Check: `obserwator --version`. Start the GUI: `obserwator gui serve` (http://127
 
 ## Running it for others
 
+`obserwator store fill --check` shows what a whole server needs, `obserwator store fill` fetches and builds it ([Everything at once](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#everything-at-once)).
+
 Obserwator brings no data with it: whoever runs an instance decides which providers it asks, and answers for the data he downloads and shows and for keeping the providers' licences. What each provider allows, and what a server leaves out until its operator sets it public, is in [Data and licensing](https://github.com/Daldek/Obserwator/blob/main/docs/USAGE.md#data-and-licensing).
 
 ## More
