@@ -127,6 +127,7 @@ from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
+    from obserwator.messages import Message
     from obserwator.store.catalog import CatalogBuild
     from obserwator.store.types import CatalogReport, PlanAction
 
@@ -214,6 +215,14 @@ _KINDS: Mapping[Api, Kind] = MappingProxyType({"metobs": "meteo", "hydroobs": "h
 _DAILY_CODES: Mapping[str, str] = MappingProxyType(
     {DAILY: DAILY, RECENT: DAILY, HYDRO_DAILY: HYDRO_DAILY}
 )
+_QUALITY: Mapping[str, Message] = MappingProxyType(
+    {
+        "G": message("columns.smhi_g"),
+        "Y": message("columns.smhi_y"),
+        "O": message("columns.smhi_o"),
+    }
+)
+"""SMHI's codes of quality, as its files describe them."""
 _ENDS = "smhi_archive_ends"
 """The key in `SeriesContext.state` of each archive's end, by station and parameter."""
 _PATH = re.compile(
@@ -395,6 +404,12 @@ class SmhiAdapter(ProviderAdapter):
     served_by_default = False
     # SMHI's guidelines: no needless load (ADR-048 D7, question 7).
     min_spacing = MIN_SPACING
+
+    def code_meanings(
+        self, variable: str, field: Literal["quality", "source_flag"], /
+    ) -> Mapping[str, Message]:
+        """SMHI's codes of the quality of a value (ADR-048 D5)."""
+        return _QUALITY if field == "source_flag" else {}
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """``public``: CC BY 4.0 lets anyone use and redistribute the data."""

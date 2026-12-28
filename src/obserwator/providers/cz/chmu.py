@@ -120,6 +120,7 @@ from obserwator.variables import source_codes
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
     from obserwator.datasets import ProviderDescriptor
+    from obserwator.messages import Message
     from obserwator.store.catalog import CatalogBuild
     from obserwator.store.types import CatalogReport
 
@@ -184,6 +185,39 @@ _METEO_CURRENT = "cz.chmu.meteo_current"
 _NOW_AT_ONCE = 6
 """How many stations' ``now`` files are asked for at a time, as a browser asks one server:
 one after the other the 547 files of 2026-12-27 took two minutes."""
+_QUALITY: Mapping[str, Message] = MappingProxyType(
+    {
+        "0": message("columns.chmu_quality_0"),
+        "1": message("columns.chmu_quality_1"),
+        "2": message("columns.chmu_quality_2"),
+        "3": message("columns.chmu_quality_3"),
+        "4": message("columns.chmu_quality_4"),
+        "5": message("columns.chmu_quality_5"),
+    }
+)
+"""ČHMÚ's codes of quality: ``FLAG2`` of ``meteorology/climate/historical/metadata/meta4.json``."""
+_FLAGS: Mapping[str, Mapping[str, Message]] = MappingProxyType(
+    {
+        "P": {
+            "M": message("columns.chmu_flag_manual"),
+            "T": message("columns.chmu_flag_trace"),
+        },
+        "snow_cover": {
+            "A": message("columns.chmu_flag_artificial"),
+            "N": message("columns.chmu_flag_patchy"),
+            "P": message("columns.chmu_flag_dusting"),
+            "U": message("columns.chmu_flag_impossible"),
+            "Z": message("columns.chmu_flag_negative"),
+        },
+        "fresh_snow": {
+            "A": message("columns.chmu_flag_artificial"),
+            "N": message("columns.chmu_flag_patchy"),
+            "P": message("columns.chmu_flag_dusting"),
+            "R": message("columns.chmu_flag_melted"),
+        },
+    }
+)
+"""ČHMÚ's flags of ``SRA``, ``SCE`` and ``SNO``: ``meta3.json`` beside it, read 2026-12-27."""
 _NOW_DOWN = 2 * _NOW_AT_ONCE
 """How many ``now`` files fail in a row before the server is taken to be down."""
 _CURRENT_SOURCES: Mapping[Kind, str] = MappingProxyType(
@@ -1297,6 +1331,12 @@ class ChmuAdapter(ProviderAdapter):
     kinds: tuple[Kind, ...] = ("hydro", "meteo", "groundwater")
     archive_suffixes = (".json", ".csv")
     sidecar_station = True
+
+    def code_meanings(
+        self, variable: str, field: Literal["quality", "source_flag"], /
+    ) -> Mapping[str, Message]:
+        """ČHMÚ's ``QUALITY`` (``meta4.json``) and its ``FLAG`` of an element (``meta3``)."""
+        return _QUALITY if field == "quality" else _FLAGS.get(variable, {})
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """``public``: ČHMÚ's open data are CC BY 4.0 (ADR-030 D5)."""

@@ -3673,6 +3673,10 @@
               "value": "series hec"
             },
             {
+              "meaning": "Say what each column of a file of a series holds.",
+              "value": "series columns"
+            },
+            {
               "meaning": "Read the hours of one hydrological station up to now.",
               "value": "series subdaily"
             },
@@ -6672,6 +6676,434 @@
       ],
       "store_only": true,
       "summary": "Build the Parquet series of a dataset from the raw root."
+    },
+    {
+      "check": null,
+      "description": "Say what each column of a file of a series holds. Give the options of series export, or of series hec with program: the answer lists that file's columns in its order, each with its meaning in whole sentences, its unit and the meaning of its codes. No store is read.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "obserwator series columns --dataset cz.chmu.meteo_daily --variables P --year-type both --json",
+          "result": {
+            "columns": [
+              {
+                "meaning": "The hydrological year: 1 November to 31 October, named after the year it ends in",
+                "name": "hydro_year",
+                "unit": null,
+                "values": null
+              }
+            ],
+            "dataset": "cz.chmu.meteo_daily",
+            "parts": null,
+            "schema": "obserwator-columns/1"
+          }
+        },
+        {
+          "call": "obserwator series columns --dataset pl.imgw.hydro_daily --program ras --form dss --json",
+          "result": {
+            "columns": [
+              {
+                "name": "STAGE",
+                "unit": "m"
+              }
+            ],
+            "parts": [
+              {
+                "meaning": "The river",
+                "name": "A"
+              }
+            ]
+          }
+        }
+      ],
+      "exclusive": [
+        [
+          "year_type",
+          "program"
+        ],
+        [
+          "format",
+          "program"
+        ]
+      ],
+      "function": "describe_columns",
+      "group": "series",
+      "i18n": {
+        "pl": {
+          "description": "Opisz, co zawiera każda kolumna pliku szeregu. Podaj opcje series export albo, z program, series hec: odpowiedź wymienia kolumny tego pliku w ich kolejności, każdą ze znaczeniem w całych zdaniach, jednostką i znaczeniem jej kodów. Żaden magazyn nie jest czytany.",
+          "rules": [
+            "variables wyłącznie ze zmiennych zbioru",
+            "szereg półroczny wyłącznie z year_type=hydrological",
+            "program wyłącznie z szeregiem dobowym albo godzinowym, który ma typ HEC (hec_type w datasets list)",
+            "program=hms z form=table przyjmuje jedną zmienną: podaj variables",
+            "tz=UTC+01:00 tylko dla szeregu godzinowego: dobowy zachowuje dobę źródła"
+          ],
+          "summary": "Opisz, co zawiera każda kolumna pliku szeregu."
+        }
+      },
+      "name": "series columns",
+      "operation_id": "obserwator_series_columns",
+      "options": [
+        {
+          "description": "Series dataset: key, slug or legacy alias, e.g. pl.imgw.hydro_daily",
+          "enum": [
+            {
+              "meaning": "Daily hydrological data",
+              "value": "pl.imgw.hydro_daily"
+            },
+            {
+              "meaning": "Monthly hydrological data",
+              "value": "pl.imgw.hydro_monthly"
+            },
+            {
+              "meaning": "Semi-annual and annual hydrological data",
+              "value": "pl.imgw.hydro_semiannual"
+            },
+            {
+              "meaning": "Daily meteorological data from climate stations",
+              "value": "pl.imgw.meteo_climate_daily"
+            },
+            {
+              "meaning": "Daily meteorological data from precipitation stations",
+              "value": "pl.imgw.meteo_precip_daily"
+            },
+            {
+              "meaning": "Daily meteorological data from synoptic stations",
+              "value": "pl.imgw.meteo_synop_daily"
+            },
+            {
+              "meaning": "Hourly hydrological series (H, Q, T) of the telemetry and of hydro.imgw.pl: operational data, unverified, each hour with its tier",
+              "value": "pl.imgw.hydro_subdaily"
+            },
+            {
+              "meaning": "Hourly series of the synoptic stations: wind, air temperature, humidity, pressure and 6-hour precipitation",
+              "value": "pl.imgw.meteo_subdaily"
+            },
+            {
+              "meaning": "ČHMÚ — daily hydrological data (H, Q, T)",
+              "value": "cz.chmu.hydro_daily"
+            },
+            {
+              "meaning": "ČHMÚ — daily meteorological data (precipitation, air temperature, snow)",
+              "value": "cz.chmu.meteo_daily"
+            },
+            {
+              "meaning": "ČHMÚ — daily groundwater data (level, spring yield, water temperature)",
+              "value": "cz.chmu.groundwater_daily"
+            },
+            {
+              "meaning": "ČHMÚ — weekly groundwater data (level, spring yield, water temperature)",
+              "value": "cz.chmu.groundwater_weekly"
+            },
+            {
+              "meaning": "ČHMÚ — hourly hydrological series (H, Q, T) of the validated hours and of the recent days: operational data where unverified, each hour with its tier",
+              "value": "cz.chmu.hydro_subdaily"
+            },
+            {
+              "meaning": "Gdańskie Wody — hourly hydrological series (water level in m a.s.l., discharge, water temperature): raw data without verification",
+              "value": "pl.gdanskiewody.hydro_hourly"
+            },
+            {
+              "meaning": "Gdańskie Wody — hourly meteorological series (precipitation, air temperature, wind, pressure, humidity, irradiance): raw data without verification",
+              "value": "pl.gdanskiewody.meteo_hourly"
+            },
+            {
+              "meaning": "Gdańskie Wody — daily hydrological series of the provider's day (06:00 to 05:59 UTC): raw data without verification",
+              "value": "pl.gdanskiewody.hydro_daily"
+            },
+            {
+              "meaning": "Gdańskie Wody — daily meteorological series of the provider's day (06:00 to 05:59 UTC): raw data without verification",
+              "value": "pl.gdanskiewody.meteo_daily"
+            },
+            {
+              "meaning": "PIG-PIB — groundwater readings of the MWP database (depth to water, spring yield), one file per month as published",
+              "value": "pl.pig.groundwater_readings"
+            },
+            {
+              "meaning": "PIG-PIB — hourly groundwater series of the automatic points (depth to water, level in m a.s.l.): operational data, unverified",
+              "value": "pl.pig.groundwater_subdaily"
+            },
+            {
+              "meaning": "PIG-PIB — hourly water temperature of the automatic points' loggers: operational data, unverified",
+              "value": "pl.pig.groundwater_logger_subdaily"
+            },
+            {
+              "meaning": "CAMELS-PL — daily catchment means of E-OBS (precipitation, temperature, wind, humidity, radiation, pressure)",
+              "value": "pl.camels.forcing_eobs_daily"
+            },
+            {
+              "meaning": "CAMELS-PL — daily catchment means of G2DC-PL+ (precipitation, temperature, humidity, wind; to 2019)",
+              "value": "pl.camels.forcing_g2dc_daily"
+            },
+            {
+              "meaning": "CAMELS-PL — model output: discharge simulated by the LSTM and HBV models and potential evapotranspiration (Hargreaves, Penman–Monteith)",
+              "value": "pl.camels.simulations_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ERA5-Land (precipitation, temperature, snow, radiation, wind, soil water, evapotranspiration)",
+              "value": "cz.camelschmu.forcing_era5land_daily"
+            },
+            {
+              "meaning": "CAMELS-CZ — daily catchment means of ČHMÚ's precipitation and temperature, with potential evapotranspiration",
+              "value": "cz.camelschmu.forcing_chmu_daily"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly sea level and water temperature of the tide gauges: operational data, unverified",
+              "value": "eu.cmems.tide_gauge_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly single-level values of the moorings and buoys (sea level, temperature, salinity, currents, waves): operational data, unverified",
+              "value": "eu.cmems.mooring_hourly"
+            },
+            {
+              "meaning": "Copernicus Marine — hourly wind of the fixed platforms of every type, with the height it is measured at: operational data, unverified",
+              "value": "eu.cmems.wind_hourly"
+            },
+            {
+              "meaning": "SMHI — daily meteorological data",
+              "value": "se.smhi.meteo_daily"
+            },
+            {
+              "meaning": "SMHI — daily hydrological data",
+              "value": "se.smhi.hydro_daily"
+            },
+            {
+              "meaning": "Syke — daily hydrological data",
+              "value": "fi.syke.hydro_daily"
+            },
+            {
+              "meaning": "FMI — daily meteorological data",
+              "value": "fi.fmi.meteo_daily"
+            }
+          ],
+          "flags": [
+            "--dataset"
+          ],
+          "label": "Dataset",
+          "name": "dataset",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Station of the file; the columns are the same for every station",
+          "flags": [
+            "--station"
+          ],
+          "label": "Station",
+          "name": "station",
+          "pattern": "^([A-Z][A-Z0-9]{1,15}:)?([0-9]{9}|0-[0-9]{1,5}-[0-9]{1,5}-[0-9A-Z]{1,16}|[1-9][0-9]{0,5}|[A-Z][A-Z0-9]{1,15}-[A-Za-z0-9][A-Za-z0-9_-]{0,31})$",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Comma-separated variables of the file; default: every one of the dataset (with program: H,Q)",
+          "flags": [
+            "--variables"
+          ],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "label": "Variables",
+          "name": "variables",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "First day of the file (ISO YYYY-MM-DD); changes no column",
+          "flags": [
+            "--start"
+          ],
+          "format": "date",
+          "label": "First day",
+          "name": "start",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Last day of the file (ISO YYYY-MM-DD); changes no column",
+          "flags": [
+            "--end"
+          ],
+          "format": "date",
+          "label": "Last day",
+          "name": "end",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "What the column year counts: hydrological (November–October) or calendar years; both leaves the column out. Default from series.json, both from 4.0.0",
+          "enum": [
+            {
+              "meaning": "Hydrological year: November to October",
+              "value": "hydrological"
+            },
+            {
+              "meaning": "Calendar year: January to December",
+              "value": "calendar"
+            },
+            {
+              "meaning": "No column year: hydro_year and calendar_year say it (a half-year series has hydro_year alone); the files are obserwator-series-csv/2 and obserwator-series-export/2",
+              "value": "both"
+            }
+          ],
+          "flags": [
+            "--year-type"
+          ],
+          "label": "Kind of year",
+          "name": "year_type",
+          "one_of": "year_type_or_program",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Format of series export: csv (default), json or parquet",
+          "enum": [
+            {
+              "meaning": "Comma-separated values with a header row",
+              "value": "csv"
+            },
+            {
+              "meaning": "One JSON document",
+              "value": "json"
+            },
+            {
+              "meaning": "A typed Parquet file (needs output)",
+              "value": "parquet"
+            }
+          ],
+          "flags": [
+            "--format"
+          ],
+          "label": "File format",
+          "name": "format",
+          "one_of": "format_or_program",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Describe a file of series hec for ras (HEC-RAS) or hms (HEC-HMS), not of series export",
+          "enum": [
+            {
+              "meaning": "The program HEC-RAS (6.6, 7.0)",
+              "value": "ras"
+            },
+            {
+              "meaning": "The program HEC-HMS (4.14)",
+              "value": "hms"
+            }
+          ],
+          "flags": [
+            "--program"
+          ],
+          "label": "Program",
+          "name": "program",
+          "one_of": "year_type_or_program",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Form of series hec: table (default) or dss, which also gives the parts of the pathname",
+          "enum": [
+            {
+              "meaning": "Tab-separated values to paste into the program's editor",
+              "value": "table"
+            },
+            {
+              "meaning": "A HEC-DSS 7 file in a ZIP with ATTRIBUTION.txt",
+              "value": "dss"
+            }
+          ],
+          "flags": [
+            "--form"
+          ],
+          "label": "Form of the result",
+          "name": "form",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Stage: elevation (m in the datum of the gauge zero, H plus the zero; the default where the station catalog has a zero) or gauge (m above the zero; the default elsewhere)",
+          "enum": [
+            {
+              "meaning": "Metres in the datum of the gauge zero: H plus the zero",
+              "value": "elevation"
+            },
+            {
+              "meaning": "Metres above the gauge zero, no elevation",
+              "value": "gauge"
+            }
+          ],
+          "flags": [
+            "--stage"
+          ],
+          "label": "Stage reference",
+          "name": "stage",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Zone of the stamps: UTC or UTC+01:00 (without summer time; an hourly series only)",
+          "enum": [
+            {
+              "meaning": "UTC, as every time of Obserwator",
+              "value": "UTC"
+            },
+            {
+              "meaning": "UTC+01:00 without summer time (an hourly series only)",
+              "value": "UTC+01:00"
+            }
+          ],
+          "flags": [
+            "--tz"
+          ],
+          "label": "Time zone",
+          "name": "tz",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "requires": {
+        "form": [
+          "program"
+        ],
+        "stage": [
+          "program"
+        ],
+        "tz": [
+          "program"
+        ]
+      },
+      "rest": {
+        "key": false,
+        "local_options": [],
+        "method": "GET",
+        "path": "/api/v1/series/columns",
+        "server_options": []
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "obserwator-result/1"
+      },
+      "result_type": "ColumnsDocument",
+      "rules": [
+        "variables only from the variables of the dataset",
+        "a semi-annual series only with year_type=hydrological",
+        "program only with a daily or hourly series that has a HEC type (hec_type of datasets list)",
+        "program=hms with form=table takes one variable: give variables",
+        "tz=UTC+01:00 only for an hourly series: a daily one keeps its source's day"
+      ],
+      "summary": "Say what each column of a file of a series holds."
     },
     {
       "alternatives": [
@@ -11164,5 +11596,5 @@
   "lang": "en",
   "schema": "obserwator-commands/1",
   "tool": "obserwator",
-  "version": "3.18.0"
+  "version": "3.19.0"
 }

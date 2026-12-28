@@ -38,6 +38,13 @@ from obserwator.store.catchments import (
     export_catchments,
     list_catchments,
 )
+from obserwator.store.columns import (
+    ColumnDescription,
+    ColumnPart,
+    ColumnsDocument,
+    ColumnValue,
+    describe_columns,
+)
 from obserwator.store.export import export_archive, export_series, export_stations
 from obserwator.store.files import check_import, import_files
 from obserwator.store.hec import HecColumn, HecExport, export_hec
@@ -108,6 +115,10 @@ __all__ = [
     "CatalogReport",
     "CatchmentSummary",
     "CatchmentsReport",
+    "ColumnDescription",
+    "ColumnPart",
+    "ColumnValue",
+    "ColumnsDocument",
     "HarvestReport",
     "HecColumn",
     "HecExport",
@@ -154,6 +165,7 @@ __all__ = [
     "check_series",
     "check_store",
     "current_version",
+    "describe_columns",
     "export_analyses",
     "export_archive",
     "export_catchments",

@@ -121,6 +121,7 @@ from obserwator.store.writer import _canonical
 
 if TYPE_CHECKING:
     from obserwator.attribution import Origin
+    from obserwator.messages import Message
     from obserwator.store.catalog import CatalogBuild
     from obserwator.store.types import CatalogReport, PlanAction
 
@@ -156,6 +157,21 @@ _CATALOG_TABLES = ("Paikka", "Havainnointi", "VedenkTasoTieto", "Omistaja", "Til
 # An active site's year grows every day, checked in place by the regional centres: a
 # weekly run takes the week's days (about 2,600 requests of the current and previous
 # years, ADR-048 D7).
+_FLAGS: Mapping[str, Message] = MappingProxyType(
+    {
+        "*": message("columns.syke_interpolated"),
+        '"': message("columns.syke_comparison"),
+        "=": message("columns.syke_reduced"),
+        "!": message("columns.syke_doubtful"),
+        "?": message("columns.syke_partial"),
+        "£": message("columns.syke_paper"),
+        "%": message("columns.syke_estimated"),
+        "2": message("columns.syke_second"),
+        "3": message("columns.syke_third"),
+    }
+)
+"""The codes of ``Lippu`` (``Kuvaus``, in Finnish) a daily value may have; the others are
+of rain, snow, ice and percentiles, or of a model, whose values are left out."""
 _FRESH = timedelta(days=6)
 _PAGES: Final = 100
 """The most pages a table may have: ``Paikka``, the longest, had 8 on 2026-12-08."""
@@ -355,6 +371,12 @@ class SykeAdapter(ProviderAdapter):
     served_by_default = False
     # No published limit; Syke's floor (ADR-048 question 7).
     min_spacing = 2.0
+
+    def code_meanings(
+        self, variable: str, field: Literal["quality", "source_flag"], /
+    ) -> Mapping[str, Message]:
+        """Syke's flags of a single observation, by its own table ``Lippu``."""
+        return _FLAGS if field == "source_flag" else {}
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """``public``: CC BY 4.0 lets anyone use and redistribute the data."""

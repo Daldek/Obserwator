@@ -76,6 +76,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-075](#adr-075-the-wind-of-the-seas-platforms) | The wind of the sea's platforms | 2026-12-25 | Accepted; extends [ADR-047](#adr-047-copernicus-marines-baltic-in-situ-platforms-provider-cmems) D5 |
 | [ADR-076](#adr-076-the-catchments-of-čhmús-gauges) | The catchments of ČHMÚ's gauges | 2026-12-25 | Accepted; extends [ADR-037](#adr-037-camels-pls-catchments-of-imgw-pibs-gauges-read-from-kartografs-store), completes [ADR-073](#adr-073-the-camels-family-and-chmús-camels-cz) |
 | [ADR-077](#adr-077-stored-analyses-of-the-wind-and-of-the-sea) | Stored analyses of the wind and of the sea | 2026-12-25 | Accepted; extends [ADR-016](#adr-016-stored-analyses-computed-by-hydrolog) and [ADR-064](#adr-064-three-programs-compute-the-analyses), amends [ADR-031](#adr-031-hourly-series) D6 |
+| [ADR-078](#adr-078-what-each-column-of-a-file-holds) | What each column of a file holds | 2026-12-27 | Accepted; extends [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention), [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) and [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv) |
 
 ---
 
@@ -2015,6 +2016,8 @@ Goniec, a QGIS plugin, and Latarnik need `obserwator server` reachable from outs
 
 **2026-12-27 — D4: what a map of a client needs.** A feature of `latest-*` has the catalog's `river` where any station of the collection has one. `latest-imgw-hydro` joins the water states of `current hydro-states` (`water_state`, unchanged, and `water_state_fetched_at`), from the same server cache, only while `pl.imgw.hydro_states_current` is `public` ([ADR-030](#adr-030-captures-and-the-operational-tier) D5: hydro.imgw.pl's terms make it `private` by default), with the line RH. The map that does not answer leaves both null and the answer fresh for a minute only: readings do not wait for a decoration, and null of the second tells „not read” from „no data”. `latest-imgw-meteo` has `precipitation_class` by the rule of the pages' map (at least √10 mm in 10 minutes is heavy, 26 hours the oldest). The filter by property is Part 1's recommendation (`kind=<value>`, equality), declared by Part 3's classes `queryables` and `queryables-query-parameters`; not its `filter` with CQL2, which nothing asks for. `kind` takes the four families at every collection, so one request fits them all, and one a collection lacks matches nothing. QGIS sends a layer's filter to the server only when the definition names the parameter at the collection's own path, so `/ogcapi/api` lists `items` of each `stations-*` collection beside the templated path.
 
+**2026-12-27 — D4: the facts of a nested object as flat fields.** A client that draws tables (QGIS) writes an object of a property as raw text, into its exports too, and D4 gave one as JSON text. `stations-*` gives each fact a property of its own (`obserwator.api._flat`), made from the catalog as it is served: no catalog is built again, and the catalogs, `stations read` and the exports keep the objects. The names follow Nogat DEV-8.2 (the unit's suffix: `_m3_per_s`) and DAT-5.2 (`sea_level_vertical_crs` is the key, `sea_level_datum` the provider's word, as of a gauge zero). A provider's own span is `provider_first_day` and `provider_last_day`, since `first_year` and `last_year` beside them are the server's record. The JSON texts are deprecated and leave the OGC API with 4.0.0. IMGW-PIB's hand-written days of the extreme levels get the first and the last one, only when every part of the text is a day: a month among them may hold the last. Rejected: a parameter that leaves the objects out. QGIS adds a parameter of a connection to every request, the landing page included, where it is unknown (400), so its „Save as” could not use it, and other clients drop a property by themselves.
+
 ---
 
 ## ADR-045: A station's H and Q in the forms of HEC-RAS and HEC-HMS
@@ -2758,3 +2761,25 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Additive for readers of `obserwator-station-analyses/1`. No stored result is computed again: the digest of every other analysis is as before. A synoptic station since 1966 takes two calls of about 5 s and 400 MB in Meteorolog; a mooring with 600,000 records about as much in Oceanolog. The build first reads the index of every month.
 
 **Tests.** `tests/unit/test_analyses_monthly.py`.
+
+## ADR-078: What each column of a file holds
+
+**Date:** 2026-12-27  
+**Status:** Accepted  
+**Standard:** Nogat AGI-9.2, DAT-3.3, DAT-4.2; extends [ADR-043](#adr-043-the-registry-of-variables-current-read-the-opaque-station-code-and-the-key-convention), [ADR-045](#adr-045-a-stations-h-and-q-in-the-forms-of-hec-ras-and-hec-hms) and [ADR-070](#adr-070-when-a-day-begins-both-years-and-the-origin-of-a-csv)
+
+**Context.** Whoever saves a station's CSV or HEC-DSS file, in a page or in QGIS, sees columns nobody explains there: `H_flag`, `P_quality`, `H_max_start_precision`. The words were in a JSON Schema of the repository, in English, without the meaning of the codes. Each client would have written a list of its own.
+
+**Decisions.**
+
+- **D1 A command, `series columns`,** with the options of the file: those of `series export`, or with `program` those of `series hec`. A page sends the query of its download unchanged. `station`, `start` and `end` are taken and change nothing. An option of the other file is refused, not ignored.
+- **D2 The columns are those the export writes,** from the function that makes them, so the description cannot fall behind the file. No store is read: the answer follows from the registries, is a `catalog` answer to a cache, and is there before the file.
+- **D3 Whole sentences in the language asked for** (`obserwator-columns/1`: `name`, `meaning`, `unit`, `values`). A value's meaning is the registry's definition and, of a daily one, the hours of its day (`intervals`). A client composes nothing. `variable_notes` are not used: they are English and name the provider's codes.
+- **D4 A provider's own codes by its own dictionary,** given by its adapter (`code_meanings`): ČHMÚ's `QUALITY` from `meta4.json` and `FLAG` from `meta3.json`, SMHI's quality codes, Syke's `Lippu`. A code the dictionary lacks has no entry; it is never guessed.
+- **D5 A HEC-DSS file has `parts` too,** A to F of a pathname. Such a file has no place for the height system of its stage, so `ATTRIBUTION.txt` in the ZIP says, after the lines and in both languages, whether the stage is an elevation, with which zero and in what system.
+
+**Alternatives rejected.** The columns in the plan of `series export --check`: it reads the store and is a plan of actions. A second row of units or comments in the CSV: programs read the first row as the header (ADR-014).
+
+**Consequences.** Additive: one command, one document. A new column of an export needs its words, and `tests/unit/test_columns.py` fails without them.
+
+**Tests.** `tests/unit/test_columns.py`.

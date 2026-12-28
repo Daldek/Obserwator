@@ -94,6 +94,7 @@ EFFECTS = {
     "series summary": ("none", False, {}),
     "series export": ("none", False, {"output": "add", "force": "replace"}),
     "series hec": ("none", False, {"output": "add", "force": "replace"}),
+    "series columns": ("none", False, {}),
     "series subdaily": ("none", True, {}),
     # The program of an analysis runs locally and stores nothing (ADR-065).
     "series handoff": ("none", False, {}),
