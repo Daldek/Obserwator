@@ -1,5 +1,6 @@
 """REST adapter generated from the command catalog (ADR-002, ADR-017)."""
 
+import errno
 import functools
 import importlib
 import json
@@ -1085,6 +1086,28 @@ def test_api_file_system_and_program_errors_are_problem_documents(
 
     body = problem(response, status, code)
     assert "błąd programu" not in body["detail"]
+
+
+@pytest.mark.parametrize(
+    ("error", "details"),
+    [
+        (OSError("cannot open /srv/keys/api.key"), {}),
+        (OSError(errno.EIO, "no /srv/keys/api.key", "/srv/keys/a"), {"path": "a"}),
+        (FileNotFoundError(errno.ENOENT, "none", "/srv/keys/a"), {"path": "a"}),
+    ],
+)
+def test_api_keeps_the_path_of_a_file_system_error_in_the_log(
+    monkeypatch, caplog, error, details
+):
+    module = importlib.import_module("obserwator.datasets")
+    raising(monkeypatch, module, "datasets", error)
+
+    response = TestClient(app).get("/api/v1/datasets/list")
+
+    assert problem(response, 500, "io_error")["details"] == details
+    assert "/srv" not in response.text
+    [record] = [r for r in caplog.records if r.name == "obserwator.api.errors"]
+    assert record.exc_info is not None and record.exc_info[1] is error
 
 
 # --------------------------------------------------------------------------

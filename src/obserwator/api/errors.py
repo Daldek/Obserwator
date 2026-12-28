@@ -17,6 +17,9 @@ server paths: `hide_server_paths` writes them relative to the server
 directory that contains them. No cache keeps an error (``Cache-Control: no-store``).
 """
 
+import errno
+import logging
+import os
 import tempfile
 from collections.abc import Callable, Coroutine, Mapping, Sequence
 from http import HTTPStatus
@@ -155,6 +158,7 @@ _HTTP_CODES: dict[int, ErrorCode] = {
     502: "source_unavailable",
 }
 _VALIDATION_DETAIL = message("api.invalid_parameters_or_body")
+_LOG = logging.getLogger(__name__)
 _INTERNAL_DETAIL = message("api.unexpected_server_error")
 
 
@@ -431,7 +435,19 @@ async def _http_error(request: Request, exc: StarletteHTTPException) -> Response
 
 
 async def _os_error(request: Request, exc: OSError) -> Response:
-    return problem_response(request, "io_error", *describe_os_error(exc))
+    """
+    Answer a file-system error with its reason and the file, never its own text.
+
+    That text may be a library's, with any path of the server, so only the log has
+    it; a file outside the server's directories is named without its directory.
+    """
+    _LOG.error("%s %s failed", request.method, request.url.path, exc_info=exc)
+    number = exc.errno or errno.EIO
+    shown = OSError(number, os.strerror(number))
+    if exc.filename is not None:
+        path = cast(str, hide_server_paths(os.fsdecode(exc.filename)))
+        shown.filename = Path(path).name if Path(path).is_absolute() else path
+    return problem_response(request, "io_error", *describe_os_error(shown))
 
 
 async def _internal_error(request: Request, exc: Exception) -> Response:

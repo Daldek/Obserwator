@@ -57,6 +57,9 @@ the water states, whose terms allow private use only, unless its operator says s
 
 ### Fixed
 
+- **A file-system error of the server no longer shows a client a path outside the server's directories.** The answer
+  `io_error` gives the reason and the file, a file elsewhere by its name alone, and never the text of the library that
+  met the error; the server's log has it whole, which had nothing before. The command line and the Python API keep it.
 - **A harvest of PIG-PIB that was cut goes on where it stopped**
   ([ADR-082](DECISIONS.md#adr-082-a-table-asked-by-watermark-from-recent-days-on)): it asked for every row again, though
   the answers were on the disk. A day of answers is sealed one at a time, not held in memory.
