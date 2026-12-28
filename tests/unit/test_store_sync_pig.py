@@ -14,7 +14,7 @@ pacing moves instead of sleeping.
 import copy
 import gzip
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
@@ -22,10 +22,12 @@ import pytest
 import respx
 
 from obserwator import captures, fetch
+from obserwator._parsing.pig import stored_hour
 from obserwator.attribution import attribution
 from obserwator.commands import run_command
 from obserwator.exceptions import ObserwatorValidationError
 from obserwator.messages import message
+from obserwator.providers.pl import pig
 from obserwator.store import check_store, init_store, sync_store, writer
 from obserwator.testing import _PigService
 from tests.unit.test_paced import FakeClock
@@ -420,8 +422,9 @@ def test_a_download_writes_the_month_published_with_w_in_attribution_txt(
 
 
 def test_the_first_harvest_asks_every_row_and_records_its_watermark(
-    raw, server, service, clock
+    raw, server, service, clock, monkeypatch
 ):
+    monkeypatch.setenv("OBSERWATOR_HARVEST_FIRST_DAYS", "0")
     notices = []
 
     report = sync_store(
@@ -451,6 +454,7 @@ def test_the_first_harvest_asks_every_row_and_records_its_watermark(
         "answers": 4,
         "period": ["2026-03-29", "2026-11-23"],
         "watermark": LAST_ROW,
+        "floor": 0,
         "count": 149,
     }
     assert (meta["tier"], meta["publication"]) == ("operational", "public")
@@ -507,7 +511,6 @@ def test_a_count_below_the_last_harvests_warns_of_rows_removed(
 
 def test_a_harvest_by_watermark_takes_no_days_or_stations(raw, server, service):
     for options in (
-        {"start": TODAY - timedelta(days=2)},
         {"end": TODAY - timedelta(days=1)},
         {"stations": ["6495"]},
     ):
@@ -515,6 +518,139 @@ def test_a_harvest_by_watermark_takes_no_days_or_stations(raw, server, service):
             sync_store(raw, datasets=[OPERATIONAL], pace_until=until(60), **options)
         assert caught.value.details["reason"] == "watermark"
     assert service.requests == []
+
+
+ROWS = "mwp_auto/MapServer/2/query"
+
+
+def small_pages(monkeypatch, rows=10):
+    """The service gives ``rows`` rows a page, as the adapter takes a full one."""
+    monkeypatch.setattr(pig, "ARCGIS_PAGE", rows)
+
+
+def held(raw):
+    """The ``OBJECTID`` of every row of table 2 the raw root holds, once each."""
+    folder = raw / "archives" / "versions" / "mwp_auto" / "MapServer"
+    found = set()
+    for day in folder.iterdir():
+        current = max(day.glob("*/*.jsonl.gz"), key=lambda path: path.stat().st_mtime)
+        for line in answers(current):
+            if "/MapServer/2/" in line["address"] and "body" in line:
+                rows = json.loads(line["body"]).get("features", ())
+                found |= {row["attributes"].get("OBJECTID") for row in rows}
+    return found
+
+
+def stored_since(service, day):
+    """The rows of table 2 loaded from the first one stored on a day on."""
+    ids = [
+        row["attributes"]["OBJECTID"]
+        for row in hours(service)
+        if stored_hour(row["attributes"]["TIME"]).date() >= day
+    ]
+    first = min(ids)
+    return {
+        row["attributes"]["OBJECTID"]
+        for row in hours(service)
+        if row["attributes"]["OBJECTID"] >= first
+    }
+
+
+def test_a_new_root_begins_with_the_rows_of_recent_days(raw, server, service):
+    report = sync_store(raw, datasets=[OPERATIONAL], pace_until=until(60))
+
+    wheres = [asked["where"] for path, asked in service.requests if path == ROWS]
+    first = NOW.date() - timedelta(days=30)
+    assert wheres[1] == f"TIME >= TIMESTAMP '{first.isoformat()} 00:00:00'"
+    recent = stored_since(service, first)
+    assert wheres[2] == f"OBJECTID > {min(recent) - 1}"
+    assert recent <= held(raw)
+    capture = sidecar(report.items[0].version)["extra"]["capture"]
+    assert (capture["watermark"], capture["floor"]) == (LAST_ROW, min(recent) - 1)
+    assert 0 < len(recent) < len(hours(service))
+
+
+@pytest.mark.parametrize("cut", [3, 5, 8])
+def test_a_harvest_cut_on_the_way_goes_on_after_the_rows_it_was_given(
+    tmp_path, server, service, clock, monkeypatch, cut
+):
+    raw = tmp_path / "not-there-yet"
+    monkeypatch.setenv("OBSERWATOR_HARVEST_FIRST_DAYS", "0")
+    small_pages(monkeypatch)
+    sync_store(
+        raw,
+        datasets=[OPERATIONAL],
+        pace_until=until(60),
+        cancel=lambda: len(service.requests) >= cut,
+    )
+    before = [asked["where"] for _, asked in service.requests]
+    service.requests.clear()
+    clock.moment += timedelta(days=1)
+
+    report = sync_store(raw, datasets=[OPERATIONAL], pace_until=until(24 * 60 + 60))
+
+    after = [asked["where"] for _, asked in service.requests]
+    pages = [where for where in before if where.startswith("OBJECTID > ")]
+    rows = sorted(row["attributes"]["OBJECTID"] for row in hours(service))
+    assert after[2] == f"OBJECTID > {rows[10 * len(pages) - 1]}"
+    assert not set(pages) & set(after)
+    assert held(raw) >= set(rows)
+    # The stored hour 02 of the summer-time start day is there, whoever asked for it.
+    assert sum("02:00:00" in where for where in (*before, *after)) >= 1
+    capture = sidecar(report.items[-1].version)["extra"]["capture"]
+    assert capture["watermark"] == LAST_ROW
+
+
+def test_the_older_rows_are_filled_back_in_runs_that_stop_at_their_time(
+    raw, server, service, clock, monkeypatch
+):
+    small_pages(monkeypatch)
+    start = date(2026, 3, 29)
+    with pytest.raises(ObserwatorValidationError) as nothing:
+        sync_store(raw, datasets=[OPERATIONAL], pace_minutes=60, start=start)
+    sync_store(raw, datasets=[OPERATIONAL], pace_minutes=1)
+    recent = held(raw)
+    told = []
+    asked = []
+    for _ in range(40):
+        service.requests.clear()
+        codes = []
+        sync_store(
+            raw,
+            datasets=[OPERATIONAL],
+            pace_minutes=1,
+            start=start,
+            on_notice=lambda notice, codes=codes: codes.append(notice.code),
+        )
+        asked.append([form["where"] for _, form in service.requests])
+        told.append([code for code in codes if code.startswith("backfill")])
+        if told[-1] == ["backfill_done"]:
+            break
+    service.requests.clear()
+    sync_store(raw, datasets=[OPERATIONAL], pace_minutes=1)
+
+    assert nothing.value.details["reason"] == "nothing_held"
+    wanted = stored_since(service, start)
+    assert held(raw) >= wanted > recent & wanted
+    assert told == [*[["backfill_left"]] * (len(told) - 1), ["backfill_done"]]
+    pages = [w for run in asked for w in run if w.startswith("OBJECTID <")]
+    assert len(set(pages)) == len(pages) > 1
+    # The next harvest still asks after the newest row, not after the back-fill's.
+    assert service.requests[-1][1]["where"] == f"OBJECTID > {LAST_ROW}"
+
+
+def test_the_plan_of_a_harvest_says_how_long_it_takes(
+    raw, server, service, clock, monkeypatch
+):
+    monkeypatch.setenv("OBSERWATOR_HARVEST_FIRST_DAYS", "0")
+    plan = check_store(raw, datasets=[OPERATIONAL], pace_minutes=10)
+    monkeypatch.setattr(service, "_answer", lambda path, form: {"count": 56_300_000})
+    whole = check_store(raw, datasets=[OPERATIONAL], pace_minutes=10)
+
+    ((action,), (long,)) = plan.actions, whole.actions
+    assert "149 rows, about 3 requests" in action.detail
+    assert "about 56302 requests, at least 78.2 h at 5 s apart" in long.detail
+    assert whole.requests == {"made": 1, "planned": 56302}
 
 
 def test_datasets_list_names_the_eight_datasets_with_their_tiers():

@@ -191,7 +191,11 @@ def test_a_server_of_its_own_computer_asks_the_water_states_until_they_are_set_p
     closed = server.client.get("/api/v1/current/hydro-states")
 
     assert by_default.status_code == 200
-    assert_private(closed, PRIVATE, "command")
+    assert closed.status_code == 404
+    assert closed.json()["details"]["reason"] == "private"
+    # A visitor reads whose data these are, not a setting's name.
+    assert "hydro.imgw.pl" in closed.json()["detail"]
+    assert "pl.imgw" not in closed.json()["detail"]
     assert states.call_count == 1
 
 

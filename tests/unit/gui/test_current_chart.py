@@ -295,7 +295,7 @@ def test_the_card_says_why_its_chart_or_its_place_on_the_map_is_missing(chart):
     ((english,), (polish,)) = missing(HYDRO, "en"), missing(HYDRO, "pl")
 
     assert (english["what"], english["reason"]) == ("subdaily", "private")
-    assert "private" in english["text"] and "prywatne" in polish["text"]
+    assert "not public" in english["text"] and "publiczne" in polish["text"]
     assert missing(HYDRO_CHMU, "en") == []
 
 

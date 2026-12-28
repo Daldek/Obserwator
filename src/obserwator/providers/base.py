@@ -1888,6 +1888,7 @@ class ProviderAdapter(Protocol):
         session: PacedSession,
         on_notice: NoticeHook | None,
         raw: Path | None = None,
+        since: date | None = None,
     ) -> tuple[PacedRequest, ...]:
         """
         The requests of the night's harvest of a capture dataset (ADR-030 D9).
@@ -1915,6 +1916,9 @@ class ProviderAdapter(Protocol):
             The raw root the run seals into: of a harvest by watermark (PIG-PIB's
             ``mwp_auto``, ADR-035 W9) where the last ``OBJECTID`` captured comes from;
             None outside a ``store sync``.
+        since : datetime.date or None, optional
+            Of a harvest by watermark, a back-fill instead: the rows before the oldest
+            one held, newest first, down to this stored day (ADR-082).
 
         Returns
         -------
@@ -1933,6 +1937,23 @@ class ProviderAdapter(Protocol):
             For a dataset it does not harvest (the default: every one).
         """
         raise ValueError(f"{descriptor.key}: {self.provider_id} harvests no answers")
+
+    def harvest_rows(
+        self,
+        descriptor: DatasetDescriptor,
+        /,
+        *,
+        client: httpx.Client,
+        raw: Path,
+        since: date | None = None,
+    ) -> int | None:
+        """
+        How many rows a harvest by watermark would ask for now, by one or two requests.
+
+        For the plan of ``store sync --check``; ``raw`` and ``since`` as
+        `harvest_requests` takes them. None for a harvest of another kind (the default).
+        """
+        return None
 
     def harvest_review(
         self,

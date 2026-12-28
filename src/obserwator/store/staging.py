@@ -47,24 +47,17 @@ touched: the series and the catalog are built from the raw root as after any nig
 
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
-import os
 import re
-import shutil
-import socket
-import uuid
-import zlib
-from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Literal
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
-from obserwator.captures import Spooled, _instant, from_record, strip_credentials
+from obserwator.captures import Spooled, _instant, strip_credentials
 from obserwator.datasets import (
     CAPTURE_SCOPE,
     ArchiveFile,
@@ -86,11 +79,17 @@ from obserwator.fetch import ARCGIS_PAGE, DownloadResult, _archive_slot, arcgis_
 from obserwator.messages import Message, message, reason
 from obserwator.output import FileResult
 from obserwator.providers.base import ProviderAdapter
-from obserwator.store.captures import Sealer, encode
+from obserwator.store.captures import (
+    Identity,
+    StoredDay,
+    encode,
+    stored_day,
+    write_day,
+)
 from obserwator.store.catalog import _timestamp
 from obserwator.store.content import content_sha256, stored_form
 from obserwator.store.files import _forward
-from obserwator.store.reader import _current, current_version
+from obserwator.store.reader import _current
 from obserwator.store.sync import _sync_lock
 from obserwator.store.types import (
     Cancel,
@@ -102,14 +101,12 @@ from obserwator.store.types import (
     PlanAction,
     Progress,
     ProgressHook,
-    StoreEntry,
     StoreHandle,
     StorePlan,
 )
 from obserwator.store.writer import (
     _archive_slot_dir,
     _existing,
-    _sha256_file,
     _validate_slot,
     lenient_store,
     prepare_store,
@@ -117,7 +114,6 @@ from obserwator.store.writer import (
     root_conflict_plan,
     version_file,
     write_archive,
-    write_capture,
 )
 
 __all__ = ["MANIFEST", "check_staging", "import_staging"]
@@ -130,8 +126,6 @@ _RUN_TIME = "%Y-%m-%dT%H%M%SZ"
 _SHA = re.compile(r"[0-9a-f]{64}")
 _IMPORT = "store import"
 _CANCELLED = message("common.cancelled")
-
-Identity = tuple[str, str, str, int]
 
 
 @dataclass(frozen=True)
@@ -625,131 +619,13 @@ def _days(runs: Sequence[_Run]) -> dict[tuple[str, date], list[_Answer]]:
     return dict(sorted(days.items()))
 
 
-def _identity(record: object) -> Identity:
-    """The identity of a line of a sealed capture; ValueError for no such line."""
-    if not isinstance(record, dict):
-        raise ValueError(message("captures.record_not_object"))
-    time, address, sha, status = (
-        record.get("time"),
-        record.get("address"),
-        record.get("sha256"),
-        record.get("status"),
+def _runs(stored: StoredDay) -> list[str]:
+    """The runs of an interim capture a version holds (``extra.staging.runs``)."""
+    staging = stored.extra.get("staging")
+    runs = staging.get("runs") if isinstance(staging, dict) else None
+    return (
+        [run for run in runs if isinstance(run, str)] if isinstance(runs, list) else []
     )
-    if (
-        not isinstance(time, str)
-        or not isinstance(address, str)
-        or not isinstance(sha, str)
-        or isinstance(status, bool)
-        or not isinstance(status, int)
-    ):
-        raise ValueError(message("captures.record_invalid", time=time))
-    return (time, address, sha, status)
-
-
-class _Stored:
-    """
-    The current version of a day's capture, read a line at a time.
-
-    A day of the interim capture's backfill holds about 500 MB of answers: the version is read for
-    its identities first, then again in order with the bodies.
-
-    Raises
-    ------
-    ObserwatorDataError
-        If the version does not match its sidecar or is no sealed capture.
-    """
-
-    def __init__(self, root: Path, entry: StoreEntry) -> None:
-        assert entry.version is not None and entry.meta is not None
-        self.path = entry.version
-        self.extra = entry.meta.extra
-        self._name = entry.version.relative_to(root).as_posix()
-        self.identities: set[Identity] = set()
-        self.addresses: Counter[str] = Counter()
-        try:
-            if _sha256_file(self.path) != entry.meta.sha256:
-                raise ValueError(
-                    message(
-                        "reader.checksum_does_not_match_sidecar",
-                        name=self.path.name,
-                        path=self.path,
-                    )
-                )
-            for record in self._records():
-                identity = _identity(record)
-                self.identities.add(identity)
-                self.addresses[identity[1]] += 1
-        except (OSError, ValueError, EOFError, zlib.error) as exc:
-            raise self._corrupt(exc) from exc
-
-    def _corrupt(self, exc: BaseException) -> ObserwatorDataError:
-        return ObserwatorDataError(
-            message("captures.corrupt_capture", version=self._name, reason=reason(exc))
-        )
-
-    def _records(self) -> Iterator[object]:
-        with gzip.open(self.path, "rb") as stream:
-            for line in stream:
-                if line.strip():
-                    yield json.loads(line)
-
-    def runs(self) -> list[str]:
-        """The runs of an interim capture the version holds (``extra.staging.runs``)."""
-        staging = self.extra.get("staging")
-        runs = staging.get("runs") if isinstance(staging, dict) else None
-        return (
-            [run for run in runs if isinstance(run, str)]
-            if isinstance(runs, list)
-            else []
-        )
-
-    def answers(self, repeated: set[str]) -> Iterator[Spooled]:
-        """
-        The answers in order, each with its body.
-
-        The last body of each address of ``repeated`` is held for the ``seen`` lines
-        that repeat it; no other body is.
-        """
-        previous: dict[str, Spooled] = {}
-        last: Identity | None = None
-        try:
-            for record in self._records():
-                answer = from_record(record, previous=previous)
-                if last is not None and answer.identity <= last:
-                    raise ValueError(
-                        message("staging.capture_unordered", version=self._name)
-                    )
-                last = answer.identity
-                if answer.address in repeated:
-                    previous[answer.address] = answer
-                yield answer
-        except (OSError, ValueError, EOFError, zlib.error) as exc:
-            raise self._corrupt(exc) from exc
-
-
-def _merged(stored: Iterator[Spooled], fresh: Sequence[_Answer]) -> Iterator[Spooled]:
-    """The stored answers and the fresh ones (sorted, none stored) in identity order."""
-    pending = iter(fresh)
-    old = next(stored, None)
-    new = next(pending, None)
-    while old is not None or new is not None:
-        if new is None or (old is not None and old.identity < new.identity):
-            assert old is not None
-            yield old
-            old = next(stored, None)
-        else:
-            yield new.spooled()
-            new = next(pending, None)
-
-
-def _stored_day(raw: Path | None, archive: ArchiveFile) -> _Stored | None:
-    """The current version of a capture day's slot, None without one."""
-    if raw is None:
-        return None
-    entry = current_version(raw, slot=_archive_slot(archive))
-    if entry is None or entry.version is None or entry.meta is None:
-        return None
-    return _Stored(raw, entry)
 
 
 def _keep_day(
@@ -770,60 +646,27 @@ def _keep_day(
     """
     archive = _capture_file(descriptor, day)
     slot = _archive_slot(archive)
-    stored = _stored_day(raw, archive)
+    stored = stored_day(raw, archive)
     known = stored.identities if stored is not None else set()
     fresh = {
         answer.identity: answer for answer in answers if answer.identity not in known
     }
     if stored is not None and not fresh:
         return OperationResult(slot, "unchanged", stored.path, None)
-    ordered = [fresh[identity] for identity in sorted(fresh)]
-    counted = Counter(stored.addresses) if stored is not None else Counter[str]()
-    counted.update(answer.address for answer in ordered)
-    repeated = {address for address, count in counted.items() if count > 1}
     runs = sorted(
-        set(stored.runs() if stored is not None else ())
+        set(_runs(stored) if stored is not None else ())
         | {answer.run for answer in answers}
     )
-    adapter = get_provider(descriptor.provider).adapter
-    incoming = raw / ".incoming"
-    incoming.mkdir(exist_ok=True)
-    scratch = incoming / f"{socket.gethostname()}_{os.getpid()}_{uuid.uuid4().hex}"
-    scratch.mkdir()
-    try:
-        target = scratch / PurePosixPath(archive.server_path).name
-        with target.open("xb") as stream:
-            sealer = Sealer(stream)
-            merged = _merged(
-                stored.answers(repeated) if stored is not None else iter(()), ordered
-            )
-
-            def sealed() -> Iterator[Spooled]:
-                for answer in merged:
-                    if cancel is not None and cancel():
-                        raise ObserwatorCancelledError(_CANCELLED)
-                    sealer.write(answer)
-                    yield answer
-
-            through = sealed()
-            extra = adapter.capture_extra(descriptor.key, through)
-            for _ in through:
-                pass
-            sealer.close()
-            stream.flush()
-            os.fsync(stream.fileno())
-        written = write_capture(
-            raw,
-            archive=archive,
-            data=target,
-            answers=sealer.count,
-            extra=extra,
-            on_notice=on_notice,
-            cancel=cancel,
-            provenance={"staging": {"runs": runs}},
-        )
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+    written = write_day(
+        raw,
+        descriptor,
+        archive,
+        stored,
+        [fresh[identity] for identity in sorted(fresh)],
+        provenance={"staging": {"runs": runs}},
+        on_notice=on_notice,
+        cancel=cancel,
+    )
     return OperationResult(slot, written.status, written.path, None)
 
 
@@ -1154,7 +997,7 @@ def check_staging(
         if stopped():
             return plan(cancelled=True)
         archive = _capture_file(get_dataset(key), day)
-        stored = _stored_day(raw, archive)
+        stored = stored_day(raw, archive)
         unique = {answer.identity for answer in answers}
         status: Literal["current", "newer", "missing"] = (
             "missing"

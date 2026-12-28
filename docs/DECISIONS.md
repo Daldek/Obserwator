@@ -80,6 +80,7 @@ Each entry keeps the state of the decision as of the day it was accepted; later 
 | [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) | A server asks only the sources its operator allows | 2026-12-28 | Accepted; amends [ADR-030](#adr-030-captures-and-the-operational-tier) D5 |
 | [ADR-080](#adr-080-everything-the-settings-allow-in-one-call) | Everything the settings allow in one call | 2026-12-28 | Accepted; builds on [ADR-056](#adr-056-every-scheduled-download-as-one-call-archiwistas-schedule) and [ADR-079](#adr-079-a-server-asks-only-the-sources-its-operator-allows) |
 | [ADR-081](#adr-081-closed-gauges-placed-by-camels-pl) | Closed gauges placed by CAMELS-PL | 2026-12-28 | Accepted; amends [ADR-036](#adr-036-camels-pl-a-published-dataset-of-catchments) C6 |
+| [ADR-082](#adr-082-a-table-asked-by-watermark-from-recent-days-on) | A table asked by watermark, from recent days on | 2026-12-28 | Accepted; amends [ADR-035](#adr-035-pig-pib-groundwater) W9 and [ADR-041](#adr-041-pig-pibs-logger-table) L4 |
 
 ---
 
@@ -2801,7 +2802,8 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 - **D2 A default counts for the public only.** A source `private` by default is asked by a server that answers its own computer, which the terms allow, and never by one that serves the public (`api_public`, a front's keys, a GUI with an operator). `obserwator.captures.may_ask` is the one place of this rule.
 - **D3 The command line and the library ask as before:** a person's own request.
 - **D4 A third state, `off`.** Such a source is not used at all: no server, hourly poll or `store sync` asks it, and a series built from several sources is built, and has its publication state and its lines, without it. With `"pl.imgw.hydro_operational" = "off"` IMGW-PIB's hourly series comes from the telemetry alone, which is public, so a server shows its chart; the live tail is not asked. Months built before keep the hours of the source until `series build` runs once without `--start`.
-- **D5 A card says what is missing.** `obserwator-station-card/1` has `missing`: `location`, `subdaily` and `live`, each with a `reason` and a whole sentence in the language asked for. IMGW-PIB's public data hold no coordinates of closed stations (its lists have none, the current-data API gives those of the stations that report), so those no other source places are on the list only, and the card says that.
+- **D5 A card says what is missing.** `obserwator-station-card/1` has `missing`: `location`, `subdaily` and `live`, each with a `reason` and a whole sentence in the language asked for. The sentences a visitor can meet name the site or say that the data are not public, never a setting; `details.reason` stays for programs. IMGW-PIB's public data hold no coordinates of closed stations (its lists have none, the current-data API gives those of the stations that report), so those no other source places are on the list only, and the card says that.
+- **D6 hydro.imgw.pl's lines only where it is used:** `lines` of the server's document lists the origin `imgw_hydro`, and its terms, while a source of it may be asked or is public or a station of the catalog is placed or described by it.
 
 **Alternatives rejected.** A setting of its own for hydro.imgw.pl: the section exists and names every source. Serving the telemetry's hours of a series built from both sources: every reader of a month would have to drop points by their tier. Coordinates read from the digits of the station code: a hypothesis, not a published location. The rule without D2: a person's own map would lose its colours for a restriction that does not concern him.
 
@@ -2850,3 +2852,25 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Consequences.** Closed meteorological stations stay without a place unless hydro.imgw.pl's pages or a person's file (`--user-locations-file`) give it. A page that composes the lines itself counts `camels_pl` for these stations.
 
 **Tests.** `tests/unit/test_store_catalog.py`.
+
+## ADR-082: A table asked by watermark, from recent days on
+
+**Date:** 2026-12-28  
+**Status:** Accepted  
+**Standard:** Nogat DAT-8.3, ECO-073, ECO-084; amends [ADR-035](#adr-035-pig-pib-groundwater) W9 and [ADR-041](#adr-041-pig-pibs-logger-table) L4
+
+**Context.** The first harvest of `mwp_auto` in an empty raw root asked every row from `OBJECTID` 0. The author's root had begun with an interim capture, so nobody had met it: 56.3 million rows of table 2 and 9.8 million of table 1 on 2026-12-28, 1,000 a request, 5 s apart, are 78 and 14 hours. Nothing was sealed before the end, and a run that was cut asked from 0 again, although its answers lay in the spool. The plan said nothing of the time.
+
+**Decisions.**
+
+- **D1 A new root begins with recent days:** the watermark is the first row stored `harvest_first_days` ago (30; 0 for the whole table), told by one request. A night with a watermark is as before.
+- **D2 A cut run is gone on with.** The spool keeps every answer as it comes; a run seals what it finds there before it reads the watermark. A day is sealed an answer at a time, not held in memory.
+- **D3 The older rows are a back-fill of their own:** `--start` with a pace asks the rows before the oldest one held, newest first (`OBJECTID < N`), down to that day or until its time is up. A capture records `floor`, the `OBJECTID` after which every row is held; of older captures the first page tells it. The watermark is never moved by it.
+- **D4 The plan asks the service how many rows there are** and says how many requests and hours they take, or that it does not know.
+- **D5 The stored hour 02 of a summer-time start day is asked at once,** page by page, when a row of the day comes, so a cut never leaves its rows without it. Before, only its first 1,000 rows were asked, too few for the loggers' three rows a point.
+
+**Alternatives rejected.** Sealing every hour of a long run: each version of a day repeats the ones before. The back-fill from 2015 forward: the recent past is wanted first.
+
+**Consequences.** Losing `<state_dir>` loses at most the answers of the run that was cut: the watermark is in the raw root. Losing the raw root begins anew with 30 days, and with the back-fill for the rest. Raw roots are read by older versions as before: the new pages are pages of rows.
+
+**Tests.** `tests/unit/test_store_sync_pig.py`.

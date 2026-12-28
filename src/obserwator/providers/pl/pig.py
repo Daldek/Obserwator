@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import re
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
@@ -105,6 +106,7 @@ from obserwator.fetch import (
     PacedRequest,
     arcgis_pages,
     arcgis_query,
+    duration_text,
 )
 from obserwator.messages import Message, message
 from obserwator.models import NormalizedRecord, StationListEntry
@@ -185,6 +187,8 @@ They change about yearly, so the evening's daily call asks them once a week: six
 keep the weekday of the asks while the evening runs within minutes of its time.
 """
 _WATERMARK = re.compile(r"OBJECTID > ([0-9]+)")
+_BEFORE = re.compile(r"OBJECTID < ([0-9]+)")
+"""The clauses of the pages of a harvest and of a back-fill, newest rows first."""
 _STATION = "mwp_auto"
 """The one „station” of the harvest's requests: a refused page ends the run."""
 _PROPERTIES = (
@@ -437,13 +441,12 @@ def _capture_of(meta: Mapping[str, Any]) -> Mapping[str, Any]:
     return capture if isinstance(capture, Mapping) else {}
 
 
-def _harvested_mark(raw: Path, key: str) -> tuple[int, int | None, str | None]:
+def _harvested_mark(raw: Path, key: str) -> tuple[int | None, int | None, str | None]:
     """
     The watermark of the next harvest, the count of the last one and its day (W9).
 
-    The last ``OBJECTID`` of the pages the newest capture of ``key`` appended; 0 for a
-    raw root without one, whose first harvest asks every row (the interim capture's
-    backfill, ADR-035 W15).
+    The last ``OBJECTID`` of the pages the newest capture of ``key`` appended; None for a
+    raw root without one, whose first harvest begins with recent rows (ADR-082).
     """
     mark: int | None = None
     count: int | None = None
@@ -457,7 +460,49 @@ def _harvested_mark(raw: Path, key: str) -> tuple[int, int | None, str | None]:
             day = str(version.meta.get("extra", {}).get("version", {}).get("label"))
         if mark is not None and count is not None:
             break
-    return mark or 0, count, day
+    return mark, count, day
+
+
+def _held_floor(raw: Path, key: str) -> int | None:
+    """
+    The ``OBJECTID`` every row after which, to the watermark, the raw root holds.
+
+    The least ``floor`` its captures record (`PigAdapter.capture_extra`); of captures
+    sealed before they did, the first page of the oldest one tells it. None for a raw
+    root without a harvest.
+    """
+    found: int | None = None
+    oldest: _Version | None = None
+    for _, version in _captures(raw, key):
+        capture = _capture_of(version.meta)
+        floor = capture.get("floor")
+        if isinstance(floor, int):
+            found = floor if found is None else min(found, floor)
+        elif isinstance(capture.get("watermark"), int):
+            oldest = version
+    if oldest is not None:
+        try:
+            data = oldest.file.read_bytes()
+        except OSError as exc:
+            raise io_error(exc) from exc
+        for page in pages(data, filename=oldest.relative):
+            asked = _WATERMARK.fullmatch(page.form.get("where", ""))
+            if asked is not None and page.layer == f"mwp_auto/{_TABLES[key][0]}":
+                after = int(asked[1])
+                found = after if found is None else min(found, after)
+    return found
+
+
+def _first_days() -> int:
+    """How many days back a table's first harvest begins (``harvest_first_days``); 0: all."""
+    from obserwator.config import Settings
+
+    return Settings().harvest_first_days
+
+
+def _stored_from(field: str, day: date) -> str:
+    """The clause of the rows stored from a day on, by the time field of their table."""
+    return f"{field} >= TIMESTAMP '{day.isoformat()} 00:00:00'"
 
 
 def _window_rows(raw: Path, first: date) -> int:
@@ -1410,7 +1455,8 @@ class PigAdapter(ProviderAdapter):
         (``where`` ``1=1``, not a summer-time hour's); of table 1 also ``rows``, the
         number of distinct ``OBJECTID`` of its pages asked by watermark per UTC day of
         their stored hour, which the next harvests compare with the table's count
-        (`_window_rows`). The answers are read one at a time (a day of the interim capture's backfill
+        (`_window_rows`). ``floor``: the ``OBJECTID`` after which the capture holds every
+        row it was given, by its harvest's first page or its back-fill's last (ADR-082). The answers are read one at a time (a day of the interim capture's backfill
         holds about 500 MB of them).
         """
         if key not in _TABLES:
@@ -1420,6 +1466,7 @@ class PigAdapter(ProviderAdapter):
         first: date | None = None
         last: date | None = None
         mark: int | None = None
+        floor: int | None = None
         count: int | None = None
         days: dict[date, set[int]] | None = {} if key == LOGGER else None
         for answer in answers:
@@ -1440,9 +1487,20 @@ class PigAdapter(ProviderAdapter):
                 and where == "1=1"
             ):
                 count = payload["count"]
-            watermarked = _WATERMARK.fullmatch(where) is not None
+            asked = _WATERMARK.fullmatch(where)
+            before = _BEFORE.fullmatch(where)
+            watermarked = asked is not None
             received = page.received
-            for feature in payload.get("features") or ():
+            found = payload.get("features")
+            reached = None
+            if asked is not None and isinstance(found, list):
+                reached = int(asked[1])
+            elif before is not None and isinstance(found, list):
+                ids = _object_ids(found)
+                reached = min(ids) - 1 if ids and _is_full(payload) else 0
+            if reached is not None:
+                floor = reached if floor is None else min(floor, reached)
+            for feature in found or ():
                 attributes = (
                     feature.get("attributes") if isinstance(feature, dict) else None
                 )
@@ -1455,7 +1513,11 @@ class PigAdapter(ProviderAdapter):
                         day = hour.date()
                         first = day if first is None else min(first, day)
                         last = day if last is None else max(last, day)
-                    if days is not None and watermarked and isinstance(objectid, int):
+                    if (
+                        days is not None
+                        and (watermarked or before is not None)
+                        and isinstance(objectid, int)
+                    ):
                         days.setdefault(hour.date(), set()).add(objectid)
                 if watermarked and isinstance(objectid, int):
                     mark = objectid if mark is None else max(mark, objectid)
@@ -1464,6 +1526,8 @@ class PigAdapter(ProviderAdapter):
             extra["period"] = [first.isoformat(), last.isoformat()]
         if mark is not None:
             extra["watermark"] = mark
+        if floor is not None:
+            extra["floor"] = floor
         if count is not None:
             extra["count"] = count
         if days:
@@ -1498,7 +1562,11 @@ class PigAdapter(ProviderAdapter):
         if where == "1=1":
             return form.get("returnCountOnly") == "true"
         clause = _DST_WHERE if key == OPERATIONAL else _LOGGER_DST_WHERE
-        return bool(_WATERMARK.fullmatch(where) or clause.fullmatch(where))
+        return bool(
+            _WATERMARK.fullmatch(where)
+            or _BEFORE.fullmatch(where)
+            or clause.fullmatch(where)
+        )
 
     def harvest_requests(
         self,
@@ -1511,18 +1579,27 @@ class PigAdapter(ProviderAdapter):
         session: PacedSession,
         on_notice: NoticeHook | None,
         raw: Path | None = None,
+        since: date | None = None,
     ) -> tuple[PacedRequest, ...]:
         """
-        The night's requests of a table of ``mwp_auto`` by ``OBJECTID`` watermark (W9).
+        The requests of a table of ``mwp_auto`` by ``OBJECTID`` watermark (W9, ADR-082).
 
         Of table 2 (``pl.pig.groundwater_operational``) the automatic points (layer 0,
         one page in WGS84) first; then of the dataset's table (table 1 for
         ``pl.pig.groundwater_logger``, ADR-041 L4) the count, then every row after the
         watermark (the last ``OBJECTID`` the raw root's newest capture of the dataset
-        appended; 0 without one), 1,000 a page, the next page from the last
-        ``OBJECTID`` of the one before, until a page is short; then the stored hour 02
-        of every summer-time start day among the rows by a clause of its own
-        (`obserwator._parsing.pig.DST_CLAUSE`, of table 1 `LOGGER_DST_CLAUSE`).
+        appended), 1,000 a page, the next page from the last ``OBJECTID`` of the one
+        before, until a page is short. A raw root without a capture has no watermark: the
+        rows from the first one stored ``harvest_first_days`` days ago on (0: every row).
+        The stored hour 02 of a summer-time start day is asked by a clause of its own
+        (`obserwator._parsing.pig.DST_CLAUSE`, of table 1 `LOGGER_DST_CLAUSE`) as soon as
+        a page holds a row of that day, so a run cut later has it.
+
+        With ``since`` a back-fill: the rows before the oldest one held (`_held_floor`),
+        newest first, down to the first one stored on that day, until the run's deadline;
+        the next run goes on from there. Its pages come a floor's spacing apart
+        (`PacedRequest.at_floor`).
+
         ``start``, ``end`` and ``stations`` do not apply (refused before the run). A
         ``rows_removed`` warning: of table 2 a count smaller than the last harvest's;
         of table 1, whose source keeps 31 stored days, a count smaller than the rows
@@ -1532,7 +1609,8 @@ class PigAdapter(ProviderAdapter):
         Raises
         ------
         ObserwatorValidationError
-            Without the raw root.
+            Without the raw root, or a back-fill of one without a harvest
+            (``details.reason`` ``nothing_held``).
         """
         key = descriptor.key
         if key not in _TABLES:
@@ -1544,12 +1622,149 @@ class PigAdapter(ProviderAdapter):
             )
         table, field = _TABLES[key]
         clause = DST_CLAUSE if key == OPERATIONAL else LOGGER_DST_CLAUSE
+        days: set[date] = set()
+
+        def ask(
+            where: str,
+            follow: Callable[[httpx.Response], PacedRequest | None],
+            *,
+            order: str = "OBJECTID",
+            offset: int | None = None,
+            rows: int = ARCGIS_PAGE,
+        ) -> PacedRequest:
+            form = {
+                "where": where,
+                "outFields": "*",
+                "orderByFields": order,
+                **({} if offset is None else {"resultOffset": str(offset)}),
+                "resultRecordCount": str(rows),
+                "returnGeometry": "false",
+                "f": "json",
+            }
+            return PacedRequest(
+                _auto_url(table),
+                _STATION,
+                data=form,
+                follow=follow,
+                at_floor=since is not None,
+            )
+
+        def hour_02(
+            day_: date, then: PacedRequest | None, offset: int = 0
+        ) -> PacedRequest:
+            """The pages of a summer-time start day's stored hour 02, then ``then``."""
+
+            def follow(response: httpx.Response) -> PacedRequest | None:
+                payload = _json(response)
+                rows = _rows(payload)
+                if rows and _is_full(payload):
+                    return hour_02(day_, then, offset + len(rows))
+                return then
+
+            return ask(clause.format(day=day_.isoformat()), follow, offset=offset)
+
+        def with_hours(
+            rows: list[Any], then: PacedRequest | None
+        ) -> PacedRequest | None:
+            """``then`` after the stored hour 02 of each such day first met in ``rows``."""
+            met = set()
+            for row in rows:
+                attributes = row.get("attributes") if isinstance(row, dict) else None
+                epoch = attributes.get(field) if isinstance(attributes, dict) else None
+                if isinstance(epoch, int) and not isinstance(epoch, bool):
+                    # The stored day: the epoch at its Warsaw wall time (W9).
+                    met.add(stored_hour(epoch).date())
+            for day_ in sorted((d for d in met - days if dst_start(d)), reverse=True):
+                days.add(day_)
+                then = hour_02(day_, then)
+            return then
+
+        def after(mark: int) -> PacedRequest:
+            """The page of the rows after ``mark``, then the pages after it."""
+
+            def follow(response: httpx.Response) -> PacedRequest | None:
+                payload = _json(response)
+                rows = _rows(payload)
+                ids = _object_ids(rows)
+                more = _is_full(payload) and ids and max(ids) > mark
+                return with_hours(rows, after(max(ids)) if more else None)
+
+            return ask(f"OBJECTID > {mark}", follow)
+
+        def before(mark: int, target: int) -> PacedRequest:
+            """The page of the rows before ``mark``, newest first, down to ``target``."""
+
+            def follow(response: httpx.Response) -> PacedRequest | None:
+                payload = _json(response)
+                rows = _rows(payload)
+                ids = _object_ids(rows)
+                if not _is_full(payload) or not ids or min(ids) <= target:
+                    if isinstance(payload, dict) and "error" not in payload:
+                        told("backfill_done", message("pig.backfill_done", dataset=key))
+                    return with_hours(rows, None)
+                over = session.deadline
+                if over is not None and session.clock.now() >= over:
+                    pages_ = math.ceil((min(ids) - target) / ARCGIS_PAGE)
+                    text = message(
+                        "pig.backfill_left",
+                        dataset=key,
+                        requests=pages_,
+                        time=duration_text(pages_ * session.min_spacing),
+                    )
+                    told("backfill_left", text)
+                    return with_hours(rows, None)
+                return with_hours(rows, before(min(ids), target))
+
+            return ask(f"OBJECTID < {mark}", follow, order="OBJECTID DESC")
+
+        def told(code: str, text: Message) -> None:
+            if on_notice is not None:
+                on_notice(Notice("info", code, text))
+
+        def from_day(
+            day_: date, then: Callable[[int], PacedRequest | None]
+        ) -> PacedRequest:
+            """The first row stored from a day on; ``then`` is given its ``OBJECTID``."""
+
+            def follow(response: httpx.Response) -> PacedRequest | None:
+                ids = _object_ids(_rows(_json(response)))
+                return then(ids[0]) if ids else None
+
+            return ask(_stored_from(field, day_), follow, rows=1)
+
+        if since is not None:
+            floor = _held_floor(raw, key)
+            if floor is None:
+                raise ObserwatorValidationError(
+                    message("pig.backfill_nothing_held", dataset=key),
+                    details={
+                        "option": "start",
+                        "value": since.isoformat(),
+                        "reason": "nothing_held",
+                    },
+                )
+
+            def down(target: int) -> PacedRequest | None:
+                if floor < target:
+                    told("backfill_done", message("pig.backfill_done", dataset=key))
+                    return None
+                return before(floor + 1, target)
+
+            return (from_day(since, down),)
+
         mark, previous, day = _harvested_mark(raw, key)
+        today = session.clock.now().astimezone(UTC).date()
         window: tuple[date, int] | None = None
         if key == LOGGER:
-            since = session.clock.now().astimezone(UTC).date()
-            since -= timedelta(days=_WINDOW_DAYS)
-            window = since, _window_rows(raw, since)
+            first = today - timedelta(days=_WINDOW_DAYS)
+            window = first, _window_rows(raw, first)
+
+        def begin() -> PacedRequest:
+            back = _first_days()
+            if mark is not None or back == 0:
+                return after(mark or 0)
+            return from_day(today - timedelta(days=back), lambda row: after(row - 1))
+
         points = PacedRequest(
             _auto_url(_AUTO_POINTS),
             _STATION,
@@ -1564,69 +1779,12 @@ class PigAdapter(ProviderAdapter):
                 "outSR": "4326",
             },
         )
-        days: set[date] = set()
-
-        def dst_page(day_: date, rest: list[date]) -> PacedRequest:
-            form = {
-                "where": clause.format(day=day_.isoformat()),
-                "outFields": "*",
-                "orderByFields": "OBJECTID",
-                "resultOffset": "0",
-                "resultRecordCount": str(ARCGIS_PAGE),
-                "returnGeometry": "false",
-                "f": "json",
-            }
-
-            def follow(_response: httpx.Response) -> PacedRequest | None:
-                return dst_page(rest[0], rest[1:]) if rest else None
-
-            return PacedRequest(_auto_url(table), _STATION, data=form, follow=follow)
-
-        def page(after: int) -> PacedRequest:
-            form = {
-                "where": f"OBJECTID > {after}",
-                "outFields": "*",
-                "orderByFields": "OBJECTID",
-                "resultRecordCount": str(ARCGIS_PAGE),
-                "returnGeometry": "false",
-                "f": "json",
-            }
-
-            def follow(response: httpx.Response) -> PacedRequest | None:
-                payload = _json(response)
-                rows = payload.get("features") if isinstance(payload, dict) else None
-                if not isinstance(rows, list):
-                    return None
-                last = after
-                for row in rows:
-                    attributes = (
-                        row.get("attributes") if isinstance(row, dict) else None
-                    )
-                    if not isinstance(attributes, dict):
-                        continue
-                    objectid, epoch = attributes.get("OBJECTID"), attributes.get(field)
-                    if isinstance(objectid, int) and objectid > last:
-                        last = objectid
-                    if isinstance(epoch, int) and not isinstance(epoch, bool):
-                        # The stored day: the epoch at its Warsaw wall time (W9).
-                        stored = stored_hour(epoch).date()
-                        if dst_start(stored):
-                            days.add(stored)
-                full = len(rows) >= ARCGIS_PAGE or bool(
-                    payload.get("exceededTransferLimit")
-                )
-                if full and last > after:
-                    return page(last)
-                ordered = sorted(days)
-                return dst_page(ordered[0], ordered[1:]) if ordered else None
-
-            return PacedRequest(_auto_url(table), _STATION, data=form, follow=follow)
 
         def counted(response: httpx.Response) -> PacedRequest | None:
             payload = _json(response)
             count = payload.get("count") if isinstance(payload, dict) else None
             if not isinstance(count, int) or on_notice is None:
-                return page(mark)
+                return begin()
             if window is not None and count < window[1]:
                 text = message(
                     "pig.logger_rows_removed",
@@ -1640,7 +1798,7 @@ class PigAdapter(ProviderAdapter):
                     "pig.rows_removed", count=count, previous=previous, day=day
                 )
                 on_notice(Notice("warning", "rows_removed", text))
-            return page(mark)
+            return begin()
 
         count = PacedRequest(
             _auto_url(table),
@@ -1649,6 +1807,72 @@ class PigAdapter(ProviderAdapter):
             follow=counted,
         )
         return (points, count) if key == OPERATIONAL else (count,)
+
+    def harvest_rows(
+        self,
+        descriptor: DatasetDescriptor,
+        /,
+        *,
+        client: httpx.Client,
+        raw: Path,
+        since: date | None = None,
+    ) -> int | None:
+        """
+        The rows a harvest of ``mwp_auto`` would ask for now, counted by the service.
+
+        Those after the watermark, of a raw root without one those stored in the last
+        ``harvest_first_days`` days; with ``since`` those stored from that day on before
+        the oldest one held. The pages also hold the rows loaded among them that were
+        stored earlier, so the count is a little low.
+        """
+        key = descriptor.key
+        table, field = _TABLES[key]
+        back = _first_days()
+        mark = _harvested_mark(raw, key)[0]
+        if since is not None:
+            floor = _held_floor(raw, key)
+            if not floor:
+                return 0
+            where = f"OBJECTID <= {floor} AND {_stored_from(field, since)}"
+        elif mark is not None:
+            where = f"OBJECTID > {mark}"
+        elif back == 0:
+            where = "1=1"
+        else:
+            today = datetime.now(UTC).date()
+            where = _stored_from(field, today - timedelta(days=back))
+        _, payload = arcgis_query(
+            client,
+            _auto_url(table),
+            {"where": where, "returnCountOnly": "true", "f": "json"},
+            source=self.server_name,
+        )
+        count = payload.get("count")
+        return count if isinstance(count, int) else None
+
+
+def _rows(payload: object) -> list[Any]:
+    """The rows of a page; none of an answer without them."""
+    found = payload.get("features") if isinstance(payload, dict) else None
+    return found if isinstance(found, list) else []
+
+
+def _object_ids(rows: Iterable[object]) -> list[int]:
+    """The ``OBJECTID`` of each row that has one, in their order."""
+    found = []
+    for row in rows:
+        attributes = row.get("attributes") if isinstance(row, dict) else None
+        value = attributes.get("OBJECTID") if isinstance(attributes, dict) else None
+        if isinstance(value, int) and not isinstance(value, bool):
+            found.append(value)
+    return found
+
+
+def _is_full(payload: object) -> bool:
+    """Whether more rows may follow a page: as many as a page takes, or it says so."""
+    return isinstance(payload, dict) and (
+        len(_rows(payload)) >= ARCGIS_PAGE or bool(payload.get("exceededTransferLimit"))
+    )
 
 
 def _json(response: httpx.Response) -> Any:

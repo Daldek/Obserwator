@@ -95,6 +95,8 @@ ESTIMATES: Final[Mapping[str, Estimate]] = MappingProxyType(
             Estimate("IMGW", 5_000, 24),
             # Daily hydrology 0.6 GB, meteorology about 7 GB, hourly hydrology 5.9 GB.
             Estimate("CHMU", 13_500, 48),
+            # The harvests of the last 30 days, a request every 5 s (ADR-082).
+            Estimate("PIG", None, 4),
             Estimate("CAMELS", 1_550, 1),
             Estimate("CAMELSCHMU", 707, 1),
             Estimate("CMEMS", 2_500, None),

@@ -59,11 +59,12 @@ from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.computing import Computing, Kept
-from obserwator.api.front import front_keys
+from obserwator.api.front import front_keys, serves_public
 from obserwator.api.instance import served_instance
 from obserwator.api.ogcapi import data_root, station_layers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
+from obserwator.captures import origin_used
 from obserwator.commands import _GROUP_PROVIDERS
 from obserwator.config import check_config, check_root_layout, settings
 from obserwator.datasets import (
@@ -225,7 +226,9 @@ def _lines(
         lines |= layer.lines
     group = _GROUP_PROVIDERS.get("current")
     if group is not None and _serves(instance, group):
-        lines |= attribution("imgw", "imgw_hydro")
+        lines |= attribution("imgw")
+        if origin_used("imgw_hydro", public=serves_public()):
+            lines |= attribution("imgw_hydro")
     if instance is None or instance.pmaxtp:
         lines |= attribution("pmaxtp")
     return lines
@@ -272,6 +275,7 @@ def _own(instance: Instance | None, kept: Kept) -> dict[str, Any]:
             instance,
             catchments=() if held is None else held.index.lines.attribution,
             strip=() if held is None else screen_lines(held),
+            public=serves_public(),
         ),
         "compute": {
             "programs": dict(kept.programs),

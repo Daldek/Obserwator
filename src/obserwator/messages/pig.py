@@ -15,6 +15,22 @@ MESSAGES = {
         "Zbiór {key} wymaga opcji years: jego pliki to miesiące kalendarzowe "
         "pomiarów, MWP_<RRRR-MM>.jsonl.gz",
     ),
+    "backfill_nothing_held": Text(
+        "{dataset}: the raw root holds no harvest yet, so there is nothing to go back "
+        "from; run it once without --start",
+        "{dataset}: w katalogu surowym nie ma jeszcze żadnego poboru, więc nie ma od "
+        "czego się cofać; uruchom go raz bez --start",
+    ),
+    "backfill_done": Text(
+        "{dataset}: the older rows down to the day asked are all stored",
+        "{dataset}: starsze wiersze aż do podanego dnia są zapisane",
+    ),
+    "backfill_left": Text(
+        "{dataset}: about {requests} requests of older rows are left ({time}); the "
+        "same command goes on from here",
+        "{dataset}: zostało około {requests} zapytań o starsze wiersze ({time}); "
+        "to samo polecenie ruszy dalej od tego miejsca",
+    ),
     "one_file": Text(
         "The option {option} does not apply to the dataset {key}: PIG-PIB publishes "
         "it as one table, kept as one file",

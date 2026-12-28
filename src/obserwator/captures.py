@@ -44,7 +44,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import ClassVar, Literal, cast
+from typing import TYPE_CHECKING, ClassVar, Literal, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -91,6 +91,9 @@ from obserwator.store.types import (
     Progress,
     ProgressHook,
 )
+
+if TYPE_CHECKING:
+    from obserwator.attribution import Origin
 
 __all__ = [
     "CaptureSource",
@@ -961,6 +964,28 @@ def may_ask(key: str, /, *, public: bool) -> bool:
     return publication(key) == "public" or (not public and key not in _states())
 
 
+def not_asked(key: str, /) -> Message:
+    """Why data of a source a server may not ask are missing, in a visitor's words."""
+    origin = get_provider(get_dataset(key).provider).adapter.dataset_origin(key)
+    if origin == "imgw_hydro":
+        return message("api.current_private_hydro")
+    return message("api.current_private")
+
+
+def origin_used(origin: Origin, /, *, public: bool) -> bool:
+    """
+    Whether a server may ask, or shows, a source of an origin (`may_ask`).
+
+    ``public`` as `may_ask` takes it. hydro.imgw.pl's lines belong only to a site that
+    uses it.
+    """
+    return any(
+        may_ask(item.key, public=public)
+        for item in publication_sources()
+        if get_provider(item.provider).adapter.dataset_origin(item.key) == origin
+    )
+
+
 def private_datasets() -> tuple[DatasetDescriptor, ...]:
     """
     The sources (datasets of a tier other than ``verified``) set ``private``.
@@ -1503,6 +1528,7 @@ def _harvest(
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
     raw: Path | None = None,
+    since: date | None = None,
 ) -> tuple[HarvestReport, list[OperationResult], Mapping[str, object]]:
     """
     `harvest`, with its failures as the failed results of a ``store sync`` (no slot).
@@ -1513,7 +1539,8 @@ def _harvest(
     PIG-PIB's ``mwp_auto``) asks for the rows after the last one it holds, and ČHMÚ's
     harvest of every station asks again the day files of the 40 days up to ``end``
     that its listing names newer than the answers the raw root holds (ADR-030 erratum
-    of 2026-12-09). The third item is what the adapter's
+    of 2026-12-09). ``since`` makes the harvest by watermark a back-fill down to that
+    stored day (ADR-082). The third item is what the adapter's
     review adds to the harvest's record (`ProviderAdapter.harvest_review`: ČHMÚ's
     ``gaps``, ADR-056 D2).
     """
@@ -1560,7 +1587,10 @@ def _harvest(
                 session=session,
                 on_notice=on_notice,
                 raw=raw,
+                since=since,
             )
+        except ObserwatorValidationError:
+            raise
         except ObserwatorCancelledError:
             cancelled = True
         except ObserwatorError as exc:

@@ -10992,7 +10992,7 @@
           "rules": [
             "plan wyklucza datasets, years, last_years, months, stations, start, end, pace_until, pace_min i release",
             "pace_min albo pace_until wyłącznie z jednym zbiorem spośród pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational i pl.pig.groundwater_logger, osobno; stations tam opcjonalne (brak = każda stacja z listy dostawcy, pobór, od którego zaczyna następny), years i months niedozwolone",
-            "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end; z pace_min albo pace_until start najwyżej 40 dni przed dniem dzisiejszym",
+            "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie później niż end; z pace_min albo pace_until start najwyżej 40 dni przed dniem dzisiejszym, a dla zbioru pobieranego od ostatniego wiersza (pl.pig.groundwater_operational, pl.pig.groundwater_logger) dowolny dzień, bez end i stations",
             "listy i metadane stacji osobno albo ze zbiorami jednego rodzaju, nigdy z zapisami ani ze zbiorami innego dostawcy; years, last_years, months i stations wybierają zbiory",
             "zbiory jednego rodzaju: archiwa krajowe pl.imgw.*, telemetria pl.imgw.hydro_telemetry, archiwa stacji synoptycznych pl.imgw.meteo_synop_daily albo pliki stacji cz.chmu.*",
             "roczniki nie wcześniejsze niż pierwszy rocznik każdego zbioru",
@@ -11220,7 +11220,7 @@
           "type": "string"
         },
         {
-          "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one)",
+          "description": "Capture datasets: the first closed UTC day of the spool sealed and, with --pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 days back); without it every closed day is sealed and the harvest starts the day after the last whole harvest the raw root records (--end without one). Of pl.pig.groundwater_operational and pl.pig.groundwater_logger, with --pace-min or --pace-until: fill the rows older than the oldest one held back to this day, however far, as long as that time lasts; the next run goes on",
           "flags": [
             "--start"
           ],
@@ -11314,7 +11314,7 @@
       "rules": [
         "plan excludes datasets, years, last_years, months, stations, start, end, pace_until, pace_min and release",
         "pace_min or pace_until only with one dataset of pl.imgw.hydro_operational, cz.chmu.hydro_recent, pl.pig.groundwater_operational and pl.pig.groundwater_logger, alone; stations optional there (none = every station of the provider's list, the harvest the next one starts from), years and months not allowed",
-        "start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today",
+        "start and end only with capture datasets: closed UTC days, start not later than end; with pace_min or pace_until start at most 40 days before today, but of a dataset asked by watermark (pl.pig.groundwater_operational, pl.pig.groundwater_logger) any day, without end or stations",
         "station lists and station metadata alone or with the datasets of one kind of their own provider, never with captures; years, last_years, months and stations select the datasets",
         "datasets of one kind: country archives pl.imgw.*, the telemetry pl.imgw.hydro_telemetry, the synop station archives pl.imgw.meteo_synop_daily or station files cz.chmu.*",
         "years not earlier than the first year of each dataset",

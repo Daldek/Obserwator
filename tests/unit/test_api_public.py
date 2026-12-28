@@ -38,9 +38,12 @@ from obserwator.config import settings
 from obserwator.datasets import archive_files
 from obserwator.exceptions import ObserwatorConnectionError
 from obserwator.fetch import DownloadResult
+from obserwator.instance import load_instance
 from obserwator.messages import message
 from obserwator.store import current_version, export, write_archive
 from obserwator.store.series import build_series
+from obserwator.store.served import shown_lines
+from obserwator.store.snapshot import read_snapshot
 from obserwator.store.types import Notice
 from tests.contract.nogat import validate
 from tests.contract.support import FakeImgw, complete_server
@@ -1308,3 +1311,21 @@ def test_ogc_queryables_name_the_parameters_of_items(client):
     assert {"$ref": "#/components/parameters/kind"} in own
     parameter = definition["components"]["parameters"]["kind"]
     assert parameter["schema"] == schema["properties"]["kind"]
+
+
+def test_the_server_names_hydro_imgw_pl_only_while_the_site_uses_it(
+    public, fixture_root, tmp_path
+):
+    snapshot = read_snapshot(Path(fixture_root))
+
+    def named(text, *, public):
+        configure(tmp_path, text)
+        lines = shown_lines(snapshot, load_instance(), public=public)
+        terms = any("hydro.imgw.pl" in line for line in lines["terms_order"])
+        assert ("imgw_hydro" in lines["origins"]) == terms
+        return terms
+
+    assert not named("", public=True)
+    assert named(STATES_PUBLIC, public=True)
+    # A person's own server asks for the water states, which the terms allow.
+    assert named("", public=False)

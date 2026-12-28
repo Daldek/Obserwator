@@ -1599,6 +1599,7 @@ class ImgwAdapter(ProviderAdapter):
         session: PacedSession,
         on_notice: NoticeHook | None,
         raw: Path | None = None,
+        since: date | None = None,
     ) -> tuple[PacedRequest, ...]:
         """
         hydro-back's hourly series of every station of its map, or of ``stations``.

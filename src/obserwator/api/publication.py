@@ -25,7 +25,7 @@ from typing import cast
 
 from obserwator.api import _current
 from obserwator.api.front import serves_public
-from obserwator.captures import may_ask
+from obserwator.captures import may_ask, not_asked
 from obserwator.captures import private_datasets as _private
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -116,7 +116,7 @@ def guard(options: Mapping[str, object], *, command: str | None = None) -> None:
         for key in _current.command_sources(command, options.get("kind")):
             if key in private and not may_ask(key, public=public):
                 raise ObserwatorError(
-                    message("api.current_private", dataset=key),
+                    not_asked(key),
                     code="not_found",
                     details={
                         "option": "command",

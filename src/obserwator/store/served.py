@@ -27,7 +27,7 @@ from obserwator.attribution import (
     provider_origin,
     release_line,
 )
-from obserwator.captures import private_datasets
+from obserwator.captures import origin_used, private_datasets
 from obserwator.datasets import (
     ProviderDescriptor,
     get_dataset,
@@ -216,6 +216,20 @@ def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
     return tuple(origin for origin in origins() if origin not in dropped)
 
 
+def _uses_hydro_imgw(snapshot: Snapshot, public: bool) -> bool:
+    """
+    Whether a site uses hydro.imgw.pl: it asks or shows a source, or a station is from it.
+
+    Its lines name its terms, which a page prints for every origin listed.
+    """
+    return origin_used("imgw_hydro", public=public) or any(
+        "imgw_hydro"
+        in get_provider(feature.provider).adapter.station_origins(feature.properties)
+        for feature in snapshot.features.values()
+        if feature.provider == "IMGW"
+    )
+
+
 def _without_release(snapshot: Snapshot, instance: Instance | None) -> tuple[str, ...]:
     """
     The served providers whose line names a release the data root holds none of.
@@ -365,6 +379,7 @@ def shown_lines(
     *,
     catchments: Sequence[str] = (),
     strip: Sequence[Mapping[str, object]] = (),
+    public: bool = False,
 ) -> dict[str, Any]:
     """
     The attribution lines of what a deployment serves, as a page needs them (ADR-012).
@@ -391,8 +406,15 @@ def shown_lines(
         The lines of the catchments served (ADR-037).
     strip : sequence of mapping, optional
         Their lines as the strip declares them.
+    public : bool, optional
+        Whether the answers go out to anybody: hydro.imgw.pl's lines are there only
+        while the site uses it (`_uses_hydro_imgw`).
     """
-    listed_all = served_origins(instance)
+    listed_all = tuple(
+        origin
+        for origin in served_origins(instance)
+        if origin != "imgw_hydro" or _uses_hydro_imgw(snapshot, public)
+    )
     empty = _without_release(snapshot, instance)
     shown = shown_providers(snapshot, instance)
     first = (

@@ -487,6 +487,7 @@ async def session(request: Request) -> Response:
             instance,
             catchments=() if held is None else held.index.lines.attribution,
             strip=() if held is None else screen_lines(held),
+            public=_gui(request).config.operator is not None,
         )
     )
 

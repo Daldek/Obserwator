@@ -185,9 +185,7 @@ def test_the_plan_on_the_command_line_fetches_nothing(configure, tmp_path):
         validator.validate(given_)
     assert {step["status"] for step in result["steps"]} == {"planned"}
     assert result["steps"][0]["call"].startswith("obserwator store sync --root ")
-    assert {"provider": "PIG", "download_mb": None, "hours": None} in result[
-        "estimates"
-    ]
+    assert {"provider": "PIG", "download_mb": None, "hours": 4} in result["estimates"]
     assert wrong.exit_code == 2
     assert not (tmp_path / "raw").exists() and not (tmp_path / "data").exists()
 

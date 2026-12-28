@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import obserwator
 from obserwator import _pmaxtp_kept
 from obserwator._jsonable import utc_now
-from obserwator.captures import may_ask
+from obserwator.captures import may_ask, not_asked
 from obserwator.datasets import get_provider, providers
 from obserwator.exceptions import ObserwatorError
 from obserwator.gui._traffic import RateLimit
@@ -304,7 +304,7 @@ class CurrentData:
             else:
                 withheld[name] = Snapshot(
                     error=ObserwatorError(
-                        message("api.current_private", dataset=dataset),
+                        not_asked(dataset),
                         code="not_found",
                         details={"reason": "private"},
                     )
