@@ -2204,6 +2204,12 @@ def pace_deadline(
     return local.astimezone(UTC)
 
 
+def duration_text(seconds: float) -> str:
+    """A length of time to plan by: whole minutes up to an hour and a half, then hours."""
+    minutes = math.ceil(seconds / 60)
+    return f"{minutes} min" if minutes <= 90 else f"{seconds / 3600:.1f} h"
+
+
 @dataclass(frozen=True)
 class PacedRequest:
     """
@@ -2227,6 +2233,10 @@ class PacedRequest:
         after it, or None (ČHMÚ's day files, whose answer it only reads: their last
         time, ADR-030 erratum of 2026-12-09); None for a request
         without one.
+    at_floor : bool, optional
+        Asked a floor's spacing after the one before (`PacedSession.min_spacing`),
+        whatever time is left to the deadline: the pages of a table, whose number the
+        spread cannot know.
     """
 
     url: str
@@ -2236,6 +2246,7 @@ class PacedRequest:
     follow: Callable[[httpx.Response], PacedRequest | None] | None = field(
         default=None, compare=False
     )
+    at_floor: bool = False
 
 
 @dataclass(frozen=True)
@@ -2666,7 +2677,10 @@ class PacedSession:
         """Ask one planned request (see `run`): its outcome and its last answer."""
         try:
             response, kept, attempts = self.get(
-                request.url, headers=request.headers, left=left, data=request.data
+                request.url,
+                headers=request.headers,
+                left=None if request.at_floor else left,
+                data=request.data,
             )
         except ObserwatorCancelledError:
             return PacedOutcome(

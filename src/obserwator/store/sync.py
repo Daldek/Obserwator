@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import socket
@@ -24,7 +25,7 @@ from obserwator import fetch as _fetch
 from obserwator._client import ARCHIVE_MAX_BYTES, Client
 from obserwator._parsing.chmu import ListingEntry, parse_listing
 from obserwator._provider_errors import damaged_files
-from obserwator.captures import HARVEST_DAYS, _harvest, _harvested
+from obserwator.captures import HARVEST_DAYS, _harvest, _harvested, switched_off
 from obserwator.config import Settings
 from obserwator.datasets import (
     CAPTURE_SCOPE,
@@ -70,7 +71,13 @@ from obserwator.messages import Message, message, reason
 from obserwator.messages.sync import MESSAGES
 from obserwator.output import resolve_target
 from obserwator.providers.base import CheckScope
-from obserwator.store.captures import check_captures, last_harvest, seal_item
+from obserwator.store.captures import (
+    check_captures,
+    closed_days,
+    last_harvest,
+    seal_day,
+    seal_item,
+)
 from obserwator.store.reader import _load_observation, _Reference, _reference_signal
 from obserwator.store.series import (
     _current_version,
@@ -1255,6 +1262,52 @@ def _capture_days(
     return first, final
 
 
+def _watermark_action(
+    root: Path, descriptor: DatasetDescriptor, pace: str, since: date | None
+) -> tuple[PlanAction, int]:
+    """
+    The plan's action of a harvest by watermark, and the requests it would make.
+
+    The service counts the rows (`ProviderAdapter.harvest_rows`), so the plan tells how
+    long they take: a table's older years are days of requests. Where it does not answer
+    the plan says that it does not know.
+    """
+    adapter = get_provider(descriptor.provider).adapter
+    try:
+        with Client(timeout=DEFAULT_TIMEOUT) as client:
+            rows = adapter.harvest_rows(
+                descriptor, client=client, raw=root, since=since
+            )
+    except ObserwatorConnectionError as exc:
+        size: Message = message("sync.harvest_size_unknown", reason=exc.detail)
+        requests = 0
+    else:
+        requests = math.ceil((rows or 0) / _fetch.ARCGIS_PAGE) + 2
+        size = message(
+            "sync.harvest_size",
+            rows=rows or 0,
+            requests=requests,
+            time=_fetch.duration_text(requests * adapter.min_spacing),
+            spacing=f"{adapter.min_spacing:g}",
+        )
+    text = (
+        message(
+            "sync.harvest_watermark_planned",
+            dataset=descriptor.key,
+            pace=pace,
+            size=size,
+        )
+        if since is None
+        else message(
+            "sync.harvest_backfill_planned",
+            dataset=descriptor.key,
+            start=since.isoformat(),
+            size=size,
+        )
+    )
+    return PlanAction(_SYNC, "missing", text), requests
+
+
 def _harvest_action(
     descriptor: DatasetDescriptor,
     codes: tuple[str, ...],
@@ -1262,20 +1315,10 @@ def _harvest_action(
     days: tuple[date, date],
 ) -> PlanAction:
     """
-    The plan's ``store sync`` action of a harvest: its source is asked first.
+    The plan's ``store sync`` action of a harvest by days: its source is asked first.
 
     ``pace`` tells how the requests are spread (`_pace_text`).
     """
-    if _watermarked(descriptor):
-        return PlanAction(
-            _SYNC,
-            "missing",
-            message(
-                "sync.harvest_watermark_planned",
-                dataset=descriptor.key,
-                pace=pace,
-            ),
-        )
     return PlanAction(
         _SYNC,
         "missing",
@@ -1595,6 +1638,17 @@ def _several(stations: Iterable[str] | None) -> Iterable[str] | None:
     return tuple(stations)
 
 
+def _refuse_off(datasets: Iterable[str]) -> None:
+    """Refuse a source that is ``off`` in ``[obserwator.capture]`` (ADR-079 D4)."""
+    for dataset in datasets:
+        key = get_dataset(dataset).key
+        if switched_off(key):
+            raise ObserwatorValidationError(
+                message("captures.source_off", dataset=key),
+                details={"option": "datasets", "value": key, "reason": "source_off"},
+            )
+
+
 def _selection(
     datasets: Iterable[str],
     years: YearsArg | None,
@@ -1658,13 +1712,18 @@ def _selection(
         datasets = tuple(datasets)
         if release is not None:
             _released_only(datasets, release)
+        _refuse_off(datasets)
     pace = _pace(pace_until, pace_minutes)
     captures = _capture_descriptors(datasets)
     if captures is not None:
         if pace is not None:
             codes = _harvest_codes(captures, years, months, stations, pace=pace)
-            if _watermarked(captures[0]) and (start is not None or end is not None):
-                _refuse_watermark(captures[0], "start" if start is not None else "end")
+            if _watermarked(captures[0]):
+                if end is not None:
+                    _refuse_watermark(captures[0], "end")
+                # ``start`` is a back-fill's (ADR-082), however far back.
+                _capture_days(start, None, harvest=False)
+                start = None
             days = _capture_days(start, end, harvest=True)
             return _Selection(captures, codes, {}, [], days)
         for name, given in (
@@ -2143,19 +2202,26 @@ def check_store(
         return joined
     if descriptors[0].archive_scope == CAPTURE_SCOPE:
         harvest = pace_until is not None or pace_minutes is not None
+        by_mark = harvest and _watermarked(descriptors[0])
         items, cancelled = check_captures(
             path,
             descriptors,
             today=harvest,
-            start=start,
+            start=None if by_mark else start,
             end=end,
             on_progress=on_progress,
             on_notice=on_notice,
             cancel=cancel,
         )
         planned: tuple[PlanAction, ...] = ()
-        if harvest and days is not None:
-            if start is None and not _watermarked(descriptors[0]):
+        wanted = {"made": 0, "planned": 0}
+        if by_mark:
+            action, requests = _watermark_action(
+                path, descriptors[0], _pace_text(pace_until, pace_minutes), start
+            )
+            planned, wanted = (action,), {"made": 1, "planned": requests}
+        elif harvest and days is not None:
+            if start is None:
                 days = _resumed_days(path, descriptors[0], days, on_notice=on_notice)
             planned = (
                 _harvest_action(
@@ -2170,7 +2236,7 @@ def check_store(
             series_state={},
             actions=planned,
             cancelled=cancelled,
-            requests={"made": 0, "planned": 0},
+            requests=wanted,
         )
         if target is not None:
             captured.to_json(target)
@@ -3938,24 +4004,33 @@ def _harvest_plan(
     days = selection.days
     if start is None and not watermarked:
         days = _resumed_days(root, descriptors[0], days, on_notice=on_notice)
+    if watermarked:
+        # The answers of a run that was cut wait in the spool: sealed first, so this one
+        # goes on after them instead of asking for the same rows again (ADR-082).
+        for day in closed_days(descriptors[0].key, today=True):
+            seal_day(root, descriptors[0], day, on_notice=on_notice, cancel=cancel)
     clock = _fetch._clock()
     report, failures, review = _harvest(
         descriptors[0].key,
         days[0],
         days[1],
         stations=selection.codes or None,
-        deadline=_deadline(pace_until, pace_minutes, now=clock.now()),
+        # A back-fill of no given time runs until it is done.
+        deadline=None
+        if watermarked and start is not None and pace_minutes == 0
+        else _deadline(pace_until, pace_minutes, now=clock.now()),
         clock=clock,
         on_progress=on_progress,
         on_notice=on_notice,
         cancel=cancel,
         raw=root,
+        since=start if watermarked else None,
     )
     items, cancelled = check_captures(
         root,
         descriptors,
         today=True,
-        start=start,
+        start=None if watermarked else start,
         end=end,
         on_progress=on_progress,
         on_notice=on_notice,

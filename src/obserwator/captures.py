@@ -44,7 +44,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import ClassVar, Literal, cast
+from typing import TYPE_CHECKING, ClassVar, Literal, cast
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -92,6 +92,9 @@ from obserwator.store.types import (
     ProgressHook,
 )
 
+if TYPE_CHECKING:
+    from obserwator.attribution import Origin
+
 __all__ = [
     "CaptureSource",
     "PollReport",
@@ -106,16 +109,19 @@ __all__ = [
     "keep_response",
     "publication",
     "publication_sources",
+    "series_inputs",
     "spool_problem",
     "spool_root",
     "strip_credentials",
+    "switched_off",
     "write_spool",
 ]
 
 Publication = Literal["public", "private"]
+SourceState = Literal["public", "private", "off"]
 SECTION = "capture"
 """The table of ``[obserwator]`` that sets the publication state of each source (D5)."""
-STATES: tuple[Publication, ...] = ("public", "private")
+STATES: tuple[SourceState, ...] = ("public", "private", "off")
 SPOOL = "captures"
 """Directory of the spool in ``<state_dir>/obserwator``."""
 FAILURE = "capture-failure.json"
@@ -776,10 +782,10 @@ class CaptureSource:
         A dataset whose tier is not ``verified``.
     tier : {"telemetry", "operational"}
         Its tier.
-    state : {"public", "private"}
+    state : {"public", "private", "off"}
         ``public``: shown and downloadable in Obserwator and Archiwista;
         ``private``: stored, read by the CLI, the library and Archiwista's
-        signed-in users only.
+        signed-in users only; ``off``: not used at all (`switched_off`).
     source : {"default", "file"}
         Where the state comes from: its terms (`ProviderAdapter.publication_default`)
         or ``[obserwator.capture]`` of ``nogat.toml``.
@@ -787,7 +793,7 @@ class CaptureSource:
 
     dataset: str
     tier: str
-    state: Publication
+    state: SourceState
     source: Literal["default", "file"]
 
 
@@ -818,7 +824,7 @@ def _flatten(table: Mapping[str, object], prefix: str = "") -> dict[str, object]
     return flat
 
 
-def _given() -> dict[str, Publication]:
+def _given() -> dict[str, SourceState]:
     """The states ``[obserwator.capture]`` sets, checked."""
     table = environment.config_file().sections.get(environment.TOOL, {}).get(SECTION)
     if table is None:
@@ -826,7 +832,7 @@ def _given() -> dict[str, Publication]:
     if not isinstance(table, dict):
         raise _invalid(SECTION, message("captures.section_not_table"))
     known = {d.key for d in publication_sources()}
-    given: dict[str, Publication] = {}
+    given: dict[str, SourceState] = {}
     for key, value in _flatten(table).items():
         if key not in known:
             raise _invalid(
@@ -851,7 +857,7 @@ def _given() -> dict[str, Publication]:
     return given
 
 
-def _sources(given: Mapping[str, Publication]) -> tuple[CaptureSource, ...]:
+def _sources(given: Mapping[str, SourceState]) -> tuple[CaptureSource, ...]:
     return tuple(
         CaptureSource(
             d.key,
@@ -877,7 +883,7 @@ def capture_sources() -> tuple[CaptureSource, ...]:
     ------
     ObserwatorValidationError
         If ``[obserwator.capture]`` is no table, names no such source, sets a
-        state other than ``public`` and ``private`` or sets a source twice
+        state other than ``public``, ``private`` and ``off`` or sets a source twice
         (``details.option`` ``capture.<dataset>``, ``details.reason``
         ``invalid_capture``).
     """
@@ -890,7 +896,8 @@ def publication(key: str, /) -> Publication:
 
     A sub-daily series built from the datasets of its ``inputs`` (ADR-031) is
     ``private`` when one of its sources is (D5: every series built from a private
-    capture is left out of the public surfaces), ``public`` otherwise.
+    capture is left out of the public surfaces), ``public`` otherwise; a source that is
+    ``off`` is none of its sources (`series_inputs`).
 
     Parameters
     ----------
@@ -900,21 +907,83 @@ def publication(key: str, /) -> Publication:
     Returns
     -------
     {"public", "private"}
-        The state ``[obserwator.capture]`` sets, else the source's default.
+        The state ``[obserwator.capture]`` sets, else the source's default; ``private``
+        of a source that is ``off``, whose stored data no server shows.
     """
     derived = next((d for d in datasets() if d.key == key and d.inputs), None)
     if derived is not None:
         sources = {d.key for d in publication_sources()}
-        states = [publication(item) for item in derived.inputs or () if item in sources]
-        return "private" if "private" in states else "public"
-    try:
-        given = _given()
-    except ObserwatorValidationError:
-        given = {}
+        inputs = series_inputs(derived)
+        states = [publication(item) for item in inputs if item in sources]
+        return "private" if "private" in states or not inputs else "public"
     descriptor = next(d for d in publication_sources() if d.key == key)
-    return given.get(key) or get_provider(
+    state = _states().get(key) or get_provider(
         descriptor.provider
     ).adapter.publication_default(key)
+    return "public" if state == "public" else "private"
+
+
+def _states() -> dict[str, SourceState]:
+    """The states ``[obserwator.capture]`` sets; none while the section is invalid."""
+    try:
+        return _given()
+    except ObserwatorValidationError:
+        return {}
+
+
+def switched_off(key: str, /) -> bool:
+    """
+    Whether a source is ``off`` in ``[obserwator.capture]`` (ADR-079 D4).
+
+    No server, hourly poll or ``store sync`` asks such a source, and the series are built
+    without it.
+    """
+    return _states().get(key) == "off"
+
+
+def series_inputs(descriptor: DatasetDescriptor, /) -> tuple[str, ...]:
+    """The datasets a series is built from (``inputs``), without the ones that are ``off``."""
+    return tuple(key for key in descriptor.inputs or () if not switched_off(key))
+
+
+def may_ask(key: str, /, *, public: bool) -> bool:
+    """
+    Whether a server may ask a source of current data (ADR-079).
+
+    A server asks no source set ``private`` in ``[obserwator.capture]``. A source
+    ``private`` by default (hydro.imgw.pl's terms allow private use) is asked only by a
+    server that answers its own computer: never by one that serves the public.
+
+    Parameters
+    ----------
+    key : str
+        A dataset whose tier is not ``verified``.
+    public : bool
+        Whether the server's answers go out to anybody.
+    """
+    return publication(key) == "public" or (not public and key not in _states())
+
+
+def not_asked(key: str, /) -> Message:
+    """Why data of a source a server may not ask are missing, in a visitor's words."""
+    origin = get_provider(get_dataset(key).provider).adapter.dataset_origin(key)
+    if origin == "imgw_hydro":
+        return message("api.current_private_hydro")
+    return message("api.current_private")
+
+
+def origin_used(origin: Origin, /, *, public: bool) -> bool:
+    """
+    Whether a server may ask, or shows, a source of an origin (`may_ask`).
+
+    ``public`` as `may_ask` takes it. hydro.imgw.pl's lines belong only to a site that
+    uses it.
+    """
+    return any(
+        may_ask(item.key, public=public)
+        for item in publication_sources()
+        if get_provider(item.provider).adapter.dataset_origin(item.key) == origin
+    )
 
 
 def private_datasets() -> tuple[DatasetDescriptor, ...]:
@@ -1122,7 +1191,10 @@ def poll_plan() -> list[PlanAction]:
     for _adapter, source in _polled_sources():
         last = _last_poll(source.dataset)
         due = _due(source, last)
-        if due is None:
+        if switched_off(source.dataset):
+            detail = message("captures.source_off", dataset=source.dataset)
+            actions.append(PlanAction("current poll", "current", detail))
+        elif due is None:
             detail = message(
                 "captures.poll_planned",
                 url=source.url,
@@ -1168,6 +1240,10 @@ def _poll_one(
     """Ask one source and keep its answer (see `poll_current`)."""
     provider = adapter.provider
     url = strip_credentials(source.url, provider)
+    if switched_off(source.dataset):
+        off = message("captures.source_off", dataset=source.dataset)
+        notice(Notice("info", "poll_skipped", off))
+        return PolledAnswer(source.dataset, url, "skipped", error=off), None
     last = _last_poll(source.dataset)
     due = _due(source, last)
     if due is not None:
@@ -1452,6 +1528,7 @@ def _harvest(
     on_notice: NoticeHook | None,
     cancel: Cancel | None,
     raw: Path | None = None,
+    since: date | None = None,
 ) -> tuple[HarvestReport, list[OperationResult], Mapping[str, object]]:
     """
     `harvest`, with its failures as the failed results of a ``store sync`` (no slot).
@@ -1462,7 +1539,8 @@ def _harvest(
     PIG-PIB's ``mwp_auto``) asks for the rows after the last one it holds, and ČHMÚ's
     harvest of every station asks again the day files of the 40 days up to ``end``
     that its listing names newer than the answers the raw root holds (ADR-030 erratum
-    of 2026-12-09). The third item is what the adapter's
+    of 2026-12-09). ``since`` makes the harvest by watermark a back-fill down to that
+    stored day (ADR-082). The third item is what the adapter's
     review adds to the harvest's record (`ProviderAdapter.harvest_review`: ČHMÚ's
     ``gaps``, ADR-056 D2).
     """
@@ -1509,7 +1587,10 @@ def _harvest(
                 session=session,
                 on_notice=on_notice,
                 raw=raw,
+                since=since,
             )
+        except ObserwatorValidationError:
+            raise
         except ObserwatorCancelledError:
             cancelled = True
         except ObserwatorError as exc:

@@ -216,7 +216,7 @@ const HYDRO_BACK_LOCATIONS = new Set(["static", "pl.imgw.meteo_details"]);
  * provider's (the session's `origin`, obserwator.attribution.provider_origin), that of the
  * border its location was checked against (`border`, border_origin, ADR-018), and
  * hydro.imgw.pl's for an IMGW-PIB station located from there (`location_source` "static"
- * or "pl.imgw.meteo_details"). A provider the session does not name counts none.
+ * or "pl.imgw.meteo_details"), or CAMELS-PL's ("pl.camels.release", ADR-081). A provider the session does not name counts none.
  *
  * @param {object[]} stations entries of api/stations
  * @returns {string[]} e.g. ["imgw", "gugik", "imgw_hydro", "chmu", "cuzk"]
@@ -229,6 +229,7 @@ export function catalogSources(stations) {
     out.add(provider.origin);
     out.add(provider.border);
     if (provider.origin === "imgw" && HYDRO_BACK_LOCATIONS.has(station.location_source) && station.lon !== null) out.add("imgw_hydro");
+    if (provider.origin === "imgw" && station.location_source === "pl.camels.release") out.add("camels_pl");
   }
   return [...out];
 }

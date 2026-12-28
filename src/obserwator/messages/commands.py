@@ -808,10 +808,13 @@ MESSAGES = {
     "store_sync_rule_days": Text(
         "start and end only with capture datasets: closed UTC days, start not later "
         "than end; with pace_min or pace_until start at most 40 days before "
-        "today",
+        "today, but of a dataset asked by watermark (pl.pig.groundwater_operational, "
+        "pl.pig.groundwater_logger) any day, without end or stations",
         "start i end wyłącznie ze zbiorami zapisów: zakończone doby UTC, start nie "
         "później niż end; z pace_min albo pace_until start najwyżej 40 dni przed "
-        "dniem dzisiejszym",
+        "dniem dzisiejszym, a dla zbioru pobieranego od ostatniego wiersza "
+        "(pl.pig.groundwater_operational, pl.pig.groundwater_logger) dowolny dzień, bez "
+        "end i stations",
     ),
     "store_rule_sources": Text(
         "station lists and station metadata alone or with the datasets of one kind "
@@ -826,12 +829,17 @@ MESSAGES = {
         "--pace-min or --pace-until, of the harvest (ISO YYYY-MM-DD, at most 40 "
         "days back); without it every closed day is sealed and the harvest starts "
         "the day after the last whole harvest the raw root records (--end without "
-        "one)",
+        "one). Of pl.pig.groundwater_operational and pl.pig.groundwater_logger, with "
+        "--pace-min or --pace-until: fill the rows older than the oldest one held back "
+        "to this day, however far, as long as that time lasts; the next run goes on",
         "Zbiory zapisów: pierwsza zakończona doba UTC zamykanego bufora, a z "
         "--pace-min albo --pace-until poboru (ISO RRRR-MM-DD, najwyżej 40 dni "
         "wstecz); bez niej zamykana jest każda zakończona doba, a pobór zaczyna się "
         "od doby po ostatnim pełnym poborze zapisanym w katalogu surowym (bez niego "
-        "od --end)",
+        "od --end). Dla pl.pig.groundwater_operational i pl.pig.groundwater_logger, z "
+        "--pace-min albo --pace-until: uzupełnij wiersze starsze od najstarszego "
+        "zapisanego aż do tej doby, jak dawnej, dopóki trwa ten czas; następny "
+        "przebieg idzie dalej",
     ),
     "store_sync_end_help": Text(
         "Capture datasets: the last closed UTC day of the spool sealed and, with "

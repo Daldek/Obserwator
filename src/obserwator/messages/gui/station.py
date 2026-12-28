@@ -337,6 +337,9 @@ MESSAGES: dict[str, Text] = {
         "mapa serwisu hydrologicznego IMGW-PIB (hydro.imgw.pl), plik położeń w pakiecie "
         "Obserwatora",
     ),
+    "station.info.source.pl.camels.release": Text(
+        "CAMELS-PL, the table of its gauges", "CAMELS-PL, tabela wodowskazów"
+    ),
     "station.info.source.user": Text(
         "a file of locations given when the catalog was built",
         "plik położeń podany przy budowie katalogu",

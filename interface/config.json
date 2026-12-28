@@ -106,6 +106,10 @@
       "default": null,
       "secret": false
     },
+    "harvest_first_days": {
+      "default": 30,
+      "secret": false
+    },
     "host": {
       "default": "127.0.0.1",
       "secret": false

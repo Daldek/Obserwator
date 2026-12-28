@@ -45,6 +45,8 @@ OLSZYC = (22.108861020498814, 52.02697218383176)
 
 def pace(tmp_path, monkeypatch):
     """The test's spool and ``nogat.toml``; the run's, spool's, writer's and envelope's clock."""
+    # Every recorded row, whatever its day (ADR-082).
+    monkeypatch.setenv("OBSERWATOR_HARVEST_FIRST_DAYS", "0")
     monkeypatch.setenv("OBSERWATOR_STATE_DIR", str(tmp_path / "state"))
     config = tmp_path / "nogat.toml"
     config.write_text("", encoding="utf-8")

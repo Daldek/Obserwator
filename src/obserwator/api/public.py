@@ -62,6 +62,7 @@ from obserwator.api import _current
 from obserwator.api.api_docs import PAGE_FILES
 from obserwator.api.errors import problem_response
 from obserwator.api.front import front_keys, serves_public
+from obserwator.captures import may_ask
 from obserwator.commands import _envelope, run_command
 from obserwator.config import settings
 from obserwator.current import STATIONS_FAILED, no_values, of_station
@@ -277,6 +278,22 @@ def _whole(
     return lambda options: (command, {})
 
 
+def _warnings_source(options: Mapping[str, object]) -> tuple[str, dict[str, object]]:
+    """Both kinds in one answer, or the kinds this server may ask (ADR-079)."""
+    command, public = "current warnings", serves_public()
+    asked = [
+        kind
+        for kind in ("hydro", "meteo")
+        if all(
+            may_ask(key, public=public)
+            for key in _current.command_sources(command, kind)
+        )
+    ]
+    if len(asked) != 1:
+        return command, {}
+    return f"{command} kind={asked[0]}", {"kind": asked[0]}
+
+
 def _states(options: Mapping[str, object]) -> tuple[str, dict[str, object]]:
     main = bool(options.get("main_only", False))
     return (
@@ -340,7 +357,7 @@ _LIVE: Mapping[str, _Live] = {
     "current hydro": _Live(_whole("current hydro"), _stations),
     "current meteo": _Live(_whole("current meteo"), _stations),
     "current synop": _Live(_whole("current synop"), _synop),
-    "current warnings": _Live(_whole("current warnings"), _warnings, "kind"),
+    "current warnings": _Live(_warnings_source, _warnings, "kind"),
     "current hydro-states": _Live(_states, _every),
     _current.COMMAND: _Live(_reading_source, _rows),
 }

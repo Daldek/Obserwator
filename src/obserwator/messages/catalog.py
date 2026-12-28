@@ -3,6 +3,16 @@
 from obserwator.messages import Text
 
 MESSAGES = {
+    "camels_unreadable": Text(
+        "The stored release of CAMELS-PL cannot be read: {path}: {reason}",
+        "Nie można odczytać zapisanego wydania CAMELS-PL: {path}: {reason}",
+    ),
+    "camels_not_used": Text(
+        "No release of CAMELS-PL ({dataset}) is stored, or CAMELS is off: its gauges' "
+        "places are not used (optional)",
+        "Nie zapisano wydania CAMELS-PL ({dataset}) albo CAMELS jest wyłączony: położeń "
+        "jego wodowskazów się nie używa (nieobowiązkowe)",
+    ),
     "version_directory_collision": Text(
         "A version directory collision: {target}",
         "Kolizja katalogu wersji: {target}",

@@ -21,6 +21,7 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, cast
 from urllib.parse import quote, unquote, urlsplit
+from zipfile import BadZipFile, ZipFile
 
 import httpx
 
@@ -118,6 +119,7 @@ from obserwator.urls import build_api_url
 from obserwator.variables import source_codes
 
 if TYPE_CHECKING:
+    from obserwator._camels import Release
     from obserwator.attribution import Origin
     from obserwator.datasets import ProviderDescriptor
     from obserwator.messages import Message
@@ -260,6 +262,8 @@ _HYDRO_INTERVALS: Mapping[
 # catalog outside any dataset (``static``), written by ``python -m
 # obserwator.reference_data``.
 STATIC_LOCATIONS = "hydro_stations_locations.csv"
+CAMELS_RELEASE = "pl.camels.release"
+"""CAMELS-PL's release: its topography file places 869 gauges, closed ones among them."""
 # Source names of hydro.imgw.pl's station details (``pl.imgw.hydro_details``,
 # ``pl.imgw.meteo_details``), optional sources of the IMGW-PIB catalog: their sidecar
 # entries and the values of ``details_source``.
@@ -843,6 +847,57 @@ def _stored_details(
     return rows, {**record, "count": len(rows), "available": True}
 
 
+def _camels_places(
+    raw: Path,
+) -> tuple[dict[str, tuple[float, float]], dict[str, Any] | None]:
+    """
+    The gauges CAMELS-PL places, as (longitude, latitude) by code, and its record.
+
+    An optional source of the catalog (ADR-081): the newest release the raw root holds,
+    unless the instance has CAMELS-PL ``off``; nothing and None without one.
+    """
+    from obserwator.providers.pl.camels import ADAPTER as camels
+
+    held = _camels_release(raw)
+    if held is None:
+        return {}, None
+    release, path, meta = held
+    try:
+        with ZipFile(path) as stored:
+            gauges, _ = camels.gauges_of(stored, release)
+    except (BadZipFile, OSError) as exc:
+        raise ObserwatorDataError(
+            message("catalog.camels_unreadable", path=path, reason=reason(exc))
+        ) from exc
+    places = {}
+    for code, groups in gauges.items():
+        place = groups.get(camels.place[0], {})
+        lon, lat = place.get("gauge_lon"), place.get("gauge_lat")
+        if isinstance(lon, float) and isinstance(lat, float):
+            places[code] = (lon, lat)
+    http = meta["extra"].get("http")
+    return places, {
+        "source": CAMELS_RELEASE,
+        "url": http.get("url") if isinstance(http, dict) else None,
+        "file": path.relative_to(raw).as_posix(),
+        "fetched_at": meta["downloaded_at"],
+        "sha256": meta["sha256"],
+        "release": release.version,
+        "count": len(places),
+    }
+
+
+def _camels_release(raw: Path) -> tuple[Release, Path, dict[str, Any]] | None:
+    """The release `_camels_places` reads; None without one or with CAMELS-PL ``off``."""
+    from obserwator.instance import load_instance
+    from obserwator.providers.pl.camels import ADAPTER as camels
+
+    instance = load_instance()
+    if instance is not None and not instance.serves("CAMELS"):
+        return None
+    return camels.held_release(raw)
+
+
 def _api_rows(
     data: bytes, record: Mapping[str, Any], code_key: str
 ) -> dict[str, dict[str, Any]]:
@@ -947,7 +1002,9 @@ def _catalog_bytes(
     series: Mapping[str, set[str]],
     meteo_kinds: Mapping[str, MeteoKind],
     static: Mapping[str, tuple[str, str, str | None]],
+    camels: Mapping[str, tuple[float, float]],
     user: Mapping[str, tuple[str, str, str | None]],
+    sources: Sequence[Mapping[str, Any]],
     problems: list[str],
     rejections: list[str],
 ) -> tuple[bytes, int, list[str], dict[str, int], list[str], dict[str, int]]:
@@ -1027,6 +1084,8 @@ def _catalog_bytes(
             candidates.append(_meteo_point(page))
         if code in static:
             candidates.append(("static", static[code][0], static[code][1]))
+        if code in camels and kind == "hydro":
+            candidates.append((CAMELS_RELEASE, *camels[code]))
         if code in user:
             candidates.append(("user", user[code][0], user[code][1]))
         feature, source = _feature(
@@ -1046,7 +1105,9 @@ def _catalog_bytes(
         if page is not None:
             detailed[feature["properties"]["details_source"]] += 1
         features.append(feature)
-    lines = _catalog_lines(provider, {**used, **detailed})
+    lines = _catalog_lines(
+        provider, {CAMELS_RELEASE: 0, **used, **detailed}, sources=sources
+    )
     document = {"type": "FeatureCollection", "features": features, **lines.fields()}
     return _canonical(document), len(features), unlocated, used, series_only, detailed
 
@@ -1106,6 +1167,30 @@ def _details_action(
         "catalog.source_detail",
         source=source,
         file=stored[0].relative_to(raw).as_posix(),
+    )
+
+
+def _camels_action(
+    raw: Path, recorded: Mapping[object, object], *, catalog: bool, cancelled: bool
+) -> SourceAction:
+    """The plan's action of CAMELS-PL's release, as `_details_action` gives the details'."""
+    if cancelled:
+        return "unverifiable", message("common.cancelled")
+    held = _camels_release(raw)
+    digest = None if held is None else held[2]["sha256"]
+    status: Literal["current", "newer", "missing"] = (
+        "missing"
+        if not catalog
+        else "current"
+        if recorded.get(CAMELS_RELEASE) == digest
+        else "newer"
+    )
+    if held is None:
+        return status, message("catalog.camels_not_used", dataset=CAMELS_RELEASE)
+    return status, message(
+        "catalog.source_detail",
+        source=CAMELS_RELEASE,
+        file=held[1].relative_to(raw).as_posix(),
     )
 
 
@@ -1265,6 +1350,9 @@ def _build_imgw(build: CatalogBuild) -> CatalogReport:
             )
             | {"available": True}
         )
+    camels, camels_record = _camels_places(build.raw)
+    if camels_record is not None:
+        sources.append(camels_record)
     if user is not None:
         problems.extend(user_problems)
         sources.append(
@@ -1285,10 +1373,14 @@ def _build_imgw(build: CatalogBuild) -> CatalogReport:
         series=series,
         meteo_kinds=meteo_kinds,
         static=static,
+        camels=camels,
         user=user_rows,
+        sources=sources,
         problems=problems,
         rejections=rejections,
     )
+    if camels_record is not None:
+        camels_record["located"] = used.get(CAMELS_RELEASE, 0)
     build.progress(6, "done", message("catalog.catalog_built", count=count))
     if build.on_notice is not None:
         for key in absent:
@@ -1331,7 +1423,7 @@ def _build_imgw(build: CatalogBuild) -> CatalogReport:
         without=len(unlocated),
         from_series=len(series_only),
         problems=problems,
-        lines=_catalog_lines(owner, {**used, **detailed}),
+        lines=_catalog_lines(owner, {**used, **detailed}, sources=sources),
     )
 
 
@@ -1388,6 +1480,7 @@ class ImgwAdapter(ProviderAdapter):
         "pl.imgw.meteo_now",
     )
     optional_sources = (HYDRO_DETAILS, METEO_DETAILS)
+    located_by = (CAMELS_RELEASE,)
     archive_suffixes = (".zip", ".csv")
     sidecar_station = False
 
@@ -1407,12 +1500,24 @@ class ImgwAdapter(ProviderAdapter):
         location: bool = True,
         details: bool = True,
     ) -> tuple[Origin, ...]:
-        """hydro.imgw.pl's for a location from its maps or pages, or its station details."""
+        """
+        hydro.imgw.pl's for a location from its maps or pages, or its station details.
+
+        CAMELS-PL's for a location of its release (ADR-081).
+        """
+        source = properties.get("location_source") if location else None
+        found: list[Origin] = []
         if (details and properties.get("details_source") is not None) or (
-            location and properties.get("location_source") in ("static", METEO_DETAILS)
+            source in ("static", METEO_DETAILS)
         ):
-            return ("imgw_hydro",)
-        return ()
+            found.append("imgw_hydro")
+        if source == CAMELS_RELEASE:
+            found.append("camels_pl")
+        return tuple(found)
+
+    def no_location(self, properties: Mapping[str, object], /) -> Message | None:
+        """The current-data API gives those of the stations that report, no other."""
+        return message("stations.missing_location_imgw")
 
     def publication_default(self, key: str, /) -> Literal["public", "private"]:
         """
@@ -1494,6 +1599,7 @@ class ImgwAdapter(ProviderAdapter):
         session: PacedSession,
         on_notice: NoticeHook | None,
         raw: Path | None = None,
+        since: date | None = None,
     ) -> tuple[PacedRequest, ...]:
         """
         hydro-back's hourly series of every station of its map, or of ``stations``.
@@ -1858,7 +1964,9 @@ class ImgwAdapter(ProviderAdapter):
         catalog: bool,
         cancelled: bool,
     ) -> SourceAction:
-        """The station details of hydro.imgw.pl (ADR-021), hydrological or meteorological."""
+        """hydro.imgw.pl's station details (ADR-021), or CAMELS-PL's release (ADR-081)."""
+        if key == CAMELS_RELEASE:
+            return _camels_action(raw, recorded, catalog=catalog, cancelled=cancelled)
         if key not in _DETAILS_SOURCES:
             return super().optional_action(
                 key, raw, recorded, catalog=catalog, cancelled=cancelled

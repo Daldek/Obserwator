@@ -4,6 +4,73 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 follow [SemVer](https://semver.org/). Every change of the public API and of the store schemas
 (`obserwator-*/N`) is recorded in this file ([ADR-001](DECISIONS.md#adr-001-versioned-imgw-store), policy IMGW-13).
 
+## [Unreleased]
+
+**Before you upgrade a server for the public: a default has changed.** Such a server no longer asks hydro.imgw.pl for
+the water states, whose terms allow private use only, unless its operator says so
+([ADR-079](DECISIONS.md#adr-079-a-server-asks-only-the-sources-its-operator-allows)).
+
+- **Who it concerns:** a REST API with a front's keys (`~/.config/nogat/keys/obserwator-front.key` or the file of
+  `OBSERWATOR_FRONT_KEY_FILE`) or with `OBSERWATOR_API_PUBLIC=true`, and a GUI with `[nogat.operator]`. A server on your
+  own computer, the command line and the library ask as before.
+- **What you see without a change:** `current hydro-states` answers 404 with `details.reason` `private`, and the GUI's
+  „teraz” and a page in front of the API show no water states.
+- **What to set to keep them**, if you may show them, in `nogat.toml`, then start the servers again:
+
+  ```toml
+  [obserwator.capture]
+  "pl.imgw.hydro_states_current" = "public"
+  ```
+
+  A server that has this line already needs nothing.
+
+### Added
+
+- **`store fill`: one command that fetches and builds everything the settings allow**
+  ([ADR-080](DECISIONS.md#adr-080-everything-the-settings-allow-in-one-call), [USAGE](USAGE.md#everything-at-once)).
+  `--check` shows the steps, what the settings leave out and why, and a rough size and time; a run that was cut short
+  goes on where it stopped; `--first-year` shortens it. Its report is `obserwator-fill/1`
+  (`schemas/obserwator-fill-1.schema.json`).
+- **A source can be switched off alone:** `off` in `[obserwator.capture]`. No server, hourly poll or `store sync` asks
+  it and `series build` leaves it out. With `"pl.imgw.hydro_operational" = "off"` a server shows the hourly chart of
+  IMGW-PIB's gauges from the public telemetry alone, to the last published month
+  ([USAGE](USAGE.md#hourly-series)).
+- **Closed gauges of IMGW-PIB on the map:** `stations build --provider IMGW` takes the place of a gauge that no source
+  of IMGW-PIB gives from the stored release of CAMELS-PL (CC BY 4.0), with its citation: 217 of the 495 gauges without
+  one ([ADR-081](DECISIONS.md#adr-081-closed-gauges-placed-by-camels-pl)). `location_source` is then
+  `pl.camels.release`. With `CAMELS = "off"` they stay on the list only. `store fill` fetches the release first.
+- **PIG-PIB's older hours by a back-fill:** `store sync --datasets pl.pig.groundwater_operational --start 2015-01-01
+  --pace-min 480` asks the rows older than those held, newest first, for as long as it is given; the next run goes on
+  ([ADR-082](DECISIONS.md#adr-082-a-table-asked-by-watermark-from-recent-days-on)).
+- **A station's card says what it has not and why:** `missing` of `stations read` names the location, the hourly chart
+  or its latest hours, each with a sentence to show.
+
+### Changed
+
+- **The first harvest of PIG-PIB's automatic measurements begins with the last 30 days**, not with 2015
+  (`OBSERWATOR_HARVEST_FIRST_DAYS`, 0 for all): the whole tables are nearly four days of requests. A root that has a
+  harvest already is not affected. `store sync --check` says how many rows, requests and hours a harvest takes.
+- **What a visitor reads names no setting:** the refusals of private data say that they are not public on the site or
+  come from hydro.imgw.pl, which it does not use; `details.reason` stays.
+- **The server's document lists hydro.imgw.pl's lines and terms only while the site uses it.**
+- **The other commands of current data honour `[obserwator.capture]`:** a server does not ask a source set `private`.
+
+### Fixed
+
+- **A harvest of PIG-PIB that was cut goes on where it stopped**
+  ([ADR-082](DECISIONS.md#adr-082-a-table-asked-by-watermark-from-recent-days-on)): it asked for every row again, though
+  the answers were on the disk. A day of answers is sealed one at a time, not held in memory.
+  A harvest into a raw root that does not exist yet makes it; it kept the answers and failed to seal them.
+- **The hours 01:00 and 02:00 of a summer-time start day** of the loggers' temperature: the table's rows of 02:00 were
+  asked only to the first 1,000, so the rest would have been taken for 01:00 from 2027 on.
+- **PIG-PIB's hourly series are built in a fraction of the memory.** A month of the first harvest, which holds the
+  whole table, took over 5 GB; the answers are now read one page at a time (measured on a made harvest of a
+  million rows: from 1.7 GB to 0.3 GB). The series are the same.
+
+### Documentation
+
+- The README and [USAGE](USAGE.md#data-and-licensing) say who answers for the data an instance downloads: whoever runs it.
+
 ## [3.19.0] - 2026-12-28
 
 ### Deprecated

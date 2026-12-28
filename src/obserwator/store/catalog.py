@@ -872,7 +872,7 @@ def _catalog_lines(
     provider: ProviderDescriptor,
     used: Mapping[str, int],
     *,
-    sources: Iterable[Mapping[str, Any]] = (),
+    sources: Sequence[Mapping[str, Any]] = (),
 ) -> Attribution:
     """
     The lines of a provider's catalog (ADR-012, ADR-018, ADR-021).
@@ -894,7 +894,11 @@ def _catalog_lines(
     CAMELS catalog's E-OBS-derived attributes add E-OBS's).
     """
     from obserwator._camels import release as known_release
-    from obserwator.providers.pl.imgw import DETAILS_SOURCE, METEO_DETAILS_SOURCE
+    from obserwator.providers.pl.imgw import (
+        CAMELS_RELEASE,
+        DETAILS_SOURCE,
+        METEO_DETAILS_SOURCE,
+    )
 
     filled: dict[str, str] = {}
     kind = fills(provider.license.attribution)
@@ -923,6 +927,14 @@ def _catalog_lines(
     hydro = ("static", METEO_DETAILS, DETAILS_SOURCE, METEO_DETAILS_SOURCE)
     if any(used.get(source) for source in hydro):
         lines |= attribution("imgw_hydro")
+    # Gauges CAMELS-PL placed in IMGW-PIB's catalog (ADR-081): its citation too.
+    placed = next((r for r in sources if r.get("source") == CAMELS_RELEASE), None)
+    if (
+        placed is not None
+        and kind != "L"
+        and used.get(CAMELS_RELEASE, int(placed.get("located", 0)))
+    ):
+        lines |= attribution("camels_pl", release=str(placed["release"]))
     return lines
 
 
@@ -1056,7 +1068,7 @@ def check_catalog(
     )
     # Sources the build reads when the raw root holds them (IMGW-PIB: the station
     # details of hydro.imgw.pl).
-    optional = owner.adapter.optional_sources
+    optional = (*owner.adapter.optional_sources, *owner.adapter.located_by)
     total = len(sources) + len(optional) + 2
     cancelled = False
     for index, ((source, archive), key) in enumerate(sources, start=1):

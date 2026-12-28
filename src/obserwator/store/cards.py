@@ -30,7 +30,7 @@ from obserwator.attribution import (
     filled,
     provider_origin,
 )
-from obserwator.captures import publication
+from obserwator.captures import publication, switched_off
 from obserwator.datasets import (
     _CATALOG_DATASETS,
     datasets,
@@ -40,6 +40,7 @@ from obserwator.datasets import (
 )
 from obserwator.exceptions import ObserwatorError, ObserwatorValidationError
 from obserwator.messages import message
+from obserwator.providers.pl.imgw import CAMELS_RELEASE
 from obserwator.store.analyses import (
     _data_root,
     analysis_document,
@@ -160,6 +161,8 @@ def catalog_lines(snapshot: Snapshot, provider: str) -> Attribution:
     """
     The filled W or L of a provider's current catalog: PIG-PIB's, CAMELS-PL's.
 
+    Of IMGW-PIB's the L of the release that placed some of its gauges (ADR-081).
+
     PIG-PIB's W names the years and days of the station sources its catalog was built
     from (ADR-035), CAMELS-PL's L the release (ADR-036), as the catalog's sidecar
     records them (``extra.catalog``) and as ``stations find`` and the stations file
@@ -168,7 +171,10 @@ def catalog_lines(snapshot: Snapshot, provider: str) -> Attribution:
     (`_held_catalog_lines`): call it in a worker thread.
     """
     version = snapshot.catalogs.get(provider)
-    if version is None or not fillable(get_provider(provider).license.attribution):
+    owner = get_provider(provider)
+    if version is None or not (
+        fillable(owner.license.attribution) or owner.adapter.located_by
+    ):
         return Attribution()
     return _held_catalog_lines(provider, version.path)
 
@@ -218,7 +224,8 @@ def hourly_chart(
     -------
     tuple of (str, str or None)
         The provider's hourly hydrological series (ADR-031) and the capture dataset of
-        its adapter's live tail (`ProviderAdapter.live_source`; None without one).
+        its adapter's live tail (`ProviderAdapter.live_source`; None without one, or
+        while it is ``off``, ADR-079).
 
     Raises
     ------
@@ -249,6 +256,8 @@ def hourly_chart(
             reason="provider",
         )
     live = provider.adapter.live_source
+    if live is not None and switched_off(live):
+        live = None
     if not every and any(
         publication(key) == "private" for key in (dataset, live) if key is not None
     ):
@@ -473,6 +482,45 @@ def read_subdaily(
 # --- the card -----------------------------------------------------------------------------
 
 
+def missing_parts(
+    feature: StationFeature, *, every: bool = False
+) -> list[dict[str, Any]]:
+    """
+    What a station's card has not, and why, each in a whole sentence (ADR-079 D5).
+
+    ``location`` of a station without coordinates (``reason`` the catalog's
+    ``location_missing_reason``), ``subdaily`` of a hydrological one whose chart of
+    „teraz” is not served (`hourly_chart`'s ``details.reason``) and ``live`` of one whose
+    chart ends with the stored hours, its live source being ``off``.
+    """
+    adapter = get_provider(feature.provider).adapter
+    name = get_provider(feature.provider).short_name
+    found: list[dict[str, Any]] = []
+
+    def add(what: str, reason: object, text: str) -> None:
+        found.append({"what": what, "reason": reason, "text": text})
+
+    if feature.geometry is None:
+        why = feature.properties.get("location_missing_reason")
+        own = adapter.no_location(feature.properties) if why == "none" else None
+        common = (
+            message("stations.missing_location", provider=name)
+            if why in ("none", None)
+            else message("stations.missing_location_wrong", provider=name)
+        )
+        add("location", why, own or common)
+    if feature.properties.get("kind") == "hydro":
+        try:
+            _, live = hourly_chart(feature, every=every)
+        except ObserwatorError as exc:
+            add("subdaily", exc.details["reason"], exc.detail)
+        else:
+            if live is None and adapter.live_source is not None:
+                text = message("stations.missing_live_hours", provider=name)
+                add("live", "off", text)
+    return found
+
+
 def station_card(snapshot: Snapshot, code: str) -> dict[str, Any]:
     """
     One station: its catalog properties, the series holding it and their lines.
@@ -481,7 +529,8 @@ def station_card(snapshot: Snapshot, code: str) -> dict[str, Any]:
     its version and, per variable, its depths, first and last hour with a record and
     values; `Snapshot.profiles_of`); the station's record (``first``, ``last``) spans its
     series and profiles. ``subdaily`` says whether the station has the chart of „teraz”
-    (ADR-030's step O6, `hourly_chart`). The lines of its catalog part fill PIG-PIB's W
+    (ADR-030's step O6, `hourly_chart`) and ``missing`` what the station has not and why
+    (`missing_parts`). The lines of its catalog part fill PIG-PIB's W
     as its catalog's (`catalog_lines`), those of its series as their versions'
     (`served_lines`). A catalog joined to the station (CAMELS-PL's attributes,
     ``properties.camels``, ADR-036) adds its lines to the document's and as a part of
@@ -511,9 +560,11 @@ def station_card(snapshot: Snapshot, code: str) -> dict[str, Any]:
     held = snapshot.datasets_of(code)
     profiled = snapshot.profiles_of(code)
     lon, lat = feature.geometry if feature.geometry else (None, None)
-    catalog = station_origins(
-        feature.provider, props, location=True, details=True
-    ) | catalog_lines(snapshot, feature.provider)
+    catalog = station_origins(feature.provider, props, location=True, details=True)
+    if props.get("location_source") == CAMELS_RELEASE or fillable(
+        get_provider(feature.provider).license.attribution
+    ):
+        catalog |= catalog_lines(snapshot, feature.provider)
     joined = joined_lines(snapshot, code)
     shown = catalog
     for lines in joined.values():
@@ -539,6 +590,7 @@ def station_card(snapshot: Snapshot, code: str) -> dict[str, Any]:
         "datasets": held,
         "profiles": profiled,
         "subdaily": serves_chart(feature, every=snapshot.every),
+        "missing": missing_parts(feature, every=snapshot.every),
         **record_years([*held, *profiled]),
         **shown.fields(),
         "attribution_parts": {

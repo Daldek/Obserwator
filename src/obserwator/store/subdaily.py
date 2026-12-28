@@ -80,7 +80,7 @@ from obserwator._parsing.chmu import check_hour_unit
 from obserwator._provider_errors import Bound, bounds, errors_digest
 from obserwator._version import __version__
 from obserwator.attribution import Attribution
-from obserwator.captures import Spooled, _instant, from_record
+from obserwator.captures import Spooled, _instant, from_record, series_inputs
 from obserwator.datasets import (
     CAPTURE_SCOPE,
     ArchiveFile,
@@ -309,13 +309,15 @@ def _slots(raw: Path, descriptor: DatasetDescriptor) -> list[_Slot]:
     """
     Every slot of the inputs of a sub-daily series, in ``inputs`` and slot order.
 
+    An input that is ``off`` in ``[obserwator.capture]`` is left out (`series_inputs`).
+
     Only the files the provider gives the series (`ProviderAdapter.series_reads`: of
     Gdańskie Wody's month files, those of a quantity whose variable it holds).
     """
     top = raw / "archives" / "versions"
     reads = get_provider(descriptor.provider).adapter.series_reads
     found: list[_Slot] = []
-    for order, key in enumerate(descriptor.inputs or ()):
+    for order, key in enumerate(series_inputs(descriptor)):
         source = get_dataset(key)
         assert source.server_dir is not None
         base = top / PurePosixPath(source.server_dir)
@@ -1054,7 +1056,7 @@ class _Inputs:
         self.raw = raw
         self.descriptor = descriptor
         self.ranks = [
-            _TIERS.index(get_dataset(key).tier) for key in descriptor.inputs or ()
+            _TIERS.index(get_dataset(key).tier) for key in series_inputs(descriptor)
         ]
         self._code = re.compile(get_provider(descriptor.provider).station_code_pattern)
         self._versions: dict[tuple[str, str], _Input | str | None] = {}

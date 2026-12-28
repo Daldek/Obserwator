@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Obserwator/schemas/obserwator-fill-1.schema.json",
+  "title": "obserwator-fill/1",
+  "description": "The steps of `obserwator store fill` (ADR-080), planned with --check or run, what the settings leave out and a rough size and time of each provider. Unknown fields are allowed: adding optional fields keeps the version.",
+  "type": "object",
+  "required": [
+    "schema",
+    "raw_root",
+    "root",
+    "steps",
+    "left_out",
+    "providers",
+    "resumed",
+    "estimates"
+  ],
+  "properties": {
+    "schema": {
+      "const": "obserwator-fill/1"
+    },
+    "raw_root": {
+      "description": "The raw root the files are stored in",
+      "type": "string",
+      "minLength": 1
+    },
+    "root": {
+      "description": "The data root the series are built in",
+      "type": "string",
+      "minLength": 1
+    },
+    "providers": {
+      "description": "The providers whose data are fetched",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "resumed": {
+      "description": "Whether the run went on from one that was cut short; false in a plan",
+      "type": "boolean"
+    },
+    "steps": {
+      "description": "The steps in their order",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "provider",
+          "command",
+          "options",
+          "stations_of",
+          "status",
+          "seconds",
+          "call"
+        ],
+        "properties": {
+          "key": {
+            "description": "What tells the step from the others",
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "description": "The provider; null for the analyses of all",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "command": {
+            "description": "The command, as `store sync`",
+            "type": "string"
+          },
+          "options": {
+            "description": "Its options, as on the command line",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stations_of": {
+            "description": "The provider whose stored list of meteorological stations gives `--stations` when the step begins; null for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "`planned`; `done` by the run that was cut short; `ok`; `partial`, when a part did not come; `failed`; `cancelled`",
+            "enum": [
+              "planned",
+              "done",
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "seconds": {
+            "description": "How long it took; null for a step that did not run",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "call": {
+            "description": "The command line of the step",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "left_out": {
+      "description": "The providers and datasets the settings leave out",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "what",
+          "reason",
+          "text"
+        ],
+        "properties": {
+          "what": {
+            "description": "The provider's id or the dataset's key",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "provider_off",
+              "private",
+              "off",
+              "restricted"
+            ]
+          },
+          "text": {
+            "description": "The reason in a sentence, in the language of the call",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "estimates": {
+      "description": "The whole record of each provider the first time: measured or added up, not of what is still missing",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "provider",
+          "download_mb",
+          "hours"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "download_mb": {
+            "description": "Megabytes to download; null where not measured",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "hours": {
+            "description": "Hours, one file at a time and one core; null where not measured",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema": "obserwator-fill/1",
+      "raw_root": "/data/obserwator-raw",
+      "root": "/data/obserwator",
+      "providers": [
+        "IMGW"
+      ],
+      "resumed": false,
+      "steps": [
+        {
+          "key": "store sync pl.imgw.hydro_daily",
+          "provider": "IMGW",
+          "command": "store sync",
+          "options": [
+            "--root",
+            "/data/obserwator-raw",
+            "--datasets",
+            "pl.imgw.hydro_daily",
+            "--years",
+            "1951-2026"
+          ],
+          "stations_of": null,
+          "status": "planned",
+          "seconds": null,
+          "call": "obserwator store sync --root /data/obserwator-raw --datasets pl.imgw.hydro_daily --years 1951-2026"
+        }
+      ],
+      "left_out": [
+        {
+          "what": "SMHI",
+          "reason": "provider_off",
+          "text": "SMHI is not served ([obserwator.instance.providers]): nothing of it is fetched"
+        }
+      ],
+      "estimates": [
+        {
+          "provider": "IMGW",
+          "download_mb": 5000,
+          "hours": 24
+        }
+      ]
+    }
+  ]
+}

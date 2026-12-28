@@ -283,10 +283,10 @@ MESSAGES: dict[str, Text] = {
         "{provider} nie podaje szeregu godzinowego: nie ma wykresu pomiarów bieżących.",
     ),
     "errors.chart_private": Text(
-        "The chart of the station {station} is not served by this server: its sources "
-        "are private ([obserwator.capture]).",
-        "Wykres stacji {station} nie jest udostępniany przez ten serwer: jego źródła "
-        "są prywatne ([obserwator.capture]).",
+        "The hourly chart of the station {station} is not shown here: the source of its "
+        "hours is not public on this site.",
+        "Wykresu godzinowego stacji {station} tu nie ma: źródło jego godzin nie jest na "
+        "tej stronie publiczne.",
     ),
     "errors.no_values": Text(
         "The chosen years hold no values of {variable}.",

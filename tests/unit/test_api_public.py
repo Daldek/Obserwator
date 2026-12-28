@@ -38,9 +38,12 @@ from obserwator.config import settings
 from obserwator.datasets import archive_files
 from obserwator.exceptions import ObserwatorConnectionError
 from obserwator.fetch import DownloadResult
+from obserwator.instance import load_instance
 from obserwator.messages import message
 from obserwator.store import current_version, export, write_archive
 from obserwator.store.series import build_series
+from obserwator.store.served import shown_lines
+from obserwator.store.snapshot import read_snapshot
 from obserwator.store.types import Notice
 from tests.contract.nogat import validate
 from tests.contract.support import FakeImgw, complete_server
@@ -568,9 +571,47 @@ def test_public_current_read_refuses_a_pair_read_per_station_and_a_private_sourc
     assert asked(upstream) == []
 
 
-def test_public_narrows_synop_warnings_and_hydro_states_as_their_provider_does(
-    public, live, upstream
+@pytest.mark.parametrize(
+    ("path", "settings_"),
+    [
+        ("hydro-states", ""),
+        ("hydro-states?main_only=true", ""),
+        ("hydro", '"pl.imgw.hydro_current" = "private"'),
+        ("synop", '"pl.imgw.meteo_synop_current" = "private"'),
+        ("warnings", '"pl.imgw.warnings_meteo_current" = "private"'),
+    ],
+)
+def test_public_asks_no_source_its_operator_has_not_made_public(
+    public, live, upstream, tmp_path, path, settings_
 ):
+    configure(tmp_path, f"[obserwator.capture]\n{settings_}\n")
+
+    answer = public.get(f"/api/v1/current/{path}")
+
+    details = problem(answer, 404, "not_found", "private")["details"]
+    assert details["option"] == "command"
+    assert asked(upstream) == []
+
+
+def test_a_kind_of_warnings_is_served_while_the_other_is_private(
+    public, live, upstream, tmp_path
+):
+    configure(
+        tmp_path,
+        '[obserwator.capture]\n"pl.imgw.warnings_meteo_current" = "private"\n',
+    )
+    FakeImgw(upstream).publish_live()
+
+    answer = public.get("/api/v1/current/warnings?kind=hydro")
+
+    assert [item["id"] for item in answer.json()["result"]] == ["17"]
+    assert not any("meteo" in url for url in asked(upstream))
+
+
+def test_public_narrows_synop_warnings_and_hydro_states_as_their_provider_does(
+    public, live, upstream, tmp_path
+):
+    configure(tmp_path, STATES_PUBLIC)
     imgw = FakeImgw(upstream)
     imgw.publish_live()
 
@@ -1270,3 +1311,21 @@ def test_ogc_queryables_name_the_parameters_of_items(client):
     assert {"$ref": "#/components/parameters/kind"} in own
     parameter = definition["components"]["parameters"]["kind"]
     assert parameter["schema"] == schema["properties"]["kind"]
+
+
+def test_the_server_names_hydro_imgw_pl_only_while_the_site_uses_it(
+    public, fixture_root, tmp_path
+):
+    snapshot = read_snapshot(Path(fixture_root))
+
+    def named(text, *, public):
+        configure(tmp_path, text)
+        lines = shown_lines(snapshot, load_instance(), public=public)
+        terms = any("hydro.imgw.pl" in line for line in lines["terms_order"])
+        assert ("imgw_hydro" in lines["origins"]) == terms
+        return terms
+
+    assert not named("", public=True)
+    assert named(STATES_PUBLIC, public=True)
+    # A person's own server asks for the water states, which the terms allow.
+    assert named("", public=False)

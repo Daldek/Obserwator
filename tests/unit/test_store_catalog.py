@@ -15,6 +15,7 @@ import httpx
 import pytest
 import respx
 
+from obserwator import run_command
 from obserwator.attribution import attribution
 from obserwator.datasets import archive_files, station_source_files
 from obserwator.exceptions import (
@@ -29,11 +30,14 @@ from obserwator.store import (
     catalog,
     export_stations,
     init_store,
+    read_station,
     read_station_list,
     sync_store,
     write_archive,
 )
 from obserwator.store.catalog import build_catalog, check_catalog
+from obserwator.testing import build_camels_archive, camels_releases
+from tests.unit.test_provider_camels import stored_release
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "store"
 RECORDINGS = {
@@ -1177,7 +1181,7 @@ def test_check_catalog_follows_the_station_details(store, data, tmp_path):
         progress = []
         plan = check_catalog(data, raw_root=store, on_progress=progress.append)
         # Four sources, the two details, then the location file, series and catalog.
-        assert {p.total for p in progress} == {8}
+        assert {p.total for p in progress} == {9}
         (step,) = [p for p in progress if p.current == 5]
         assert step.status == source_actions(plan)["hydro_details"]
         return source_actions(plan)["hydro_details"], plan.actions[-1].status
@@ -1617,3 +1621,69 @@ def test_cancel_leaves_no_catalog_version(store, data):
     assert not (data.root / "stations").exists()
     assert not any(data.root.glob(".incoming/*"))
     assert not any((store.root / ".incoming").iterdir())
+
+
+def test_a_gauge_no_public_answer_places_stands_where_camels_pl_puts_it(
+    store, data, tmp_path, monkeypatch
+):
+    config = tmp_path / "nogat.toml"
+    config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
+    with respx.mock(assert_all_mocked=True) as router:
+        mock_sources(router)
+        sync_sources(store, router)
+    before = features(build_catalog(data, raw_root=store))
+    closed = next(
+        code
+        for code, item in before.items()
+        if item["geometry"] is None and item["properties"]["kind"] == "hydro"
+    )
+    placed = next(
+        code
+        for code, item in before.items()
+        if item["properties"]["location_source"] == "pl.imgw.hydro_now"
+    )
+    path = tmp_path / "camels.zip"
+    release = build_camels_archive(
+        path,
+        version="2.2.0",
+        gauges=(closed, placed),
+        locations={closed: (50.25, 19.5), placed: (50.75, 18.5)},
+    )
+
+    with camels_releases(release):
+        stored_release(store, path, release)
+        planned = source_actions(check_catalog(data, raw_root=store))
+        report = build_catalog(data, raw_root=store)
+        found = features(report)
+        lines = {
+            code: read_station(data, station=code)["attribution"]
+            for code in (closed, placed)
+        }
+        listed = run_command(
+            "stations find",
+            options={"source": "store", "root": data.root, "kind": "hydro"},
+        )
+        config.write_text(
+            '[obserwator.instance.providers]\nCAMELS = "off"\n', encoding="utf-8"
+        )
+        without = features(build_catalog(data, raw_root=store))
+
+    assert planned["pl.camels.release"] == "newer"
+    assert found[closed]["geometry"]["coordinates"] == [19.5, 50.25]
+    assert found[closed]["properties"]["location_source"] == "pl.camels.release"
+    # IMGW-PIB's own point stays, whatever CAMELS-PL says.
+    assert found[placed] == before[placed]
+    citation = "https://doi.org/10.5281/zenodo.24725254"
+    assert any(citation in line for line in lines[closed])
+    assert not any("CAMELS" in line for line in lines[placed])
+    assert any(citation in line for line in listed.attribution)
+    assert not any("<doi>" in line for line in (*listed.attribution, *lines[closed]))
+    (record,) = [
+        item
+        for item in sidecar(report)["extra"]["catalog"]
+        if item["source"] == "pl.camels.release"
+    ]
+    assert (record["release"], record["count"], record["located"]) == ("2.2.0", 2, 1)
+    assert citation in sidecar(report)["license"]["attribution"]
+    assert without[closed] == before[closed]
