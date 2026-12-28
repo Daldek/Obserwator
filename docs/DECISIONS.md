@@ -2844,7 +2844,7 @@ The analysis registry (`store/analysis_registry.py`, [ADR-016](#adr-016-stored-a
 **Decisions.**
 
 - **D1 `stations build --provider IMGW` reads the newest release the raw root holds** (`ProviderAdapter.located_by`) and takes its point after IMGW-PIB's own and hydro.imgw.pl's, before the user's file: `location_source` `pl.camels.release`. Nothing else of a station is taken from it.
-- **D2 The citation goes with the point.** A catalog, card, search or export with such a station carries CAMELS-PL's L of the release and LP; one without carries neither.
+- **D2 The citation goes with the point.** A catalog, card, search or export with such a station carries CAMELS-PL's L of the release and LP; one without carries neither. The server's document lists the origin `camels_pl` with that L also where no catalog of CAMELS-PL is built.
 - **D3 `CAMELS = "off"`** in `[obserwator.instance.providers]` leaves the release out at the build, so the stations stand on the list alone and their card says why. After such a change build the catalog again.
 
 **Alternatives rejected.** Placing them when a server reads the catalogs: exports, searches and other readers of the root would not have them. Digits of the station code: a hypothesis.
