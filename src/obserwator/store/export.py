@@ -1765,7 +1765,11 @@ def _catalogs(
         none of the providers has one.
     """
     from obserwator.datasets import METEO_DETAILS
-    from obserwator.providers.pl.imgw import DETAILS_SOURCE, METEO_DETAILS_SOURCE
+    from obserwator.providers.pl.imgw import (
+        CAMELS_RELEASE,
+        DETAILS_SOURCE,
+        METEO_DETAILS_SOURCE,
+    )
 
     owners = providers() if provider is None else (get_provider(provider),)
     found: list[_Catalog] = []
@@ -1803,7 +1807,7 @@ def _catalogs(
                 feature.properties.get("location_source") == source
                 for feature in features
             )
-            for source in ("static", METEO_DETAILS)
+            for source in ("static", METEO_DETAILS, CAMELS_RELEASE)
         }
         detailed = {
             source: sum(

@@ -148,29 +148,30 @@ MESSAGES = {
         "instancja nie udostępnia; uruchom je z wiersza poleceń",
     ),
     "capture_private": Text(
-        "{dataset} is not served by this server: its captures are private "
-        "([obserwator.capture]); the command line reads them",
-        "{dataset} nie jest udostępniany przez ten serwer: jego zapisy są prywatne "
-        "([obserwator.capture]); czyta je wiersz poleceń",
+        "{dataset} is not public on this site",
+        "Zbiór {dataset} nie jest na tej stronie publiczny",
+    ),
+    "current_private": Text(
+        "These data are not shown here: this site does not use the source they come from",
+        "Tych danych tu nie ma: ta strona nie korzysta ze źródła, z którego pochodzą",
+    ),
+    "current_private_hydro": Text(
+        "These data are not shown here: they come from hydro.imgw.pl, which this site "
+        "does not use",
+        "Tych danych tu nie ma: pochodzą z serwisu hydro.imgw.pl, z którego ta strona "
+        "nie korzysta",
     ),
     "series_private": Text(
-        "{dataset} is not served by this server: it is built from private captures "
-        "([obserwator.capture]); the command line reads it",
-        "{dataset} nie jest udostępniany przez ten serwer: powstaje z prywatnych "
-        "zapisów ([obserwator.capture]); czyta go wiersz poleceń",
+        "{dataset} is not public on this site: neither is a source it is built from",
+        "Zbiór {dataset} nie jest na tej stronie publiczny, tak jak źródło, z którego powstaje",
     ),
     "files_private": Text(
-        "{dataset} is not served by this server: its provider file or "
-        "[obserwator.capture] makes its data private; the command line reads them",
-        "{dataset} nie jest udostępniany przez ten serwer: jego plik dostawcy albo "
-        "[obserwator.capture] czyni jego dane prywatnymi; czyta je wiersz poleceń",
+        "{dataset} is not public on this site",
+        "Zbiór {dataset} nie jest na tej stronie publiczny",
     ),
     "dataset_restricted": Text(
-        "{dataset} is not served by this server: it is under the E-OBS data policy "
-        '(e_obs = "on" of [obserwator.instance] serves it); the command line reads it',
-        "{dataset} nie jest udostępniany przez ten serwer: podlega polityce danych "
-        'E-OBS (udostępnia go e_obs = "on" w [obserwator.instance]); czyta go wiersz '
-        "poleceń",
+        "{dataset} is not shown on this site: the E-OBS data policy limits its use",
+        "Zbioru {dataset} ta strona nie pokazuje: jego użycie ogranicza polityka danych E-OBS",
     ),
     # The public mode of the REST server (api_public, ADR-044; Nogat DEV-15.9).
     "reading": Text(

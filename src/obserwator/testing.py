@@ -66,6 +66,7 @@ from obserwator.models import Measurement, NormalizedRecord
 from obserwator.output import write_attribution
 from obserwator.providers.base import Answer
 from obserwator.providers.pl import imgw as _imgw
+from obserwator.providers.pl import pig as _pig
 from obserwator.store import (
     build_catalog,
     build_series,
@@ -709,6 +710,11 @@ _PIG_ZONE = ZoneInfo("Europe/Warsaw")
 _PIG_STORED = "%Y-%m-%d %H:%M:%S"
 _PIG_PATH = re.compile(r"([a-z_]+/MapServer/[0-9]+)/query")
 _PIG_AFTER = re.compile(r"OBJECTID > ([0-9]+)")
+_PIG_BEFORE = re.compile(r"OBJECTID (<=?) ([0-9]+)(?: AND (.+))?")
+_PIG_FROM = re.compile(
+    r"(TIME|czas_pomiaru) >= TIMESTAMP "
+    r"'([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})'"
+)
 _PIG_TIME = re.compile(
     r"(TIME|czas_pomiaru) >= TIMESTAMP "
     r"'([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})' AND "
@@ -802,8 +808,9 @@ class _PigService:
     otherwise by a page of the rows in ``OBJECTID`` order (``resultOffset``,
     ``resultRecordCount``, ``exceededTransferLimit`` only while rows remain, the
     geometry only with ``returnGeometry=true``). ``where`` is ``1=1``,
-    ``OBJECTID > N`` or a range of two ``TIMESTAMP``s of ``TIME`` (table 2) or
-    ``czas_pomiaru`` (table 1, ADR-041) compared with the stored times (W9); any other
+    ``OBJECTID > N``, ``OBJECTID < N`` (with ``AND`` another), or a first or a range of
+    two ``TIMESTAMP``s of ``TIME`` (table 2) or ``czas_pomiaru`` (table 1, ADR-041)
+    compared with the stored times (W9), newest first with ``OBJECTID DESC``; any other
     query is answered by ArcGIS's error object with HTTP 200.
 
     Parameters
@@ -862,6 +869,8 @@ class _PigService:
             return {"count": len(rows)}
         if "outStatistics" in form:
             return self._statistics(fields, rows, form["outStatistics"])
+        if form.get("orderByFields") == "OBJECTID DESC":
+            rows = rows[::-1]
         try:
             offset = int(form.get("resultOffset", "0"))
             count = int(form.get("resultRecordCount", str(_PIG_PAGE)))
@@ -898,6 +907,17 @@ class _PigService:
         if after := _PIG_AFTER.fullmatch(where):
             last = int(after[1])
             return [row for row in rows if row["attributes"]["OBJECTID"] > last]
+        if before := _PIG_BEFORE.fullmatch(where):
+            last = int(before[2]) + (before[1] == "<=")
+            given = _PigService._where(table, fields, before[3] or "1=1")
+            return (
+                None
+                if given is None
+                else [row for row in given if row["attributes"]["OBJECTID"] < last]
+            )
+        if (since := _PIG_FROM.fullmatch(where)) and since[1] in fields:
+            begin = datetime.strptime(since[2], _PIG_STORED)
+            return [row for row in rows if _pig_stored(row, since[1]) >= begin]
         if (between := _PIG_TIME.fullmatch(where)) and between[1] in fields:
             name = between[1]
             start, end = (
@@ -1022,6 +1042,7 @@ def _pig_answered(clock: _PigClock) -> Iterator[None]:
             (_fetch, "_clock", lambda: clock),
             (_fetch, "_ARCGIS", _fetch._Spacing()),
             (_captures, "_now", clock.now),
+            (_pig, "_first_days", lambda: 0),
             (_captures, "spool_root", lambda: spool),
             (_store_captures, "spool_root", lambda: spool),
             (_writer, "datetime", _following(clock)),

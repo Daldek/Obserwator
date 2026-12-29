@@ -139,6 +139,7 @@ def test_the_harvest_asks_the_count_then_every_row_after_the_watermark(
         "period": ["2026-10-27", "2026-11-24"],
         "rows": {"2026-10-27": 15, "2026-11-10": 6, "2026-11-23": 39, "2026-11-24": 9},
         "watermark": LAST_ROW,
+        "floor": 0,
     }
     # The next night: page by page from the last OBJECTID of the page before.
     service.requests.clear()

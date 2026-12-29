@@ -27,7 +27,7 @@ from obserwator.attribution import (
     provider_origin,
     release_line,
 )
-from obserwator.captures import private_datasets
+from obserwator.captures import origin_used, private_datasets
 from obserwator.datasets import (
     ProviderDescriptor,
     get_dataset,
@@ -166,19 +166,22 @@ def camels_screen_line(line: str, version: str, doi: str) -> dict[str, object]:
 
 
 def _camels_lines(
-    shown: Sequence[ProviderDescriptor], strip: Sequence[Mapping[str, object]]
+    shown: Sequence[ProviderDescriptor],
+    strip: Sequence[Mapping[str, object]],
+    placed: Sequence[str],
 ) -> list[dict[str, object]]:
     """
     CAMELS-PL's lines for the strip: L of the catchments, of every other release, and LP.
 
-    While its data are not served, those of the catchments alone.
+    While its data are not served and it placed no gauge (``placed``, ADR-081), those of the
+    catchments alone.
 
     The catalog, the series and the catchments of a data root are built each on its own,
     so they may come from different releases; the strip shows only the lines the data in
     view carry (DEV-20.12).
     """
     declared = [dict(line) for line in strip]
-    if not any(provider.id == "CAMELS" for provider in shown):
+    if not placed and not any(provider.id == "CAMELS" for provider in shown):
         return declared
     processed: dict[str, object] = {
         "text": str(message("legal.camels_processed_attribution"))
@@ -214,6 +217,20 @@ def served_origins(instance: Instance | None) -> tuple[Origin, ...]:
     if instance is not None and not instance.pmaxtp:
         dropped.add("pmaxtp")
     return tuple(origin for origin in origins() if origin not in dropped)
+
+
+def _uses_hydro_imgw(snapshot: Snapshot, public: bool) -> bool:
+    """
+    Whether a site uses hydro.imgw.pl: it asks or shows a source, or a station is from it.
+
+    Its lines name its terms, which a page prints for every origin listed.
+    """
+    return origin_used("imgw_hydro", public=public) or any(
+        "imgw_hydro"
+        in get_provider(feature.provider).adapter.station_origins(feature.properties)
+        for feature in snapshot.features.values()
+        if feature.provider == "IMGW"
+    )
 
 
 def _without_release(snapshot: Snapshot, instance: Instance | None) -> tuple[str, ...]:
@@ -365,6 +382,7 @@ def shown_lines(
     *,
     catchments: Sequence[str] = (),
     strip: Sequence[Mapping[str, object]] = (),
+    public: bool = False,
 ) -> dict[str, Any]:
     """
     The attribution lines of what a deployment serves, as a page needs them (ADR-012).
@@ -378,8 +396,8 @@ def shown_lines(
     and LP while its data are served; CM while Copernicus Marine is served,
     `STRIP_ORIGINS`). No line or formula with the table's placeholders of a
     release (``<version>``, ``<year>``, ``<doi>``) is among them: where no catalog or
-    series fills CAMELS-PL's L, the filled one of the catchments stands for it, else
-    its origins are left out (#8).
+    series fills CAMELS-PL's L, the filled ones of the catchments and of the gauges it
+    placed (ADR-081) stand for it, else its origins are left out (#8).
 
     Parameters
     ----------
@@ -391,8 +409,15 @@ def shown_lines(
         The lines of the catchments served (ADR-037).
     strip : sequence of mapping, optional
         Their lines as the strip declares them.
+    public : bool, optional
+        Whether the answers go out to anybody: hydro.imgw.pl's lines are there only
+        while the site uses it (`_uses_hydro_imgw`).
     """
-    listed_all = served_origins(instance)
+    listed_all = tuple(
+        origin
+        for origin in served_origins(instance)
+        if origin != "imgw_hydro" or _uses_hydro_imgw(snapshot, public)
+    )
     empty = _without_release(snapshot, instance)
     shown = shown_providers(snapshot, instance)
     first = (
@@ -400,15 +425,24 @@ def shown_lines(
         if instance is None or instance.featured is None
         else attribution(provider_origin(instance.featured))
     )
+    # A provider's own L or W alone: the citation of CAMELS-PL belongs to the stations of
+    # IMGW-PIB it placed (ADR-081), which a page counts by their ``location_source``.
     catalogs = {
         provider_origin(provider.id): catalog_lines(snapshot, provider.id)
         for provider in shown
+        if fillable(provider.license.attribution)
     }
     unfilled = {get_provider(provider).license.attribution for provider in empty}
-    standing = Attribution(filled(tuple(catchments)))
+    placed = tuple(
+        line
+        for provider in shown
+        if provider.adapter.located_by
+        for line in catalog_lines(snapshot, provider.id).attribution
+    )
+    standing = Attribution(filled((*catchments, *placed)))
 
     def stood_for(origin: Origin) -> bool:
-        """Whether the catchments' filled L stands for the unfilled L of an origin."""
+        """Whether the filled L of catchments or placed gauges stands for an origin's."""
         return bool(standing) and bool(unfilled & set(attribution(origin).attribution))
 
     without = {origin for provider in empty for origin in PROVIDER_ORIGINS[provider]}
@@ -445,7 +479,7 @@ def shown_lines(
                 for provider in shown
                 if (file := provider.adapter.provider_file) is not None
             ),
-            *_camels_lines(shown, strip),
+            *_camels_lines(shown, strip, placed),
             *(
                 {"text": line, **_SHORT.get(line, {})}
                 for origin in STRIP_ORIGINS

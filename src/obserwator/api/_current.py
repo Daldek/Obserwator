@@ -36,6 +36,7 @@ from obserwator.instance import Instance
 __all__ = [
     "COMMAND",
     "by_station",
+    "command_sources",
     "has_precipitation_class",
     "lines",
     "precipitation_class",
@@ -51,6 +52,21 @@ _WATER_STATES: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
     {("IMGW", "hydro"): "pl.imgw.hydro_states_current"}
 )
 """The pairs whose provider publishes water states, and the dataset that gives them."""
+_COMMAND_SOURCES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {
+        "current hydro": ("pl.imgw.hydro_current",),
+        "current meteo": ("pl.imgw.meteo_current",),
+        "current synop": ("pl.imgw.meteo_synop_current",),
+        "current hydro-states": ("pl.imgw.hydro_states_current",),
+    }
+)
+"""What IMGW-PIB's own commands of current data ask; `command_sources` adds warnings."""
+_WARNINGS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "hydro": "pl.imgw.warnings_hydro_current",
+        "meteo": "pl.imgw.warnings_meteo_current",
+    }
+)
 _PRECIPITATION_CLASSES: Final = frozenset({("IMGW", "meteo")})
 """The pairs whose stations have a class of precipitation, as hydro.imgw.pl draws them."""
 _HEAVY_10_MIN: Final = math.sqrt(10)
@@ -74,6 +90,13 @@ def variables(provider: str, kind: str) -> tuple[str, ...]:
     """The variables a pair gives, in the registry's order (``CURRENT_VARIABLES``)."""
     pair = _pair(provider, kind)
     return () if pair is None else CURRENT_VARIABLES[pair]
+
+
+def command_sources(command: str, kind: object) -> tuple[str, ...]:
+    """The datasets a command of IMGW-PIB's current data asks; ``kind`` of ``warnings``."""
+    if command == "current warnings":
+        return tuple(_WARNINGS.values()) if kind is None else (_WARNINGS[str(kind)],)
+    return _COMMAND_SOURCES.get(command, ())
 
 
 def by_station(provider: str, kind: str) -> bool:

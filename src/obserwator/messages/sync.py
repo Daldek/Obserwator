@@ -269,11 +269,28 @@ MESSAGES = {
     ),
     "harvest_watermark_planned": Text(
         "{dataset}: its source is asked for every row after the last OBJECTID the raw "
-        "root holds, whatever days they cover, spread {pace}, before its spool is "
-        "sealed with today's day",
+        "root holds, or for the recent days where it holds none, spread {pace}, before "
+        "its spool is sealed with today's day: {size}",
         "{dataset}: źródło jest pytane o każdy wiersz po ostatnim OBJECTID zapisanym "
-        "w surowym magazynie, niezależnie od dób, których dotyczy, z odstępami "
-        "{pace}, zanim bufor zostanie zamknięty razem z dobą dzisiejszą",
+        "w surowym magazynie, a gdy nie ma tam żadnego, o ostatnie dni, z odstępami "
+        "{pace}, zanim bufor zostanie zamknięty razem z dobą dzisiejszą: {size}",
+    ),
+    "harvest_backfill_planned": Text(
+        "{dataset}: its source is asked for the rows older than the oldest one held, "
+        "newest first, back to {start}, until the time given is up; the next run goes on "
+        "from there: {size}",
+        "{dataset}: źródło jest pytane o wiersze starsze od najstarszego zapisanego, od "
+        "najnowszych, aż do {start}, dopóki nie minie podany czas; następny przebieg "
+        "ruszy dalej od tego miejsca: {size}",
+    ),
+    "harvest_size": Text(
+        "{rows} rows, about {requests} requests, at least {time} at {spacing} s apart",
+        "wierszy: {rows}, zapytań: około {requests}, co najmniej {time} przy "
+        "odstępie {spacing} s",
+    ),
+    "harvest_size_unknown": Text(
+        "how many rows is not known, the source did not answer ({reason})",
+        "nie wiadomo, ile wierszy, bo źródło nie odpowiedziało ({reason})",
     ),
     "harvest_resumed_beyond_reach": Text(
         "{dataset}: the last whole harvest the raw root records ends on {last}, more "

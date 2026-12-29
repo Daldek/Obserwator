@@ -487,6 +487,7 @@ async def session(request: Request) -> Response:
             instance,
             catchments=() if held is None else held.index.lines.attribution,
             strip=() if held is None else screen_lines(held),
+            public=_gui(request).config.operator is not None,
         )
     )
 
@@ -600,7 +601,11 @@ async def station(request: Request) -> Response:
     code = _station(request, snapshot)
     document = await _thread(lambda: station_card(snapshot, code))
     _gui(request).traffic.count("stations_opened")
-    etag = _etag(request, "station", snapshot.key, code, document["subdaily"])
+    lang = page_lang(request)
+    document["missing"] = [
+        {**item, "text": localize(item["text"], lang)} for item in document["missing"]
+    ]
+    etag = _etag(request, "station", snapshot.key, code, lang, document["missing"])
     return json_response(request, document, etag=etag)
 
 

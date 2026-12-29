@@ -3,6 +3,33 @@
 from obserwator.messages import Text
 
 MESSAGES = {
+    # What a station's card has not (`obserwator.store.cards.missing_parts`, ADR-079).
+    "missing_location": Text(
+        "{provider}'s data give no coordinates of this station: it is on the list, not "
+        "on the map",
+        "Dane {provider} nie podają współrzędnych tej stacji: jest na liście, ale nie "
+        "na mapie",
+    ),
+    "missing_location_wrong": Text(
+        "The coordinates {provider} gives for this station are wrong (zero, or outside "
+        "the country): it is on the list, not on the map",
+        "Współrzędne tej stacji podane w danych {provider} są błędne (zero albo punkt "
+        "poza krajem): jest na liście, ale nie na mapie",
+    ),
+    "missing_location_imgw": Text(
+        "IMGW-PIB's public data give coordinates only of the stations that report now, "
+        "and no other source this instance uses has those of this one: it is on the "
+        "list, not on the map",
+        "Publiczne dane IMGW-PIB podają współrzędne tylko tych stacji, które teraz "
+        "nadają, a żadne inne źródło tej instancji nie ma współrzędnych tej stacji: "
+        "jest na liście, ale nie na mapie",
+    ),
+    "missing_live_hours": Text(
+        "The hours end with the newest stored one: this instance does not ask "
+        "{provider} for later ones",
+        "Godziny kończą się na najnowszej zapisanej: ta instancja nie pyta {provider} "
+        "o późniejsze",
+    ),
     "unknown_kind_station_allowed_hydro": Text(
         "Unknown kind of station: {kind!r}; allowed: hydro, meteo",
         "Nieznany rodzaj stacji: {kind!r}; dozwolone hydro, meteo",

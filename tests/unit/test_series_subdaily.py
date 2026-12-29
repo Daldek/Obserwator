@@ -45,6 +45,7 @@ from obserwator.providers.base import Answer
 from obserwator.store import (
     build_series,
     check_series,
+    check_store,
     init_store,
     sync_store,
     write_archive,
@@ -948,3 +949,40 @@ def test_a_tail_leaves_out_what_a_month_would():
     found = subdaily_module.tail_hours([answer], CHMU_CODE)
 
     assert found == {"T": {datetime(2026, 11, 23, 5, tzinfo=UTC): 7.5}}
+
+
+def test_a_month_is_built_without_a_source_that_is_off(
+    raw, data, clock, tmp_path, monkeypatch
+):
+    harvest_october(raw, clock)
+    lacking = "2026-10-10 12:00"
+    store_telemetry(
+        raw,
+        edited_zip(
+            lambda table: (
+                row
+                for row in table
+                if not row.startswith(f"{GLOGOW};B00020S;{lacking};")
+            )
+        ),
+    )
+    both = build_october(raw, data).months[0].version
+    config = tmp_path / "off.toml"
+    config.write_text(
+        '[obserwator.capture]\n"pl.imgw.hydro_operational" = "off"\n', encoding="utf-8"
+    )
+    monkeypatch.setenv("NOGAT_CONFIG", str(config))
+
+    alone = build_october(raw, data).months[0].version
+
+    hour = datetime(2026, 10, 10, 12, tzinfo=UTC)
+    assert document(both)["tiers"] == ["telemetry", "operational"]
+    assert document(alone)["tiers"] == ["telemetry"]
+    assert values(rows(both, GLOGOW), "H")[hour] is not None
+    assert values(rows(alone, GLOGOW), "H").get(hour) is None
+    assert sidecar(alone)["publication"] == "public"
+    # Nothing of hydro.imgw.pl is in it, so its terms are not either.
+    assert not any("hydro.imgw.pl" in line for line in document(alone)["terms_notice"])
+    with pytest.raises(ObserwatorValidationError) as refused:
+        check_store(raw, datasets=["pl.imgw.hydro_operational"])
+    assert refused.value.details["reason"] == "source_off"

@@ -354,6 +354,11 @@ class Settings(BaseSettings):
     # never speed them up.
     gdanskie_wody_request_interval: float = Field(default=1.0, ge=1.0)
 
+    # How far back the first harvest of a table asked by watermark begins, in days
+    # (OBSERWATOR_HARVEST_FIRST_DAYS, [obserwator] harvest_first_days; ADR-082):
+    # PIG-PIB's automatic measurements since 2015 would be days of requests; 0 asks all.
+    harvest_first_days: int = Field(default=30, ge=0, le=36500)
+
     @classmethod
     def settings_customise_sources(
         cls,

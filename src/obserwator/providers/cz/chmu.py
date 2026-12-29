@@ -1194,13 +1194,14 @@ def _held_files(
     """
     # Both import this module through obserwator.providers: reached at call time.
     from obserwator.captures import _instant as _arrived
-    from obserwator.store.captures import _stored
+    from obserwator.store.captures import stored_day
 
     prefix = f"{directory}/"
     held: dict[tuple[str, date], tuple[datetime, int] | None] = {}
     for offset in range((until - first).days + 1):
         archive = _capture_file(descriptor, first + timedelta(days=offset))
-        for answer in _stored(raw, archive)[1]:
+        stored = stored_day(raw, archive)
+        for answer in () if stored is None else stored.answers():
             if not answer.address.startswith(prefix):
                 continue
             found = _DAY_FILE.fullmatch(answer.address[len(prefix) :])
@@ -1355,6 +1356,7 @@ class ChmuAdapter(ProviderAdapter):
         session: PacedSession,
         on_notice: NoticeHook | None,
         raw: Path | None = None,
+        since: date | None = None,
     ) -> tuple[PacedRequest, ...]:
         """
         The ``recent`` day file of every station and day, ``start`` to ``end``.

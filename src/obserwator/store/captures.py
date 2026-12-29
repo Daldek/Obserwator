@@ -33,15 +33,20 @@ from __future__ import annotations
 
 import contextlib
 import gzip
-import hashlib
 import io
 import json
+import os
 import re
+import shutil
+import socket
+import uuid
 import zlib
-from collections.abc import Iterable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path, PurePosixPath
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, Protocol
 
 from obserwator import captures as _captures
 from obserwator.captures import (
@@ -80,11 +85,15 @@ from obserwator.store.types import (
     Progress,
     ProgressHook,
     StoreEntry,
+    VersionResult,
 )
-from obserwator.store.writer import write_capture
+from obserwator.store.writer import _sha256_file, prepare_store, write_capture
 
 __all__ = [
+    "Fresh",
+    "Identity",
     "Sealer",
+    "StoredDay",
     "check_captures",
     "closed_days",
     "decode",
@@ -93,10 +102,32 @@ __all__ = [
     "is_capture",
     "last_harvest",
     "seal_day",
+    "stored_day",
+    "write_day",
 ]
 
 _CANCELLED = message("common.cancelled")
+Identity = tuple[str, str, str, int]
+"""What tells two answers of a capture apart (`Spooled.identity`)."""
 _DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+class Fresh(Protocol):
+    """An answer to seal, whose body is read when its turn comes (`write_day`)."""
+
+    @property
+    def identity(self) -> Identity:
+        """What tells it from other answers of the day."""
+        ...
+
+    @property
+    def address(self) -> str:
+        """The address asked."""
+        ...
+
+    def spooled(self) -> Spooled:
+        """The answer with its body."""
+        ...
 
 
 def is_capture(descriptor: DatasetDescriptor, /) -> bool:
@@ -279,16 +310,32 @@ def closed_days(
     ]
 
 
+@dataclass(frozen=True)
+class _Waiting:
+    """An answer of the spool: what tells it apart, and its file, read when sealed."""
+
+    identity: Identity
+    path: Path
+
+    @property
+    def address(self) -> str:
+        """The address asked."""
+        return self.identity[1]
+
+    def spooled(self) -> Spooled:
+        """The answer with its body, checked against its name again."""
+        return read_spooled(self.path)
+
+
 def _spooled(
     key: str, day: date, *, on_notice: NoticeHook | None
-) -> tuple[list[Spooled], list[Path]]:
-    """The readable answers of a spool day and their files; the others are warned of."""
-    answers: list[Spooled] = []
-    files: list[Path] = []
+) -> dict[Identity, _Waiting]:
+    """The readable answers of a spool day, without their bodies; the others are warned of."""
+    answers: dict[Identity, _Waiting] = {}
     for path in spool_files(key, day):
         try:
-            answer = read_spooled(path)
-            if not answer.time.startswith(day.isoformat()):
+            identity = read_spooled(path).identity
+            if not identity[0].startswith(day.isoformat()):
                 raise ValueError(
                     message("captures.name_does_not_match", name=path.name)
                 )
@@ -306,44 +353,213 @@ def _spooled(
                     )
                 )
             continue
-        answers.append(answer)
-        files.append(path)
-    return answers, files
+        answers[identity] = _Waiting(identity, path)
+    return answers
 
 
-def _stored(
-    root: Path, archive: ArchiveFile
-) -> tuple[StoreEntry | None, list[Spooled]]:
+def _identity(record: object) -> Identity:
+    """The identity of a line of a sealed capture; ValueError for no such line."""
+    if not isinstance(record, dict):
+        raise ValueError(message("captures.record_not_object"))
+    time, address, sha, status = (
+        record.get("time"),
+        record.get("address"),
+        record.get("sha256"),
+        record.get("status"),
+    )
+    if (
+        not isinstance(time, str)
+        or not isinstance(address, str)
+        or not isinstance(sha, str)
+        or isinstance(status, bool)
+        or not isinstance(status, int)
+    ):
+        raise ValueError(message("captures.record_invalid", time=time))
+    return (time, address, sha, status)
+
+
+class StoredDay:
     """
-    The current version of a day's slot and its answers; none without a version.
+    The current version of a day's capture, read a line at a time.
+
+    A day of the interim capture's backfill holds about 500 MB of answers: the version is read for
+    its identities first, then again in order with the bodies.
 
     Raises
     ------
     ObserwatorDataError
-        If a version of the slot is broken or its file is no sealed capture.
+        If the version does not match its sidecar or is no sealed capture.
     """
-    entry = current_version(root, slot=_archive_slot(archive))
-    if entry is None or entry.version is None or entry.meta is None:
-        return None, []
-    try:
-        data = entry.version.read_bytes()
-        if hashlib.sha256(data).hexdigest() != entry.meta.sha256:
-            raise ValueError(
-                message(
-                    "reader.checksum_does_not_match_sidecar",
-                    name=entry.version.name,
-                    path=entry.version,
+
+    def __init__(self, root: Path, entry: StoreEntry) -> None:
+        assert entry.version is not None and entry.meta is not None
+        self.entry = entry
+        self.path = entry.version
+        self.extra = entry.meta.extra
+        self._name = entry.version.relative_to(root).as_posix()
+        self.identities: set[Identity] = set()
+        self.addresses: Counter[str] = Counter()
+        try:
+            if _sha256_file(self.path) != entry.meta.sha256:
+                raise ValueError(
+                    message(
+                        "reader.checksum_does_not_match_sidecar",
+                        name=self.path.name,
+                        path=self.path,
+                    )
                 )
+            for record in self._records():
+                identity = _identity(record)
+                self.identities.add(identity)
+                self.addresses[identity[1]] += 1
+        except (OSError, ValueError, EOFError, zlib.error) as exc:
+            raise self._corrupt(exc) from exc
+
+    def _corrupt(self, exc: BaseException) -> ObserwatorDataError:
+        return ObserwatorDataError(
+            message("captures.corrupt_capture", version=self._name, reason=reason(exc))
+        )
+
+    def _records(self) -> Iterator[object]:
+        with gzip.open(self.path, "rb") as stream:
+            for line in stream:
+                if line.strip():
+                    yield json.loads(line)
+
+    def answers(self, repeated: set[str] | None = None) -> Iterator[Spooled]:
+        """
+        The answers in order, each with its body.
+
+        The last body of each address of ``repeated`` (None: those of two answers or
+        more) is held for the ``seen`` lines that repeat it; no other body is.
+        """
+        if repeated is None:
+            repeated = {item for item, count in self.addresses.items() if count > 1}
+        previous: dict[str, Spooled] = {}
+        last: Identity | None = None
+        try:
+            for record in self._records():
+                answer = from_record(record, previous=previous)
+                if last is not None and answer.identity <= last:
+                    raise ValueError(
+                        message("staging.capture_unordered", version=self._name)
+                    )
+                last = answer.identity
+                if answer.address in repeated:
+                    previous[answer.address] = answer
+                yield answer
+        except (OSError, ValueError, EOFError, zlib.error) as exc:
+            raise self._corrupt(exc) from exc
+
+
+def _merged(stored: Iterator[Spooled], fresh: Sequence[Fresh]) -> Iterator[Spooled]:
+    """The stored answers and the fresh ones (sorted, none stored) in identity order."""
+    pending = iter(fresh)
+    old = next(stored, None)
+    new = next(pending, None)
+    while old is not None or new is not None:
+        if new is None or (old is not None and old.identity < new.identity):
+            assert old is not None
+            yield old
+            old = next(stored, None)
+        else:
+            yield new.spooled()
+            new = next(pending, None)
+
+
+def stored_day(raw: Path | None, archive: ArchiveFile) -> StoredDay | None:
+    """The current version of a capture day's slot, None without one or without a root."""
+    if raw is None or not raw.exists():
+        return None
+    entry = current_version(raw, slot=_archive_slot(archive))
+    if entry is None or entry.version is None or entry.meta is None:
+        return None
+    return StoredDay(raw, entry)
+
+
+def write_day(
+    root: Path,
+    descriptor: DatasetDescriptor,
+    archive: ArchiveFile,
+    stored: StoredDay | None,
+    fresh: Sequence[Fresh],
+    /,
+    *,
+    extra: Mapping[str, object] | None = None,
+    provenance: Mapping[str, object] | None = None,
+    on_progress: ProgressHook | None = None,
+    on_notice: NoticeHook | None = None,
+    cancel: Cancel | None = None,
+) -> VersionResult:
+    """
+    Seal a day: its current version joined with answers it does not hold (D3).
+
+    The version is sealed into a file below the root's ``.incoming`` an answer at a time
+    while the provider reads them for ``extra.capture`` (`ProviderAdapter.capture_extra`):
+    the first harvest of a table is thousands of answers of some hundred kB each.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The raw root.
+    descriptor : DatasetDescriptor
+        The capture dataset.
+    archive : ArchiveFile
+        The file of the day.
+    stored : StoredDay or None
+        The day's current version.
+    fresh : sequence
+        The answers to add, by identity, none of them stored.
+    extra, provenance : Mapping or None, optional
+        Fields added to ``extra.capture`` and to the sidecar's ``extra``.
+    on_progress, on_notice, cancel
+        As `obserwator.store.writer.write_capture`.
+    """
+    counted = Counter(stored.addresses) if stored is not None else Counter[str]()
+    counted.update(answer.address for answer in fresh)
+    repeated = {address for address, count in counted.items() if count > 1}
+    adapter = get_provider(descriptor.provider).adapter
+    # The first write of a new raw root creates it and its marker (DEV-19.13).
+    prepare_store(root, kind="raw")
+    incoming = root / ".incoming"
+    incoming.mkdir(exist_ok=True)
+    scratch = incoming / f"{socket.gethostname()}_{os.getpid()}_{uuid.uuid4().hex}"
+    scratch.mkdir()
+    try:
+        target = scratch / PurePosixPath(archive.server_path).name
+        with target.open("xb") as stream:
+            sealer = Sealer(stream)
+            merged = _merged(
+                stored.answers(repeated) if stored is not None else iter(()), fresh
             )
-        return entry, decode(data)
-    except (OSError, ValueError) as exc:
-        raise ObserwatorDataError(
-            message(
-                "captures.corrupt_capture",
-                version=entry.version.relative_to(root).as_posix(),
-                reason=reason(exc),
-            )
-        ) from exc
+
+            def sealed() -> Iterator[Spooled]:
+                for answer in merged:
+                    if cancel is not None and cancel():
+                        raise ObserwatorCancelledError(_CANCELLED)
+                    sealer.write(answer)
+                    yield answer
+
+            through = sealed()
+            found = adapter.capture_extra(descriptor.key, through)
+            for _ in through:
+                pass
+            sealer.close()
+            stream.flush()
+            os.fsync(stream.fileno())
+        return write_capture(
+            root,
+            archive=archive,
+            data=target,
+            answers=sealer.count,
+            extra={**found, **(extra or {})},
+            on_progress=on_progress,
+            on_notice=on_notice,
+            cancel=cancel,
+            provenance=provenance,
+        )
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 def check_captures(
@@ -457,12 +673,12 @@ def _check_day(
     on_notice: NoticeHook | None,
 ) -> PlanItem:
     assert archive.period_start is not None
-    answers, _ = _spooled(descriptor.key, archive.period_start, on_notice=on_notice)
+    answers = _spooled(descriptor.key, archive.period_start, on_notice=on_notice)
     try:
-        entry, stored = _stored(root, archive)
+        stored = stored_day(root, archive)
     except ObserwatorError as exc:
         return _item(archive, "check_failed", error=reason(exc))
-    if entry is None:
+    if stored is None:
         if not answers:
             text = message(
                 "captures.day_unreadable",
@@ -471,9 +687,9 @@ def _check_day(
             )
             return _item(archive, "check_failed", error=text)
         return _item(archive, "missing")
-    known = {answer.identity for answer in stored}
-    fresh = any(answer.identity not in known for answer in answers)
-    return _item(archive, "newer" if fresh else "current", entry=entry, root=root)
+    fresh = not answers.keys() <= stored.identities
+    status = "newer" if fresh else "current"
+    return _item(archive, status, entry=stored.entry, root=root)
 
 
 def _remove(files: Iterable[Path], directory: Path) -> None:
@@ -531,33 +747,26 @@ def seal_day(
     """
     archive = _capture_file(descriptor, day)
     slot = _archive_slot(archive)
-    answers, files = _spooled(descriptor.key, day, on_notice=on_notice)
+    answers = _spooled(descriptor.key, day, on_notice=on_notice)
     try:
-        entry, stored = _stored(root, archive)
-        merged = {answer.identity: answer for answer in stored}
-        for answer in answers:
-            merged.setdefault(answer.identity, answer)
-        if not merged:
+        stored = stored_day(root, archive)
+        if stored is None and not answers:
             text = message(
                 "captures.day_unreadable", dataset=descriptor.key, day=day.isoformat()
             )
             return OperationResult(slot, "failed", None, text, error_code="data_error")
-        if entry is not None and len(merged) == len(stored):
-            assert entry.version is not None
-            status, version = "unchanged", entry.version
+        known = stored.identities if stored is not None else frozenset()
+        fresh = [answers[identity] for identity in sorted(answers.keys() - known)]
+        if stored is not None and not fresh:
+            status, version = "unchanged", stored.path
         else:
-            sealed = list(merged.values())
-            written = write_capture(
+            written = write_day(
                 root,
-                archive=archive,
-                data=encode(sealed),
-                answers=len(merged),
-                extra={
-                    **get_provider(descriptor.provider).adapter.capture_extra(
-                        descriptor.key, sealed
-                    ),
-                    **({} if harvest is None else {"harvest": dict(harvest)}),
-                },
+                descriptor,
+                archive,
+                stored,
+                fresh,
+                extra=None if harvest is None else {"harvest": dict(harvest)},
                 on_progress=on_progress,
                 on_notice=on_notice,
                 cancel=cancel,
@@ -578,7 +787,10 @@ def seal_day(
             error_code=exc.code if isinstance(exc, ObserwatorError) else "io_error",
         )
     # Published (or held already): the spool files of the day may go (D7).
-    _remove(files, spool_root() / descriptor.key / day.isoformat())
+    _remove(
+        [item.path for item in answers.values()],
+        spool_root() / descriptor.key / day.isoformat(),
+    )
     return OperationResult(slot, status, version, None)  # type: ignore[arg-type]
 
 

@@ -309,7 +309,8 @@ def _pig_hours(fold: Any, found: bytes, filename: str) -> dict[str, float | None
     assert not state.unresolved
     return {
         f"{point} {_stamp(hour.replace(tzinfo=UTC))}": value
-        for (point, hour), (_, value) in state.values.items()
+        for point, hours in state.values.items()
+        for hour, (_, value) in hours.items()
     }
 
 

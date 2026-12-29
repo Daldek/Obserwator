@@ -328,6 +328,10 @@ class ProviderAdapter(Protocol):
         (IMGW-PIB: hydro.imgw.pl's station details, ADR-021; ČHMÚ: the list and the
         current metadata of its groundwater objects, ADR-032; PIG-PIB: the night's
         capture of ``mwp_auto``, whose layer 0 lists the automatic points, ADR-035).
+    located_by : tuple of str
+        Keys of another provider's datasets whose stored file places stations of its
+        catalog (IMGW-PIB: CAMELS-PL's release, ADR-081), read when the raw root holds
+        one; ``store sync`` of its own sources does not fetch them.
     kinds : tuple of str
         The station families it publishes, in `obserwator.datasets.KINDS` order: a
         live search of another family asks it nothing (``hydro`` and ``meteo`` by
@@ -431,6 +435,7 @@ class ProviderAdapter(Protocol):
     live_source: str | None = None
     station_sources: tuple[str, str, str, str]
     optional_sources: tuple[str, ...] = ()
+    located_by: tuple[str, ...] = ()
     kinds: tuple[Kind, ...] = ("hydro", "meteo")
     archive_suffixes: tuple[str, ...]
     sidecar_station: bool
@@ -1416,7 +1421,7 @@ class ProviderAdapter(Protocol):
         Parameters
         ----------
         key : str
-            One of `optional_sources`.
+            One of `optional_sources` or `located_by`.
         raw : pathlib.Path
             The raw root.
         recorded : Mapping
@@ -1508,6 +1513,15 @@ class ProviderAdapter(Protocol):
             If the file cannot be parsed.
         """
         ...
+
+    def no_location(self, properties: Mapping[str, object], /) -> Message | None:
+        """
+        Why a station of the catalog has no coordinates, in the provider's own words.
+
+        Of a station none of the provider's stored files locates; None (the default) for
+        the common sentence (`obserwator.store.cards`).
+        """
+        return None
 
     def series_reads(self, series: DatasetDescriptor, archive: ArchiveFile, /) -> bool:
         """
@@ -1874,6 +1888,7 @@ class ProviderAdapter(Protocol):
         session: PacedSession,
         on_notice: NoticeHook | None,
         raw: Path | None = None,
+        since: date | None = None,
     ) -> tuple[PacedRequest, ...]:
         """
         The requests of the night's harvest of a capture dataset (ADR-030 D9).
@@ -1901,6 +1916,9 @@ class ProviderAdapter(Protocol):
             The raw root the run seals into: of a harvest by watermark (PIG-PIB's
             ``mwp_auto``, ADR-035 W9) where the last ``OBJECTID`` captured comes from;
             None outside a ``store sync``.
+        since : datetime.date or None, optional
+            Of a harvest by watermark, a back-fill instead: the rows before the oldest
+            one held, newest first, down to this stored day (ADR-082).
 
         Returns
         -------
@@ -1919,6 +1937,23 @@ class ProviderAdapter(Protocol):
             For a dataset it does not harvest (the default: every one).
         """
         raise ValueError(f"{descriptor.key}: {self.provider_id} harvests no answers")
+
+    def harvest_rows(
+        self,
+        descriptor: DatasetDescriptor,
+        /,
+        *,
+        client: httpx.Client,
+        raw: Path,
+        since: date | None = None,
+    ) -> int | None:
+        """
+        How many rows a harvest by watermark would ask for now, by one or two requests.
+
+        For the plan of ``store sync --check``; ``raw`` and ``since`` as
+        `harvest_requests` takes them. None for a harvest of another kind (the default).
+        """
+        return None
 
     def harvest_review(
         self,

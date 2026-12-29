@@ -59,11 +59,12 @@ from obserwator import _version
 from obserwator.api import _current
 from obserwator.api.caching import pointers, series_pointers
 from obserwator.api.computing import Computing, Kept
-from obserwator.api.front import front_keys
+from obserwator.api.front import front_keys, serves_public
 from obserwator.api.instance import served_instance
 from obserwator.api.ogcapi import data_root, station_layers
 from obserwator.api.publication import guard as publication_guard
 from obserwator.attribution import Attribution, attribution
+from obserwator.captures import origin_used
 from obserwator.commands import _GROUP_PROVIDERS
 from obserwator.config import check_config, check_root_layout, settings
 from obserwator.datasets import (
@@ -217,7 +218,11 @@ def terms(instance: Instance | None) -> dict[str, str] | None:
 
 
 def _lines(
-    root: Path | None, instance: Instance | None, snapshot: Snapshot | None
+    root: Path | None,
+    instance: Instance | None,
+    snapshot: Snapshot | None,
+    *,
+    public: bool,
 ) -> Attribution:
     """The lines of the served providers' catalogs, current data and PMAXTP."""
     lines = Attribution()
@@ -225,7 +230,9 @@ def _lines(
         lines |= layer.lines
     group = _GROUP_PROVIDERS.get("current")
     if group is not None and _serves(instance, group):
-        lines |= attribution("imgw", "imgw_hydro")
+        lines |= attribution("imgw")
+        if origin_used("imgw_hydro", public=public):
+            lines |= attribution("imgw_hydro")
     if instance is None or instance.pmaxtp:
         lines |= attribution("pmaxtp")
     return lines
@@ -241,9 +248,14 @@ class _Described:
     own: dict[str, Any]
 
 
-def _describe(root: Path, instance: Instance | None, kept: Kept) -> _Described:
+def _describe(
+    root: Path, instance: Instance | None, public: bool, kept: Kept
+) -> _Described:
     """
     The parts of the document that need the data root, from the snapshot kept.
+
+    It runs in a thread of its own, so `serves_public`, which may read the key file, is
+    asked by the caller.
 
     Raises
     ------
@@ -254,13 +266,13 @@ def _describe(root: Path, instance: Instance | None, kept: Kept) -> _Described:
         raise kept.snapshot.error
     return _Described(
         frozenset(capabilities(root, instance, kept.snapshot)),
-        _lines(root, instance, kept.snapshot),
+        _lines(root, instance, kept.snapshot, public=public),
         instance_state(instance, kept.snapshot),
-        _own(instance, kept),
+        _own(instance, kept, public=public),
     )
 
 
-def _own(instance: Instance | None, kept: Kept) -> dict[str, Any]:
+def _own(instance: Instance | None, kept: Kept, *, public: bool) -> dict[str, Any]:
     """Obserwator's own fields of the service."""
     snapshot, held = kept.snapshot, kept.catchments
     shown = shown_providers(snapshot, instance)
@@ -272,6 +284,7 @@ def _own(instance: Instance | None, kept: Kept) -> dict[str, Any]:
             instance,
             catchments=() if held is None else held.index.lines.attribution,
             strip=() if held is None else screen_lines(held),
+            public=public,
         ),
         "compute": {
             "programs": dict(kept.programs),
@@ -285,7 +298,7 @@ def begin(instance: Instance | None, computing: Computing) -> None:
     """Have the data root read and described as the server starts, in the background."""
     root = data_root()
     if root is not None:
-        computing.described(root, partial(_describe, root, instance))
+        computing.described(root, partial(_describe, root, instance, serves_public()))
 
 
 def root_to_prepare() -> DataRoot:
@@ -341,7 +354,9 @@ def server_document(
     root = data_root()
     made = None
     if root is not None:
-        made = computing.described(root, partial(_describe, root, instance))
+        made = computing.described(
+            root, partial(_describe, root, instance, serves_public())
+        )
     # Current data need no root, so they are told while it is read
     held = set(capabilities(None, instance, None))
     if made is not None:
@@ -354,7 +369,11 @@ def server_document(
             described |= made.state or {}
     fronted = front_keys() is not None
     regulamin = None if fronted else terms(instance)
-    lines = _lines(None, instance, None) if made is None else made.lines
+    lines = (
+        _lines(None, instance, None, public=serves_public())
+        if made is None
+        else made.lines
+    )
     document = tuga.server_document(
         [
             tuga.Service(

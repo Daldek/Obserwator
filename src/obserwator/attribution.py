@@ -1014,7 +1014,8 @@ def dataset_origins(key: str, /) -> tuple[Origin, ...]:
     CAMELS-PL's lines and E-OBS's, ADR-036). A sub-daily series
     (``DatasetDescriptor.inputs``, ADR-031) holds the data of every dataset it is built
     from, so its lines are theirs: ``pl.imgw.hydro_subdaily`` has IMGW-PIB's telemetry
-    (``imgw``) and hydro.imgw.pl's hours (``imgw_hydro``).
+    (``imgw``) and hydro.imgw.pl's hours (``imgw_hydro``), the first alone while the
+    second is ``off`` in ``[obserwator.capture]`` (`obserwator.captures.series_inputs`).
 
     Parameters
     ----------
@@ -1033,6 +1034,7 @@ def dataset_origins(key: str, /) -> tuple[Origin, ...]:
         If the key belongs to no known provider (a program error: keys come
         from the registry).
     """
+    from obserwator.captures import series_inputs
     from obserwator.datasets import datasets, resolve_dataset_key
 
     key = resolve_dataset_key(key) or key
@@ -1043,7 +1045,8 @@ def dataset_origins(key: str, /) -> tuple[Origin, ...]:
             return own
     if descriptor is None or descriptor.inputs is None:
         return (dataset_origin(key),)
-    found = {dataset_origin(item) for item in descriptor.inputs}
+    used = series_inputs(descriptor) or descriptor.inputs
+    found = {dataset_origin(item) for item in used}
     return tuple(origin for origin in origins() if origin in found)
 
 
